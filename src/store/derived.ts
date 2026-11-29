@@ -60,12 +60,14 @@ export const trackDays = memoOne((track: GpxTrack | null): TrackDay[] => (track 
 const ROUTE_PADDING = 80
 
 // Fitted to a box at the frame's top-left corner (the whole carousel ribbon, or the route area),
-// starting `top` pixels down so it stays clear of the title and stats.
-export const trackFit = memoOne((track: GpxTrack | null, boxW: number, boxH: number, top: number) => (track ? fitMercator(track.points, boxW, boxH, ROUTE_PADDING, Math.max(ROUTE_PADDING, top)) : null))
+// clear of the title and stats by `top` pixels and of the bottom safe zone by `bottom`.
+export const trackFit = memoOne((track: GpxTrack | null, boxW: number, boxH: number, top: number, bottom: number) =>
+  track ? fitMercator(track.points, boxW, boxH, ROUTE_PADDING, Math.max(ROUTE_PADDING, top), Math.max(ROUTE_PADDING, bottom)) : null,
+)
 
 // `tremble` (pixels) draws the line by hand, as on the sketch map; it keeps every point's index.
-export const projectTrack = memoOne((track: GpxTrack | null, boxW: number, boxH: number, top: number, tremble: number) => {
-  const fit = trackFit(track, boxW, boxH, top)
+export const projectTrack = memoOne((track: GpxTrack | null, boxW: number, boxH: number, top: number, bottom: number, tremble: number) => {
+  const fit = trackFit(track, boxW, boxH, top, bottom)
   if (!track || !fit) return null
   const flat = projectWithFit(track.points, fit)
   return tremble ? wobble(flat, routeSeed(track.points) + 5000, tremble, tremble * 150) : flat

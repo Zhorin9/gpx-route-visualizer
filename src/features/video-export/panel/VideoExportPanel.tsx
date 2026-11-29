@@ -268,7 +268,7 @@ export default function VideoExportPanel() {
               value={String(job.scale)}
               options={([1, 2] as const).map((s) => {
                 const frame = FORMATS[job.inset?.frame ?? job.aspect]
-                return { value: String(s), label: `${frame.w * s}×${frame.h * s}${s === 2 ? ' (4K)' : ''}` }
+                return { value: String(s), label: `${frame.w * s}×${frame.h * s}${Math.max(frame.w, frame.h) * s === 3840 ? ' (4K)' : ''}` }
               })}
               onChange={(v) => update({ scale: v === '2' ? 2 : 1 })}
               disabled={rendering}

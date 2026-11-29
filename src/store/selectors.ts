@@ -15,17 +15,17 @@ import type { AppState } from './types'
 
 // The projection's padding lets the route come this close to what sits under it.
 const ROUTE_PAD_OVERLAP = 50
-const HEADER_GAP = 40
+const EDGE_GAP = 60
 
 // Box the route is fitted to: the first slide (a panorama's whole ribbon, so it can cross slide
 // borders), or in a landscape format the area left of the side column and above the profile.
-function routeBox(s: AppState): [number, number, number] {
-  const { w, h, columns } = FORMATS[s.aspectKey]
-  if (columns) return [columns.routeW, h - bottomInset(s.aspectKey) + ROUTE_PAD_OVERLAP - profileBand(s), 0]
+function routeBox(s: AppState): [number, number, number, number] {
+  const { w, h, columns, safeZone } = FORMATS[s.aspectKey]
+  if (columns) return [columns.routeW, h - bottomInset(s.aspectKey) + ROUTE_PAD_OVERLAP - profileBand(s), 0, 0]
   const stats = rangeStats(selectTrack(s), s.range, dayBreaks(selectRouteDays(s)), selectRouteParts(s))
   const title = s.texts.find((t) => t.role === 'title')
   const header = headerBottom(s.aspectKey, title, stats, s.statsContent, s.statsStyle, s.statsLayout, s.placements[STATS_KIND], s.fontsVersion)
-  return [isPanorama(s.slides, s.carouselKind) ? w * s.slides.length : w, h, header ? header + HEADER_GAP : 0]
+  return [isPanorama(s.slides, s.carouselKind) ? w * s.slides.length : w, h, header ? header + EDGE_GAP : 0, safeZone ? safeZone.bottom + EDGE_GAP : 0]
 }
 
 export function useRouteBox() {
@@ -34,21 +34,21 @@ export function useRouteBox() {
 
 export function useProjectedTrack() {
   const track = useAppStore(selectTrack)
-  const [boxW, boxH, top] = useAppStore(useShallow(routeBox))
+  const [boxW, boxH, top, bottom] = useAppStore(useShallow(routeBox))
   // On the sketch map the route trembles like its pen: 0.32% of the shorter side at roughness 1.
   const tremble = useAppStore((s) => {
     const { w, h } = FORMATS[s.aspectKey]
     const roughness = s.collage.bgKind === 'map' && s.map.kind === 'sketch' ? s.map.sketch.roughness : (s.routeStyle.pen ?? 0)
     return Math.min(w, h) * 0.0032 * roughness
   })
-  return projectTrack(track, boxW, boxH, top, tremble)
+  return projectTrack(track, boxW, boxH, top, bottom, tremble)
 }
 
 // Where the projection placed the route, in Web Mercator: the map and the camera follow it.
 export function useTrackFit() {
   const track = useAppStore(selectTrack)
-  const [boxW, boxH, top] = useAppStore(useShallow(routeBox))
-  return trackFit(track, boxW, boxH, top)
+  const [boxW, boxH, top, bottom] = useAppStore(useShallow(routeBox))
+  return trackFit(track, boxW, boxH, top, bottom)
 }
 
 export function useDayBreaks() {

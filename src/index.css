@@ -84,8 +84,8 @@
 
   /* Animation timeline: one colour per kind of track. */
   --track-header: #8a6326;
-  --track-waypoints: #4f8a5e;
-  --track-stats: #7d7979;
+  --track-waypoints: #3f7350;
+  --track-stats: #605d5d;
   --track-photos: #4a6f8f;
   --timeline-handle: rgba(255, 255, 255, 0.35);
   --playhead: #d9412b;

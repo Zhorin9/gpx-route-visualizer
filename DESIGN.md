@@ -284,7 +284,7 @@ Restrained: outlines by default, one brass fill per view.
 ### Dialogs, menus and toasts
 - **Dialog:** a square Chart Paper sheet up to 520px wide, hairline border, Lifted shadow, 24px padding, a 24px Cormorant Garamond title and right-aligned actions, over a 35% graphite backdrop.
 - **Menus:** square sheets with the Lifted shadow; rows are divided by hairlines and hover with a paper tint and a 2px brass bar on the left edge.
-- **Toast:** a Chart Paper Shade bar centred near the canvas bottom with the Floating shadow; it rises 8px into place over 0.2s; its action is an underlined brass link.
+- **Toast:** a Chart Paper Shade bar with the Floating shadow and an underlined brass link for its action. On wide screens it sits at the right end of the canvas toolbar, off the design, and drops 8px into place; on narrow screens it is centred near the canvas bottom, rises 8px into place, and wraps within the canvas width. Keyboard shortcuts in it are hidden on touch screens.
 
 ### Status card
 Empty and error states: a centred column inside a dashed hairline border (solid for errors), a 32px stroked icon in brass (Rust Red for errors), a 22px Cormorant Garamond title and a muted line of text no wider than 260px. Over the canvas it gets a Chart Paper fill and the Floating shadow.

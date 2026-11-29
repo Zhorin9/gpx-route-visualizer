@@ -609,10 +609,34 @@
   color: var(--text-muted);
 }
 
+@media (pointer: coarse) {
+  .toast-shortcut {
+    display: none;
+  }
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;
     transform: translate(-50%, 8px);
+  }
+}
+
+@keyframes toast-in-corner {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (min-width: 861px) {
+  .toast {
+    top: var(--space-2);
+    right: var(--space-3);
+    bottom: auto;
+    left: auto;
+    transform: none;
+    animation-name: toast-in-corner;
   }
 }
 

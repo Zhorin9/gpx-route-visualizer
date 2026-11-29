@@ -172,7 +172,7 @@ export default function TemplatesPage() {
   const templates = [...BUILT_IN_TEMPLATES, ...customTemplates]
   const current = useAppStore((s) => templates.find((x) => x.id === s.templateId))
   const changed = useLookChanged(preview ? undefined : current)
-  const [filter, setFilter] = useState<Filter>(recent.length ? 'recent' : 'all')
+  const [filter, setFilter] = useState<Filter>('all')
   const [menuOf, setMenuOf] = useState<string | null>(null)
 
   const shown = filtered(templates, filter, recent, favorite)

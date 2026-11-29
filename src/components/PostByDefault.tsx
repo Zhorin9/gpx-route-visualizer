@@ -22,9 +22,10 @@ export default function PostByDefault() {
     if (decided || previewing) return
     decided = true
     if (hasBackground) return
-    const { showMapBackground, applyTemplate, templateParts, showToast, updateCollage } = useAppStore.getState()
+    const { updateMap, showMapBackground, applyTemplate, templateParts, showToast, updateCollage } = useAppStore.getState()
     showMapBackground()
     applyTemplate(POST_TEMPLATE, templateParts)
+    updateMap({ labels: false })
     showToast(t('postByDefault.made', { name: templateName(POST_TEMPLATE) }), {
       label: t('postByDefault.keepTransparent'),
       run: () => updateCollage({ bgKind: 'transparent' }),

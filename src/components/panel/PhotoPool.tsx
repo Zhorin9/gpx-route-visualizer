@@ -51,7 +51,7 @@ export default function PhotoPool() {
           {photoError}
         </p>
       )}
-      <FileButton accept="image/*" multiple onFiles={importFiles} variant={photos.length ? 'secondary' : 'primary'} icon={<IconUpload />} block>
+      <FileButton accept="image/*" multiple onFiles={importFiles} icon={<IconUpload />} block>
         {t('photoPool.addPhotos')}
       </FileButton>
       <p className="hint">

@@ -140,6 +140,13 @@ describe('projection', () => {
     expect(b.maxY).toBeCloseTo(1270)
     expect((b.minX + b.maxX) / 2).toBeCloseTo(540)
   })
+
+  it('keeps a tall route above a bottom margin too, such as the story reply zone', () => {
+    const points = [pt(0, null, 49, 20), pt(0, null, 50, 20.1)]
+    const b = flatBounds(projectWithFit(points, fitMercator(points, 1080, 1920, 80, 400, 400)))
+    expect(b.minY).toBeCloseTo(400)
+    expect(b.maxY).toBeCloseTo(1520)
+  })
 })
 
 describe('multi-day tracks', () => {

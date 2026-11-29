@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCanAnimate } from '../hooks'
 import { useAppStore } from '../../../store/useAppStore'
@@ -43,6 +44,7 @@ export default function PlaybackBar() {
         step={0.01}
         value={Math.min(t, total)}
         disabled={exporting}
+        style={{ '--fill': `${total ? (Math.min(t, total) / total) * 100 : 0}%` } as CSSProperties}
         onChange={(e) => {
           pause()
           seek(Number(e.target.value))
