@@ -12,6 +12,7 @@ import { DEFAULT_MAP_STICKER, resolvedShape, stickerIdOf, stickerKind, withLook,
 import RotationField from '../../components/fields/RotationField'
 import { IconCopy, IconMove, IconReset, IconTrash } from '../../components/icons'
 import { usePanningSticker } from './panMode'
+import type { WindowFrame } from './shape'
 import Button from '../../components/ui/Button'
 import ElementPngSection from '../../components/panel/ElementPngSection'
 import { useAppStore } from '../../store/useAppStore'
@@ -28,13 +29,8 @@ function PanControls({ sticker, onCentre }: { sticker: MapSticker; onCentre: () 
   const { t } = useTranslation()
   const panning = usePanningSticker((p) => p.id === sticker.id)
   const setPanning = usePanningSticker((p) => p.set)
-  const zoomed = (sticker.zoom ?? 1) > 1
   const pan = sticker.pan ?? DEFAULT_MAP_STICKER.pan
   useEffect(() => () => usePanningSticker.getState().set(null), [sticker.id])
-  useEffect(() => {
-    if (!zoomed) setPanning(null)
-  }, [zoomed, setPanning])
-  if (!zoomed) return <p className="hint">{t('mapSticker.zoomToPanHint')}</p>
   return (
     <>
       <div className="button-row">
@@ -79,6 +75,7 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
   const looks: MapStickerLook[] = ['journal', 'notes', 'sticker', 'sketch']
   const edges: MapStickerEdge[] = ['none', 'white', 'ink']
   const shadows: MapStickerShadow[] = ['none', 'soft', 'hard']
+  const frames: WindowFrame[] = ['circle', 'rounded', 'stamp']
   return (
     <>
       <Segmented
@@ -88,10 +85,20 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
         options={[
           { value: 'country', label: t('mapSticker.shapes.country') },
           { value: 'hull', label: t('mapSticker.shapes.hull') },
+          { value: 'window', label: t('mapSticker.shapes.window') },
           { value: 'region', label: t('mapSticker.shapes.regionLater'), disabled: true },
         ]}
         onChange={(v) => v !== 'region' && update({ shape: v })}
       />
+      {shape === 'window' && (
+        <Segmented
+          label={t('mapSticker.frame')}
+          showLabel
+          value={sticker.frame ?? DEFAULT_MAP_STICKER.frame}
+          options={frames.map((value) => ({ value, label: t(`mapSticker.frames.${value}`) }))}
+          onChange={(frame) => update({ frame })}
+        />
+      )}
       <Segmented
         label={t('mapSticker.look')}
         showLabel
@@ -143,11 +150,11 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
         max={400}
         value={Math.round((sticker.zoom ?? 1) * 100)}
         defaultValue={100}
-        onChange={(v) => update(v === 100 ? { zoom: 1, pan: { x: 0, y: 0 } } : { zoom: v / 100 })}
+        onChange={(v) => update({ zoom: v / 100 })}
       />
-      <PanControls sticker={sticker} onCentre={() => update({ pan: { x: 0, y: 0 } })} />
+      {shape === 'window' && <PanControls sticker={sticker} onCentre={() => update({ pan: { x: 0, y: 0 } })} />}
       <RotationField value={sticker.rotation ?? 0} onChange={(rotation) => update({ rotation })} />
-      {shape === 'hull' && (
+      {shape !== 'country' && (
         <SliderField
           label={t('mapSticker.margin')}
           unit="%"

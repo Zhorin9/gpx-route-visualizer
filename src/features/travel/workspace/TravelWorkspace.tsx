@@ -3,6 +3,7 @@ import type { Map as MapLibreMap, Marker } from 'maplibre-gl'
 import { useTranslation } from 'react-i18next'
 import i18n from '../../../i18n'
 import CenterViewSwitch from '../../../components/CenterViewSwitch'
+import useMediaQuery, { PHONE_QUERY } from '../../../hooks/useMediaQuery'
 import { IconFit, IconLayers, IconMinus, IconPlus, IconRoute } from '../../../components/icons'
 import { FORMATS } from '../../../core/formats/registry'
 import { nextId } from '../../../store/defaults'
@@ -33,6 +34,7 @@ const DRAG_DELAY_MS = 400
 const LINE_HINT_MS = 600
 // Height of the live preview in the corner; its width follows the format.
 const PREVIEW_H = 176
+const PHONE_PREVIEW_H = 96
 
 const LOOKS = [
   { id: 'light', label: 'travel.workspace.looks.light', style: { styleId: 'positron', hillshade: false } },
@@ -126,7 +128,8 @@ export default function TravelWorkspace({ preview }: { preview: (box: { width: n
   const frameCorners = fit
     ? [lngLatAt(fit, transform, { x: 0, y: 0 }), lngLatAt(fit, transform, { x: frameW, y: h })].map(([lon, lat]) => ({ lon, lat }))
     : null
-  const previewBox = { width: Math.min(300, (PREVIEW_H * frameW) / h), height: PREVIEW_H }
+  const previewH = useMediaQuery(PHONE_QUERY) ? PHONE_PREVIEW_H : PREVIEW_H
+  const previewBox = { width: Math.min(300, (previewH * frameW) / h), height: previewH }
   const aiming = insert != null || pick != null
   // The frame's corners and the preview's width for the map's own handlers.
   const viewRef = useRef({ frame: frameCorners, aside: previewBox.width })

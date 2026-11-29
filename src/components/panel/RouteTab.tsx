@@ -9,10 +9,10 @@ import StatusCard from '../ui/StatusCard'
 import GpxErrorCard from '../GpxErrorCard'
 import { IconClose, IconEye, IconEyeOff, IconPlus, IconUpload } from '../icons'
 import KindIcon from '../place/KindIcon'
-import SubTabs from '../../core/panel/SubTabs'
+import SubTabs, { type OwnPage } from '../../core/panel/SubTabs'
 import { panelSections } from '../../core/panel/registry'
 import RangeTab from './RangeTab'
-import StyleTab from './StyleTab'
+import { EffectsSections, LineStyleSections } from './StyleTab'
 import PlaceEditor from './PlaceEditor'
 import ElementRow from './ElementRow'
 import useGpxImport, { GPX_ACCEPT } from '../../hooks/useGpxImport'
@@ -156,7 +156,6 @@ function RoutesSection() {
           />
         </>
       )}
-      {!multi && <p className="hint">{t('routeTab.lineColorHint')}</p>}
     </Section>
   )
 }
@@ -213,21 +212,47 @@ function PoiSection() {
   )
 }
 
-function RouteLinePage() {
-  const selection = useAppStore((s) => s.selection)
+function SectionsInside({ page }: { page: string }) {
+  const mode = useAppStore((s) => s.mode)
+  return panelSections('route', mode)
+    .filter((s) => s.insidePage === page)
+    .map((s) => <s.Component key={s.id} />)
+}
+
+function LinePage() {
   return (
     <>
       <RoutesSection />
-      <MarkersSection />
-      <PoiSection />
-      {selection?.kind === 'waypoint' && <PlaceEditor id={selection.id} />}
-      <RangeTab />
-      <StyleTab />
+      <SectionsInside page="line" />
+      <LineStyleSections />
     </>
   )
 }
 
-// Kolor, Profil and Statystyki are added by their features.
+function DataPage() {
+  return <SectionsInside page="data" />
+}
+
+function OnRoutePage() {
+  const selection = useAppStore((s) => s.selection)
+  return (
+    <>
+      <MarkersSection />
+      <PoiSection />
+      {selection?.kind === 'waypoint' && <PlaceEditor id={selection.id} />}
+    </>
+  )
+}
+
+const OWN_PAGES: OwnPage[] = [
+  { id: 'line', label: 'routeTab.line', Component: LinePage },
+  { id: 'effects', label: 'routeTab.effects', Component: EffectsSections },
+  { id: 'range', label: 'routeTab.range', Component: RangeTab },
+  { id: 'onRoute', label: 'routeTab.onRoute', Component: OnRoutePage },
+  { id: 'data', label: 'routeTab.data', Component: DataPage },
+]
+
+// Features add Kolor inside Linia, and Statystyki and Profil inside Dane.
 export default function RouteTab() {
   const hasRoute = useHasRoute()
   const mode = useAppStore((s) => s.mode)
@@ -239,5 +264,5 @@ export default function RouteTab() {
     const trip = planning && panelSections('route', mode).find((p) => p.id === TRIP_PAGE)
     return trip ? <trip.Component /> : <RouteEmpty />
   }
-  return <SubTabs tab="route" own={[{ id: 'line', label: 'routeTab.line', Component: RouteLinePage }]} first={tripOnly ? TRIP_PAGE : undefined} />
+  return <SubTabs tab="route" own={OWN_PAGES} first={tripOnly ? TRIP_PAGE : undefined} />
 }

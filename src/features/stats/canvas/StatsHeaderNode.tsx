@@ -11,12 +11,7 @@ import type { ArrangeInput } from '../model/arrangements'
 import { arrangementFor } from '../model/registry'
 import { useStatsChips } from '../useStatsChips'
 import { textShadow } from '../../../core/canvas/shadows'
-
-function statsYBelowTitle(title: { y: number; fontSize: number; lines: number }): number {
-  return Math.round(title.y + title.fontSize * (title.lines + 0.3) + 16)
-}
-
-export const STATS_KIND = 'stats'
+import { STATS_KIND, statsYBelowTitle } from '../model/header'
 
 
 // In a side column the figures shrink until none is cut short by its cell.

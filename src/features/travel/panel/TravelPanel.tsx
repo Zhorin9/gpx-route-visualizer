@@ -198,7 +198,7 @@ export default function TravelPanel() {
   return (
     <div className="travel-panel">
       <div className="trip-head">
-        <h6>{t('travel.stops')}</h6>
+        <h2>{t('travel.stops')}</h2>
         {stops.length > 1 && (
           <Button variant="ghost" size="sm" icon={<IconReverse />} onClick={reverse}>
             {t('travel.panel.reverse')}

@@ -7,11 +7,15 @@ import { LAYOUTS, layoutFits } from '../utils/layouts'
 import Button from './ui/Button'
 import FileButton from './ui/FileButton'
 import LanguageSwitch from './LanguageSwitch'
+import useMediaQuery from '../hooks/useMediaQuery'
 import type { ProjectMode } from '../types'
 import './StartScreen.css'
 
+const TOUCH_QUERY = '(pointer: coarse)'
+
 function ModeCard({ kicker, title, body, art, action, note, onDropFiles }: { kicker: string; title: string; body: string; art: ReactNode; action: ReactNode; note: string; onDropFiles?: (files: FileList) => void }) {
   const [over, setOver] = useState(false)
+  const touch = useMediaQuery(TOUCH_QUERY)
   const drop = onDropFiles && {
     onDragOver: (e: DragEvent) => {
       e.preventDefault()
@@ -34,7 +38,7 @@ function ModeCard({ kicker, title, body, art, action, note, onDropFiles }: { kic
       </svg>
       <div className="mode-card-action">
         {action}
-        <span className="mode-card-note">{note}</span>
+        {!(onDropFiles && touch) && <span className="mode-card-note">{note}</span>}
       </div>
     </section>
   )

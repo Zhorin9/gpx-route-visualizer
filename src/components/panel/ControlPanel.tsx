@@ -12,7 +12,7 @@ import type { TKey } from '../../i18n'
 type PanelTabDef = TabDef<PanelTab> & { label: TKey }
 
 const TABS: PanelTabDef[] = [
-  { key: 'route', label: 'controlPanel.map', icon: <IconRoute /> },
+  { key: 'route', label: 'controlPanel.routeGroup', icon: <IconRoute /> },
   { key: 'media', label: 'controlPanel.photos', icon: <IconImage /> },
   { key: 'texts', label: 'controlPanel.texts', icon: <IconType /> },
   { key: 'style', label: 'controlPanel.style', icon: <IconPalette /> },

@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next'
+import CheckboxField from '../fields/CheckboxField'
+import ColorField from '../fields/ColorField'
 import RangeSliderField from '../fields/RangeSliderField'
 import SliderField from '../fields/SliderField'
 import Section from '../ui/Section'
+import { DEFAULT_ROUTE_STYLE } from '../../store/defaults'
 import useRouteRange from '../../hooks/useRouteRange'
 import { useRangeStats, useTrackDays } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
@@ -17,7 +20,9 @@ export default function RangeTab() {
   const progress = useAppStore((s) => s.progress)
   const setProgress = useAppStore((s) => s.setProgress)
   const selectDay = useAppStore((s) => s.selectDay)
-  const isSchematic = useAppStore((s) => s.routeStyle.shape === 'schematic')
+  const style = useAppStore((s) => s.routeStyle)
+  const update = useAppStore((s) => s.updateRouteStyle)
+  const isSchematic = style.shape === 'schematic'
   const days = useTrackDays()
   const stats = useRangeStats()
   const { lastIndex, describe } = useRouteRange()
@@ -101,6 +106,35 @@ export default function RangeTab() {
         <p className="hint">
           {isSchematic ? t('rangeTab.schematicHint') : t('rangeTab.progressHint')}
         </p>
+        {!isSchematic && (
+          <>
+            <CheckboxField label={t('styleTab.remainingVisible')} checked={style.remainingVisible} onChange={(remainingVisible) => update({ remainingVisible })} />
+            {style.remainingVisible && (
+              <>
+                <ColorField label={t('styleTab.color')} value={style.remainingColor} onChange={(remainingColor) => update({ remainingColor })} />
+                <SliderField
+                  label={t('styleTab.width')}
+                  unit="px"
+                  min={1}
+                  max={12}
+                  step={0.5}
+                  value={style.remainingWidth}
+                  defaultValue={DEFAULT_ROUTE_STYLE.remainingWidth}
+                  onChange={(remainingWidth) => update({ remainingWidth })}
+                />
+                <SliderField
+                  label={t('styleTab.opacity')}
+                  unit="%"
+                  min={5}
+                  value={Math.round(style.remainingOpacity * 100)}
+                  defaultValue={Math.round(DEFAULT_ROUTE_STYLE.remainingOpacity * 100)}
+                  onChange={(v) => update({ remainingOpacity: v / 100 })}
+                />
+                <CheckboxField label={t('styleTab.dashed')} checked={style.remainingDashed} onChange={(remainingDashed) => update({ remainingDashed })} />
+              </>
+            )}
+          </>
+        )}
       </Section>
     </>
   )

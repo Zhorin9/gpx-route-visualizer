@@ -200,7 +200,7 @@ export default function ElementsTab() {
     <>
       <StyleInUse />
       <div className="button-row">
-        <Button variant="primary" icon={<IconPlus />} onClick={() => addText()}>
+        <Button icon={<IconPlus />} onClick={() => addText()}>
           {t('elementsTab.text')}
         </Button>
         <Button icon={<IconPlus />} onClick={() => addText('icon')}>

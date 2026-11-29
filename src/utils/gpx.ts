@@ -237,12 +237,13 @@ export interface MercatorFit {
   y0: number
 }
 
-export function fitMercator(points: GpxPoint[], boxWidth: number, boxHeight: number, padding = 80): MercatorFit {
+export function fitMercator(points: GpxPoint[], boxWidth: number, boxHeight: number, padding = 80, top = padding, bottom = padding): MercatorFit {
   const { minX, maxX, minY, maxY } = flatBounds(projectWithFit(points, { scale: 1, x0: 0, y0: 0 }))
   const w = maxX - minX || 1e-9
   const h = maxY - minY || 1e-9
-  const scale = Math.min((boxWidth - padding * 2) / w, (boxHeight - padding * 2) / h)
-  return { scale, x0: minX - (boxWidth - w * scale) / 2 / scale, y0: minY - (boxHeight - h * scale) / 2 / scale }
+  const freeH = boxHeight - top - bottom
+  const scale = Math.min((boxWidth - padding * 2) / w, freeH / h)
+  return { scale, x0: minX - (boxWidth - w * scale) / 2 / scale, y0: minY - (top + (freeH - h * scale) / 2) / scale }
 }
 
 export function projectWithFit(points: GpxPoint[], fit: MercatorFit): Float64Array {

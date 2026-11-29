@@ -9,6 +9,7 @@ export interface PanelSection {
   tab: TabKey
   // The project modes it shows in; every mode when unset.
   modes?: ProjectMode[]
+  insidePage?: string
   order: number
   Component: ComponentType
 }

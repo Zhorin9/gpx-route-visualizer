@@ -16,7 +16,9 @@ import { finishMap } from './model/mood'
 import { FORMATS } from '../../core/formats/registry'
 import { drawSketch } from './sketch/draw'
 import { sketchFrame } from './sketch/frame'
-import MapPanel, { MapCreditFields } from './panel/MapPanel'
+import { MapCreditFields } from './panel/MapPanel'
+import MapPage, { MapSettingsLink } from './panel/MapPage'
+import { registerPanelSection } from '../../core/panel/registry'
 import { MAP_CREDIT_KIND, mapIsSeeThrough } from './types'
 import './map.css'
 
@@ -31,7 +33,8 @@ async function renderSketchImage(state: AppState, scene: MapScene, scale: number
 }
 
 export function registerMap() {
-  registerBackgroundKind({ kind: 'map', label: 'map.label', select: () => useAppStore.getState().showMapBackground(), Panel: MapPanel })
+  registerBackgroundKind({ kind: 'map', label: 'map.label', select: () => useAppStore.getState().showMapBackground(), Panel: MapSettingsLink })
+  registerPanelSection({ id: 'map', label: 'map.label', tab: 'route', modes: ['map'], order: 35, Component: MapPage })
   addStageUnderlay(MapUnderlay)
   registerCanvasElement({
     kind: MAP_CREDIT_KIND,
@@ -42,8 +45,8 @@ export function registerMap() {
     useIsAvailable: useMapShown,
     Node: MapCreditNode,
     Editor: MapCreditFields,
-    tab: 'style',
-    subTab: 'background',
+    tab: 'route',
+    subTab: 'map',
   })
 
   let lastUnderlay: { key: string; refs: unknown[]; image: HTMLCanvasElement } | null = null

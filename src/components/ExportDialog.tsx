@@ -114,7 +114,11 @@ const ProofsContext = createContext<Partial<Record<AspectKey, string>>>({})
 
 export default function ExportDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
-  const proofs = useFormatProofs(FORMAT_ORDER)
+  const [order] = useState(() => {
+    const current = useAppStore.getState().aspectKey
+    return [current, ...FORMAT_ORDER.filter((f) => f !== current)]
+  })
+  const proofs = useFormatProofs(order)
   return (
     <Dialog title={t('exportTab.download')} onClose={onClose} className="export-dialog" closeButton>
       <ProofsContext value={proofs}>
@@ -153,11 +157,15 @@ function ImageExport() {
   const fileNames = formats.flatMap((f) => exportFileNames(format, fileScale, f, baseName, slidesIn(f)))
   const hasContent = hasRoute || hasBackground
   const canExport = hasContent && formats.length > 0 && !exporting
+  const proofsDone = FORMAT_ORDER.filter((f) => proofs[f]).length
+  const proofing = exporting && !downloading && proofsDone < FORMAT_ORDER.length
   const warnings = seriesWarnings(slides, new Map(photos.map((p) => [p.id, p])), points)
   const zipped = fileNames.length > 1
   const summary = !hasContent
     ? t('exportTab.noContent')
-    : zipped
+    : proofing
+      ? t('exportTab.preparingProofs', { done: proofsDone, total: FORMAT_ORDER.length })
+      : zipped
       ? t('exportTab.filesInOneZip', { count: fileNames.length })
       : (fileNames[0] ?? t('exportTab.pickFormat'))
 
@@ -286,7 +294,7 @@ function ImageExport() {
           </div>
         ) : (
           <Button variant="primary" icon={<IconDownload />} disabled={!canExport} onClick={download}>
-            {downloading ? t('exportTab.preparing') : t('exportTab.downloadFormat', { format: zipped ? 'ZIP' : format.toUpperCase() })}
+            {downloading || proofing ? t('exportTab.preparing') : t('exportTab.downloadFormat', { format: zipped ? 'ZIP' : format.toUpperCase() })}
           </Button>
         )}
       </footer>

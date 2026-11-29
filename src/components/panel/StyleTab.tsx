@@ -3,7 +3,6 @@ import SliderField from '../fields/SliderField'
 import CheckboxField from '../fields/CheckboxField'
 import ColorField from '../fields/ColorField'
 import Button from '../ui/Button'
-import { IconPlus } from '../icons'
 import Section from '../ui/Section'
 import Segmented from '../ui/Segmented'
 import { DEFAULT_ROUTE_STYLE, STYLE_PRESETS } from '../../store/defaults'
@@ -28,15 +27,12 @@ function matchesPreset(style: RouteStyle, preset: StylePreset): boolean {
   return Object.entries(STYLE_PRESETS[preset]).every(([key, value]) => style[key as keyof RouteStyle] === value)
 }
 
-export default function StyleTab() {
+export function LineStyleSections() {
   const { t } = useTranslation()
   const style = useAppStore((s) => s.routeStyle)
   const update = useAppStore((s) => s.updateRouteStyle)
   const applyStylePreset = useAppStore((s) => s.applyStylePreset)
-  const addMapSticker = useAppStore((s) => s.addMapSticker)
   const isSchematic = style.shape === 'schematic'
-  const casing = style.casing
-  const setCasing = (patch: Partial<RouteCasing>) => update({ casing: { ...DEFAULT_CASING, ...casing, ...patch } })
 
   return (
     <>
@@ -80,14 +76,19 @@ export default function StyleTab() {
         <CheckboxField label={t('styleTab.dashed')} checked={style.dashed} onChange={(dashed) => update({ dashed, dotted: false })} />
         <CheckboxField label={t('styleTab.dotted')} checked={style.dotted} onChange={(dotted) => update({ dotted, dashed: false })} />
       </Section>
+    </>
+  )
+}
 
-      <Section title={t('styleTab.mapSticker')}>
-        <Button icon={<IconPlus />} onClick={addMapSticker}>
-          {t('styleTab.mapStickerAdd')}
-        </Button>
-        <p className="hint">{t('styleTab.mapStickerHint')}</p>
-      </Section>
+export function EffectsSections() {
+  const { t } = useTranslation()
+  const style = useAppStore((s) => s.routeStyle)
+  const update = useAppStore((s) => s.updateRouteStyle)
+  const casing = style.casing
+  const setCasing = (patch: Partial<RouteCasing>) => update({ casing: { ...DEFAULT_CASING, ...casing, ...patch } })
 
+  return (
+    <>
       <Section title={t('styleTab.handDrawn')}>
         <CheckboxField label={t('styleTab.penShake')} checked={!!style.pen} onChange={(on) => update({ pen: on ? 1 : undefined })} />
         {style.pen ? <SliderField label={t('styleTab.shake')} min={0.5} max={2} step={0.1} value={style.pen} defaultValue={1} onChange={(pen) => update({ pen })} /> : null}
@@ -141,40 +142,6 @@ export default function StyleTab() {
           </>
         )}
       </Section>
-
-      {!isSchematic && (
-        <Section title={t('styleTab.remaining')}>
-          <CheckboxField
-            label={t('styleTab.remainingVisible')}
-            checked={style.remainingVisible}
-            onChange={(remainingVisible) => update({ remainingVisible })}
-          />
-          {style.remainingVisible && (
-            <>
-              <ColorField label={t('styleTab.color')} value={style.remainingColor} onChange={(remainingColor) => update({ remainingColor })} />
-              <SliderField
-                label={t('styleTab.width')}
-                unit="px"
-                min={1}
-                max={12}
-                step={0.5}
-                value={style.remainingWidth}
-                defaultValue={DEFAULT_ROUTE_STYLE.remainingWidth}
-                onChange={(remainingWidth) => update({ remainingWidth })}
-              />
-              <SliderField
-                label={t('styleTab.opacity')}
-                unit="%"
-                min={5}
-                value={Math.round(style.remainingOpacity * 100)}
-                defaultValue={Math.round(DEFAULT_ROUTE_STYLE.remainingOpacity * 100)}
-                onChange={(v) => update({ remainingOpacity: v / 100 })}
-              />
-              <CheckboxField label={t('styleTab.dashed')} checked={style.remainingDashed} onChange={(remainingDashed) => update({ remainingDashed })} />
-            </>
-          )}
-        </Section>
-      )}
     </>
   )
 }

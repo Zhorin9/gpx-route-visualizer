@@ -1,11 +1,12 @@
 import type { MapPalette } from '../map/types'
+import type { WindowFrame } from './shape'
 
 export const MAP_STICKER_KIND = 'mapSticker'
 
 export type MapStickerLook = 'journal' | 'notes' | 'sticker' | 'sketch'
 export type MapStickerEdge = 'none' | 'white' | 'ink'
 export type MapStickerShadow = 'none' | 'soft' | 'hard'
-export type MapStickerShape = 'auto' | 'country' | 'hull'
+export type MapStickerShape = 'auto' | 'country' | 'hull' | 'window'
 export type MapStickerScope = { kind: 'all' } | { kind: 'day'; day: number; only: boolean }
 
 export interface MapStickerSettings {
@@ -16,6 +17,7 @@ export interface MapStickerSettings {
   zoom: number
   pan: { x: number; y: number }
   shape: MapStickerShape
+  frame: WindowFrame
   look: MapStickerLook
   edge: MapStickerEdge
   shadow: MapStickerShadow
@@ -90,6 +92,7 @@ export const DEFAULT_MAP_STICKER: MapStickerSettings = {
   zoom: 1,
   pan: { x: 0, y: 0 },
   shape: 'auto',
+  frame: 'circle',
   styleId: 'positron',
   routeOutside: true,
   scope: { kind: 'all' },

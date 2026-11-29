@@ -3,7 +3,7 @@ import { measureTextWidth } from './measureText'
 import type { TextNode } from '../types'
 
 // A title never wraps: past this share of the frame width its longest line shrinks it instead.
-const TITLE_MAX_WIDTH = 0.9
+const TITLE_MAX_WIDTH = 0.85
 
 export function displayText(node: Pick<TextNode, 'text' | 'uppercase'>): string {
   return node.uppercase ? node.text.toLocaleUpperCase('pl-PL') : node.text

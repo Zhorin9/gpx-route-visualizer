@@ -130,11 +130,18 @@ function InsetFields({ inset, onChange, disabled }: { inset: CardInset; onChange
   )
 }
 
-function AnimationOff() {
+function AnimationOff({ collage }: { collage: boolean }) {
   const { t } = useTranslation()
+  const updateAnimation = useAppStore((s) => s.updateAnimation)
   return (
     <Section title={t('videoExport.section')}>
-      <p className="hint">{t('videoExport.animationOff')}</p>
+      <p>{t('videoExport.animationOff')}</p>
+      <div>
+        <Button variant="primary" onClick={() => updateAnimation({ enabled: true })}>
+          {t(collage ? 'animation.panel.animatePhotos' : 'animation.panel.animateRoute')}
+        </Button>
+      </div>
+      <p className="hint">{t('videoExport.animationOffHint')}</p>
     </Section>
   )
 }
@@ -163,7 +170,7 @@ export default function VideoExportPanel() {
   const formatOk = support?.find((s) => s.format === job.format)?.supported ?? false
 
   if (!canAnimate) return <p className="hint">{t(collage ? 'videoExport.needPhotos' : 'videoExport.needGpx')}</p>
-  if (!animation.enabled) return <AnimationOff />
+  if (!animation.enabled) return <AnimationOff collage={collage} />
 
   const update = (patch: Partial<VideoJob>) => {
     setJob((j) => {
@@ -261,7 +268,7 @@ export default function VideoExportPanel() {
               value={String(job.scale)}
               options={([1, 2] as const).map((s) => {
                 const frame = FORMATS[job.inset?.frame ?? job.aspect]
-                return { value: String(s), label: `${frame.w * s}×${frame.h * s}${s === 2 ? ' (4K)' : ''}` }
+                return { value: String(s), label: `${frame.w * s}×${frame.h * s}${Math.max(frame.w, frame.h) * s === 3840 ? ' (4K)' : ''}` }
               })}
               onChange={(v) => update({ scale: v === '2' ? 2 : 1 })}
               disabled={rendering}

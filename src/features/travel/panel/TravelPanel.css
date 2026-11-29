@@ -5,7 +5,7 @@
   gap: 14px;
 }
 
-.travel-panel h6 {
+.travel-panel h2 {
   margin: 0;
   font-size: var(--text-md);
   text-transform: uppercase;

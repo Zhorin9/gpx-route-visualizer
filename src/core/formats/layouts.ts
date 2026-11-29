@@ -18,6 +18,7 @@ export interface LayoutStrategy {
 const IDENTITY = { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 }
 // Room kept under a text's top edge so it doesn't run into the bottom safe zone.
 const TEXT_BOTTOM_ROOM = 60
+const TEXT_TOP_ROOM = 30
 const TEXT_GAP = 16
 
 const mapElements = (elements: FormatLayout['elements'], fn: (p: ElementPlacement) => ElementPlacement) =>
@@ -32,7 +33,7 @@ export function insetBelow({ safeZone }: FormatDef): number {
 
 function clampToSafe(y: number, { h, safeZone }: FormatDef): number {
   if (!safeZone) return y
-  return clamp(y, safeZone.top, h - safeZone.bottom - TEXT_BOTTOM_ROOM)
+  return clamp(y, safeZone.top + TEXT_TOP_ROOM, h - safeZone.bottom - TEXT_BOTTOM_ROOM)
 }
 
 // Same width in every portrait format, so only vertical positions change.

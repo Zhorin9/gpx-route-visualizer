@@ -1,0 +1,402 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T20:34:55.523Z",
+  "title": "Design System: Tripcard",
+  "extensions": {
+    "colorMeta": {
+      "compass-brass": {
+        "role": "primary",
+        "displayName": "Compass Brass",
+        "tonalRamp": [
+          "#5a3b0a",
+          "#7d5411",
+          "#a06f24",
+          "#c28d41",
+          "#e1ad66",
+          "#facb8d",
+          "#ffe3bf",
+          "#fff3e4"
+        ]
+      },
+      "compass-brass-deep": {
+        "role": "primary",
+        "displayName": "Compass Brass Deep",
+        "tonalRamp": [
+          "#5a3b0a",
+          "#7d5411",
+          "#a06f24",
+          "#c28d41",
+          "#e1ad66",
+          "#facb8d",
+          "#ffe3bf",
+          "#fff3e4"
+        ]
+      },
+      "compass-brass-darker": {
+        "role": "primary",
+        "displayName": "Compass Brass Darker",
+        "tonalRamp": [
+          "#5a3b0a",
+          "#7d5411",
+          "#a06f24",
+          "#c28d41",
+          "#e1ad66",
+          "#facb8d",
+          "#ffe3bf",
+          "#fff3e4"
+        ]
+      },
+      "compass-brass-ink": {
+        "role": "primary",
+        "displayName": "Compass Brass Ink",
+        "tonalRamp": [
+          "#5a3b0a",
+          "#7d5411",
+          "#a06f24",
+          "#c28d41",
+          "#e1ad66",
+          "#facb8d",
+          "#ffe3bf",
+          "#fff3e4"
+        ]
+      },
+      "compass-brass-wash": {
+        "role": "primary",
+        "displayName": "Compass Brass Wash",
+        "tonalRamp": [
+          "#5a3b0a",
+          "#7d5411",
+          "#a06f24",
+          "#c28d41",
+          "#e1ad66",
+          "#facb8d",
+          "#ffe3bf",
+          "#fff3e4"
+        ]
+      },
+      "chart-paper": {
+        "role": "neutral",
+        "displayName": "Chart Paper",
+        "tonalRamp": [
+          "#2d2b2b",
+          "#444141",
+          "#605d5d",
+          "#7d7979",
+          "#9b9797",
+          "#bab6b6",
+          "#d7d3d3",
+          "#eae7e7"
+        ]
+      },
+      "chart-paper-shade": {
+        "role": "neutral",
+        "displayName": "Chart Paper Shade",
+        "tonalRamp": [
+          "#2d2b2b",
+          "#444141",
+          "#605d5d",
+          "#7d7979",
+          "#9b9797",
+          "#bab6b6",
+          "#d7d3d3",
+          "#eae7e7"
+        ]
+      },
+      "drafting-ink": {
+        "role": "neutral",
+        "displayName": "Drafting Ink",
+        "tonalRamp": [
+          "#2d2b2b",
+          "#444141",
+          "#605d5d",
+          "#7d7979",
+          "#9b9797",
+          "#bab6b6",
+          "#d7d3d3",
+          "#eae7e7"
+        ]
+      },
+      "drafting-ink-muted": {
+        "role": "neutral",
+        "displayName": "Drafting Ink Muted",
+        "canonical": "color-mix(in srgb, #201f1d 70%, transparent)"
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "color-mix(in srgb, #201f1d 16%, transparent)"
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "color-mix(in srgb, #201f1d 35%, transparent)"
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "tonalRamp": [
+          "#2d2b2b",
+          "#444141",
+          "#605d5d",
+          "#7d7979",
+          "#9b9797",
+          "#bab6b6",
+          "#d7d3d3",
+          "#eae7e7"
+        ]
+      },
+      "rust-red": {
+        "role": "error",
+        "displayName": "Rust Red",
+        "tonalRamp": [
+          "#3d1510",
+          "#5c1f17",
+          "#7d2b20",
+          "#a33a2c",
+          "#c15a49",
+          "#d98374",
+          "#ebb0a6",
+          "#f7dcd7"
+        ]
+      },
+      "on-brass": {
+        "role": "neutral",
+        "displayName": "On Brass"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The Tripcard title on the start screen."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Dialog titles; mode-card and status-card titles sit at 26px and 22px around it."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The project name in the top bar."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Every button label; 14px in small buttons."
+      },
+      "label": {
+        "displayName": "Section Label",
+        "purpose": "Uppercase panel section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, dialog copy, mode-card descriptions."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Field labels, inputs, selects, segments, list items."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Tab labels, subtabs, chips; italic and muted for hints."
+      },
+      "kicker": {
+        "displayName": "Kicker",
+        "purpose": "Uppercase brass headers above mode-card titles; muted settings labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "seated",
+        "value": "0 1px 2px color-mix(in srgb, #2d2b2b 14%, transparent)",
+        "purpose": "Small depicted objects only, such as framed photo cells in layout thumbnails."
+      },
+      {
+        "name": "floating",
+        "value": "0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent)",
+        "purpose": "Toolbars over the canvas, toasts, status cards over the canvas."
+      },
+      {
+        "name": "lifted",
+        "value": "0 12px 32px color-mix(in srgb, #2d2b2b 22%, transparent)",
+        "purpose": "Dialogs, the project and settings menus, the colour popover."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state",
+        "value": "0.15s ease",
+        "purpose": "Colour, border and background changes on controls; chevron turns; toggle knob."
+      },
+      {
+        "name": "toast-in",
+        "value": "0.2s ease-out",
+        "purpose": "A toast rises 8px into place."
+      },
+      {
+        "name": "sheet",
+        "value": "0.24s cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "The phone bottom sheet changing height."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "640px"
+      },
+      {
+        "name": "portrait-stack",
+        "value": "699px"
+      },
+      {
+        "name": "tablet-panel",
+        "value": "1023px"
+      },
+      {
+        "name": "compact-top-bar",
+        "value": "860px"
+      },
+      {
+        "name": "start-single-column",
+        "value": "900px"
+      },
+      {
+        "name": "short-landscape",
+        "value": "max-height 520px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action of a view, such as Download.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4v11\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M5 20h14\"/></svg>Pobierz</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 8px 14px; font-family: var(--font-heading, 'Cormorant Garamond', Georgia, serif); font-weight: 600; font-size: 15px; border-radius: var(--radius-sm, 4px); cursor: pointer; white-space: nowrap; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; color: var(--on-accent, #ffffff); background: var(--accent-text, #7d5411); border: 1px solid var(--accent-text, #7d5411); } .ds-btn-primary:hover { background: var(--accent-text-strong, #5a3b0a); border-color: var(--accent-text-strong, #5a3b0a); } .ds-btn-primary:active { background: var(--on-accent-soft, #3a270d); } .ds-btn-primary:focus-visible { outline: 2px solid var(--focus, #b68235); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined panel action, e.g. changing or adding a GPX file.",
+      "html": "<button class=\"ds-btn-secondary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 16V4\"/><path d=\"m7 9 5-5 5 5\"/><path d=\"M5 20h14\"/></svg>Zmień plik GPX</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 8px 14px; font-family: var(--font-heading, 'Cormorant Garamond', Georgia, serif); font-weight: 600; font-size: 15px; border-radius: var(--radius-sm, 4px); cursor: pointer; white-space: nowrap; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; color: var(--text, #201f1d); background: none; border: 1px solid var(--border, color-mix(in srgb, #201f1d 16%, transparent)); } .ds-btn-secondary:hover { background: color-mix(in srgb, var(--text, #201f1d) 7%, transparent); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--focus, #b68235); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Borderless brass action inside toolbars and rows.",
+      "html": "<button class=\"ds-btn-ghost\">Dopasuj</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 8px 14px; font-family: var(--font-heading, 'Cormorant Garamond', Georgia, serif); font-weight: 600; font-size: 15px; border-radius: var(--radius-sm, 4px); cursor: pointer; white-space: nowrap; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; color: var(--accent-text, #7d5411); background: none; border: 1px solid transparent; } .ds-btn-ghost:hover { background: color-mix(in srgb, var(--accent, #b68235) 10%, transparent); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--focus, #b68235); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-text",
+      "description": "Labelled text input: hairline border, brass caret and focus border.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Tytuł</span><input class=\"ds-input\" type=\"text\" value=\"Sample Ride\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-ui, 'Lora', Georgia, serif); font-size: 13px; color: var(--text-muted, color-mix(in srgb, #201f1d 70%, transparent)); } .ds-input { width: 100%; padding: 8px 10px; font: inherit; font-size: 13px; color: var(--text, #201f1d); background: transparent; border: 1px solid var(--border, color-mix(in srgb, #201f1d 16%, transparent)); border-radius: var(--radius-sm, 4px); caret-color: var(--accent, #b68235); transition: border-color 0.15s ease; } .ds-input:hover { border-color: var(--border-strong, color-mix(in srgb, #201f1d 35%, transparent)); } .ds-input:focus { border-color: var(--accent, #b68235); outline: none; } .ds-input:focus-visible { outline: 2px solid var(--focus, #b68235); outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "custom",
+      "refersTo": "button-pressed",
+      "description": "Equal cells in a hairline strip; the active cell gets a 1px inset brass outline.",
+      "html": "<div class=\"ds-segmented\" role=\"radiogroup\"><button class=\"ds-segment\" role=\"radio\" aria-checked=\"false\">Co 10</button><button class=\"ds-segment\" role=\"radio\" aria-checked=\"false\">Co 25</button><button class=\"ds-segment\" role=\"radio\" aria-checked=\"false\">Co 50</button><button class=\"ds-segment is-active\" role=\"radio\" aria-checked=\"true\">Wył.</button></div>",
+      "css": ".ds-segmented { display: flex; overflow: hidden; border: 1px solid var(--border, color-mix(in srgb, #201f1d 16%, transparent)); border-radius: var(--radius-sm, 4px); } .ds-segment { flex: 1; padding: 7px 8px; font-family: var(--font-ui, 'Lora', Georgia, serif); font-size: 13px; color: var(--text, #201f1d); background: none; border: none; cursor: pointer; transition: color 0.15s ease, background 0.15s ease; } .ds-segment + .ds-segment { border-left: 1px solid var(--border, color-mix(in srgb, #201f1d 16%, transparent)); } .ds-segment:hover:not(.is-active) { background: color-mix(in srgb, var(--text, #201f1d) 7%, transparent); } .ds-segment.is-active { color: var(--accent-text, #7d5411); box-shadow: inset 0 0 0 1px var(--accent, #b68235); } .ds-segment:focus-visible { outline: 2px solid var(--focus, #b68235); outline-offset: 2px; }"
+    },
+    {
+      "name": "Panel Tabs",
+      "kind": "nav",
+      "refersTo": "tab-active",
+      "description": "Five equal icon-and-caption tabs; the active one turns brass with a 2px underline.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab is-active\" role=\"tab\" aria-selected=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z\"/><path d=\"M9 4v14\"/><path d=\"M15 6v14\"/></svg><span>Mapa</span></button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"1\"/><circle cx=\"9\" cy=\"10\" r=\"2\"/><path d=\"m21 16-5-5-9 8\"/></svg><span>Zdjęcia</span></button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 6V4h14v2\"/><path d=\"M12 4v16\"/><path d=\"M9 20h6\"/></svg><span>Teksty</span></button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"8\" cy=\"10\" r=\"1\"/><circle cx=\"12\" cy=\"7.5\" r=\"1\"/><circle cx=\"16\" cy=\"10\" r=\"1\"/></svg><span>Styl</span></button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 5v14l11-7z\"/></svg><span>Animacja</span></button></div>",
+      "css": ".ds-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-bottom: 1px solid var(--border, color-mix(in srgb, #201f1d 16%, transparent)); background: var(--bg, #f3f2f2); } .ds-tab { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; margin-bottom: -1px; font-family: var(--font-ui, 'Lora', Georgia, serif); font-size: 12px; line-height: 1.2; color: var(--text, #201f1d); background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, background 0.15s ease; } .ds-tab:hover { background: color-mix(in srgb, var(--text, #201f1d) 6%, transparent); } .ds-tab.is-active { color: var(--accent-text, #7d5411); border-bottom-color: var(--accent, #b68235); } .ds-tab:focus-visible { outline: 2px solid var(--focus, #b68235); outline-offset: 2px; }"
+    },
+    {
+      "name": "Subtabs",
+      "kind": "chip",
+      "refersTo": "subtab-active",
+      "description": "Muted pills above panel sections; the active pill is ink on a 9% ink tint.",
+      "html": "<div class=\"ds-subtabs\"><button class=\"ds-subtab is-active\">Linia</button><button class=\"ds-subtab\">Kolor</button><button class=\"ds-subtab\">Profil</button><button class=\"ds-subtab\">Statystyki</button></div>",
+      "css": ".ds-subtabs { display: flex; flex-wrap: wrap; gap: 4px; } .ds-subtab { padding: 5px 10px; font-family: var(--font-ui, 'Lora', Georgia, serif); font-size: 12px; color: var(--text-muted, color-mix(in srgb, #201f1d 70%, transparent)); background: none; border: none; border-radius: 999px; cursor: pointer; } .ds-subtab:hover { color: var(--text, #201f1d); } .ds-subtab.is-active { color: var(--text, #201f1d); background: color-mix(in srgb, var(--text, #201f1d) 9%, transparent); } .ds-subtab:focus-visible { outline: 2px solid var(--focus, #b68235); outline-offset: 2px; }"
+    },
+    {
+      "name": "Toggle",
+      "kind": "input",
+      "refersTo": "input-text",
+      "description": "A 36 by 20px capsule switch; on, the outline and knob turn brass.",
+      "html": "<label class=\"ds-toggle\"><span>Pokaż legendę</span><input type=\"checkbox\" checked></label>",
+      "css": ".ds-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--font-ui, 'Lora', Georgia, serif); font-size: 13px; color: var(--text, #201f1d); cursor: pointer; } .ds-toggle input { appearance: none; position: relative; flex-shrink: 0; width: 36px; height: 20px; margin: 0; border: 1px solid var(--border-strong, color-mix(in srgb, #201f1d 35%, transparent)); border-radius: 10px; cursor: pointer; transition: border-color 0.15s ease; } .ds-toggle input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--placeholder-strong, #bab6b6); transition: transform 0.15s ease, background 0.15s ease; } .ds-toggle input:checked { border-color: var(--accent, #b68235); } .ds-toggle input:checked::after { background: var(--accent, #b68235); transform: translateX(16px); } .ds-toggle input:focus-visible { outline: 2px solid var(--focus, #b68235); outline-offset: 2px; }"
+    },
+    {
+      "name": "Mode Card",
+      "kind": "card",
+      "refersTo": "mode-card",
+      "description": "A start-screen starting point: brass kicker, serif title, line drawing in brass, primary action.",
+      "html": "<article class=\"ds-mode-card\"><span class=\"ds-mode-kicker\">Aktywność</span><h2>Dodaj trasę GPX</h2><p>Rower, bieg, wędrówka. Kolorowanie według prędkości lub nachylenia, profil wysokości i statystyki wyliczone z pliku.</p><svg class=\"ds-mode-art\" viewBox=\"0 0 200 60\" fill=\"none\" aria-hidden=\"true\"><path d=\"M4 50 C 40 30, 60 30, 90 42 S 150 20, 196 14\"/></svg><div class=\"ds-mode-action\"><button class=\"ds-mode-btn\">Wybierz plik .gpx</button><span>lub przeciągnij tutaj</span></div></article>",
+      "css": ".ds-mode-card { display: flex; flex-direction: column; gap: 14px; max-width: 360px; padding: 32px; font-family: var(--font-ui, 'Lora', Georgia, serif); color: var(--text, #201f1d); background: var(--bg, #f3f2f2); border: 1px solid var(--border, color-mix(in srgb, #201f1d 16%, transparent)); border-radius: var(--radius-lg, 7px); } .ds-mode-kicker { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text, #7d5411); } .ds-mode-card h2 { margin: 0; font-family: var(--font-heading, 'Cormorant Garamond', Georgia, serif); font-weight: 600; font-size: 26px; line-height: 1.12; letter-spacing: -0.015em; } .ds-mode-card p { margin: 0; font-size: 14px; line-height: 1.55; text-wrap: pretty; } .ds-mode-art { width: 100%; height: 60px; stroke: var(--accent, #b68235); stroke-width: 2; stroke-linecap: round; } .ds-mode-action { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; color: var(--text-muted, color-mix(in srgb, #201f1d 70%, transparent)); } .ds-mode-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 8px 14px; font-family: var(--font-heading, 'Cormorant Garamond', Georgia, serif); font-weight: 600; font-size: 15px; border-radius: var(--radius-sm, 4px); cursor: pointer; white-space: nowrap; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; color: var(--on-accent, #ffffff); background: var(--accent-text, #7d5411); border: 1px solid var(--accent-text, #7d5411); } .ds-mode-btn:hover { background: var(--accent-text-strong, #5a3b0a); border-color: var(--accent-text-strong, #5a3b0a); } .ds-mode-btn:focus-visible { outline: 2px solid var(--focus, #b68235); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Cartographer's Desk",
+    "overview": "The editor is a map-maker's table. Chart paper is the ground, drafting ink is the type, and compass brass is the one instrument on the desk: it draws the lines that say what is active, where focus is and where a photo will land. Everything sits flat on the paper and is separated by fine hairlines, the way a drafted sheet is ruled; only tools picked up off the desk (menus, dialogs, floating toolbars, toasts) cast a shadow.\n\nThe mood is calm and bookish, warm and analog. Type is serif throughout: Cormorant Garamond for headings, section labels and buttons, Lora for everything read or typed. Colour is paper greys and brass; there is no gloss, no gradient and no second accent in the chrome. Controls are refined and restrained: outlines, underlines and thin rings carry state, and one filled brass button marks the main action of a view.\n\nThis document covers the editor's own interface. The graphics people make with it (their fonts, templates, frames, route colours and map styles) are content, chosen per design, and follow none of these rules. The editor changes material only where it shows a finished design as an object: the export contact sheet lays every format on dark graphite to be judged like prints, and the preview in the trip map's corner sits on a dark mount.",
+    "keyCharacteristics": [
+      "Chart-paper ground (#f3f2f2), drafting-ink text (#201f1d), one brass accent.",
+      "Brass is drawn as a line (underline, inset outline, ring, dashed drop zone), rarely as a fill.",
+      "Serif everywhere: Cormorant Garamond to name things, Lora to read them.",
+      "Flat surfaces divided by 1px hairlines; shadow only for floating layers.",
+      "Small radii (4px controls, 7px work surfaces); floating sheets are square.",
+      "Compact desktop panel (11 to 13px controls); larger type in the phone sheet."
+    ],
+    "rules": [
+      {
+        "name": "The Semantic Token Rule",
+        "body": "Component stylesheets use only the semantic tokens in `src/index.css` (`--accent`, `--accent-text`, `--border`, `--surface` and so on), never a palette step (`--color-accent-300`) or a literal colour. `src/theme.test.ts` enforces it, so a dark theme can later redefine the tokens alone.",
+        "section": "colors"
+      },
+      {
+        "name": "The Line-Not-Letter Rule",
+        "body": "Compass Brass (#b68235) draws lines; it is never used for text, which it can't carry at 13px on Chart Paper (about 3:1). Brass text uses Compass Brass Deep (#7d5411) or darker.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Instrument Rule",
+        "body": "Brass is the only accent in the chrome. Other hues appear only where they carry a meaning of their own: Rust Red for destruction and errors, and the per-track colours of the animation timeline.",
+        "section": "colors"
+      },
+      {
+        "name": "The Name-and-Read Rule",
+        "body": "Cormorant Garamond names things (headings, section labels, buttons); Lora is for everything read or typed. Don't set a paragraph or an input in Cormorant Garamond.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Numbers that change or line up (slider values, stat readouts, zoom percent, hex codes, range labels) use `font-variant-numeric: tabular-nums`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Desk Rule",
+        "body": "Resting surfaces never cast a shadow; hairlines separate them. A shadow means the layer floats above the work and will go away.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use only the semantic tokens from `src/index.css` in component stylesheets (The Semantic Token Rule).",
+      "**Do** show state with a brass line: a 2px underline for the active tab, a 1px inset outline for the active segment, a 2px outline 2px out for keyboard focus.",
+      "**Do** keep a single filled Compass Brass Deep (#7d5411) button per view, for its main action.",
+      "**Do** set headings, section labels and buttons in Cormorant Garamond 600, and everything read or typed in Lora.",
+      "**Do** separate panel sections with a hairline rule and an uppercase 13px Cormorant Garamond label (0.08em tracking).",
+      "**Do** use tabular figures for values that change or line up.",
+      "**Do** give touch targets at least 36px on coarse pointers and in the phone canvas toolbar.",
+      "**Do** honour `prefers-reduced-motion`; motion stays at 0.15 to 0.24s."
+    ],
+    "donts": [
+      "**Don't** set text in Compass Brass (#b68235); brass text uses #7d5411 or darker (The Line-Not-Letter Rule).",
+      "**Don't** write a literal colour or a palette step (`--color-*`) in a component stylesheet.",
+      "**Don't** put a shadow on a resting surface; use a hairline (The Flat Desk Rule).",
+      "**Don't** round floating sheets; dialogs and menus are square.",
+      "**Don't** add a second accent hue for interface states; only Rust Red and the timeline track colours carry their own meaning.",
+      "**Don't** apply these rules to the user's designs on the canvas; templates, fonts and frames there are content."
+    ]
+  }
+}
