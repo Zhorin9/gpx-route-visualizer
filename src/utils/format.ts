@@ -18,7 +18,7 @@ export function formatDuration(ms: number): string {
   const totalMinutes = Math.round(ms / 60000)
   const h = Math.floor(totalMinutes / 60)
   const m = totalMinutes % 60
-  return h > 0 ? `${h}h ${m}m` : `${m}m`
+  return h > 0 ? `${h} h ${m} min` : `${m} min`
 }
 
 export function formatClock(ms: number): string {

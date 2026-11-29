@@ -132,6 +132,14 @@ describe('projection', () => {
     expect(b.minY).toBeGreaterThanOrEqual(0)
     expect(b.maxY).toBeLessThanOrEqual(1920)
   })
+
+  it('keeps a tall route between the top margin and the bottom padding, centred in what is left', () => {
+    const points = [pt(0, null, 49, 20), pt(0, null, 50, 20.1)]
+    const b = flatBounds(projectWithFit(points, fitMercator(points, 1080, 1350, 80, 400)))
+    expect(b.minY).toBeCloseTo(400)
+    expect(b.maxY).toBeCloseTo(1270)
+    expect((b.minX + b.maxX) / 2).toBeCloseTo(540)
+  })
 })
 
 describe('multi-day tracks', () => {

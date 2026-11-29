@@ -27,7 +27,7 @@ export function registerDataColor() {
     Node: ColorLegendNode,
     Editor: ColorLegendEditor,
     tab: 'route',
-    subTab: 'color',
+    subTab: 'line',
   })
-  registerPanelSection({ id: 'color', label: 'dataColor.section', tab: 'route', order: 10, Component: ColorPage })
+  registerPanelSection({ id: 'color', label: 'dataColor.section', tab: 'route', insidePage: 'line', order: 10, Component: ColorPage })
 }

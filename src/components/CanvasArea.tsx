@@ -25,7 +25,7 @@ import Button from './ui/Button'
 import FileButton from './ui/FileButton'
 import StatusCard from './ui/StatusCard'
 import Toast from './ui/Toast'
-import TransparentNote from './TransparentNote'
+import PostByDefault from './PostByDefault'
 
 const VIEWPORT_PADDING = 24
 const PHONE_VIEWPORT_PADDING = 10
@@ -261,6 +261,7 @@ function FrameArea() {
   const { w, h, safeZone } = FORMATS[aspectKey]
   // A tall frame leaves room at its side: the slides go on a rail there instead of under it.
   const rail = h > w && (phone || area.width >= RAIL_MIN_AREA_WIDTH)
+  const strip = !panorama && !(phone && slideCount === 1)
   // A series shows the selected slide, or every slide when asked; a panorama is one picture, so it shows whole.
   const wholeCarousel = useAppStore((s) => s.wholeCarousel)
   const series = !panorama && slideCount > 1 && !wholeCarousel
@@ -292,7 +293,7 @@ function FrameArea() {
     >
       <CanvasToolbar />
       <div className={rail ? 'canvas-body rail' : 'canvas-body'}>
-        {rail && !panorama && <SlideStrip vertical />}
+        {rail && strip && <SlideStrip vertical />}
         <div
           className="canvas-viewport"
           ref={viewportRef}
@@ -324,13 +325,13 @@ function FrameArea() {
           )}
           {safeZone && <SafeZoneToggle />}
           <MapZoomControls />
-          <TransparentNote />
+          <PostByDefault />
         </div>
       </div>
       {canvasControls().map((Controls, i) => (
         <Controls key={i} />
       ))}
-      {!rail && !panorama && <SlideStrip vertical={false} />}
+      {!rail && strip && <SlideStrip vertical={false} />}
       <PhotoSlidesDialog />
       <PhotoPicker />
       <Toast />

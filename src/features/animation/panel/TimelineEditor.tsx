@@ -2,6 +2,7 @@ import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AnimationTrackId } from '../../../core/animation/layers'
 import { useAppStore } from '../../../store/useAppStore'
+import { formatNumber } from '../../../utils/format'
 import { selectDuration } from '../model/timeline'
 import { usePlayback } from '../playback'
 import { TRACK_LABELS, tracksFor, type TrackClip } from '../types'
@@ -60,14 +61,14 @@ function TimelineTrack({ track, scale }: { track: AnimationTrackId; scale: numbe
           aria-valuemin={0}
           aria-valuemax={scale}
           aria-valuenow={clip.start}
-          aria-valuetext={t('animation.timeline.clipValue', { start: clip.start.toFixed(1), duration: clip.duration.toFixed(1) })}
+          aria-valuetext={t('animation.timeline.clipValue', { start: formatNumber(clip.start, 1), duration: formatNumber(clip.duration, 1) })}
           title={t('animation.timeline.clipHint')}
           onPointerDown={(e) => begin(e, 'move')}
           onPointerMove={move}
           onPointerUp={() => (drag.current = null)}
           onKeyDown={onKeyDown}
         >
-          <span className="timeline-clip-text">{clip.duration.toFixed(1)} s</span>
+          <span className="timeline-clip-text">{formatNumber(clip.duration, 1)} s</span>
           <span className="timeline-handle" onPointerDown={(e) => begin(e, 'resize')} onPointerMove={move} onPointerUp={() => (drag.current = null)} />
         </div>
       </div>

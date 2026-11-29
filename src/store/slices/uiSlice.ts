@@ -11,7 +11,7 @@ function settingsTabFor(selection: Selection, openTab: PanelTab): { tab: PanelTa
   const listedInTexts = selection.kind === 'waypoint' || selection.kind === 'element'
   if (selection.kind === 'slot') return { tab: openTab }
   if (listedInTexts && openTab === 'texts') return { tab: 'texts' }
-  if (selection.kind === 'waypoint') return { tab: 'route', page: 'line' }
+  if (selection.kind === 'waypoint') return { tab: 'route', page: 'onRoute' }
   if (selection.kind === 'element') {
     const def = canvasElement(selection.element)
     return { tab: def?.tab ?? 'texts', page: def?.subTab }

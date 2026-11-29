@@ -7,11 +7,22 @@ import ChangeModeDialog from './ChangeModeDialog'
 import ExportDialog from './ExportDialog'
 import { exportedSlides } from '../utils/series'
 import { MODE_LABELS } from '../utils/modeChange'
+import type { TKey } from '../i18n'
 import Button from './ui/Button'
 import SettingsMenu from './SettingsMenu'
 
+function useProjectKind(): TKey | null {
+  return useAppStore((s) => {
+    if (s.mode !== 'map') return s.mode && MODE_LABELS[s.mode]
+    const parts = s.routeSource?.parts ?? []
+    const trip = parts.length ? parts.every((p) => p.plan) : s.subTabs.route === 'stops'
+    return trip ? 'startScreen.tripKicker' : 'startScreen.activityKicker'
+  })
+}
+
 function ProjectMenu({ name }: { name: string }) {
   const mode = useAppStore((s) => s.mode)
+  const kind = useProjectKind()
   const [open, setOpen] = useState(false)
   const [changing, setChanging] = useState(false)
   const { t } = useTranslation()
@@ -26,7 +37,7 @@ function ProjectMenu({ name }: { name: string }) {
         {name}
         <IconChevron width={14} height={14} />
       </button>
-      {mode && <span className="tag tag-outline">{t(MODE_LABELS[mode])}</span>}
+      {kind && <span className="tag tag-outline">{t(kind)}</span>}
       {open && (
         <div className="project-menu-list" role="menu">
           <button

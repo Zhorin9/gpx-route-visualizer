@@ -34,7 +34,7 @@
 }
 
 .video-thumb figcaption {
-  font-size: 10px;
+  font-size: var(--text-xs);
   text-align: center;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;

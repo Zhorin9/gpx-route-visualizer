@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import CheckboxField from '../../../components/fields/CheckboxField'
 import SliderField from '../../../components/fields/SliderField'
+import Button from '../../../components/ui/Button'
 import Section from '../../../components/ui/Section'
 import Segmented from '../../../components/ui/Segmented'
 import { useRouteBox } from '../../../store/selectors'
@@ -13,15 +14,26 @@ export default function CameraPanel() {
   const enabled = useAppStore((s) => s.animation.enabled)
   const carousel = useAppStore((s) => s.slides.length > 1)
   const updateCamera = useAppStore((s) => s.updateCamera)
+  const updateAnimation = useAppStore((s) => s.updateAnimation)
   const [boxW, boxH] = useRouteBox()
 
-  return (
-    <fieldset className="panel-fieldset" disabled={!enabled || carousel}>
+  if (!enabled || carousel) {
+    return (
       <Section title={t('camera.section')}>
+        <p className="hint">{t(enabled ? 'camera.offInCarousel' : 'camera.needsAnimation')}</p>
+        {!enabled && (
+          <div>
+            <Button onClick={() => updateAnimation({ enabled: true })}>{t('animation.panel.animateRoute')}</Button>
+          </div>
+        )}
+      </Section>
+    )
+  }
+
+  return (
+    <Section title={t('camera.section')}>
         <Segmented label={t('camera.mode')} value={camera.mode} options={CAMERAS.map((c) => ({ value: c.id, label: t(c.label) }))} onChange={(mode) => updateCamera({ mode })} />
-        <p className="hint">
-          {t(!enabled ? 'camera.needsAnimation' : carousel ? 'camera.offInCarousel' : `camera.hints.${camera.mode}`)}
-        </p>
+        <p className="hint">{t(`camera.hints.${camera.mode}`)}</p>
         {camera.mode === 'panorama' && (
           <>
             <Segmented
@@ -55,7 +67,6 @@ export default function CameraPanel() {
             onChange={(v) => updateCamera({ approach: v / 100 })}
           />
         )}
-      </Section>
-    </fieldset>
+    </Section>
   )
 }
