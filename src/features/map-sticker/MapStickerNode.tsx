@@ -11,7 +11,7 @@ import { renderMapImage } from '../map/maplibre'
 import { provideSharpener } from '../../utils/exportElement'
 import { DEFAULT_MAP } from '../map/types'
 import { DEFAULT_MAP_STICKER, LOOK_DRAWING, STICKER_INK, resolvedShape, stickerKind, type MapSticker } from './model'
-import { BORDER, panLimit, stickerLayout } from './layout'
+import { BORDER, WINDOW_PAN_LIMIT, stickerLayout } from './layout'
 import { stageHandle } from '../../utils/exportImage'
 import type { MercatorFit } from '../../utils/gpx'
 import useCountryRings from './useCountryRings'
@@ -68,9 +68,10 @@ export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
   const panning = usePanningSticker((p) => p.id === sticker.id)
   const [panDraft, setPanDraft] = useState<{ x: number; y: number } | null>(null)
   const pan = panDraft ?? sticker.pan ?? DEFAULT_MAP_STICKER.pan
+  const frame = shape === 'window' ? (sticker.frame ?? DEFAULT_MAP_STICKER.frame) : null
   const layout = useMemo(
-    () => (track ? stickerLayout({ points: track.points, lo, hi, day, parts, W, margin, countryRings, zoom, pan: { x: pan.x, y: pan.y } }) : null),
-    [track, lo, hi, W, margin, day, parts, countryRings, zoom, pan.x, pan.y],
+    () => (track ? stickerLayout({ points: track.points, lo, hi, day, parts, W, margin, countryRings, zoom, window: frame && { frame, pan: { x: pan.x, y: pan.y } } }) : null),
+    [track, lo, hi, W, margin, day, parts, countryRings, zoom, frame, pan.x, pan.y],
   )
 
   const [map, setMap] = useState<RenderedMap | null>(null)
@@ -116,14 +117,14 @@ export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
 
   function panWithPointer(evt: MouseEvent | TouchEvent): boolean {
     const altDrag = evt instanceof MouseEvent && evt.altKey
-    if (zoom <= 1 || !(altDrag || panning)) return false
+    if (!frame || !(altDrag || panning)) return false
     const start = 'touches' in evt ? (evt.touches[0] ?? evt.changedTouches[0]) : evt
     if (!start) return false
     const startX = start.clientX
     const startY = start.clientY
     const from = sticker.pan ?? DEFAULT_MAP_STICKER.pan
     const framePx = 1 / (stageHandle.current?.scaleX() ?? 1)
-    const limit = panLimit(zoom)
+    const limit = WINDOW_PAN_LIMIT
     const panAt = (e: PointerEvent) => ({
       x: Math.min(limit, Math.max(-limit, from.x - ((e.clientX - startX) * framePx) / (W * zoom))),
       y: Math.min(limit, Math.max(-limit, from.y - ((e.clientY - startY) * framePx) / ((layout?.H ?? W) * zoom))),
@@ -146,13 +147,13 @@ export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
   }
 
   if (!layout) return null
-  const { H, outlines, legs, fit, cut } = layout
+  const { H, outlines, legs, fit } = layout
   const labelSize = W * LABEL_SIZE
   const labels = sticker.labels
     ? waypoints
         .filter((wp) => wp.kind !== 'icon' && wp.text.trim() && Math.round(wp.trackPos) >= layout.focusLo && Math.round(wp.trackPos) <= layout.focusHi)
         .map((wp) => ({ wp, at: layout.at(Math.round(wp.trackPos)) }))
-        .filter(({ at: [x, y] }) => !layout.cut || (x >= 0 && x <= W && y >= 0 && y <= layout.H))
+        .filter(({ at: [x, y] }) => layout.clip === 'none' || (x >= 0 && x <= W && y >= 0 && y <= layout.H))
         .map(({ wp, at: [x, y] }) => {
           const text = wp.text.trim().toLocaleUpperCase()
           const spacing = labelSize * 0.04
@@ -227,7 +228,7 @@ export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
           ))}
         </Group>
       )}
-      <Group listening={false} {...(cut ? { clipX: 0, clipY: 0, clipWidth: W, clipHeight: H } : null)}>
+      <Group listening={false} {...{ none: null, box: { clipX: 0, clipY: 0, clipWidth: W, clipHeight: H }, outline: { clipFunc: clip } }[layout.clip]}>
       {drawing.routeHalo &&
         legs.filter((leg) => leg.inFocus).map((leg) => (
           <Line key={`halo-${leg.id}`} points={leg.points} stroke={drawing.routeHalo ?? undefined} strokeWidth={routeWidth * 2.25} lineJoin="round" lineCap="round" listening={false} perfectDrawEnabled={false} />
