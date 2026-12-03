@@ -2,21 +2,22 @@ import { registerCanvasElement } from '../../core/canvas/registry'
 import { registerPanelSection } from '../../core/panel/registry'
 import { IconBarChart } from '../../components/icons'
 import { useHasRoute } from '../../store/selectors'
-import StatsHeaderNode, { STATS_KIND } from './canvas/StatsHeaderNode'
+import StatsHeaderNode from './canvas/StatsHeaderNode'
+import { STATS_KIND } from './model/header'
 import StatsEditor from './panel/StatsEditor'
 
 export function registerStats() {
   registerCanvasElement({
     kind: STATS_KIND,
-    label: 'Nagłówek ze statystykami',
-    meta: 'liczby',
+    label: 'stats.label',
+    meta: 'stats.meta',
     icon: <IconBarChart />,
     order: 10,
     useIsAvailable: useHasRoute,
     Node: StatsHeaderNode,
     Editor: StatsEditor,
     tab: 'route',
-    subTab: 'stats',
+    subTab: 'data',
   })
-  registerPanelSection({ id: 'stats', label: 'Statystyki', tab: 'route', order: 30, Component: StatsEditor })
+  registerPanelSection({ id: 'stats', label: 'stats.section', tab: 'route', insidePage: 'data', order: 15, Component: StatsEditor })
 }

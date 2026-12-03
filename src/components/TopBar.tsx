@@ -1,58 +1,31 @@
 import { useCallback, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import useDismiss from '../hooks/useDismiss'
 import { useAppStore } from '../store/useAppStore'
 import { IconChevron, IconRedo, IconSettings, IconUndo } from './icons'
 import ChangeModeDialog from './ChangeModeDialog'
-import ExportDialog from './panel/ExportTab'
+import ExportDialog from './ExportDialog'
 import { exportedSlides } from '../utils/series'
 import { MODE_LABELS } from '../utils/modeChange'
+import type { TKey } from '../i18n'
 import Button from './ui/Button'
-import type { Units } from '../core/units'
+import SettingsMenu from './SettingsMenu'
 
-function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }) {
-  return (
-    <div className="settings-row">
-      <span className="settings-label">{label}</span>
-      <div className="view-switch" role="radiogroup" aria-label={label}>
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={o.value === value}
-            className={o.value === value ? 'view-switch-opt active' : 'view-switch-opt'}
-            onClick={() => onChange(o.value)}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function SettingsMenu() {
-  const units = useAppStore((s) => s.statsContent.units)
-  const updateStatsContent = useAppStore((s) => s.updateStatsContent)
-  return (
-    <div className="settings-menu" role="dialog" aria-label="Ustawienia">
-      <Choice<Units>
-        label="Jednostki"
-        value={units}
-        options={[
-          { value: 'metric', label: 'km · m' },
-          { value: 'imperial', label: 'mi · ft' },
-        ]}
-        onChange={(u) => updateStatsContent({ units: u })}
-      />
-    </div>
-  )
+function useProjectKind(): TKey | null {
+  return useAppStore((s) => {
+    if (s.mode !== 'map') return s.mode && MODE_LABELS[s.mode]
+    const parts = s.routeSource?.parts ?? []
+    const trip = parts.length ? parts.every((p) => p.plan) : s.subTabs.route === 'stops'
+    return trip ? 'startScreen.tripKicker' : 'startScreen.activityKicker'
+  })
 }
 
 function ProjectMenu({ name }: { name: string }) {
   const mode = useAppStore((s) => s.mode)
+  const kind = useProjectKind()
   const [open, setOpen] = useState(false)
   const [changing, setChanging] = useState(false)
+  const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   const close = useCallback(() => setOpen(false), [])
   const closeDialog = useCallback(() => setChanging(false), [])
@@ -64,7 +37,7 @@ function ProjectMenu({ name }: { name: string }) {
         {name}
         <IconChevron width={14} height={14} />
       </button>
-      {mode && <span className="tag tag-outline">{MODE_LABELS[mode]}</span>}
+      {kind && <span className="tag tag-outline">{t(kind)}</span>}
       {open && (
         <div className="project-menu-list" role="menu">
           <button
@@ -75,7 +48,7 @@ function ProjectMenu({ name }: { name: string }) {
               setChanging(true)
             }}
           >
-            Zmień typ…
+            {t('topBar.changeType')}
           </button>
         </div>
       )}
@@ -85,7 +58,8 @@ function ProjectMenu({ name }: { name: string }) {
 }
 
 export default function TopBar() {
-  const name = useAppStore((s) => s.texts.find((t) => t.role === 'title')?.text || s.routeSource?.name || 'Nowy projekt')
+  const { t } = useTranslation()
+  const name = useAppStore((s) => s.texts.find((n) => n.role === 'title')?.text || s.routeSource?.name || t('topBar.newProject'))
   const canUndo = useAppStore((s) => s.past.length > 0)
   const canRedo = useAppStore((s) => s.future.length > 0)
   const undo = useAppStore((s) => s.undo)
@@ -103,20 +77,20 @@ export default function TopBar() {
     <header className="top-bar">
       <ProjectMenu name={name} />
       <div className="top-bar-actions">
-        <Button size="icon" variant="ghost" title="Cofnij (Ctrl+Z)" aria-label="Cofnij" onClick={undo} disabled={!canUndo}>
+        <Button size="icon" variant="ghost" title={`${t('topBar.undo')} (Ctrl+Z)`} aria-label={t('topBar.undo')} onClick={undo} disabled={!canUndo}>
           <IconUndo />
         </Button>
-        <Button size="icon" variant="ghost" title="Ponów (Ctrl+Shift+Z)" aria-label="Ponów" onClick={redo} disabled={!canRedo}>
+        <Button size="icon" variant="ghost" title={`${t('topBar.redo')} (Ctrl+Shift+Z)`} aria-label={t('topBar.redo')} onClick={redo} disabled={!canRedo}>
           <IconRedo />
         </Button>
         <div className="settings" ref={menuRef}>
-          <button type="button" className={open ? 'settings-toggle open' : 'settings-toggle'} aria-label="Ustawienia" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <button type="button" className={open ? 'settings-toggle open' : 'settings-toggle'} aria-label={t('topBar.settings')} aria-expanded={open} onClick={() => setOpen(!open)}>
             <IconSettings />
           </button>
           {open && <SettingsMenu />}
         </div>
         <Button variant="primary" onClick={() => setExporting(true)}>
-          {seriesCount ? `Eksportuj serię (${seriesCount})` : 'Pobierz'}
+          {seriesCount ? t('topBar.exportSeries', { count: seriesCount }) : t('topBar.download')}
         </Button>
       </div>
       {exporting && <ExportDialog onClose={closeExport} />}

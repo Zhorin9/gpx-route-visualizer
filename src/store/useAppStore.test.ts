@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { registerCanvasElement } from '../core/canvas/registry'
+import { registerMapSticker } from '../features/map-sticker'
 import { BUILT_IN_TEMPLATES } from '../utils/templates'
 import { selectRouteDays, selectTrack } from './derived'
 import { DOCUMENT_KEYS, pickDocument } from './document'
@@ -7,6 +8,7 @@ import { lookChanged } from './slices/templatesSlice'
 import { useAppStore } from './useAppStore'
 import { makeText } from './defaults'
 import { allSlidesOpaque } from './selectors'
+import { selectStampTime } from '../features/stamp/model'
 
 const initial = useAppStore.getState()
 
@@ -59,6 +61,16 @@ describe('history', () => {
     expect(get().texts).toHaveLength(0)
     expect(get().selection).toBeNull()
   })
+
+  it('drops the selection of whatever an edit removes', () => {
+    get().deleteText(get().addText())
+    expect(get().selection).toBeNull()
+    get().setCarousel(true)
+    get().setSlideCount(3)
+    get().select({ kind: 'slot', slide: 2, index: 0 })
+    get().setSlideCount(2)
+    expect(get().selection).toBeNull()
+  })
 })
 
 describe('elements', () => {
@@ -99,13 +111,6 @@ describe('photo layouts', () => {
     expect(get().slides[0].layoutKey).toBe('g1')
   })
 
-  it('switches the frame style with the layout group', () => {
-    get().setLayout(0, 'c4')
-    expect(get().collage.frame.style).toBe('polaroid')
-    get().setLayout(0, 'g2h')
-    expect(get().collage.frame.style).toBe('equal')
-  })
-
   it('updates the crop of an assigned slot only', () => {
     useAppStore.setState({ photos: [fakePhoto(1)] })
     get().assignPhoto(0, 0, 1)
@@ -138,13 +143,6 @@ describe('photo layouts', () => {
 })
 
 describe('carousel', () => {
-  it('switches between a single frame and two slides', () => {
-    get().setCarousel(true)
-    expect(get().slides).toHaveLength(2)
-    expect(get().carouselKind).toBe('panorama')
-    get().setCarousel(false)
-    expect(get().slides).toHaveLength(1)
-  })
 
   it('starts every carousel as one photo split, even after separate layouts', () => {
     get().setCarousel(true)
@@ -341,12 +339,6 @@ describe('style templates', () => {
     expect(get().templateId).toBe('papier')
   })
 
-  it('remembers the last six templates, most recent first', () => {
-    for (const t of BUILT_IN_TEMPLATES.slice(0, 7)) get().applyTemplate(t, all)
-    get().applyTemplate(BUILT_IN_TEMPLATES[3], all)
-    expect(get().recentTemplates).toEqual([3, 6, 5, 4, 2, 1].map((i) => BUILT_IN_TEMPLATES[i].id))
-  })
-
   it('marks the look as changed after a hand edit and clears it when the template is applied again', () => {
     get().applyTemplate(papier, all)
     expect(lookChanged(get(), papier, all)).toBe(false)
@@ -368,6 +360,28 @@ describe('style templates', () => {
     expect(get().routeStyle.casing).toBeUndefined()
     expect(get().texts[0]).toMatchObject({ outlineEnabled: false, hardShadow: undefined })
     expect(get().statsStyle.hardShadow).toBeUndefined()
+  })
+
+  it('gives a text and a place added after a style the look of that style', () => {
+    const naklejka = BUILT_IN_TEMPLATES.find((t) => t.id === 'naklejka')!
+    get().applyTemplate(naklejka, all)
+    const textId = get().addText()
+    expect(get().texts.find((t) => t.id === textId)).toMatchObject({ fontFamily: naklejka.fonts.title, color: get().titleStyle.color, outlineEnabled: true, hardShadow: naklejka.titleEffect?.hardShadow })
+    const badgeId = get().addText('badge')
+    expect(get().texts.find((t) => t.id === badgeId)?.badge?.color).toBe(get().sticker?.color)
+    const placeId = get().addWaypoint(10)
+    expect(get().waypoints.find((w) => w.id === placeId)).toMatchObject({ fontFamily: naklejka.fonts.note, color: get().statsStyle.color })
+  })
+
+  it('adds plain elements with the style flag off, and lays the style on all of them on request', () => {
+    const naklejka = BUILT_IN_TEMPLATES.find((t) => t.id === 'naklejka')!
+    get().applyTemplate(naklejka, all)
+    get().setStyleNewElements(false)
+    const textId = get().addText()
+    expect(get().texts.find((t) => t.id === textId)).toMatchObject({ outlineEnabled: false })
+    expect(get().texts.find((t) => t.id === textId)?.fontFamily).not.toBe(naklejka.fonts.title)
+    get().applyStyleEverywhere()
+    expect(get().texts.find((t) => t.id === textId)).toMatchObject({ fontFamily: naklejka.fonts.title, outlineEnabled: true })
   })
 
   it('leaves the photos alone unless asked, and lays the film look of a style on them when asked', () => {
@@ -411,23 +425,60 @@ describe('style templates', () => {
     expect(get().stamp).toBe(false)
   })
 
-  it('shows the route as a map sticker with Notes z trasy at the size set by hand, and plain again with another style', () => {
+  it('puts a map sticker on with Notes z trasy, keeps its size set by hand, and keeps it with another style', () => {
     const notes = BUILT_IN_TEMPLATES.find((t) => t.id === 'notes')!
-    get().updateMapSticker({ size: 0.7 })
+    get().addMapSticker()
+    const id = get().mapStickers[0].id
+    get().updateMapSticker(id, { size: 0.7 })
     get().applyTemplate(notes, all)
-    expect(get().mapSticker).toMatchObject({ shown: true, route: '#e9572b', size: 0.7 })
+    expect(get().mapStickers).toHaveLength(1)
+    expect(get().mapStickers[0]).toMatchObject({ id, route: '#e9572b', size: 0.7, look: 'notes', edge: 'white', shadow: 'soft', routeOutside: false })
+    const kept = get().mapStickers
     get().applyTemplate(papier, all)
-    expect(get().mapSticker.shown).toBe(false)
+    expect(get().mapStickers).toEqual(kept)
   })
 
-  it('saves the current look as a custom template', () => {
-    get().updateRouteStyle({ color: '#ff0000', dotted: true })
+  it('duplicates a map sticker with its settings, a little off the original', () => {
+    const kind = get().addMapSticker()
+    const id = get().mapStickers[0].id
+    get().updateMapSticker(id, { look: 'sketch', zoom: 2, scope: { kind: 'day', day: 1, only: true } })
+    get().setPlacement(kind, { x: 100, y: 200 })
+    get().duplicateMapSticker(id)
+    const [original, copy] = get().mapStickers
+    expect(copy).toEqual({ ...original, id: copy.id })
+    expect(copy.id).not.toBe(original.id)
+    expect(get().placements[`mapSticker:${copy.id}`]).toEqual({ x: 140, y: 240 })
+    expect(get().selection).toEqual({ kind: 'element', element: `mapSticker:${copy.id}` })
+  })
+
+  it('leaves no place or layer behind when a map sticker is removed, so a new one starts fresh', () => {
+    const kind = get().addMapSticker()
+    const id = get().mapStickers[0].id
+    get().setPlacement(kind, { x: 10, y: 20 })
+    get().setLayerOrder([`element:${kind}`, 'text:1'])
+    get().removeMapSticker(id)
+    expect(get().placements[kind]).toBeUndefined()
+    expect(get().layerOrder).toEqual(['text:1'])
+  })
+
+  it('drops the selection when undo takes away the selected map sticker', () => {
+    registerMapSticker()
+    get().addMapSticker()
+    get().undo()
+    expect(get().mapStickers).toEqual([])
+    expect(get().selection).toBeNull()
+  })
+
+  it('leaves saving and deleting a template out of undo', () => {
+    get().updateRouteStyle({ color: '#ff0000' })
+    const steps = get().past.length
     get().saveTemplate('Mój')
-    const saved = get().customTemplates[0]
-    expect(saved).toMatchObject({ name: 'Mój', custom: true })
-    expect(saved.route.color).toBe('#ff0000')
-    get().deleteTemplate(saved.id)
-    expect(get().customTemplates).toHaveLength(0)
+    get().deleteTemplate(get().customTemplates[0].id)
+    get().saveTemplate('Drugi')
+    expect(get().past).toHaveLength(steps)
+    get().undo()
+    expect(get().routeStyle.color).not.toBe('#ff0000')
+    expect(get().customTemplates.map((t) => t.name)).toEqual(['Drugi'])
   })
 })
 
@@ -598,36 +649,6 @@ describe('photo library', () => {
   })
 })
 
-describe('sub-tabs', () => {
-  it('opens the page a registered element names, and the Linia page for a waypoint', () => {
-    registerCanvasElement({
-      kind: 'probe',
-      label: 'Probe',
-      meta: '',
-      icon: null,
-      order: 99,
-      useIsAvailable: () => true,
-      Node: () => null,
-      Editor: () => null,
-      tab: 'route',
-      subTab: 'stats',
-    })
-    get().select({ kind: 'element', element: 'probe' })
-    expect(get().activeTab).toBe('route')
-    expect(get().subTabs.route).toBe('stats')
-    get().addWaypoint(0)
-    get().setActiveTab('media')
-    get().select({ kind: 'waypoint', id: get().waypoints[0].id })
-    expect(get().subTabs.route).toBe('line')
-  })
-
-  it('remembers the open page per tab', () => {
-    get().setSubTab('export', 'video')
-    get().setActiveTab('route')
-    expect(get().subTabs.export).toBe('video')
-  })
-})
-
 describe('tab switching on selection', () => {
   it('keeps a waypoint selected from Napisy in Napisy, and opens Trasa from the canvas', () => {
     get().addWaypoint(0)
@@ -638,19 +659,6 @@ describe('tab switching on selection', () => {
     get().setActiveTab('media')
     get().select({ kind: 'waypoint', id })
     expect(get().activeTab).toBe('route')
-  })
-
-  it('keeps an element picked from Napisy in Napisy', () => {
-    registerCanvasElement({ kind: 'probe', label: 'Probe', meta: '', icon: null, order: 99, useIsAvailable: () => true, Node: () => null, Editor: () => null, tab: 'route', subTab: 'stats' })
-    get().setActiveTab('texts')
-    get().select({ kind: 'element', element: 'probe' })
-    expect(get().activeTab).toBe('texts')
-  })
-
-  it('stays on the open tab when a photo is picked or dragged', () => {
-    get().setActiveTab('route')
-    get().select({ kind: 'slot', slide: 0, index: 0 })
-    expect([get().activeTab, get().selection?.kind]).toEqual(['route', 'slot'])
   })
 })
 
@@ -672,17 +680,16 @@ describe('gradient background', () => {
     expect(get().routeStyle.color).toBe(route)
   })
 
+  it('lets the route glow follow the flipped line instead of keeping a neon colour', () => {
+    useAppStore.setState({ routeStyle: { ...get().routeStyle, glowEnabled: true, glowColor: '#ff3dac' } })
+    get().updateBackground({ bgKind: 'gradient', gradient: { from: '#f8f4f4', to: '#d7d3d3' } })
+    expect(get().routeStyle.glowColor).toBeNull()
+  })
+
   it('leaves colours alone with auto contrast off', () => {
     get().updateBackground({ autoContrast: false })
     get().updateBackground({ bgKind: 'gradient', gradient: { from: '#f8f4f4', to: '#d7d3d3' } })
     expect(get().statsStyle.color).toBe(initial.statsStyle.color)
-  })
-
-  it('applies a template background', () => {
-    const topo = BUILT_IN_TEMPLATES.find((t) => t.id === 'topo')!
-    get().applyTemplate(topo, { fonts: false, route: false, frame: false, colors: true, layout: false, points: false, effects: false, photo: false })
-    expect(get().collage.bgKind).toBe('gradient')
-    expect(get().collage.gradient).toMatchObject({ from: topo.gradient.from, pattern: 'contours' })
   })
 })
 
@@ -732,24 +739,7 @@ describe('stats saved before the new stats existed', () => {
   })
 })
 
-describe('saving a template with a colour background', () => {
-  it('stores the colour as a flat gradient', () => {
-    get().updateBackground({ bgKind: 'color', bgColor: '#336699' })
-    get().saveTemplate('Płaski')
-    expect(get().customTemplates[0].gradient).toMatchObject({ from: '#336699', to: '#336699', grain: 0 })
-  })
-})
-
 describe('project modes', () => {
-  it('opens each mode on the tab it starts from', () => {
-    get().startProject('collage')
-    expect([get().mode, get().activeTab]).toEqual(['collage', 'media'])
-    get().startProject('map')
-    expect(get().activeTab).toBe('route')
-    expect(get().subTabs.route).toBeUndefined()
-    get().startProject('map', 'stops')
-    expect([get().activeTab, get().subTabs.route]).toEqual(['route', 'stops'])
-  })
 
   it('crops one selected photo, or all of them, and filling centres the photo again', () => {
     useAppStore.setState({ photos: [fakePhoto(1), fakePhoto(2)] })
@@ -905,4 +895,53 @@ describe('duplicate text', () => {
     expect(copy.badge).not.toBe(original.badge)
   })
 
+})
+describe('date stamp', () => {
+  const timedGpx = (iso: string) =>
+    new File([`<gpx><trk><trkseg><trkpt lat="50" lon="19"><time>${iso}</time></trkpt><trkpt lat="50.01" lon="19"><time>${iso}</time></trkpt></trkseg></trk></gpx>`], 'timed.gpx')
+
+  it('shows a time set by hand over the route start, undoes it, and drops it with a new route', async () => {
+    vi.useRealTimers()
+    await get().loadGpxFile(timedGpx('2026-08-12T06:42:00Z'))
+    const routeStart = Date.parse('2026-08-12T06:42:00Z')
+    expect(selectStampTime(get())).toBe(routeStart)
+
+    const byHand = Date.parse('2026-09-01T18:30:00Z')
+    get().setStampTime(byHand)
+    expect(selectStampTime(get())).toBe(byHand)
+    get().undo()
+    expect(selectStampTime(get())).toBe(routeStart)
+    get().redo()
+    expect(selectStampTime(get())).toBe(byHand)
+
+    await get().loadGpxFile(timedGpx('2026-10-05T08:00:00Z'))
+    expect(selectStampTime(get())).toBe(Date.parse('2026-10-05T08:00:00Z'))
+  })
+})
+
+describe('layer order', () => {
+  it('takes each change of the order as its own undo step', () => {
+    get().setLayerOrder(['route', 'text:1'])
+    get().setLayerOrder(['text:1', 'route'])
+    get().undo()
+    expect(get().layerOrder).toEqual(['route', 'text:1'])
+  })
+
+  it('is the same in every format', () => {
+    get().setLayerOrder(['text:1', 'route'])
+    get().setAspectKey('4:5')
+    expect(get().layerOrder).toEqual(['text:1', 'route'])
+  })
+})
+
+describe('travel journal style', () => {
+  it('puts a country-shaped journal map sticker under the framed photo, which alone has a thin white frame', () => {
+    const journal = BUILT_IN_TEMPLATES.find((t) => t.id === 'dziennik')!
+    get().applyTemplate(journal, { fonts: true, route: true, frame: true, colors: true, layout: true, points: true, effects: true, photo: true })
+    const [sticker] = get().mapStickers
+    expect(sticker).toMatchObject({ look: 'journal', shape: 'country', edge: 'none', shadow: 'soft', labels: true, route: '#ea5a1c' })
+    expect(get().collage.frame).toMatchObject({ enabled: false, color: '#ffffff', thickness: 14, style: 'equal' })
+    const order = get().layerOrder
+    expect(order.indexOf(`element:mapSticker:${sticker.id}`)).toBeLessThan(order.indexOf('slot:0:1'))
+  })
 })

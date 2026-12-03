@@ -3,17 +3,15 @@ import { Line, Text } from 'react-konva'
 import DraggableElement from '../../../core/canvas/DraggableElement'
 import { useAppStore } from '../../../store/useAppStore'
 import { useStickerColor } from '../../../store/selectors'
-import { textColumn } from '../../../core/formats/registry'
-import { defaultStatsY, statsYBelowTitle } from '../../../utils/aspects'
+import { defaultStatsY, textColumn } from '../../../core/formats/registry'
 import { konvaFontStyle } from '../../../utils/fonts'
 import { measureTextWidth } from '../../../utils/measureText'
 import { fittedTitleSize } from '../../../utils/title'
 import type { ArrangeInput } from '../model/arrangements'
 import { arrangementFor } from '../model/registry'
 import { useStatsChips } from '../useStatsChips'
-import { TEXT_SHADOW } from '../../../core/canvas/shadows'
-
-export const STATS_KIND = 'stats'
+import { textShadow } from '../../../core/canvas/shadows'
+import { STATS_KIND, statsYBelowTitle } from '../model/header'
 
 
 // In a side column the figures shrink until none is cut short by its cell.
@@ -78,7 +76,7 @@ export default function StatsHeaderNode() {
               listening={Boolean(base)}
               draggable={Boolean(base)}
               onDragEnd={base ? (e) => setChipOffset(t.chipKey, { dx: e.target.x() - base.x, dy: e.target.y() - base.y }) : undefined}
-              {...(style.shadow && !hard && t.shadow ? TEXT_SHADOW : null)}
+              {...(style.shadow && !hard && t.shadow ? textShadow(style.color) : null)}
             />
           </Fragment>
         )

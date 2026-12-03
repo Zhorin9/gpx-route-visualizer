@@ -80,6 +80,33 @@ export function IconDownload(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+export function IconCopy(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...common} width="16" height="16" aria-hidden="true" {...props}>
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+    </svg>
+  )
+}
+
+export function IconToFront(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...common} width="16" height="16" aria-hidden="true" {...props}>
+      <rect x="3" y="9" width="12" height="12" rx="1.5" strokeDasharray="2 2" />
+      <rect x="9" y="3" width="12" height="12" rx="1.5" fill="currentColor" fillOpacity="0.25" />
+    </svg>
+  )
+}
+
+export function IconToBack(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...common} width="16" height="16" aria-hidden="true" {...props}>
+      <rect x="3" y="9" width="12" height="12" rx="1.5" fill="currentColor" fillOpacity="0.25" />
+      <rect x="9" y="3" width="12" height="12" rx="1.5" strokeDasharray="2 2" />
+    </svg>
+  )
+}
+
 export function IconRedo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...common} width="15" height="15" aria-hidden="true" {...props}>
@@ -121,6 +148,24 @@ export function IconSafeZone(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+export function IconCheck(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...common} width="16" height="16" aria-hidden="true" {...props}>
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  )
+}
+
+export function IconShare(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...common} width="16" height="16" aria-hidden="true" {...props}>
+      <path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2" />
+      <polyline points="16 6 12 2 8 6" />
+      <line x1="12" y1="2" x2="12" y2="15" />
+    </svg>
+  )
+}
+
 export function IconUpload(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...common} width="16" height="16" aria-hidden="true" {...props}>
@@ -137,15 +182,6 @@ export function IconRoute(props: SVGProps<SVGSVGElement>) {
       <circle cx="6" cy="19" r="3" />
       <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
       <circle cx="18" cy="5" r="3" />
-    </svg>
-  )
-}
-
-export function IconCopy(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg {...common} width="15" height="15" aria-hidden="true" {...props}>
-      <rect x="9" y="9" width="12" height="12" rx="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
     </svg>
   )
 }
@@ -288,6 +324,58 @@ export function IconMore(props: SVGProps<SVGSVGElement>) {
       <circle cx="12" cy="12" r="1" />
       <circle cx="19" cy="12" r="1" />
       <circle cx="5" cy="12" r="1" />
+    </svg>
+  )
+}
+
+export function IconGrip(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...common} width="16" height="16" aria-hidden="true" {...props}>
+      <circle cx="9" cy="6" r="1" />
+      <circle cx="15" cy="6" r="1" />
+      <circle cx="9" cy="12" r="1" />
+      <circle cx="15" cy="12" r="1" />
+      <circle cx="9" cy="18" r="1" />
+      <circle cx="15" cy="18" r="1" />
+    </svg>
+  )
+}
+
+export function IconReverse(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...common} width="15" height="15" aria-hidden="true" {...props}>
+      <path d="m3 8 4-4 4 4" />
+      <path d="M7 4v16" />
+      <path d="m21 16-4 4-4-4" />
+      <path d="M17 20V4" />
+    </svg>
+  )
+}
+
+export function IconCrosshair(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...common} width="16" height="16" aria-hidden="true" {...props}>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+    </svg>
+  )
+}
+
+export function IconSlides(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...common} width="16" height="16" aria-hidden="true" {...props}>
+      <rect x="2" y="6" width="6" height="12" rx="1" />
+      <rect x="9" y="6" width="6" height="12" rx="1" />
+      <rect x="16" y="6" width="6" height="12" rx="1" />
+    </svg>
+  )
+}
+
+export function IconLayers(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...common} width="16" height="16" aria-hidden="true" {...props}>
+      <path d="m12 3 9 5-9 5-9-5Z" />
+      <path d="m3 13 9 5 9-5" />
     </svg>
   )
 }

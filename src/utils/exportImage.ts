@@ -3,6 +3,7 @@ import { FORMATS } from '../core/formats/registry'
 import { slugify } from './format'
 import { newCanvas } from './image'
 import { createZip } from './zip'
+import i18n from '../i18n'
 import type { AspectKey, ExportFormat } from '../types'
 
 export const UI_ONLY = 'ui-only'
@@ -21,7 +22,7 @@ export function exportFileNames(
   trackName: string | null,
   slideCount: number,
 ): string[] {
-  const base = slugify(trackName ?? '') || 'trasa'
+  const base = archiveBaseName(trackName)
   const suffix = `${aspectKey.replace(':', 'x')}${scale === 2 ? '@2x' : ''}.${format}`
   if (slideCount === 1) return [`${base}-${suffix}`]
   // Numbered in the strip's order, two digits so the files sort the same way: alpy-01-4x5.jpg.
@@ -29,7 +30,7 @@ export function exportFileNames(
 }
 
 function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality = 0.92): Promise<Blob> {
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Nie udało się zapisać obrazu'))), mime, quality))
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(i18n.t('exportImage.saveFailed')))), mime, quality))
 }
 
 export function cropSlide(ribbon: HTMLCanvasElement, index: number, aspectKey: AspectKey, scale: number, target?: HTMLCanvasElement): HTMLCanvasElement {
@@ -89,6 +90,18 @@ export async function downloadFiles(files: ExportFile[], archiveName: string) {
   if (files.length === 1) return downloadBlob(files[0].blob, files[0].name)
   const entries = await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.blob.arrayBuffer()) })))
   downloadBlob(createZip(entries), `${archiveName}.zip`)
+}
+
+const asFiles = (files: ExportFile[]) => files.map((f) => new File([f.blob], f.name, { type: f.blob.type }))
+
+export function canShareImages(): boolean {
+  if (typeof navigator === 'undefined' || typeof navigator.canShare !== 'function') return false
+  if (!window.matchMedia('(hover: none)').matches) return false
+  return navigator.canShare({ files: asFiles([{ name: 'probe.png', blob: new Blob([], { type: 'image/png' }) }]) })
+}
+
+export async function shareFiles(files: ExportFile[]): Promise<void> {
+  await navigator.share({ files: asFiles(files) })
 }
 
 export function archiveBaseName(trackName: string | null): string {

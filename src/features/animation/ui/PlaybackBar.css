@@ -21,11 +21,16 @@
   width: 34px;
   height: 34px;
   flex-shrink: 0;
-  color: var(--on-accent);
+  color: var(--accent-text);
   cursor: pointer;
-  background: var(--accent-strong);
-  border: none;
+  background: none;
+  border: 1.5px solid var(--accent);
   border-radius: 50%;
+  transition: background var(--transition);
+}
+
+.playback-play:hover:not(:disabled) {
+  background: var(--accent-soft);
 }
 
 .playback-play:disabled {
@@ -36,5 +41,37 @@
 .playback-slider {
   flex: 1;
   min-width: 80px;
-  accent-color: var(--accent-strong);
+  height: 18px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.playback-slider::-webkit-slider-runnable-track {
+  height: 3px;
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--border-strong) var(--fill, 0%));
+}
+
+.playback-slider::-moz-range-track {
+  height: 3px;
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--border-strong) var(--fill, 0%));
+}
+
+.playback-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5.5px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.5px solid var(--accent);
+}
+
+.playback-slider::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.5px solid var(--accent);
 }

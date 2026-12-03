@@ -1,9 +1,10 @@
 import type { IconFinish, IconId } from './components/place/icons'
 import type { StickerSettings } from './utils/sticker'
 import type { PhotoLook } from './utils/photoLook'
-import type { MapStickerSettings } from './features/map-sticker/model'
+import type { MapStickerLookFields } from './features/map-sticker/model'
 import type { ReactNode } from 'react'
 import type { Units } from './core/units'
+import type { TKey } from './i18n'
 
 export interface GpxPoint {
   lat: number
@@ -31,7 +32,7 @@ export interface Stop {
   pause?: number
 }
 
-export type TravelModeId = 'plane' | 'train' | 'car' | 'bike' | 'foot'
+export type TravelModeId = 'plane' | 'train' | 'car' | 'bike' | 'foot' | 'ferry'
 
 export type LineKind = 'road' | 'straight' | 'arc'
 
@@ -155,18 +156,18 @@ export interface TextWarp {
   length?: number
 }
 
-export interface TextTyping {
+interface TextTyping {
   // Characters a second.
   cps: number
 }
 
-export interface TextOutline {
+interface TextOutline {
   color: string
   width: number
 }
 
 // What a style does to the glyphs of every text, beyond font and colour.
-export interface TextEffect {
+interface TextEffect {
   outline?: TextOutline
   hardShadow?: HardShadow
   // The title only.
@@ -272,7 +273,7 @@ export type StylePreset = 'flat' | 'neon'
 export interface StyleTemplate {
   id: string
   name: string
-  desc: string
+  desc: TKey
   // One pair per role: titles (texts), figures (stats header) and notes (place labels).
   fonts: { title: string; data: string; note: string }
   titleItalic?: boolean
@@ -299,7 +300,8 @@ export interface StyleTemplate {
   stamp?: boolean
   kicker?: boolean
   // The route as a map sticker, in these colours; applied with the route.
-  mapSticker?: Omit<MapStickerSettings, 'shown' | 'size'>
+  mapSticker?: MapStickerLookFields
+  mapStickerUnderPhoto?: boolean
   // Saved templates have a group of their own.
   group?: TemplateGroup
   custom?: boolean
@@ -501,7 +503,7 @@ export type CarouselKind = 'panorama' | 'slides'
 
 export type FrameKind = 'equal' | 'polaroid'
 
-export interface FrameStyle {
+interface FrameStyle {
   enabled: boolean
   color: string
   thickness: number

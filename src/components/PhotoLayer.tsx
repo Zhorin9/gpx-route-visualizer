@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Circle, Group, Image as KonvaImage, Layer, Line, Rect, Text } from 'react-konva'
 import type Konva from 'konva'
-import { hasVisiblePhotos, useActiveSlide, usePanorama } from '../store/selectors'
+import { useActiveSlide, usePanorama } from '../store/selectors'
 import { CHROME_ACCENT as ACCENT } from '../core/canvas/chrome'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS } from '../core/formats/registry'
@@ -9,17 +10,14 @@ import { UI_ONLY } from '../utils/exportImage'
 import { usePhotoAnimation } from '../core/animation/layers'
 import { blurredBackdrop, containLayout, coverLayout } from '../utils/image'
 import PannableCover from './PannableCover'
-import { frameInsets, layoutDef, ribbonSlot, slideCollage, slideSlots, slotCount, type SlotRect } from '../utils/layouts'
+import useSettled from '../hooks/useSettled'
+import { selectSeed } from '../store/derived'
+import { withPhotoLook } from '../utils/photoLook'
+import { frameInsets, hasVisiblePhotos, layoutDef, ribbonSlot, slideCollage, slideSlots, slotCount, type SlotRect } from '../utils/layouts'
 import SlideBox from './SlideBox'
 import type { CollageStyle, Photo, SlotAssignment } from '../types'
 import { clamp } from '../utils/math'
-
-interface Box {
-  x: number
-  y: number
-  w: number
-  h: number
-}
+import type { Box } from '../utils/geometry'
 
 interface SlotViewProps {
   slot: SlotRect
@@ -32,11 +30,14 @@ interface SlotViewProps {
   emptyLabel?: string
   order: number
   count: number
+  dim?: number
 }
 
 function PhotoImage({ photo, assignment, inner, fit, slide, index }: { photo: Photo; assignment: SlotAssignment; inner: Box; fit: 'cover' | 'contain'; slide: number; index: number }) {
   const updateSlot = useAppStore((s) => s.updateSlot)
-  const img = photo.image
+  const look = useSettled(useAppStore((s) => s.photoLook))
+  const seed = useAppStore(selectSeed)
+  const img = withPhotoLook(photo.image, look, seed)
   const crop = assignment.crop ?? (fit === 'contain' ? 'fit' : 'manual')
 
   if (crop === 'fit') {
@@ -57,7 +58,7 @@ function PhotoImage({ photo, assignment, inner, fit, slide, index }: { photo: Ph
 
   return (
     <PannableCover
-      image={img}
+      image={photo.image}
       box={inner}
       zoom={assignment.zoom}
       offsetX={assignment.offsetX}
@@ -134,7 +135,8 @@ function EmptySlot({ inner, label, onPick }: { inner: Box; label: string; onPick
   )
 }
 
-function SlotView({ slot, slide, frameOffsetX, collage, assignment, photo, selected, emptyLabel, order, count }: SlotViewProps) {
+function SlotView({ slot, slide, frameOffsetX, collage, assignment, photo, selected, emptyLabel, order, count, dim = 0 }: SlotViewProps) {
+  const { t } = useTranslation()
   const animation = usePhotoAnimation(order, count)
   const select = useAppStore((s) => s.select)
   const requestPhoto = useAppStore((s) => s.requestPhoto)
@@ -175,8 +177,9 @@ function SlotView({ slot, slide, frameOffsetX, collage, assignment, photo, selec
         {photo && assignment ? (
           <PhotoImage photo={photo} assignment={assignment} inner={inner} fit={collage.fit} slide={slide} index={slot.index} />
         ) : (
-          <EmptySlot inner={inner} label={emptyLabel ?? (slot.kind === 'backdrop' ? 'Dodaj zdjęcie tła' : 'Dodaj zdjęcie')} onPick={() => requestPhoto({ slide, index: slot.index })} />
+          <EmptySlot inner={inner} label={emptyLabel ?? (slot.kind === 'backdrop' ? t('photoLayer.addBackdropPhoto') : t('photoLayer.addPhoto'))} onPick={() => requestPhoto({ slide, index: slot.index })} />
         )}
+        {dim > 0 && <Rect x={inner.x} y={inner.y} width={inner.w} height={inner.h} fill="#000000" opacity={dim} listening={false} />}
       </Group>
       {selected && (
         <Rect
@@ -193,25 +196,79 @@ function SlotView({ slot, slide, frameOffsetX, collage, assignment, photo, selec
   )
 }
 
-export default function PhotoLayer() {
+export function useShownSlots(): SlotRect[][] | null {
   const aspectKey = useAppStore((s) => s.aspectKey)
   const slides = useAppStore((s) => s.slides)
   const collage = useAppStore((s) => s.collage)
-  const photos = useAppStore((s) => s.photos)
   const previewLayoutKey = useAppStore((s) => s.previewLayoutKey)
-  const selection = useAppStore((s) => s.selection)
-  const dimOpacity = useAppStore((s) => s.dimOpacity)
   const carouselKind = useAppStore((s) => s.carouselKind)
   const mode = useAppStore((s) => s.mode)
   const panorama = usePanorama()
   const activeSlide = useActiveSlide()
   const { w, h } = FORMATS[aspectKey]
-
-  const photoById = new Map(photos.map((p) => [p.id, p]))
-  const hasPhotos = hasVisiblePhotos(slides, carouselKind)
   const cellCount = layoutDef(previewLayoutKey ?? slides[0].layoutKey).cells.length
   // A lone empty slot is the plain "no photo" state: the transparent canvas stays visible.
-  if (!hasPhotos && slides.length === 1 && cellCount <= 1) return null
+  if (!hasVisiblePhotos(slides, carouselKind) && slides.length === 1 && cellCount <= 1) return null
+  if (panorama) return [[ribbonSlot(w, h, slides.length)]]
+  return slides.map((slide, slideIndex) =>
+    slotCount(slide)
+      ? slideSlots(collage, { slides, carouselKind, mode }, slideIndex, w, h, slideIndex === activeSlide && previewLayoutKey ? previewLayoutKey : slide.layoutKey)
+      : [],
+  )
+}
+
+function useSlotProps(slideIndex: number, slot: SlotRect, order: number, count: number) {
+  const slides = useAppStore((s) => s.slides)
+  const carouselKind = useAppStore((s) => s.carouselKind)
+  const mode = useAppStore((s) => s.mode)
+  const slide = slides[slideIndex]
+  // This slide's own frame, where it has one; worked out after the selector, which has to return a stable value.
+  const collage = slideCollage(useAppStore((s) => s.collage), { slides, carouselKind, mode }, slideIndex)
+  const photos = useAppStore((s) => s.photos)
+  const selected = useAppStore((s) => s.selection?.kind === 'slot' && s.selection.slide === slideIndex && s.selection.index === slot.index)
+  const { w } = FORMATS[useAppStore((s) => s.aspectKey)]
+  const assignment = slide?.slots[slot.index]
+  return {
+    slot,
+    slide: slideIndex,
+    frameOffsetX: slideIndex * w,
+    collage,
+    assignment,
+    photo: assignment ? photos.find((p) => p.id === assignment.photoId) : undefined,
+    selected,
+    order,
+    count,
+  }
+}
+
+function SlotInLayer({ slideIndex, slot, order, count, dim }: { slideIndex: number; slot: SlotRect; order: number; count: number; dim?: number }) {
+  return <SlotView {...useSlotProps(slideIndex, slot, order, count)} dim={dim} />
+}
+
+export function FramedPhoto({ slide, index }: { slide: number; index: number }) {
+  const slots = useShownSlots()?.[slide] ?? []
+  const slot = slots.find((s) => s.index === index)
+  const dim = useAppStore((s) => s.dimOpacity)
+  if (!slot) return null
+  return (
+    <SlideBox slide={slide}>
+      <SlotInLayer slideIndex={slide} slot={slot} order={slots.indexOf(slot)} count={slots.length} dim={dim} />
+    </SlideBox>
+  )
+}
+
+function PhotoLayer() {
+  const { t } = useTranslation()
+  const aspectKey = useAppStore((s) => s.aspectKey)
+  const slides = useAppStore((s) => s.slides)
+  const collage = useAppStore((s) => s.collage)
+  const photos = useAppStore((s) => s.photos)
+  const selection = useAppStore((s) => s.selection)
+  const dimOpacity = useAppStore((s) => s.dimOpacity)
+  const panorama = usePanorama()
+  const shown = useShownSlots()
+  const { w, h } = FORMATS[aspectKey]
+  if (!shown) return null
 
   if (panorama) {
     const assignment = slides[0].slots[0]
@@ -219,14 +276,14 @@ export default function PhotoLayer() {
     return (
       <Layer>
         <SlotView
-          slot={ribbonSlot(w, h, slides.length)}
+          slot={shown[0][0]}
           slide={0}
           frameOffsetX={0}
           collage={unframed}
           assignment={assignment}
-          photo={assignment ? photoById.get(assignment.photoId) : undefined}
+          photo={assignment ? photos.find((p) => p.id === assignment.photoId) : undefined}
           selected={selection?.kind === 'slot'}
-          emptyLabel="Dodaj zdjęcie na całą karuzelę"
+          emptyLabel={t('photoLayer.addPanoramaPhoto')}
           order={0}
           count={1}
         />
@@ -237,35 +294,14 @@ export default function PhotoLayer() {
 
   return (
     <Layer>
-      {slides.map((slide, slideIndex) => {
-        if (!slotCount(slide)) return null
-        const def = layoutDef(slideIndex === activeSlide && previewLayoutKey ? previewLayoutKey : slide.layoutKey)
-        const scope = { slides, carouselKind, mode }
-        const sc = slideCollage(collage, scope, slideIndex)
-        const slots = slideSlots(collage, scope, slideIndex, w, h, def.key)
-        return (
-          <SlideBox key={slideIndex} slide={slideIndex}>
-            {slots.map((slot, order) => {
-              const assignment = slide.slots[slot.index]
-              return (
-                <SlotView
-                  key={slot.index}
-                  slot={slot}
-                  slide={slideIndex}
-                  frameOffsetX={slideIndex * w}
-                  collage={sc}
-                  assignment={assignment}
-                  photo={assignment ? photoById.get(assignment.photoId) : undefined}
-                  selected={selection?.kind === 'slot' && selection.slide === slideIndex && selection.index === slot.index}
-                  order={order}
-                  count={slots.length}
-                />
-              )
-            })}
-          </SlideBox>
-        )
-      })}
+      {shown.map((slots, slideIndex) => (
+        <SlideBox key={slideIndex} slide={slideIndex}>
+          {slots.map((slot, order) => (slot.kind === 'framed' ? null : <SlotInLayer key={slot.index} slideIndex={slideIndex} slot={slot} order={order} count={slots.length} />))}
+        </SlideBox>
+      ))}
       {dimOpacity > 0 && <Rect width={w * slides.length} height={h} fill="#000000" opacity={dimOpacity} listening={false} />}
     </Layer>
   )
 }
+
+export default memo(PhotoLayer)

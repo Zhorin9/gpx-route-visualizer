@@ -1,35 +1,31 @@
 import { mixHex, toneOf, type Tone } from '../../../utils/color'
 import type { GradientStyle } from '../../../types'
 import type { MapPalette, MapSettings } from '../types'
+import i18n, { type TKey } from '../../../i18n'
 
 export interface MapStyleDef {
   id: string
-  label: string
+  label: TKey
   // A URL of an OpenMapTiles style a palette repaints, or an image style (satellite) none does.
   url: string | StyleJson
   tone: Tone
   credit: string
   // Terms of use, reviewed if the app ever stops being free.
-  terms: string
+  terms: TKey
+  swatch: MapSwatch
+}
+
+export interface MapSwatch {
+  land: string
+  water: string
+  road: string
 }
 
 const OFM_CREDIT = '© OpenFreeMap © OpenMapTiles, dane © OpenStreetMap'
-export const OFM_TERMS = 'OpenFreeMap: bez klucza i bez limitu, także komercyjnie; wymaga oznaczenia źródła.'
-
-const styles: MapStyleDef[] = []
-
-export function registerMapStyle(def: MapStyleDef): void {
-  const i = styles.findIndex((s) => s.id === def.id)
-  if (i >= 0) styles.splice(i, 1, def)
-  else styles.push(def)
-}
-
-export function mapStyles(): readonly MapStyleDef[] {
-  return styles
-}
+export const OFM_TERMS: TKey = 'map.terms.openFreeMap'
 
 export function mapStyle(id: string): MapStyleDef {
-  return styles.find((s) => s.id === id) ?? styles[0]
+  return MAP_STYLES.find((s) => s.id === id) ?? MAP_STYLES[0]
 }
 
 // Esri World Imagery: free with its credit for a non-commercial app; review if that changes.
@@ -46,19 +42,20 @@ const SATELLITE: StyleJson = {
   layers: [{ id: 'satellite', type: 'raster', source: 'esri' }],
 }
 
-export const BUILT_IN_STYLES: MapStyleDef[] = [
-  { id: 'positron', label: 'Jasna', url: 'https://tiles.openfreemap.org/styles/positron', tone: 'light', credit: OFM_CREDIT, terms: OFM_TERMS },
-  { id: 'liberty', label: 'Kolorowa', url: 'https://tiles.openfreemap.org/styles/liberty', tone: 'light', credit: OFM_CREDIT, terms: OFM_TERMS },
-  { id: 'bright', label: 'Wyrazista', url: 'https://tiles.openfreemap.org/styles/bright', tone: 'light', credit: OFM_CREDIT, terms: OFM_TERMS },
-  { id: 'dark', label: 'Ciemna', url: 'https://tiles.openfreemap.org/styles/dark', tone: 'dark', credit: OFM_CREDIT, terms: OFM_TERMS },
-  { id: 'fiord', label: 'Fiord', url: 'https://tiles.openfreemap.org/styles/fiord', tone: 'dark', credit: OFM_CREDIT, terms: OFM_TERMS },
+export const MAP_STYLES: MapStyleDef[] = [
+  { id: 'positron', label: 'map.styles.positron', url: 'https://tiles.openfreemap.org/styles/positron', tone: 'light', credit: OFM_CREDIT, terms: OFM_TERMS, swatch: { land: '#f2f2f0', water: '#c6d5e1', road: '#d4d4d0' } },
+  { id: 'liberty', label: 'map.styles.liberty', url: 'https://tiles.openfreemap.org/styles/liberty', tone: 'light', credit: OFM_CREDIT, terms: OFM_TERMS, swatch: { land: '#f1ede3', water: '#a9cbe8', road: '#f3c46f' } },
+  { id: 'bright', label: 'map.styles.bright', url: 'https://tiles.openfreemap.org/styles/bright', tone: 'light', credit: OFM_CREDIT, terms: OFM_TERMS, swatch: { land: '#f6f1e6', water: '#86bfee', road: '#ee8f3c' } },
+  { id: 'dark', label: 'map.styles.dark', url: 'https://tiles.openfreemap.org/styles/dark', tone: 'dark', credit: OFM_CREDIT, terms: OFM_TERMS, swatch: { land: '#2b2b2d', water: '#161719', road: '#55555a' } },
+  { id: 'fiord', label: 'map.styles.fiord', url: 'https://tiles.openfreemap.org/styles/fiord', tone: 'dark', credit: OFM_CREDIT, terms: OFM_TERMS, swatch: { land: '#45516e', water: '#343f57', road: '#7584a3' } },
   {
     id: 'satellite',
-    label: 'Satelita',
+    label: 'map.styles.satellite',
     url: SATELLITE,
     tone: 'dark',
     credit: 'Zdjęcia © Esri, Maxar, Earthstar Geographics',
-    terms: 'Esri World Imagery: bez klucza z oznaczeniem źródła, do użytku niekomercyjnego; przy zmianie licencji aplikacji wymaga przeglądu.',
+    terms: 'map.terms.esri',
+    swatch: { land: '#566a3f', water: '#2e4850', road: '#bba982' },
   },
 ]
 
@@ -100,7 +97,7 @@ function fetchStyle(url: string): Promise<StyleJson> {
   let style = fetched.get(url)
   if (!style) {
     style = fetch(url).then((r) => {
-      if (!r.ok) throw new Error('Nie udało się wczytać stylu mapy.')
+      if (!r.ok) throw new Error(i18n.t('map.styleFailed'))
       return r.json() as Promise<StyleJson>
     })
     style.catch(() => fetched.delete(url))

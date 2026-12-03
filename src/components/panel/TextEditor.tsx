@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import SliderField from '../fields/SliderField'
 import FontField from '../fields/FontField'
 import RotationField from '../fields/RotationField'
@@ -10,124 +11,116 @@ import IconEditor from './IconEditor'
 import TextField from '../fields/TextField'
 import Button from '../ui/Button'
 import Section from '../ui/Section'
-import { IconCopy, IconTrash } from '../icons'
 import { useAppStore } from '../../store/useAppStore'
+import type { TextNode } from '../../types'
 
 export default function TextEditor({ id }: { id: number }) {
-  const selected = useAppStore((s) => s.texts.find((t) => t.id === id))
+  const { t } = useTranslation()
+  const selected = useAppStore((s) => s.texts.find((x) => x.id === id))
   const updateText = useAppStore((s) => s.updateText)
-  const deleteText = useAppStore((s) => s.deleteText)
-  const duplicateText = useAppStore((s) => s.duplicateText)
 
   if (!selected) return null
   if (selected.icon) return <IconEditor node={selected} />
+  const update = (patch: Partial<TextNode>) => updateText(selected.id, patch)
 
   return (
     <>
-      <Section title="Treść">
-        <TextField label="Tekst" multiline value={selected.text} onChange={(text) => updateText(selected.id, { text })} />
-        <FontField value={selected.fontFamily} onChange={(fontFamily) => updateText(selected.id, { fontFamily })} />
+      <Section title={t('textEditor.content')}>
+        <TextField label={t('textEditor.text')} multiline value={selected.text} onChange={(text) => update({ text })} />
+        <FontField value={selected.fontFamily} onChange={(fontFamily) => update({ fontFamily })} />
         <div className="button-row">
-          <Button pressed={selected.bold} aria-label="Pogrubienie" onClick={() => updateText(selected.id, { bold: !selected.bold })}>
+          <Button pressed={selected.bold} aria-label={t('textEditor.bold')} onClick={() => update({ bold: !selected.bold })}>
             <strong>B</strong>
           </Button>
-          <Button pressed={selected.italic} aria-label="Kursywa" onClick={() => updateText(selected.id, { italic: !selected.italic })}>
+          <Button pressed={selected.italic} aria-label={t('textEditor.italic')} onClick={() => update({ italic: !selected.italic })}>
             <em>I</em>
           </Button>
         </div>
-        <ColorField label="Kolor" value={selected.color} onChange={(color) => updateText(selected.id, { color })} />
+        <ColorField label={t('textEditor.color')} value={selected.color} onChange={(color) => update({ color })} />
       </Section>
 
-      <Section title="Układ">
+      <Section title={t('textEditor.layout')}>
         <SliderField
-          label="Rozmiar"
+          label={t('textEditor.size')}
           unit="px"
           min={12}
           max={160}
           value={selected.fontSize}
           defaultValue={48}
-          onChange={(fontSize) => updateText(selected.id, { fontSize })}
+          onChange={(fontSize) => update({ fontSize })}
         />
         <SliderField
-          label="Odstępy liter"
+          label={t('textEditor.letterSpacing')}
           unit="px"
           min={-2}
           max={30}
           value={selected.letterSpacing}
           defaultValue={0}
-          onChange={(letterSpacing) => updateText(selected.id, { letterSpacing })}
+          onChange={(letterSpacing) => update({ letterSpacing })}
         />
-        <RotationField value={selected.rotation} onChange={(rotation) => updateText(selected.id, { rotation })} />
+        <RotationField value={selected.rotation} onChange={(rotation) => update({ rotation })} />
         <SliderField
-          label="Krycie"
+          label={t('textEditor.opacity')}
           unit="%"
           min={10}
           max={100}
           value={Math.round(selected.opacity * 100)}
           defaultValue={100}
-          onChange={(v) => updateText(selected.id, { opacity: v / 100 })}
+          onChange={(v) => update({ opacity: v / 100 })}
         />
       </Section>
 
-      <Section title="Odznaka">
-        <BadgeField value={selected.badge} onChange={(badge) => updateText(selected.id, { badge })} />
+      <Section title={t('textEditor.badge')}>
+        <BadgeField value={selected.badge} onChange={(badge) => update({ badge })} />
       </Section>
 
-      <Section title="Kształt i pisanie">
-        <WarpField value={selected.warp} onChange={(warp) => updateText(selected.id, { warp })} />
-        <CheckboxField label="Pisanie litera po literze" checked={!!selected.typing} onChange={(on) => updateText(selected.id, { typing: on ? { cps: 12 } : undefined })} />
+      <Section title={t('textEditor.shapeAndTyping')}>
+        <WarpField value={selected.warp} onChange={(warp) => update({ warp })} />
+        <CheckboxField label={t('textEditor.typing')} checked={!!selected.typing} onChange={(on) => update({ typing: on ? { cps: 12 } : undefined })} />
         {selected.typing && (
           <>
             <SliderField
-              label="Tempo"
-              unit="zn./s"
+              label={t('textEditor.speed')}
+              unit={t('textEditor.speedUnit')}
               min={2}
               max={40}
               value={selected.typing.cps}
               defaultValue={12}
-              onChange={(cps) => updateText(selected.id, { typing: { cps } })}
+              onChange={(cps) => update({ typing: { cps } })}
             />
-            <p className="hint">Tylko w filmie: zaczyna się z paskiem napisów na osi czasu. Obraz pokazuje cały tekst.</p>
+            <p className="hint">{t('textEditor.typingHint')}</p>
           </>
         )}
       </Section>
 
-      <Section title="Efekty">
-        <ShadowField soft={selected.shadowEnabled} hard={selected.hardShadow} onChange={({ soft, hard }) => updateText(selected.id, { shadowEnabled: soft, hardShadow: hard })} />
+      <Section title={t('textEditor.effects')}>
+        <ShadowField soft={selected.shadowEnabled} hard={selected.hardShadow} onChange={({ soft, hard }) => update({ shadowEnabled: soft, hardShadow: hard })} />
         <CheckboxField
-          label="Obrys"
+          label={t('textEditor.outline')}
           checked={selected.outlineEnabled}
-          onChange={(outlineEnabled) => updateText(selected.id, { outlineEnabled })}
+          onChange={(outlineEnabled) => update({ outlineEnabled })}
         />
         {selected.outlineEnabled && (
           <>
             <ColorField
-              label="Kolor obrysu"
+              label={t('textEditor.outlineColor')}
               value={selected.outlineColor}
-              onChange={(outlineColor) => updateText(selected.id, { outlineColor })}
+              onChange={(outlineColor) => update({ outlineColor })}
             />
             <SliderField
-              label="Grubość obrysu"
+              label={t('textEditor.outlineWidth')}
               unit="px"
               min={0.5}
               max={10}
               step={0.5}
               value={selected.outlineWidth}
               defaultValue={2}
-              onChange={(outlineWidth) => updateText(selected.id, { outlineWidth })}
+              onChange={(outlineWidth) => update({ outlineWidth })}
             />
           </>
         )}
       </Section>
 
-      <div className="button-row">
-        <Button icon={<IconCopy />} title="Duplikuj (Ctrl+D)" onClick={() => duplicateText(selected.id)}>
-          Duplikuj
-        </Button>
-        <Button variant="danger" icon={<IconTrash />} onClick={() => deleteText(selected.id)}>
-          Usuń tekst
-        </Button>
-      </div>
     </>
   )
 }

@@ -1,11 +1,12 @@
 import type { GpxPoint, GpxTrack, RangeStats, TrackDay } from '../types'
 import { clamp } from './math'
+import i18n from '../i18n'
 
 // Not `gpxparser`: it throws under strict-mode ES modules for real exported tracks.
 export function parseGpxText(xmlText: string): GpxTrack {
   const doc = new DOMParser().parseFromString(xmlText, 'application/xml')
   if (doc.getElementsByTagName('parsererror').length) {
-    throw new Error('nie jest poprawnym plikiem XML')
+    throw new Error(i18n.t('gpx.invalidXml'))
   }
 
   // Tracks are what devices record; planned routes (<rte>) are a fallback.
@@ -32,7 +33,7 @@ export function parseGpxText(xmlText: string): GpxTrack {
   }
 
   if (points.length < 2) {
-    throw new Error('nie zawiera punktów trasy')
+    throw new Error(i18n.t('gpx.noPoints'))
   }
 
   const nameEl = doc.getElementsByTagName('trk')[0]?.getElementsByTagName('name')[0] ?? doc.getElementsByTagName('name')[0]
@@ -236,12 +237,13 @@ export interface MercatorFit {
   y0: number
 }
 
-export function fitMercator(points: GpxPoint[], boxWidth: number, boxHeight: number, padding = 80): MercatorFit {
+export function fitMercator(points: GpxPoint[], boxWidth: number, boxHeight: number, padding = 80, top = padding, bottom = padding): MercatorFit {
   const { minX, maxX, minY, maxY } = flatBounds(projectWithFit(points, { scale: 1, x0: 0, y0: 0 }))
   const w = maxX - minX || 1e-9
   const h = maxY - minY || 1e-9
-  const scale = Math.min((boxWidth - padding * 2) / w, (boxHeight - padding * 2) / h)
-  return { scale, x0: minX - (boxWidth - w * scale) / 2 / scale, y0: minY - (boxHeight - h * scale) / 2 / scale }
+  const freeH = boxHeight - top - bottom
+  const scale = Math.min((boxWidth - padding * 2) / w, freeH / h)
+  return { scale, x0: minX - (boxWidth - w * scale) / 2 / scale, y0: minY - (top + (freeH - h * scale) / 2) / scale }
 }
 
 export function projectWithFit(points: GpxPoint[], fit: MercatorFit): Float64Array {

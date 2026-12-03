@@ -1,6 +1,8 @@
+import type { Box } from '../geometry'
 import { contrastRatio, toneOf } from '../color'
 import { boxPath, type ContentBox } from './box'
 import type { SlideLook, Wrapper, WrapperField } from '../../types'
+import type { TKey } from '../../i18n'
 
 export interface WrapperScene {
   w: number
@@ -11,7 +13,7 @@ export interface WrapperScene {
 }
 
 export interface WrapperDef {
-  label: string
+  label: TKey
   // In the order Teksty lists them.
   fields: WrapperField[]
   // Fractions of the slide's shorter side. side: a square or landscape slide, whose band goes beside the content.
@@ -53,7 +55,7 @@ export function noShadow(ctx: CanvasRenderingContext2D) {
   ctx.shadowOffsetY = 0
 }
 
-export function paperOnGround(ctx: CanvasRenderingContext2D, scene: WrapperScene, ground: string, paper: string, sheet: { x: number; y: number; w: number; h: number }) {
+export function paperOnGround(ctx: CanvasRenderingContext2D, scene: WrapperScene, ground: string, paper: string, sheet: Box) {
   ctx.fillStyle = ground
   ctx.fillRect(0, 0, scene.w, scene.h)
   shadow(ctx, Math.min(scene.w, scene.h))

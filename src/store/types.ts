@@ -1,6 +1,7 @@
 import type { StickerSettings } from '../utils/sticker'
+import type { TKey } from '../i18n'
 import type { PhotoLook } from '../utils/photoLook'
-import type { MapStickerSettings } from '../features/map-sticker/model'
+import type { MapSticker, MapStickerSettings } from '../features/map-sticker/model'
 import type { IconFinish } from '../components/place/icons'
 import type { TextKind } from './textKinds'
 import type {
@@ -104,10 +105,11 @@ export interface DocumentState {
   photoLook: PhotoLook
   // The route's start day and time in a corner, as a camera stamps a frame.
   stamp: boolean
+  stampTime: number | null
   // A short line over the title; its words stay when a style hides it.
   kicker: { shown: boolean; text: string }
-  // The route as a sticker of the map around it; while shown, the route itself is not drawn.
-  mapSticker: MapStickerSettings
+  mapStickers: MapSticker[]
+  layerOrder: string[]
 }
 
 // undo and redo are the history's own; anything else brings its handler.
@@ -133,6 +135,7 @@ export interface UiSlice {
   addingWaypoint: boolean
   routeEditable: boolean
   showSafeZones: boolean
+  wholeCarousel: boolean
   // Layout under the pointer in the picker — previewed on the frame before it's applied.
   previewLayoutKey: LayoutKey | null
   // Slide that layout picks and new elements go to (clamped on read, since undo can drop slides).
@@ -155,6 +158,7 @@ export interface UiSlice {
   setAddingWaypoint: (value: boolean) => void
   setRouteEditable: (value: boolean) => void
   setShowSafeZones: (value: boolean) => void
+  setWholeCarousel: (value: boolean) => void
   setPreviewLayout: (key: LayoutKey | null) => void
   setActiveSlide: (index: number) => void
   requestPhoto: (target: { slide: number; index: number } | null) => void
@@ -259,7 +263,13 @@ export interface ElementsSlice {
   updateSticker: (patch: Partial<StickerSettings>) => void
   updatePhotoLook: (patch: Partial<PhotoLook>) => void
   setStamp: (on: boolean) => void
-  updateMapSticker: (patch: Partial<MapStickerSettings>) => void
+  setStampTime: (time: number | null) => void
+  addMapSticker: () => string
+  duplicateMapSticker: (id: number) => void
+  removeMapSticker: (id: number) => void
+  updateMapSticker: (id: number, patch: Partial<MapStickerSettings>) => void
+  setLayerOrder: (keys: string[]) => void
+  arrangeMapStickers: (layout: Pick<DocumentState, 'mapStickers' | 'placements' | 'layerOrder'>) => void
   setKicker: (patch: Partial<DocumentState['kicker']>) => void
   // Besides a plain text: a loose icon, a badge or a text bent over an icon; all move and turn like a text.
   addText: (kind?: TextKind) => number
@@ -279,7 +289,7 @@ export interface ElementsSlice {
   nudgeSelection: (dx: number, dy: number) => void
 }
 
-export interface TemplatePreview {
+interface TemplatePreview {
   template: StyleTemplate
   // The document from before the preview; going back restores it.
   base: DocumentState
@@ -289,6 +299,7 @@ export interface TemplatesSlice {
   customTemplates: StyleTemplate[]
   // Preferences: the parts "Tylko…" applies, the last used and the favourite template ids.
   templateParts: TemplateParts
+  styleNewElements: boolean
   recentTemplates: string[]
   favoriteTemplates: string[]
   // Outside the history: a template shown on the frame until applied or dropped.
@@ -299,6 +310,8 @@ export interface TemplatesSlice {
   // The previewed template as one undo step: on Zastosuj, and before anything else done meanwhile.
   keepPreview: () => void
   setTemplateParts: (parts: TemplateParts) => void
+  setStyleNewElements: (on: boolean) => void
+  applyStyleEverywhere: () => void
   toggleFavoriteTemplate: (id: string) => void
   // The colours proposed from the photos, as one undo step; afterwards they are plain style values.
   applyPhotoTheme: (theme: PhotoTheme) => void
@@ -309,9 +322,9 @@ export interface TemplatesSlice {
   deleteTemplate: (id: string) => void
 }
 
-export interface HistoryEntry {
+interface HistoryEntry {
   doc: DocumentState
-  label: string
+  label: TKey
 }
 
 export interface HistorySlice {

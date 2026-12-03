@@ -19,15 +19,15 @@ export function registerDataColor() {
   provideRouteColoring(useDataColoring)
   registerCanvasElement({
     kind: LEGEND_KIND,
-    label: 'Legenda kolorów',
-    meta: 'skala',
+    label: 'dataColor.label',
+    meta: 'dataColor.meta',
     icon: <IconPalette />,
     order: 30,
     useIsAvailable: useLegendAvailable,
     Node: ColorLegendNode,
     Editor: ColorLegendEditor,
     tab: 'route',
-    subTab: 'color',
+    subTab: 'line',
   })
-  registerPanelSection({ id: 'color', label: 'Kolor', tab: 'route', order: 10, Component: ColorPage })
+  registerPanelSection({ id: 'color', label: 'dataColor.section', tab: 'route', insidePage: 'line', order: 10, Component: ColorPage })
 }

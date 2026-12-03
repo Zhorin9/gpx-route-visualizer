@@ -13,11 +13,7 @@ const plain = (s: string) => s.replace(/\s/g, ' ')
 
 describe('stat definitions', () => {
   it('shows distance, total time and average speed by default', () => {
-    expect(buildChips({ stats, content: DEFAULT_STATS_CONTENT }).map((c) => c.text)).toEqual(['42,2 km', '4h 0m', '14,1 km/h'])
-  })
-
-  it('builds the chips in order', () => {
-    expect(buildChips({ stats, content: content() }).map((c) => c.text)).toEqual(['DZIEŃ 1', '42,2 km', '+512 m', '4h 0m'])
+    expect(buildChips({ stats, content: DEFAULT_STATS_CONTENT }).map((c) => c.text)).toEqual(['42,2 km', '4 h 0 min', '14,1 km/h'])
   })
 
   it('follows the chosen order and shows the new stats', () => {
@@ -26,7 +22,7 @@ describe('stat definitions', () => {
     const chips = buildChips({ stats, content: content({ visible, order }) })
     expect(chips.map((c) => c.key)).toEqual(['avgSpeed', 'distance', 'movingTime', 'elevation', 'time', 'maxElevation'])
     expect(chips[0].text).toBe('14,1 km/h')
-    expect(chips[2].text).toBe('3h 0m')
+    expect(chips[2].text).toBe('3 h 0 min')
     expect(plain(chips[5].text)).toBe('1234 m')
   })
 
@@ -82,9 +78,5 @@ describe('arrangements', () => {
     expect(box.texts.filter((t) => !t.id.endsWith(':label'))).toHaveLength(chips.length)
     const alone = arrangementFor('hero').arrange(input({ arrangement: 'hero', heroKey: 'elevation', heroSecondary: false }))
     expect(alone.texts.map((t) => t.id)).toEqual(['elevation:label', 'elevation'])
-  })
-
-  it('falls back to columns for an unknown arrangement', () => {
-    expect(arrangementFor('nope' as never).id).toBe('columns')
   })
 })

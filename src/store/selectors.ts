@@ -1,5 +1,6 @@
 import { FORMATS, bottomInset } from '../core/formats/registry'
 import { profileBand } from '../features/elevation-profile/types'
+import { headerBottom, STATS_KIND } from '../features/stats/model/header'
 import { mapIsSeeThrough } from '../features/map/types'
 import { manualFlags } from '../utils/reflow'
 import { slideBox } from '../utils/wrappers'
@@ -8,7 +9,6 @@ import { slideKind } from '../utils/series'
 import { dayBreaks, projectTrack, trackFit, rangeStats, selectRouteDays, selectRouteParts, selectTrack, trackCumKm, trackDays } from './derived'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from './useAppStore'
-import type { AspectKey, CarouselKind, Slide } from '../types'
 import { clamp } from '../utils/math'
 import { mixHex, toneOf } from '../utils/color'
 import { stickerColor } from '../utils/sticker'
@@ -16,13 +16,17 @@ import type { AppState } from './types'
 
 // The projection's padding lets the route come this close to what sits under it.
 const ROUTE_PAD_OVERLAP = 50
+const EDGE_GAP = 60
 
 // Box the route is fitted to: the first slide (a panorama's whole ribbon, so it can cross slide
 // borders), or in a landscape format the area left of the side column and above the profile.
-function routeBox(s: Parameters<typeof profileBand>[0] & { aspectKey: AspectKey; slides: Slide[]; carouselKind: CarouselKind }): [number, number] {
-  const { w, h, columns } = FORMATS[s.aspectKey]
-  if (!columns) return [isPanorama(s.slides, s.carouselKind) ? w * s.slides.length : w, h]
-  return [columns.routeW, h - bottomInset(s.aspectKey) + ROUTE_PAD_OVERLAP - profileBand(s)]
+function routeBox(s: AppState): [number, number, number, number] {
+  const { w, h, columns, safeZone } = FORMATS[s.aspectKey]
+  if (columns) return [columns.routeW, h - bottomInset(s.aspectKey) + ROUTE_PAD_OVERLAP - profileBand(s), 0, 0]
+  const stats = rangeStats(selectTrack(s), s.range, dayBreaks(selectRouteDays(s)), selectRouteParts(s))
+  const title = s.texts.find((t) => t.role === 'title')
+  const header = headerBottom(s.aspectKey, title, stats, s.statsContent, s.statsStyle, s.statsLayout, s.placements[STATS_KIND], s.fontsVersion)
+  return [isPanorama(s.slides, s.carouselKind) ? w * s.slides.length : w, h, header ? header + EDGE_GAP : 0, safeZone ? safeZone.bottom + EDGE_GAP : 0]
 }
 
 export function useRouteBox() {
@@ -31,21 +35,21 @@ export function useRouteBox() {
 
 export function useProjectedTrack() {
   const track = useAppStore(selectTrack)
-  const [boxW, boxH] = useAppStore(useShallow(routeBox))
+  const [boxW, boxH, top, bottom] = useAppStore(useShallow(routeBox))
   // On the sketch map the route trembles like its pen: 0.32% of the shorter side at roughness 1.
   const tremble = useAppStore((s) => {
     const { w, h } = FORMATS[s.aspectKey]
     const roughness = s.collage.bgKind === 'map' && s.map.kind === 'sketch' ? s.map.sketch.roughness : (s.routeStyle.pen ?? 0)
     return Math.min(w, h) * 0.0032 * roughness
   })
-  return projectTrack(track, boxW, boxH, tremble)
+  return projectTrack(track, boxW, boxH, top, bottom, tremble)
 }
 
 // Where the projection placed the route, in Web Mercator: the map and the camera follow it.
 export function useTrackFit() {
   const track = useAppStore(selectTrack)
-  const [boxW, boxH] = useAppStore(useShallow(routeBox))
-  return trackFit(track, boxW, boxH)
+  const [boxW, boxH, top, bottom] = useAppStore(useShallow(routeBox))
+  return trackFit(track, boxW, boxH, top, bottom)
 }
 
 export function useDayBreaks() {
@@ -68,8 +72,6 @@ export function useRangeStats() {
   const range = useAppStore((s) => s.range)
   return rangeStats(track, range, useDayBreaks(), useAppStore(selectRouteParts))
 }
-
-export { hasVisiblePhotos, isPanorama }
 
 // A photo fills the whole frame, so the background colour or gradient is hidden.
 export function usePhotoBackground() {

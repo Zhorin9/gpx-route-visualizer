@@ -1,9 +1,13 @@
+import { DEFAULT_MAP_STICKER, stickerKind, type MapSticker, type MapStickerLookFields } from '../../features/map-sticker/model'
+import { elementLayer, framedPhotoLayers, stickersUnderPhotos } from '../../core/canvas/layers'
 import { paletteFrom } from '../../features/map/model/styles'
 import { frameStyleFor } from '../../utils/layouts'
 import { routeFields } from '../../utils/wrappers'
 import { joinTrack } from '../derived'
 import { pickDocument } from '../document'
 import { NO_PHOTO_LOOK } from '../../utils/photoLook'
+import { BUILT_IN_TEMPLATES } from '../../utils/templates'
+import i18n from '../../i18n'
 import type { GradientStyle, Slide, SlideCollageOverride, StyleTemplate, TemplateParts, TextNode, WrapperField } from '../../types'
 import type { AppState, DocumentState, SliceContext, TemplatesSlice } from '../types'
 
@@ -22,6 +26,10 @@ function recolor(s: Look, gradient: GradientStyle, text: string, title = text): 
   }
 }
 
+export const FONTS_AND_EFFECTS: TemplateParts = { fonts: true, effects: true, route: false, frame: false, colors: false, layout: false, points: false, photo: false }
+
+export const appliedTemplate = (s: Pick<AppState, 'templateId' | 'customTemplates'>): StyleTemplate | undefined =>
+  s.templateId ? [...BUILT_IN_TEMPLATES, ...s.customTemplates].find((t) => t.id === s.templateId) : undefined
 // A template that sets colours, frame or layout takes those parts off every slide's own exception, so the shared look shows again.
 function dropOverride(slides: Slide[], parts: (keyof SlideCollageOverride)[]): Slide[] {
   return slides.map((slide) => {
@@ -36,10 +44,10 @@ function dropOverride(slides: Slide[], parts: (keyof SlideCollageOverride)[]): S
 }
 
 // A badge, an icon or a bent caption carries its own outline and shadow, which a style's text effects leave alone.
-const isStickerPiece = (t: TextNode) => t.role !== 'title' && Boolean(t.badge || t.icon || t.warp)
+export const isStickerPiece = (t: TextNode) => t.role !== 'title' && Boolean(t.badge || t.icon || t.warp)
 
 // The look a template gives the document; everything else is left as it is.
-function withTemplate(s: TemplateTarget, template: StyleTemplate, parts: TemplateParts): Partial<DocumentState> {
+export function withTemplate(s: TemplateTarget, template: StyleTemplate, parts: TemplateParts): Partial<DocumentState> {
   let statsStyle = s.statsStyle
   let collage = s.collage
   let texts = s.texts
@@ -63,7 +71,7 @@ function withTemplate(s: TemplateTarget, template: StyleTemplate, parts: Templat
     const look = { collage, map: { ...map, labels: true, hillshade: false, ...template.map }, statsStyle, titleStyle, texts, waypoints }
     ;({ collage, map, statsStyle, titleStyle, texts, waypoints } = recolor(look, { ...template.gradient }, template.textColor, template.titleColor))
   }
-  if (parts.layout) {
+  if (parts.layout || template.mapStickerUnderPhoto) {
     const active = Math.min(s.activeSlide, slides.length - 1)
     slides = slides.map((slide, i) => (i === active ? { ...slide, layoutKey: template.layoutKey } : slide))
     collage = { ...collage, frame: { ...collage.frame, style: frameStyleFor(template.layoutKey) } }
@@ -102,13 +110,25 @@ function withTemplate(s: TemplateTarget, template: StyleTemplate, parts: Templat
     waypoints,
     slides,
     map,
-    ...(parts.route ? { mapSticker: template.mapSticker ? { ...template.mapSticker, size: s.mapSticker.size, shown: true } : { ...s.mapSticker, shown: false } } : null),
+    ...(parts.route ? stickersPatch(s, template, slides) : null),
     ...(parts.route ? { routeStyle: { ...s.routeStyle, ...template.route, casing: template.route.casing, pen: template.route.pen, echo: template.route.echo } } : null),
     ...(parts.effects ? { iconFinish: template.iconFinish ?? 'sticker', stamp: !!template.stamp, kicker: { ...s.kicker, shown: !!template.kicker } } : null),
     ...(parts.colors ? { sticker: template.sticker ? { ...template.sticker } : null } : null),
     ...(parts.photo ? { photoLook: { ...(template.photoLook ?? NO_PHOTO_LOOK) } } : null),
     ...(parts.points && template.pointStyle ? { pointStyle: { ...template.pointStyle } } : null),
   }
+}
+
+function stickersInStyle(stickers: MapSticker[], look: MapStickerLookFields | undefined): MapSticker[] {
+  if (!look) return stickers
+  return stickers.length ? stickers.map((sticker) => ({ ...sticker, ...look })) : [{ ...DEFAULT_MAP_STICKER, ...look, id: 1 }]
+}
+
+function stickersPatch(s: Pick<DocumentState, 'mapStickers' | 'layerOrder'>, template: StyleTemplate, slides: Slide[]): Partial<DocumentState> {
+  const mapStickers = stickersInStyle(s.mapStickers, template.mapSticker)
+  if (!template.mapStickerUnderPhoto) return { mapStickers }
+  const stickers = mapStickers.map((m) => elementLayer(stickerKind(m.id)))
+  return { mapStickers, layerOrder: stickersUnderPhotos(s.layerOrder, stickers, framedPhotoLayers(slides)) }
 }
 
 const sameValue = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
@@ -126,6 +146,7 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
     customTemplates: [],
 
     templateParts: { fonts: true, route: true, frame: true, colors: true, layout: false, points: true, effects: true, photo: false },
+    styleNewElements: true,
     recentTemplates: [],
     favoriteTemplates: [],
     templatePreview: null,
@@ -154,6 +175,13 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
       if (preview) set({ ...preview.base, templatePreview: null })
     },
 
+    setStyleNewElements: (styleNewElements) => set({ styleNewElements }),
+
+    applyStyleEverywhere: () => {
+      const template = appliedTemplate(get())
+      if (template) commit(`template:${template.id}:everywhere`, (s) => withTemplate(s, template, FONTS_AND_EFFECTS))
+    },
+
     setTemplateParts: (templateParts) => {
       set({ templateParts })
       const preview = get().templatePreview
@@ -174,8 +202,8 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
       const gradient = s.collage.bgKind === 'gradient' ? s.collage.gradient : { ...s.collage.gradient, from: s.collage.bgColor, to: s.collage.bgColor, grain: 0 }
       const template: StyleTemplate = {
         id: `custom-${Date.now()}`,
-        name: name.trim() || `Własny ${s.customTemplates.length + 1}`,
-        desc: 'Zapisany własny styl',
+        name: name.trim() || i18n.t('templatesSlice.customName', { n: s.customTemplates.length + 1 }),
+        desc: 'templatesSlice.customDesc',
         fonts: { title: titleFont, data: s.statsStyle.fontFamily, note: s.waypoints[0]?.fontFamily ?? s.statsStyle.fontFamily },
         titleItalic: title?.italic ?? s.titleStyle.italic,
         titleUppercase: s.titleStyle.uppercase,
@@ -209,7 +237,7 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
         ...(s.collage.bgKind === 'map' ? { map: { styleId: s.map.styleId, hillshade: s.map.hillshade, labels: s.map.labels } } : null),
         custom: true,
       }
-      commit('template:save', { customTemplates: [...s.customTemplates, template] })
+      set({ customTemplates: [...s.customTemplates, template] })
     },
 
     // The accent outlines the route (the glow decides whether the outline shows) and is the map's water.
@@ -236,6 +264,6 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
     updateWrapper: ({ fields, postmark }) =>
       commit('wrapper', (s) => ({ wrapper: { ...s.wrapper, fields: { ...s.wrapper.fields, ...fields }, postmark: { ...s.wrapper.postmark, ...postmark } } })),
 
-    deleteTemplate: (id) => commit('template:delete', (s) => ({ customTemplates: s.customTemplates.filter((t) => t.id !== id) })),
+    deleteTemplate: (id) => set((s) => ({ customTemplates: s.customTemplates.filter((t) => t.id !== id) })),
   }
 }

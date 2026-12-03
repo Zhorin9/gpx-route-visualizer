@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Group, Layer, Rect, Shape } from 'react-konva'
 import type Konva from 'konva'
 import { selectSeed } from '../store/derived'
@@ -73,7 +74,7 @@ function Fill({ bg, width, height, slideWidth, seed }: { bg: Bg; width: number; 
 
 // The project's background across the whole ribbon. A photo slide with its own background (not a map, which lies under the stage)
 // gets that background on its own slide; runs of the other slides keep the shared gradient continuous.
-export default function BackgroundLayer() {
+function BackgroundLayer() {
   const collage = useAppStore((s) => s.collage)
   const slides = useAppStore((s) => s.slides)
   const carouselKind = useAppStore((s) => s.carouselKind)
@@ -123,3 +124,5 @@ export default function BackgroundLayer() {
     </Layer>
   )
 }
+
+export default memo(BackgroundLayer)

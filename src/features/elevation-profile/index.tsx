@@ -19,16 +19,16 @@ function useIsAvailable() {
 export function registerElevationProfile() {
   registerCanvasElement({
     kind: PROFILE_KIND,
-    label: 'Profil wysokości',
-    meta: 'wykres',
+    label: 'elevationProfile.label',
+    meta: 'elevationProfile.meta',
     icon: <IconMountain />,
     order: 20,
     useIsAvailable,
     Node: ElevationProfileNode,
     Editor: ElevationProfileEditor,
     tab: 'route',
-    subTab: 'profile',
+    subTab: 'data',
   })
-  registerPanelSection({ id: 'profile', label: 'Profil', tab: 'route', order: 20, Component: ElevationProfileSection })
+  registerPanelSection({ id: 'profile', label: 'elevationProfile.section', tab: 'route', insidePage: 'data', order: 20, Component: ElevationProfileSection })
   addRouteDecoration(ProfileRouteMarker)
 }

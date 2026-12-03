@@ -5,6 +5,7 @@ import { provideFrameUnderlay } from '../../core/export/frameSource'
 import { IconMapPin } from '../../components/icons'
 import { useAppStore } from '../../store/useAppStore'
 import { selectSeed } from '../../store/derived'
+import i18n from '../../i18n'
 import MapCreditNode from './canvas/MapCreditNode'
 import MapUnderlay from './canvas/MapUnderlay'
 import { ensureFontLoaded } from '../../utils/fonts'
@@ -15,8 +16,9 @@ import { finishMap } from './model/mood'
 import { FORMATS } from '../../core/formats/registry'
 import { drawSketch } from './sketch/draw'
 import { sketchFrame } from './sketch/frame'
-import { BUILT_IN_STYLES, registerMapStyle } from './model/styles'
-import MapPanel, { MapCreditFields } from './panel/MapPanel'
+import { MapCreditFields } from './panel/MapPanel'
+import MapPage, { MapSettingsLink } from './panel/MapPage'
+import { registerPanelSection } from '../../core/panel/registry'
 import { MAP_CREDIT_KIND, mapIsSeeThrough } from './types'
 import './map.css'
 
@@ -31,34 +33,44 @@ async function renderSketchImage(state: AppState, scene: MapScene, scale: number
 }
 
 export function registerMap() {
-  for (const style of BUILT_IN_STYLES) registerMapStyle(style)
-  registerBackgroundKind({ kind: 'map', label: 'Mapa', select: () => useAppStore.getState().showMapBackground(), Panel: MapPanel })
+  registerBackgroundKind({ kind: 'map', label: 'map.label', select: () => useAppStore.getState().showMapBackground(), Panel: MapSettingsLink })
+  registerPanelSection({ id: 'map', label: 'map.label', tab: 'route', modes: ['map'], order: 35, Component: MapPage })
   addStageUnderlay(MapUnderlay)
   registerCanvasElement({
     kind: MAP_CREDIT_KIND,
-    label: 'Źródło mapy',
-    meta: 'wymagane',
+    label: 'map.credit',
+    meta: 'map.creditMeta',
     icon: <IconMapPin />,
     order: 90,
     useIsAvailable: useMapShown,
     Node: MapCreditNode,
     Editor: MapCreditFields,
-    tab: 'style',
-    subTab: 'background',
+    tab: 'route',
+    subTab: 'map',
   })
 
-  // Files redraw the map at their own resolution; if it can't load, saving without it needs the person's consent.
+  let lastUnderlay: { key: string; refs: unknown[]; image: HTMLCanvasElement } | null = null
   provideFrameUnderlay(async (width, height, scale) => {
     const scene = currentMapScene()
     const state = useAppStore.getState()
     if (state.collage.bgKind !== 'map' || !scene) return null
-    const finish = (map: HTMLCanvasElement) => finishMap(map, scene.settings, FORMATS[state.aspectKey].w, scale, !mapIsSeeThrough(scene.settings), selectSeed(state))
-    if (scene.settings.kind === 'sketch') return finish(await renderSketchImage(state, scene, scale))
-    try {
-      return finish(await renderMapImage(scene, width, height, scale))
-    } catch {
-      if (window.confirm('Mapa się nie wczytała (brak połączenia?). Zapisać grafikę bez mapy?')) return null
-      throw new Error('Mapa się nie wczytała. Sprawdź połączenie i spróbuj ponownie.')
-    }
+    const key = JSON.stringify([scene, width, height, scale, state.aspectKey, selectSeed(state)])
+    const refs = [state.routeSource, state.trackCache, state.slides, state.sketchLayers]
+    if (lastUnderlay?.key === key && lastUnderlay.refs.every((r, i) => r === refs[i])) return lastUnderlay.image
+    const image = await renderUnderlay(state, scene, width, height, scale)
+    if (image) lastUnderlay = { key, refs, image }
+    return image
   })
+}
+
+// Files redraw the map at their own resolution; if it can't load, saving without it needs the person's consent.
+async function renderUnderlay(state: AppState, scene: MapScene, width: number, height: number, scale: number) {
+  const finish = (map: HTMLCanvasElement) => finishMap(map, scene.settings, FORMATS[state.aspectKey].w, scale, !mapIsSeeThrough(scene.settings), selectSeed(state))
+  if (scene.settings.kind === 'sketch') return finish(await renderSketchImage(state, scene, scale))
+  try {
+    return finish(await renderMapImage(scene, width, height, scale))
+  } catch {
+    if (window.confirm(i18n.t('map.saveWithoutMap'))) return null
+    throw new Error(i18n.t('map.loadFailed'))
+  }
 }

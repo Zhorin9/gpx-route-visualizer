@@ -1,14 +1,15 @@
 import { useRef, useState, type DragEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import useElementSize from '../hooks/useElementSize'
+import useMediaQuery, { PHONE_QUERY } from '../hooks/useMediaQuery'
 import useGpxImport, { GPX_ACCEPT } from '../hooks/useGpxImport'
 import { useActiveSlide, useHasPhotos, useHasRoute, useManualFlags, usePanorama, usePhotoBackground } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS, FORMAT_ORDER } from '../core/formats/registry'
-import { plural } from '../utils/format'
 import { gradientPresetName } from '../utils/gradients'
 import { layoutDef, takesOverride } from '../utils/layouts'
 import { hasManualLayout } from '../utils/reflow'
-import type { AspectKey, SelectOption } from '../types'
+import type { AspectKey } from '../types'
 import { canvasControls, workspaceFor } from '../core/canvas/chrome'
 import CanvasStage from './CanvasStage'
 import CenterViewSwitch from './CenterViewSwitch'
@@ -17,24 +18,21 @@ import PhotoPicker from './PhotoPicker'
 import SlideStrip from './SlideStrip'
 import PhotoSlidesDialog from './PhotoSlidesDialog'
 import Segmented from './ui/Segmented'
-import { IconImage, IconMove, IconReset, IconRoute, IconSafeZone, IconUpload } from './icons'
+import { IconFit, IconImage, IconMinus, IconMove, IconPlus, IconReset, IconRoute, IconSafeZone, IconSlides, IconUpload } from './icons'
+import { useMapNavigable } from '../hooks/useMapNavigation'
+import { zoomedAround } from '../core/route/view'
 import Button from './ui/Button'
 import FileButton from './ui/FileButton'
 import StatusCard from './ui/StatusCard'
 import Toast from './ui/Toast'
-import TransparentNote from './TransparentNote'
+import PostByDefault from './PostByDefault'
 
 const VIEWPORT_PADDING = 24
-
-type FrameMode = 'single' | 'carousel'
-const FORMAT_OPTIONS: SelectOption<AspectKey>[] = FORMAT_ORDER.map((value) => ({ value, label: FORMATS[value].label }))
-
-const MODE_OPTIONS: SelectOption<FrameMode>[] = [
-  { value: 'single', label: 'Jeden obraz' },
-  { value: 'carousel', label: 'Karuzela' },
-]
+const PHONE_VIEWPORT_PADDING = 10
+const RAIL_MIN_AREA_WIDTH = 480
 
 function CanvasToolbar() {
+  const { t } = useTranslation()
   const hasWorkspace = useAppStore((s) => workspaceFor(s) != null)
   const hasRoute = useHasRoute()
   const collage = useAppStore((s) => s.mode === 'collage')
@@ -50,20 +48,31 @@ function CanvasToolbar() {
   const setAspectKey = useAppStore((s) => s.setAspectKey)
   const customLayout = hasManualLayout(useManualFlags())
   const setAddingWaypoint = useAppStore((s) => s.setAddingWaypoint)
+  const seriesOfSlides = !usePanorama() && slideCount > 1
+  const wholeCarousel = useAppStore((s) => s.wholeCarousel)
+  const setWholeCarousel = useAppStore((s) => s.setWholeCarousel)
 
   const isTransformed =
     transform.x !== 0 || transform.y !== 0 || transform.scaleX !== 1 || transform.scaleY !== 1 || transform.rotation !== 0
 
   return (
-    <div className="canvas-toolbar" role="toolbar" aria-label="Narzędzia podglądu">
+    <div className="canvas-toolbar" role="toolbar" aria-label={t('canvasArea.toolbar')}>
       {hasWorkspace && <CenterViewSwitch />}
       {FORMATS[aspectKey].carousel && (
         <Segmented
-          label="Tryb kadru"
+          label={t('canvasArea.frameMode')}
           value={slideCount > 1 ? 'carousel' : 'single'}
-          options={MODE_OPTIONS}
+          options={[
+            { value: 'single', label: t('canvasArea.single') },
+            { value: 'carousel', label: t('canvasArea.carousel') },
+          ]}
           onChange={(mode) => setCarousel(mode === 'carousel')}
         />
+      )}
+      {seriesOfSlides && (
+        <Button size="sm" variant="ghost" icon={<IconSlides />} pressed={wholeCarousel} onClick={() => setWholeCarousel(!wholeCarousel)} title={t('canvasArea.wholeCarouselTitle')}>
+          <span className="toolbar-btn-label">{t('canvasArea.wholeCarousel')}</span>
+        </Button>
       )}
       {!collage && (
         <Button
@@ -73,34 +82,34 @@ function CanvasToolbar() {
           pressed={routeEditable}
           disabled={!hasRoute}
           onClick={() => setRouteEditable(!routeEditable)}
-          title="Przesuwaj, skaluj i obracaj trasę (Esc kończy)"
+          title={t('canvasArea.editRouteTitle')}
         >
-          Edytuj trasę
+          <span className="toolbar-btn-label">{t('canvasArea.editRoute')}</span>
         </Button>
       )}
       {isTransformed && (
         <Button size="sm" variant="ghost" icon={<IconReset />} onClick={resetRouteTransform}>
-          Resetuj położenie
+          <span className="toolbar-btn-label">{t('canvasArea.resetPosition')}</span>
         </Button>
       )}
-      <select className="toolbar-select" aria-label="Format kadru" title={useFrameSummary()} value={aspectKey} onChange={(e) => setAspectKey(e.target.value as AspectKey)}>
-        {FORMAT_OPTIONS.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
+      <select className="toolbar-select" aria-label={t('canvasArea.format')} title={useFrameSummary()} value={aspectKey} onChange={(e) => setAspectKey(e.target.value as AspectKey)}>
+        {FORMAT_ORDER.map((key) => (
+          <option key={key} value={key}>
+            {t(FORMATS[key].label)}
           </option>
         ))}
       </select>
-      {customLayout && <span className="tag-custom">przesunięte ręcznie</span>}
+      {customLayout && <span className="tag-custom">{t('canvasArea.movedManually')}</span>}
       {parkedSlides > 0 && (
         <span className="toolbar-hint" role="status">
-          Ten format ma jeden kadr. Pozostałe slajdy ({parkedSlides}) wrócą po przejściu na format Instagrama.
+          {t('canvasArea.parkedSlides', { count: parkedSlides })}
         </span>
       )}
       {adding && (
         <span className="toolbar-hint" role="status">
-          Kliknij na trasie, aby dodać miejscowość ·{' '}
+          {t('canvasArea.clickToAddPlace')} ·{' '}
           <button type="button" className="link-btn" onClick={() => setAddingWaypoint(false)}>
-            Anuluj (Esc)
+            {t('canvasArea.cancelEsc')}
           </button>
         </span>
       )}
@@ -110,6 +119,7 @@ function CanvasToolbar() {
 
 
 function useFrameSummary() {
+  const { t } = useTranslation()
   const aspectKey = useAppStore((s) => s.aspectKey)
   const slideCount = useAppStore((s) => s.slides.length)
   const collage = useAppStore((s) => s.collage)
@@ -117,23 +127,24 @@ function useFrameSummary() {
 
   const photoBackground = usePhotoBackground()
   const ownBackgrounds = useAppStore((s) => s.slides.filter((sl, i) => takesOverride(s, i) && sl.collageOverride?.background).length)
-  const mode = slideCount > 1 ? `Karuzela ${slideCount} × ${aspectKey}` : `Kadr ${aspectKey}`
-  const own = ownBackgrounds ? ` · ${ownBackgrounds} ${plural(ownBackgrounds, 'slajd', 'slajdy', 'slajdów')} z własnym tłem` : ''
+  const mode = slideCount > 1 ? t('canvasArea.summaryCarousel', { count: slideCount, aspect: aspectKey }) : t('canvasArea.summaryFrame', { aspect: aspectKey })
+  const own = ownBackgrounds ? ` · ${t('canvasArea.ownBackgrounds', { count: ownBackgrounds })}` : ''
   const preset = gradientPresetName(collage.gradient)
   const background = photoBackground
-    ? 'zdjęcie'
+    ? t('canvasArea.bgPhoto')
     : collage.bgKind === 'gradient'
       ? preset
-        ? `gradient „${preset}”`
-        : 'gradient własny'
+        ? t('canvasArea.bgGradientPreset', { name: t(preset) })
+        : t('canvasArea.bgGradientCustom')
       : collage.bgKind === 'color'
-        ? `kolor ${collage.bgColor.toUpperCase()}`
-        : 'przezroczyste'
+        ? t('canvasArea.bgColor', { color: collage.bgColor.toUpperCase() })
+        : t('canvasArea.bgTransparent')
 
-  return `${mode} · tło: ${background}${own} · ${w}×${h} px`
+  return `${mode} · ${t('canvasArea.background', { background })}${own} · ${w}×${h} px`
 }
 
 function SafeZoneToggle() {
+  const { t } = useTranslation()
   const shown = useAppStore((s) => s.showSafeZones)
   const setShown = useAppStore((s) => s.setShowSafeZones)
   return (
@@ -143,46 +154,67 @@ function SafeZoneToggle() {
       className="canvas-corner-btn"
       icon={<IconSafeZone />}
       pressed={shown}
-      aria-label="Strefy zasłaniane"
-      title="Strefy zasłaniane przez Instagram lub YouTube (nie trafiają do eksportu)"
+      aria-label={t('canvasArea.safeZones')}
+      title={t('canvasArea.safeZonesTitle')}
       onClick={() => setShown(!shown)}
     />
   )
 }
 
+const BUTTON_ZOOM_FACTOR = 1.25
+
+function MapZoomControls() {
+  const { t } = useTranslation()
+  const navigable = useMapNavigable()
+  const aspectKey = useAppStore((s) => s.aspectKey)
+  const setRouteTransform = useAppStore((s) => s.setRouteTransform)
+  const resetRouteTransform = useAppStore((s) => s.resetRouteTransform)
+  if (!navigable) return null
+  const { w, h } = FORMATS[aspectKey]
+  const zoomBy = (factor: number) => setRouteTransform(zoomedAround(useAppStore.getState().routeTransform, { x: w / 2, y: h / 2 }, factor))
+  return (
+    <div className="map-zoom" role="group" aria-label={t('canvasArea.mapZoom')}>
+      <Button size="icon" variant="ghost" icon={<IconPlus />} aria-label={t('canvasArea.zoomIn')} title={t('canvasArea.zoomIn')} onClick={() => zoomBy(BUTTON_ZOOM_FACTOR)} />
+      <Button size="icon" variant="ghost" icon={<IconMinus />} aria-label={t('canvasArea.zoomOut')} title={t('canvasArea.zoomOut')} onClick={() => zoomBy(1 / BUTTON_ZOOM_FACTOR)} />
+      <Button size="icon" variant="ghost" icon={<IconFit />} aria-label={t('canvasArea.showWholeRoute')} title={t('canvasArea.showWholeRoute')} onClick={resetRouteTransform} />
+    </div>
+  )
+}
+
 function EmptyState({ onFiles }: { onFiles: (files: FileList | null) => void }) {
+  const { t } = useTranslation()
   const collage = useAppStore((s) => s.mode === 'collage')
   if (collage) {
     return (
       <StatusCard
         icon={<IconImage />}
-        title="Kolaż czeka na zdjęcia"
+        title={t('canvasArea.collageEmptyTitle')}
         actions={
           <FileButton accept="image/*" multiple onFiles={onFiles} variant="primary" icon={<IconUpload />}>
-            Dodaj zdjęcia
+            {t('canvasArea.addPhotos')}
           </FileButton>
         }
       >
-        Przeciągnij tutaj zdjęcia albo wybierz je z dysku. Podział kadru i przycinanie ustawisz w zakładce Układ.
+        {t('canvasArea.collageEmptyBody')}
       </StatusCard>
     )
   }
   return (
     <StatusCard
       icon={<IconRoute />}
-      title="Zacznij od zdjęć lub trasy"
+      title={t('canvasArea.emptyTitle')}
       actions={
         <div className="button-row">
           <FileButton accept="image/*" multiple onFiles={onFiles} variant="primary" icon={<IconUpload />}>
-            Dodaj zdjęcia
+            {t('canvasArea.addPhotos')}
           </FileButton>
           <FileButton accept={GPX_ACCEPT} onFiles={onFiles} icon={<IconUpload />}>
-            Dodaj GPX
+            {t('canvasArea.addGpx')}
           </FileButton>
         </div>
       }
     >
-      Przeciągnij tutaj zdjęcia albo plik .gpx z Garmina, Stravy lub Komoot. Trasa jest opcjonalna — możesz pracować na samych zdjęciach.
+      {t('canvasArea.emptyBody')}
     </StatusCard>
   )
 }
@@ -208,6 +240,7 @@ export default function CanvasArea() {
 }
 
 function FrameArea() {
+  const { t } = useTranslation()
   const viewportRef = useRef<HTMLDivElement>(null)
   const { width, height } = useElementSize(viewportRef)
   const aspectKey = useAppStore((s) => s.aspectKey)
@@ -223,15 +256,20 @@ function FrameArea() {
   const select = useAppStore((s) => s.select)
   const { importFiles } = useGpxImport()
   const [dragging, setDragging] = useState(false)
+  const phone = useMediaQuery(PHONE_QUERY)
+  const areaRef = useRef<HTMLDivElement>(null)
+  const area = useElementSize(areaRef)
 
   const { w, h, safeZone } = FORMATS[aspectKey]
   // A tall frame leaves room at its side: the slides go on a rail there instead of under it.
-  const rail = h > w
-  // A series shows the selected slide; a panorama is one picture, so it shows whole.
-  const series = !panorama && slideCount > 1
+  const rail = h > w && (phone || area.width >= RAIL_MIN_AREA_WIDTH)
+  const strip = !panorama && !(phone && slideCount === 1)
+  // A series shows the selected slide, or every slide when asked; a panorama is one picture, so it shows whole.
+  const wholeCarousel = useAppStore((s) => s.wholeCarousel)
+  const series = !panorama && slideCount > 1 && !wholeCarousel
   const shown = series ? 1 : slideCount
-  const previewScale =
-    width > 0 && height > 0 ? Math.min((width - VIEWPORT_PADDING * 2) / (w * shown), (height - VIEWPORT_PADDING * 2) / h, 1) : 0
+  const padding = phone ? PHONE_VIEWPORT_PADDING : VIEWPORT_PADDING
+  const previewScale = width > 0 && height > 0 ? Math.min((width - padding * 2) / (w * shown), (height - padding * 2) / h, 1) : 0
   const stage = previewScale > 0 && <CanvasStage previewScale={previewScale} />
 
   function handleDrop(e: DragEvent) {
@@ -243,6 +281,7 @@ function FrameArea() {
   return (
     <div
       className="canvas-area"
+      ref={areaRef}
       onDragOver={(e) => {
         e.preventDefault()
         // Only files from outside get the drop hint; a photo dragged from the pool doesn't.
@@ -256,7 +295,7 @@ function FrameArea() {
     >
       <CanvasToolbar />
       <div className={rail ? 'canvas-body rail' : 'canvas-body'}>
-        {rail && !panorama && <SlideStrip vertical />}
+        {rail && strip && <SlideStrip vertical />}
         <div
           className="canvas-viewport"
           ref={viewportRef}
@@ -278,22 +317,23 @@ function FrameArea() {
           )}
           {exporting && (
             <div className="export-cover" role="status">
-              Przygotowuję pliki…
+              {t('canvasArea.preparingFiles')}
             </div>
           )}
           {dragging && (
             <div className="drop-indicator" aria-hidden="true">
-              {collage ? 'Upuść zdjęcia' : 'Upuść plik GPX lub zdjęcie'}
+              {collage ? t('canvasArea.dropPhotos') : t('canvasArea.dropGpxOrPhoto')}
             </div>
           )}
           {safeZone && <SafeZoneToggle />}
-          <TransparentNote />
+          <MapZoomControls />
+          <PostByDefault />
         </div>
       </div>
       {canvasControls().map((Controls, i) => (
         <Controls key={i} />
       ))}
-      {!rail && !panorama && <SlideStrip vertical={false} />}
+      {!rail && strip && <SlideStrip vertical={false} />}
       <PhotoSlidesDialog />
       <PhotoPicker />
       <Toast />

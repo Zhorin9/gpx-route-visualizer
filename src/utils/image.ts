@@ -1,4 +1,6 @@
+import type { Box } from './geometry'
 import { clamp, seededRandom } from './math'
+import i18n from '../i18n'
 // Enough for a 2× export of the tallest aspect (2160×3840) with zoom headroom.
 const MAX_SIDE = 4096
 const THUMB_SIDE = 160
@@ -25,7 +27,7 @@ async function decodeDownsized(file: Blob): Promise<HTMLCanvasElement> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
   const { canvas, ctx } = newCanvas(Math.round(bitmap.width * scale), Math.round(bitmap.height * scale))
-  if (!ctx) throw new Error('Canvas 2D niedostępny')
+  if (!ctx) throw new Error(i18n.t('image.noCanvas'))
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
@@ -66,14 +68,7 @@ export const zoomedBy = (zoom: number, steps: number) => clamp(zoom + steps * ZO
 
 export const wheelSteps = (deltaY: number) => (deltaY < 0 ? 1 : -1)
 
-interface Area {
-  x: number
-  y: number
-  w: number
-  h: number
-}
-
-export function coveringPosition(at: { x: number; y: number }, box: Area, photo: { width: number; height: number }) {
+export function coveringPosition(at: { x: number; y: number }, box: Box, photo: { width: number; height: number }) {
   return { x: clamp(at.x, box.x + box.w - photo.width, box.x), y: clamp(at.y, box.y + box.h - photo.height, box.y) }
 }
 

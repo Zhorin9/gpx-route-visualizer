@@ -1,39 +1,37 @@
 import { useState, type DragEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Stage, Layer } from 'react-konva'
 import type Konva from 'konva'
 import useGpxImport from '../hooks/useGpxImport'
-import { useActiveSlide, useAllSlidesOpaque, useHasRoute, useInkIsDark, usePanorama } from '../store/selectors'
+import useMapNavigation from '../hooks/useMapNavigation'
+import { useActiveSlide, useAllSlidesOpaque, useInkIsDark, usePanorama } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS } from '../core/formats/registry'
 import { layoutDef, ribbonSlot, slideSlots, slotAt, slotCount } from '../utils/layouts'
 import { stageHandle } from '../utils/exportImage'
 import { slideNumbers } from '../utils/series'
 import { fromBox, intoBox, slideBox } from '../utils/wrappers'
-import CanvasElements from '../core/canvas/CanvasElements'
+import { CommitProbe } from '../core/animation/layers'
+import OrderedLayers from './OrderedLayers'
 import { stageUnderlays } from '../core/canvas/chrome'
 import BackgroundLayer from './BackgroundLayer'
-import EditableText from './EditableText'
-import LooseIcon from './place/LooseIcon'
-import RouteGroup from './RouteGroup'
 import PhotoLayer from './PhotoLayer'
 import SeriesLayer from './SeriesLayer'
 import { PHOTO_DRAG_TYPE } from './panel/PhotoPool'
-import SlideBox from './SlideBox'
 import SlotToolbar from './SlotToolbar'
+import ElementToolbar from './ElementToolbar'
 import WrapperLayer from './WrapperLayer'
 import type { SlotRect } from '../utils/layouts'
 import { clamp } from '../utils/math'
 
 export default function CanvasStage({ previewScale }: { previewScale: number }) {
+  const { t } = useTranslation()
   const aspectKey = useAppStore((s) => s.aspectKey)
   const allOpaque = useAllSlidesOpaque()
   const previewBackdrop = useAppStore((s) => s.previewBackdrop)
   const adding = useAppStore((s) => s.addingWaypoint)
   const showSafeZones = useAppStore((s) => s.showSafeZones)
-  const texts = useAppStore((s) => s.texts)
-  const routeAsSticker = useAppStore((s) => s.mapSticker.shown)
   const select = useAppStore((s) => s.select)
-  const hasRoute = useHasRoute()
   const slides = useAppStore((s) => s.slides)
   const collage = useAppStore((s) => s.collage)
   const wrapper = useAppStore((s) => s.wrapper)
@@ -57,9 +55,10 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
   // Where each slide's content sits under the wrapper; null where it fills the slide.
   const boxes = slides.map((_, i) => slideBox({ wrapper, slides, carouselKind }, i, w, h))
   const first = boxes[0]
+  const mapNavigation = useMapNavigation(previewScale, first, w, h)
   const isCheckerboard = !allOpaque && previewBackdrop === 'checkerboard'
   const lightChecker = useInkIsDark()
-  const classes = ['stage-wrapper', isCheckerboard && 'checkerboard', lightChecker && 'light-checker', adding && 'is-adding'].filter(Boolean).join(' ')
+  const classes = ['stage-wrapper', isCheckerboard && 'checkerboard', lightChecker && 'light-checker', adding && 'is-adding', mapNavigation.navigable && 'map-navigable'].filter(Boolean).join(' ')
 
   function deselectAndPickSlide(e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
     const stage = e.target.getStage()
@@ -147,30 +146,26 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
         height={h * previewScale}
         scaleX={previewScale}
         scaleY={previewScale}
-        onMouseDown={deselectAndPickSlide}
+        onMouseDown={(e) => {
+          deselectAndPickSlide(e)
+          mapNavigation.startPan(e)
+        }}
+        onWheel={mapNavigation.zoomAtPointer}
         onTouchStart={deselectAndPickSlide}
       >
         <BackgroundLayer />
         <PhotoLayer />
         <SeriesLayer />
         <Layer>
-          {hasRoute && !routeAsSticker && (
-            <SlideBox slide={0}>
-              <RouteGroup />
-            </SlideBox>
-          )}
-        </Layer>
-        <Layer>
-          <CanvasElements />
-          {texts.map((node) => (
-            node.icon ? <LooseIcon key={node.id} node={node} /> : <EditableText key={node.id} node={node} />
-          ))}
+          <CommitProbe />
+          <OrderedLayers />
         </Layer>
         <WrapperLayer />
       </Stage>
 
       {/* HTML overlays, so they can never end up in an exported image. */}
       <SlotToolbar previewScale={previewScale} />
+      <ElementToolbar />
       {dragRect && (
         <div
           className="drop-slot"
@@ -182,14 +177,14 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
             transform: dragRect.rotation ? `rotate(${dragRect.rotation}deg)` : undefined,
           }}
         >
-          Upuść, aby dodać
+          {t('canvasStage.dropToAdd')}
         </div>
       )}
       {slideCount > 1 && (
         <div className="slide-dividers" aria-hidden="true">
           {slides.map((_, i) => (
             <div key={i} className={i === activeSlide ? 'slide-divider active' : 'slide-divider'} style={{ width: w * previewScale }}>
-              <span>{numbers[i] == null ? 'Pominięty slajd' : `Slajd ${numbers[i]}`}</span>
+              <span>{numbers[i] == null ? t('canvasStage.skippedSlide') : t('canvasStage.slide', { n: numbers[i] })}</span>
             </div>
           ))}
         </div>
@@ -201,16 +196,16 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
             style={{ left: activeSlide * w * previewScale + 6, width: w * previewScale - 12 }}
             aria-hidden="true"
           />
-          <span className="layout-preview-tag" style={{ left: (activeSlide + 0.5) * w * previewScale }}>Podgląd: {layoutDef(previewLayoutKey).label} — kliknij, aby zastosować</span>
+          <span className="layout-preview-tag" style={{ left: (activeSlide + 0.5) * w * previewScale }}>{t('canvasStage.layoutPreview', { layout: t(layoutDef(previewLayoutKey).label) })}</span>
         </>
       )}
       {safeZone && showSafeZones && (
         <div className="safe-zones" aria-hidden="true">
           <div className="safe-zone" style={{ height: safeZone.top * previewScale }}>
-            <span>{safeZone.topLabel}</span>
+            <span>{t(safeZone.topLabel)}</span>
           </div>
           <div className="safe-zone bottom" style={{ height: safeZone.bottom * previewScale }}>
-            <span>{safeZone.bottomLabel}</span>
+            <span>{t(safeZone.bottomLabel)}</span>
           </div>
           {safeZone.left > 0 && <div className="safe-zone side" style={{ left: 0, width: safeZone.left * previewScale }} />}
           {safeZone.right > 0 && <div className="safe-zone side right" style={{ right: 0, width: safeZone.right * previewScale }} />}
