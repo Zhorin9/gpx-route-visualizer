@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from './ui/Button'
-import { IconClose, IconCopy, IconDownload } from './icons'
+import { IconClose, IconCopy, IconDownload, IconDuplicate } from './icons'
 import { useAppStore } from '../store/useAppStore'
 import useElementPng from '../hooks/useElementPng'
 import { PNG_SIDES, elementNodeId, type ElementTarget, type PngSide } from '../utils/exportElement'
@@ -46,6 +46,7 @@ export default function ElementToolbar() {
   const target = useTarget()
   const rect = useDrawnBox(target)
   const select = useAppStore((s) => s.select)
+  const duplicateText = useAppStore((s) => s.duplicateText)
   const png = useElementPng(target)
   const { t } = useTranslation()
 
@@ -83,6 +84,11 @@ export default function ElementToolbar() {
         </Button>
       )}
       <span className="slot-toolbar-sep" />
+      {target.kind === 'text' && (
+        <Button size="icon" variant="ghost" aria-label={t('elementExport.duplicate')} title={t('elementExport.duplicateHint')} onClick={() => duplicateText(target.id)}>
+          <IconDuplicate />
+        </Button>
+      )}
       <LayerButtons />
       <span className="slot-toolbar-sep" />
       <Button size="icon" variant="ghost" aria-label={t('slotToolbar.closeBar')} title={t('slotToolbar.close')} onClick={() => select(null)}>

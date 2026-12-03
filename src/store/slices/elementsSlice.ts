@@ -15,6 +15,7 @@ const END_CAPTIONS = [
 ]
 const DISTANCE_CAPTION = { dx: -200, dy: -40, fontSize: 52 }
 import type { DocumentState, ElementsSlice, SliceContext } from '../types'
+import type { TextNode } from '../../types'
 import { elementLayer } from '../../core/canvas/layers'
 
 const DUPLICATE_SHIFT = 40
@@ -93,6 +94,34 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
         texts: s.texts.filter((t) => t.id !== id),
       }))
       get().showToast(i18n.t('elementsSlice.textDeleted'), 'undo')
+    },
+
+    duplicateText: (id) => {
+      const s = get()
+      const original = s.texts.find((t) => t.id === id)
+      if (!original) return null
+      const { w, h } = FORMATS[s.aspectKey]
+      const newId = nextId(s.texts)
+      // Offset 24 px, kept on the ribbon. A title's copy is a plain text.
+      const copy: TextNode = {
+        ...structuredClone(original),
+        id: newId,
+        x: Math.max(0, Math.min(original.x + 24, w * s.slides.length - 60)),
+        y: Math.max(0, Math.min(original.y + 24, h - 20)),
+        role: original.role === 'title' ? undefined : original.role,
+      }
+      // Where the original was placed by hand in another format, its copy goes beside it there too.
+      const beside = (texts: Record<number, { x: number; y: number }>) =>
+        texts[id] ? { ...texts, [newId]: { x: texts[id].x + 24, y: texts[id].y + 24 } } : texts
+      commit('text:duplicate', {
+        texts: [...s.texts, copy],
+        selection: { kind: 'text', id: newId },
+        sourceLayout: s.sourceLayout && { ...s.sourceLayout, texts: beside(s.sourceLayout.texts) },
+        layoutOverrides: Object.fromEntries(
+          Object.entries(s.layoutOverrides).map(([key, ov]) => [key, ov && { ...ov, texts: beside(ov.texts) }]),
+        ) as typeof s.layoutOverrides,
+      })
+      return newId
     },
 
     addWaypoint: (trackPos) => {

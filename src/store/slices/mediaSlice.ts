@@ -1,13 +1,13 @@
 import { FORMATS } from '../../core/formats/registry'
 import i18n from '../../i18n'
 import { loadPhoto } from '../../utils/image'
-import { computeSlots, frameInsets, frameStyleFor, hasVisiblePhotos, isPanorama, layoutDef, slotCount } from '../../utils/layouts'
+import { frameInsets, frameStyleFor, hasVisiblePhotos, isPanorama, slideCollage, slideSlots, slotCount, takesOverride } from '../../utils/layouts'
 import { INK, PAPER, mixHex, toneOf, type Tone } from '../../utils/color'
 import { measureTextWidth } from '../../utils/measureText'
 import { reflowTo, resetToAuto } from '../../utils/reflow'
 import { readExif } from '../../utils/exif'
 import { CAROUSEL_SLIDES, DEFAULT_SLOT_CROP, MAX_SLIDES, MIN_CAROUSEL_SLIDES, makeText, nextId } from '../defaults'
-import type { CarouselKind, CollageStyle, Photo, Slide } from '../../types'
+import type { CarouselKind, CollageStyle, Photo, Slide, SlideCollageOverride } from '../../types'
 import type { AppState, MediaSlice, SliceContext } from '../types'
 import { clamp } from '../../utils/math'
 import { rotate } from '../../utils/geometry'
@@ -65,6 +65,34 @@ export function withContrast(s: AppState, collage: CollageStyle, before: Tone | 
 
 function withSlide(slides: Slide[], index: number, update: (slide: Slide) => Slide): Slide[] {
   return slides.map((slide, i) => (i === index ? update(slide) : slide))
+}
+
+// Writes a slide's exception; when no part is left the field is removed, so an empty exception never lingers.
+function patchOverride(slide: Slide, update: (o: SlideCollageOverride) => SlideCollageOverride): Slide {
+  const next = update(slide.collageOverride ?? {})
+  const clean: SlideCollageOverride = {}
+  if (next.background) clean.background = next.background
+  if (next.frame) clean.frame = next.frame
+  if (next.spacing) clean.spacing = next.spacing
+  const rest = { ...slide }
+  delete rest.collageOverride
+  return Object.keys(clean).length ? { ...rest, collageOverride: clean } : rest
+}
+
+// The project's current value of one part, as a slide's exception copies it when switched on.
+function copyPart(collage: CollageStyle, part: keyof SlideCollageOverride): SlideCollageOverride {
+  if (part === 'background') {
+    return { background: { bgKind: collage.bgKind === 'map' ? 'color' : collage.bgKind, bgColor: collage.bgColor, gradient: { ...collage.gradient } } }
+  }
+  if (part === 'frame') return { frame: { ...collage.frame } }
+  return { spacing: { gap: collage.gap, margin: collage.margin } }
+}
+
+// Only a photo slide in a series can take an exception (never a panorama).
+const canOverride = (s: AppState, index: number) => takesOverride(s, index)
+
+function cloneOverride(o: SlideCollageOverride): SlideCollageOverride {
+  return structuredClone(o)
 }
 
 const panoramaRecentred = (slides: Slide[]) =>
@@ -181,11 +209,20 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
       })),
 
     // Photos stay in their slot numbers, so switching layouts reuses them.
+    // A slide with its own frame takes the new frame style on that exception; the shared frame stays as it is.
     setLayout: (slide, key) =>
-      commit('layout', (s) => ({
-        slides: withSlide(s.slides, slide, (sl) => ({ ...sl, layoutKey: key })),
-        collage: { ...s.collage, frame: { ...s.collage.frame, style: frameStyleFor(key) } },
-      })),
+      commit('layout', (s) => {
+        const ownFrame = takesOverride(s, slide) ? s.slides[slide].collageOverride?.frame : undefined
+        const style = frameStyleFor(key)
+        return {
+          slides: withSlide(s.slides, slide, (sl) => ({
+            ...sl,
+            layoutKey: key,
+            ...(ownFrame && { collageOverride: { ...sl.collageOverride, frame: { ...ownFrame, style } } }),
+          })),
+          collage: ownFrame ? s.collage : { ...s.collage, frame: { ...s.collage.frame, style } },
+        }
+      }),
 
     setCarousel: (on) => {
       const count = get().slides.length
@@ -236,12 +273,79 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
         return withContrast(s, collage, collageTone(s.collage), collageTone(collage))
       }),
 
+    setSlideOverride: (index, part, on) => {
+      const s0 = get()
+      if (!canOverride(s0, index)) return
+      commit(`slideOverride:${index}:${part}`, (s) => ({
+        slides: withSlide(s.slides, index, (sl) =>
+          patchOverride(sl, (o) => {
+            if (!on) return { ...o, [part]: undefined }
+            return o[part] ? o : { ...o, ...copyPart(s.collage, part) }
+          }),
+        ),
+      }))
+    },
+
+    updateSlideBackground: (index, { gradient, ...patch }) => {
+      const s0 = get()
+      if (!canOverride(s0, index) || !s0.slides[index].collageOverride?.background) return
+      commit(`slideBg:${index}:${[...Object.keys(patch), ...(gradient ? ['gradient'] : [])].join()}`, (s) => ({
+        slides: withSlide(s.slides, index, (sl) =>
+          patchOverride(sl, (o) => {
+            const bg = o.background
+            if (!bg) return o
+            return { ...o, background: { ...bg, ...patch, gradient: { ...bg.gradient, ...gradient } } }
+          }),
+        ),
+      }))
+    },
+
+    updateSlideFrame: (index, patch) => {
+      const s0 = get()
+      if (!canOverride(s0, index) || !s0.slides[index].collageOverride?.frame) return
+      commit(`slideFrame:${index}:${Object.keys(patch).join()}`, (s) => ({
+        slides: withSlide(s.slides, index, (sl) =>
+          patchOverride(sl, (o) => (o.frame ? { ...o, frame: { ...o.frame, ...patch } } : o)),
+        ),
+      }))
+    },
+
+    updateSlideSpacing: (index, patch) => {
+      const s0 = get()
+      if (!canOverride(s0, index) || !s0.slides[index].collageOverride?.spacing) return
+      commit(`slideSpacing:${index}:${Object.keys(patch).join()}`, (s) => ({
+        slides: withSlide(s.slides, index, (sl) =>
+          patchOverride(sl, (o) => (o.spacing ? { ...o, spacing: { ...o.spacing, ...patch } } : o)),
+        ),
+      }))
+    },
+
+    clearSlideOverride: (index) => {
+      const s0 = get()
+      if (!canOverride(s0, index) || !s0.slides[index].collageOverride) return
+      commit(`slideOverride:${index}:clear`, (s) => ({
+        slides: withSlide(s.slides, index, (sl) => patchOverride(sl, () => ({}))),
+      }))
+    },
+
+    applySlideOverrideToPhotoSlides: (from) => {
+      if (!canOverride(get(), from)) return
+      commit('slideOverride:apply', (s) => {
+        const source = s.slides[from].collageOverride
+        return {
+          slides: s.slides.map((sl, i) =>
+            i === from || !takesOverride(s, i) ? sl : patchOverride(sl, () => (source ? cloneOverride(source) : {})),
+          ),
+        }
+      })
+    },
+
     addCaption: (slide, index) => {
       const s = get()
       const { w, h } = FORMATS[s.aspectKey]
-      const slot = computeSlots(layoutDef(s.slides[slide]?.layoutKey ?? 'g1'), w, h, s.collage.gap, s.collage.margin)[index]
+      const slot = slideSlots(s.collage, s, slide, w, h)[index]
       if (!slot) return
-      const { frame } = s.collage
+      const { frame } = slideCollage(s.collage, s, slide)
       const insets = frameInsets(slot, frame.thickness, frame.style, slot.kind === 'framed' || frame.enabled)
       const fontSize = clamp((insets.bottom || 40) * 0.55, 22, 46)
       const text = makeText(nextId(s.texts), w, h)

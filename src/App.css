@@ -1459,30 +1459,51 @@
   padding-right: 44px;
 }
 
-.element-row-delete {
+.element-row.has-two-actions {
+  padding-right: 78px;
+}
+
+.element-row-actions {
   position: absolute;
   top: 50%;
   right: 6px;
+  display: flex;
+  gap: 4px;
+  transform: translateY(-50%);
+}
+
+.element-row-action {
   display: grid;
   place-items: center;
   width: 30px;
   height: 30px;
   padding: 0;
-  color: var(--danger);
+  color: var(--text-muted);
   background: none;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transform: translateY(-50%);
+}
+
+.element-row-action:hover,
+.element-row-action:focus-visible {
+  color: var(--text);
+  background: var(--menu-hover);
+  border-color: var(--border);
+}
+
+.element-row-delete {
+  color: var(--danger);
 }
 
 .element-row-delete:hover,
 .element-row-delete:focus-visible {
+  color: var(--danger);
   background: var(--danger-soft);
   border-color: color-mix(in srgb, var(--danger) 50%, transparent);
 }
 
-.element-row-delete svg {
+.element-row-action svg {
   width: 16px;
   height: 16px;
 }

@@ -8,7 +8,7 @@ import { useActiveSlide, useHasPhotos, usePanorama } from '../../store/selectors
 import { useAppStore } from '../../store/useAppStore'
 import { DEFAULT_COLLAGE } from '../../store/defaults'
 import { FORMATS } from '../../core/formats/registry'
-import { LAYOUTS, layoutDef, layoutFits, slotCount, type LayoutDef } from '../../utils/layouts'
+import { LAYOUTS, layoutDef, layoutFits, slotCount, takesOverride, type LayoutDef } from '../../utils/layouts'
 import ThisSlideSection from './ThisSlideSection'
 import { CROP_OPTIONS } from './cropOptions'
 import LayoutCells from '../LayoutCells'
@@ -109,6 +109,8 @@ export default function MediaTab() {
   const setCarouselKind = useAppStore((s) => s.setCarouselKind)
   const setSlideCount = useAppStore((s) => s.setSlideCount)
   const panorama = usePanorama()
+  const ownSpacing = useAppStore((s) => s.slides.filter((sl, i) => takesOverride(s, i) && sl.collageOverride?.spacing).length)
+  const ownFrame = useAppStore((s) => s.slides.filter((sl, i) => takesOverride(s, i) && sl.collageOverride?.frame).length)
   const activeSlide = useActiveSlide()
   const slide = slides[activeSlide]
   const currentDef = layoutDef(slide.layoutKey)
@@ -178,6 +180,7 @@ export default function MediaTab() {
           {!panorama && (
             <>
               <Section title={t('mediaTab.spacing')}>
+                {ownSpacing > 0 && <p className="hint">{t('mediaTab.ownSpacing', { count: ownSpacing })}</p>}
                 <SliderField
                   label={t('mediaTab.gap')}
                   unit="px"
@@ -213,6 +216,7 @@ export default function MediaTab() {
               </Section>
 
               <Section title={t('mediaTab.frame')}>
+                {ownFrame > 0 && <p className="hint">{t('mediaTab.ownFrame', { count: ownFrame })}</p>}
                 {!isCreative && (
                   <CheckboxField label={t('mediaTab.frameAround')} checked={frame.enabled} onChange={(enabled) => updateFrame({ enabled })} />
                 )}

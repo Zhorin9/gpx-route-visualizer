@@ -7,6 +7,7 @@ import { useAppStore } from '../store/useAppStore'
 import { FORMATS } from '../core/formats/registry'
 import { clamp } from '../utils/math'
 import { zoomedBy } from '../utils/image'
+import { slideCollage } from '../utils/layouts'
 import LayerButtons from './LayerButtons'
 
 
@@ -16,7 +17,7 @@ export default function SlotToolbar({ previewScale }: { previewScale: number }) 
     s.selection?.kind === 'slot' ? s.slides[s.selection.slide]?.slots[s.selection.index] : undefined,
   )
   const fit = useAppStore((s) => s.collage.fit)
-  const framed = useAppStore((s) => s.collage.frame.enabled)
+  const framed = useAppStore((s) => slideCollage(s.collage, s, s.selection?.kind === 'slot' ? s.selection.slide : -1).frame.enabled)
   const aspectKey = useAppStore((s) => s.aspectKey)
   const requestPhoto = useAppStore((s) => s.requestPhoto)
   const resetSlotCrop = useAppStore((s) => s.resetSlotCrop)

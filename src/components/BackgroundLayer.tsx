@@ -1,15 +1,19 @@
 import { memo } from 'react'
-import { Layer, Rect, Shape } from 'react-konva'
+import { Group, Layer, Rect, Shape } from 'react-konva'
 import type Konva from 'konva'
 import { selectSeed } from '../store/derived'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS } from '../core/formats/registry'
 import { gradientLine } from '../utils/color'
 import { noiseTile } from '../utils/image'
-import type { BackgroundPattern } from '../types'
+import { takesOverride } from '../utils/layouts'
+import type { BackgroundPattern, CollageStyle } from '../types'
 
 const GRID_STEP = 72
 const CONTOUR_STEP = 60
+
+// The part of a collage style that paints a background; a slide's own background has the same shape.
+type Bg = Pick<CollageStyle, 'bgKind' | 'bgColor' | 'gradient'>
 
 function Pattern({ kind, width, height, slideWidth }: { kind: BackgroundPattern; width: number; height: number; slideWidth: number }) {
   const color = useAppStore((s) => s.statsStyle.color)
@@ -45,40 +49,78 @@ function Pattern({ kind, width, height, slideWidth }: { kind: BackgroundPattern;
   return <Shape sceneFunc={sceneFunc} perfectDrawEnabled={false} />
 }
 
-// Nothing for a transparent background, nor for a map, which lies under the stage.
-function BackgroundLayer() {
-  const collage = useAppStore((s) => s.collage)
-  const slideCount = useAppStore((s) => s.slides.length)
-  const aspectKey = useAppStore((s) => s.aspectKey)
-  const seed = useAppStore(selectSeed)
-
-  if (collage.bgKind !== 'color' && collage.bgKind !== 'gradient') return null
-
-  const { gradient } = collage
-  const { w, h } = FORMATS[aspectKey]
-  const width = w * slideCount
-  if (collage.bgKind === 'color') {
-    return (
-      <Layer listening={false}>
-        <Rect width={width} height={h} fill={collage.bgColor} />
-      </Layer>
-    )
-  }
-  const { start, end } = gradientLine(gradient.angle, width, h)
+// A colour or gradient filling a rectangle from its own origin; a gradient runs across this rectangle only.
+function Fill({ bg, width, height, slideWidth, seed }: { bg: Bg; width: number; height: number; slideWidth: number; seed: number }) {
+  if (bg.bgKind === 'color') return <Rect width={width} height={height} fill={bg.bgColor} />
+  if (bg.bgKind !== 'gradient') return null
+  const { gradient } = bg
+  const { start, end } = gradientLine(gradient.angle, width, height)
   // Dithering is the same noise at a whisper, enough to break up banding.
   const grainOpacity = Math.min(1, (gradient.grain / 100) * 0.6 + (gradient.smooth ? 0.04 : 0))
-
   return (
-    <Layer listening={false}>
+    <>
       <Rect
         width={width}
-        height={h}
+        height={height}
         fillLinearGradientStartPoint={start}
         fillLinearGradientEndPoint={end}
         fillLinearGradientColorStops={[0, gradient.from, 1, gradient.to]}
       />
-      <Pattern kind={gradient.pattern ?? 'none'} width={width} height={h} slideWidth={w} />
-      {grainOpacity > 0 && <Rect width={width} height={h} fillPatternImage={noiseTile(seed) as unknown as HTMLImageElement} fillPatternRepeat="repeat" opacity={grainOpacity} />}
+      <Pattern kind={gradient.pattern ?? 'none'} width={width} height={height} slideWidth={slideWidth} />
+      {grainOpacity > 0 && <Rect width={width} height={height} fillPatternImage={noiseTile(seed) as unknown as HTMLImageElement} fillPatternRepeat="repeat" opacity={grainOpacity} />}
+    </>
+  )
+}
+
+// The project's background across the whole ribbon. A photo slide with its own background (not a map, which lies under the stage)
+// gets that background on its own slide; runs of the other slides keep the shared gradient continuous.
+function BackgroundLayer() {
+  const collage = useAppStore((s) => s.collage)
+  const slides = useAppStore((s) => s.slides)
+  const carouselKind = useAppStore((s) => s.carouselKind)
+  const mode = useAppStore((s) => s.mode)
+  const aspectKey = useAppStore((s) => s.aspectKey)
+  const seed = useAppStore(selectSeed)
+
+  const { w, h } = FORMATS[aspectKey]
+  const slideCount = slides.length
+  const width = w * slideCount
+  const own = slides.map((slide, i) => (takesOverride({ slides, carouselKind, mode }, i) ? (slide.collageOverride?.background ?? null) : null))
+  const shared: Bg | null = collage.bgKind === 'color' || collage.bgKind === 'gradient' ? collage : null
+
+  if (!own.some(Boolean)) {
+    if (!shared) return null
+    return (
+      <Layer listening={false}>
+        <Fill bg={shared} width={width} height={h} slideWidth={w} seed={seed} />
+      </Layer>
+    )
+  }
+
+  // Consecutive slides without their own background, as [from, to) ranges.
+  const runs: { from: number; to: number }[] = []
+  own.forEach((bg, i) => {
+    if (bg) return
+    const last = runs[runs.length - 1]
+    if (last && last.to === i) last.to = i + 1
+    else runs.push({ from: i, to: i + 1 })
+  })
+
+  return (
+    <Layer listening={false}>
+      {shared &&
+        runs.map(({ from, to }) => (
+          <Group key={`run-${from}`} clipX={from * w} clipY={0} clipWidth={(to - from) * w} clipHeight={h}>
+            <Fill bg={shared} width={width} height={h} slideWidth={w} seed={seed} />
+          </Group>
+        ))}
+      {own.map((bg, i) =>
+        bg ? (
+          <Group key={`slide-${i}`} x={i * w}>
+            <Fill bg={bg} width={w} height={h} slideWidth={w} seed={seed} />
+          </Group>
+        ) : null,
+      )}
     </Layer>
   )
 }

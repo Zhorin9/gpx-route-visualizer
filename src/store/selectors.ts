@@ -4,7 +4,8 @@ import { headerBottom, STATS_KIND } from '../features/stats/model/header'
 import { mapIsSeeThrough } from '../features/map/types'
 import { manualFlags } from '../utils/reflow'
 import { slideBox } from '../utils/wrappers'
-import { computeSlots, hasVisiblePhotos, isPanorama, layoutDef, photoCoversFrame, ribbonSlot } from '../utils/layouts'
+import { hasVisiblePhotos, isPanorama, photoCoversFrame, ribbonSlot, slideCollage, slideCovered, slideSlots, takesOverride } from '../utils/layouts'
+import { slideKind } from '../utils/series'
 import { dayBreaks, projectTrack, trackFit, rangeStats, selectRouteDays, selectRouteParts, selectTrack, trackCumKm, trackDays } from './derived'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from './useAppStore'
@@ -76,7 +77,7 @@ export function useRangeStats() {
 export function usePhotoBackground() {
   return useAppStore((s) => {
     const { w, h } = FORMATS[s.aspectKey]
-    return photoCoversFrame(s.slides, s.carouselKind, w, h, s.collage.gap, s.collage.margin)
+    return photoCoversFrame(s, w, h, s.collage)
   })
 }
 
@@ -97,9 +98,42 @@ export function useStickerColor(slide: number): string | null {
   return useAppStore((s) => (s.sticker ? stickerColor(s.sticker, slide, backgroundColor(s)) : null))
 }
 
-// Anything opaque under the route: photos, a gradient or a map. Otherwise the export is transparent.
+// Anything opaque under the route: photos, a gradient or a map, or a slide's own colour. Otherwise the export is transparent.
 export function useHasBackground() {
-  return useAppStore((s) => (s.collage.bgKind !== 'transparent' && !(s.collage.bgKind === 'map' && mapIsSeeThrough(s.map))) || hasVisiblePhotos(s.slides, s.carouselKind))
+  return useAppStore(
+    (s) =>
+      (s.collage.bgKind !== 'transparent' && !(s.collage.bgKind === 'map' && mapIsSeeThrough(s.map))) ||
+      hasVisiblePhotos(s.slides, s.carouselKind) ||
+      s.slides.some((sl, i) => takesOverride(s, i) && sl.collageOverride?.background && sl.collageOverride.background.bgKind !== 'transparent'),
+  )
+}
+
+// A slide is opaque when the export of it can be a JPG: its own paper (a profile or summary), a background it paints, or a photo over all of it.
+export function slideIsOpaque(s: AppState, index: number): boolean {
+  const slide = s.slides[index]
+  if (!slide) return true
+  if (slideKind(slide) !== 'photos') return true
+  const collage = slideCollage(s.collage, s, index)
+  if (collage.bgKind === 'color' || collage.bgKind === 'gradient') return true
+  if (collage.bgKind === 'map' && !mapIsSeeThrough(s.map)) return true
+  // Over a see-through background only a photo filling the whole slide (margin and gaps included) keeps it opaque.
+  const { w, h } = FORMATS[s.aspectKey]
+  return slideCovered(s.collage, s, index, w, h)
+}
+
+// Every slide that goes to the export is opaque, so the file can be a JPG. A panorama is one photo, judged as before.
+export function allSlidesOpaque(s: AppState): boolean {
+  if (isPanorama(s.slides, s.carouselKind)) return hasBackgroundOf(s)
+  return s.slides.every((slide, i) => slide.skipped || slideIsOpaque(s, i))
+}
+
+export function useAllSlidesOpaque() {
+  return useAppStore(allSlidesOpaque)
+}
+
+// Whether a frame would be opaque anywhere, as useHasBackground decides it.
+function hasBackgroundOf(s: AppState): boolean {
+  return (s.collage.bgKind !== 'transparent' && !(s.collage.bgKind === 'map' && mapIsSeeThrough(s.map))) || hasVisiblePhotos(s.slides, s.carouselKind)
 }
 
 // Text takes the background's contrast, so dark text means dark ink overall (a sketch without paper):
@@ -146,12 +180,12 @@ export function useSlideBox(index: number) {
 // Slot rectangles of a slide in frame pixels, for the layout actually applied (not a hover preview).
 export function useSlideSlots(slideIndex: number) {
   const aspectKey = useAppStore((s) => s.aspectKey)
-  const layoutKey = useAppStore((s) => s.slides[slideIndex]?.layoutKey ?? 'g1')
-  const gap = useAppStore((s) => s.collage.gap)
-  const margin = useAppStore((s) => s.collage.margin)
+  const slides = useAppStore((s) => s.slides)
+  const carouselKind = useAppStore((s) => s.carouselKind)
+  const mode = useAppStore((s) => s.mode)
+  const collage = useAppStore((s) => s.collage)
   const panorama = usePanorama()
-  const slideCount = useAppStore((s) => s.slides.length)
   const { w, h } = FORMATS[aspectKey]
-  if (panorama) return [ribbonSlot(w, h, slideCount)]
-  return computeSlots(layoutDef(layoutKey), w, h, gap, margin)
+  if (panorama) return [ribbonSlot(w, h, slides.length)]
+  return slideSlots(collage, { slides, carouselKind, mode }, slideIndex, w, h)
 }

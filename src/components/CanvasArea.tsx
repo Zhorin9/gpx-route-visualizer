@@ -7,7 +7,7 @@ import { useActiveSlide, useHasPhotos, useHasRoute, useManualFlags, usePanorama,
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS, FORMAT_ORDER } from '../core/formats/registry'
 import { gradientPresetName } from '../utils/gradients'
-import { layoutDef } from '../utils/layouts'
+import { layoutDef, takesOverride } from '../utils/layouts'
 import { hasManualLayout } from '../utils/reflow'
 import type { AspectKey } from '../types'
 import { canvasControls, workspaceFor } from '../core/canvas/chrome'
@@ -126,7 +126,9 @@ function useFrameSummary() {
   const { w, h } = FORMATS[aspectKey]
 
   const photoBackground = usePhotoBackground()
+  const ownBackgrounds = useAppStore((s) => s.slides.filter((sl, i) => takesOverride(s, i) && sl.collageOverride?.background).length)
   const mode = slideCount > 1 ? t('canvasArea.summaryCarousel', { count: slideCount, aspect: aspectKey }) : t('canvasArea.summaryFrame', { aspect: aspectKey })
+  const own = ownBackgrounds ? ` · ${t('canvasArea.ownBackgrounds', { count: ownBackgrounds })}` : ''
   const preset = gradientPresetName(collage.gradient)
   const background = photoBackground
     ? t('canvasArea.bgPhoto')
@@ -138,7 +140,7 @@ function useFrameSummary() {
         ? t('canvasArea.bgColor', { color: collage.bgColor.toUpperCase() })
         : t('canvasArea.bgTransparent')
 
-  return `${mode} · ${t('canvasArea.background', { background })} · ${w}×${h} px`
+  return `${mode} · ${t('canvasArea.background', { background })}${own} · ${w}×${h} px`
 }
 
 function SafeZoneToggle() {

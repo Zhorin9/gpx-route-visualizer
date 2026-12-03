@@ -7,6 +7,7 @@ import { DOCUMENT_KEYS, pickDocument } from './document'
 import { lookChanged } from './slices/templatesSlice'
 import { useAppStore } from './useAppStore'
 import { makeText } from './defaults'
+import { allSlidesOpaque } from './selectors'
 import { selectStampTime } from '../features/stamp/model'
 
 const initial = useAppStore.getState()
@@ -769,6 +770,132 @@ describe('changing the project type', () => {
   })
 })
 
+describe('slide overrides', () => {
+  // Two photo slides in a series, the second one with a frame exception.
+  const series = () => {
+    get().addSeriesSlide('photos')
+    expect(get().carouselKind).toBe('slides')
+  }
+
+  it('switching a part on copies the project value; editing it leaves the project alone', () => {
+    series()
+    const projectFrame = get().collage.frame
+    get().setSlideOverride(1, 'frame', true)
+    expect(get().slides[1].collageOverride?.frame).toEqual(projectFrame)
+    get().updateSlideFrame(1, { enabled: !projectFrame.enabled })
+    expect(get().slides[1].collageOverride?.frame?.enabled).toBe(!projectFrame.enabled)
+    expect(get().collage.frame).toEqual(projectFrame)
+    expect(get().slides[0].collageOverride).toBeUndefined()
+  })
+
+  it('removes the whole exception once its last part is switched off', () => {
+    series()
+    get().setSlideOverride(1, 'frame', true)
+    get().setSlideOverride(1, 'spacing', true)
+    get().setSlideOverride(1, 'frame', false)
+    expect(get().slides[1].collageOverride?.spacing).toBeDefined()
+    expect(get().slides[1].collageOverride?.frame).toBeUndefined()
+    get().clearSlideOverride(1)
+    expect(get().slides[1].collageOverride).toBeUndefined()
+  })
+
+  it('undo steps back one slide change at a time', () => {
+    series()
+    get().setSlideOverride(1, 'spacing', true)
+    get().updateSlideSpacing(1, { margin: 120 })
+    get().updateSlideSpacing(1, { gap: 40 })
+    get().undo()
+    expect(get().slides[1].collageOverride?.spacing).toEqual({ gap: get().collage.gap, margin: 120 })
+    get().undo()
+    expect(get().slides[1].collageOverride?.spacing?.margin).toBe(get().collage.margin)
+  })
+
+  it('applies the exception to every other photo slide, or clears them', () => {
+    series()
+    get().addSeriesSlide('photos')
+    get().setSlideOverride(1, 'spacing', true)
+    get().applySlideOverrideToPhotoSlides(1)
+    expect(get().slides[0].collageOverride?.spacing).toBeDefined()
+    expect(get().slides[2].collageOverride?.spacing).toBeDefined()
+    get().clearSlideOverride(1)
+    get().applySlideOverrideToPhotoSlides(1)
+    expect(get().slides[0].collageOverride).toBeUndefined()
+  })
+
+  it('does nothing in a panorama', () => {
+    series()
+    get().setCarouselKind('panorama')
+    get().setSlideOverride(1, 'frame', true)
+    expect(get().slides[1].collageOverride).toBeUndefined()
+  })
+})
+
+describe('slide overrides and templates', () => {
+  const papier = BUILT_IN_TEMPLATES.find((t) => t.id === 'papier')!
+  const all = { fonts: true, route: true, frame: true, colors: true, layout: false, points: true, effects: true, photo: true }
+  const withOverrides = () => {
+    get().addSeriesSlide('photos')
+    get().setSlideOverride(1, 'background', true)
+    get().setSlideOverride(1, 'spacing', true)
+    get().setSlideOverride(1, 'frame', true)
+    vi.advanceTimersByTime(1000)
+  }
+
+  it('colours from a template clear the background and frame exceptions, but keep spacing', () => {
+    withOverrides()
+    get().applyTemplate(papier, { ...all, colors: true, frame: false, layout: false })
+    expect(get().slides[1].collageOverride?.spacing).toBeDefined()
+    expect(get().slides[1].collageOverride?.background).toBeUndefined()
+    expect(get().slides[1].collageOverride?.frame).toBeDefined()
+    get().undo()
+    expect(get().slides[1].collageOverride?.background).toBeDefined()
+  })
+
+})
+
+describe('export format opacity', () => {
+  it('a transparent slide in a series makes the export PNG; a coloured one makes it opaque', () => {
+    get().addSeriesSlide('photos')
+    expect(get().carouselKind).toBe('slides')
+    expect(allSlidesOpaque(get())).toBe(false)
+    get().setSlideOverride(0, 'background', true)
+    get().updateSlideBackground(0, { bgKind: 'color' })
+    expect(allSlidesOpaque(get())).toBe(false)
+    get().setSlideOverride(1, 'background', true)
+    get().updateSlideBackground(1, { bgKind: 'color' })
+    expect(allSlidesOpaque(get())).toBe(true)
+  })
+
+  it('a skipped slide does not count', () => {
+    get().addSeriesSlide('photos')
+    get().setSlideOverride(0, 'background', true)
+    get().updateSlideBackground(0, { bgKind: 'color' })
+    get().toggleSkipSlide(1)
+    expect(allSlidesOpaque(get())).toBe(true)
+  })
+})
+
+describe('duplicate text', () => {
+
+  it('a title copy is a plain text', () => {
+    const id = get().addText()
+    get().updateText(id, { role: 'title' })
+    const copyId = get().duplicateText(id)!
+    expect(get().texts.find((t) => t.id === copyId)?.role).toBeUndefined()
+    expect(get().texts.find((t) => t.id === id)?.role).toBe('title')
+  })
+
+  it('a sticker copy has its own badge, not a shared one', () => {
+    const id = get().addText('badge')
+    const original = get().texts.find((t) => t.id === id)!
+    expect(original.badge).toBeDefined()
+    const copyId = get().duplicateText(id)!
+    const copy = get().texts.find((t) => t.id === copyId)!
+    expect(copy.badge).toEqual(original.badge)
+    expect(copy.badge).not.toBe(original.badge)
+  })
+
+})
 describe('date stamp', () => {
   const timedGpx = (iso: string) =>
     new File([`<gpx><trk><trkseg><trkpt lat="50" lon="19"><time>${iso}</time></trkpt><trkpt lat="50.01" lon="19"><time>${iso}</time></trkpt></trkseg></trk></gpx>`], 'timed.gpx')

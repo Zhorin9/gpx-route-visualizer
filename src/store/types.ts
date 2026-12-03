@@ -17,6 +17,8 @@ import type {
   Photo,
   ProjectMode,
   Slide,
+  SlideBackgroundOverride,
+  SlideCollageOverride,
   SlideKind,
   SlotAssignment,
   SlotCrop,
@@ -201,6 +203,15 @@ export interface MediaSlice {
   updateCollage: (patch: Partial<Omit<CollageStyle, 'frame'>>) => void
   updateFrame: (patch: Partial<CollageStyle['frame']>) => void
   updateBackground: (patch: Partial<Pick<CollageStyle, 'bgKind' | 'bgColor' | 'autoContrast'>> & { gradient?: Partial<GradientStyle> }) => void
+  // A photo slide's exception: switching a part on copies the project's current values into it; off removes it.
+  setSlideOverride: (index: number, part: keyof SlideCollageOverride, on: boolean) => void
+  updateSlideBackground: (index: number, patch: Partial<Omit<SlideBackgroundOverride, 'gradient'>> & { gradient?: Partial<GradientStyle> }) => void
+  updateSlideFrame: (index: number, patch: Partial<CollageStyle['frame']>) => void
+  updateSlideSpacing: (index: number, patch: Partial<{ gap: number; margin: number }>) => void
+  // Drops every part of this slide's exception at once.
+  clearSlideOverride: (index: number) => void
+  // Copies this slide's exception (all parts, or none) to every other photo slide.
+  applySlideOverrideToPhotoSlides: (from: number) => void
   addCaption: (slide: number, index: number) => void
   setDimOpacity: (value: number) => void
 }
@@ -264,6 +275,8 @@ export interface ElementsSlice {
   addText: (kind?: TextKind) => number
   updateText: (id: number, patch: Partial<TextNode>) => void
   deleteText: (id: number) => void
+  // A copy 24 px right and down on the same slide, selected; a title's copy is a plain text. Null if there is no such text.
+  duplicateText: (id: number) => number | null
   addWaypoint: (trackPos: number) => number
   // Start, finish and the halfway distance as places, in one step.
   addRouteCaptions: () => void

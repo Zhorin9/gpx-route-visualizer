@@ -8,7 +8,7 @@ import { pickDocument } from '../document'
 import { NO_PHOTO_LOOK } from '../../utils/photoLook'
 import { BUILT_IN_TEMPLATES } from '../../utils/templates'
 import i18n from '../../i18n'
-import type { GradientStyle, Slide, StyleTemplate, TemplateParts, TextNode, WrapperField } from '../../types'
+import type { GradientStyle, Slide, SlideCollageOverride, StyleTemplate, TemplateParts, TextNode, WrapperField } from '../../types'
 import type { AppState, DocumentState, SliceContext, TemplatesSlice } from '../types'
 
 type Look = Pick<AppState, 'collage' | 'map' | 'statsStyle' | 'titleStyle' | 'texts' | 'waypoints'>
@@ -30,6 +30,18 @@ export const FONTS_AND_EFFECTS: TemplateParts = { fonts: true, effects: true, ro
 
 export const appliedTemplate = (s: Pick<AppState, 'templateId' | 'customTemplates'>): StyleTemplate | undefined =>
   s.templateId ? [...BUILT_IN_TEMPLATES, ...s.customTemplates].find((t) => t.id === s.templateId) : undefined
+// A template that sets colours, frame or layout takes those parts off every slide's own exception, so the shared look shows again.
+function dropOverride(slides: Slide[], parts: (keyof SlideCollageOverride)[]): Slide[] {
+  return slides.map((slide) => {
+    const current = slide.collageOverride
+    if (!current || !parts.some((p) => current[p])) return slide
+    const next: SlideCollageOverride = { ...current }
+    for (const p of parts) delete next[p]
+    const copy = { ...slide }
+    delete copy.collageOverride
+    return Object.keys(next).length ? { ...copy, collageOverride: next } : copy
+  })
+}
 
 // A badge, an icon or a bent caption carries its own outline and shadow, which a style's text effects leave alone.
 export const isStickerPiece = (t: TextNode) => t.role !== 'title' && Boolean(t.badge || t.icon || t.warp)
@@ -65,6 +77,14 @@ export function withTemplate(s: TemplateTarget, template: StyleTemplate, parts: 
     collage = { ...collage, frame: { ...collage.frame, style: frameStyleFor(template.layoutKey) } }
   }
   if (parts.frame) collage = { ...collage, frame: { ...template.frame } }
+  // Spacing is not part of a template, so it stays on the slides that have it.
+  const dropped: (keyof SlideCollageOverride)[] = [...(parts.colors ? (['background'] as const) : []), ...(parts.frame ? (['frame'] as const) : [])]
+  if (dropped.length) slides = dropOverride(slides, dropped)
+  // A layout reaches only the active slide, so only that slide's own frame gives way to the layout's frame style.
+  if (parts.layout && !parts.frame) {
+    const active = Math.min(s.activeSlide, slides.length - 1)
+    slides = slides.map((slide, i) => (i === active ? dropOverride([slide], ['frame'])[0] : slide))
+  }
   if (parts.effects) {
     const { outline, hardShadow, warp, typing } = template.titleEffect ?? {}
     texts = texts.map((t) =>
@@ -226,6 +246,7 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
         const look = recolor(s, { ...s.collage.gradient, from: theme.bg, to: theme.bg }, theme.text)
         return {
           ...look,
+          slides: dropOverride(s.slides, ['background']),
           map: { ...look.map, palette: look.map.palette && { ...look.map.palette, water: theme.accent } },
           routeStyle: { ...s.routeStyle, color: theme.route, glowColor: theme.accent },
         }

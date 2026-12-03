@@ -1,7 +1,7 @@
 import type { DragEvent, ReactNode } from 'react'
 
 const LAYER_DRAG_TYPE = 'application/x-tripcard-layer'
-import { IconTrash } from '../icons'
+import { IconDuplicate, IconTrash } from '../icons'
 
 export default function ElementRow({
   icon,
@@ -11,6 +11,8 @@ export default function ElementRow({
   onClick,
   onDelete,
   deleteLabel,
+  onDuplicate,
+  duplicateLabel,
   layer,
   onDropLayer,
 }: {
@@ -21,10 +23,13 @@ export default function ElementRow({
   onClick: () => void
   onDelete?: () => void
   deleteLabel?: string
+  onDuplicate?: () => void
+  duplicateLabel?: string
   layer?: string
   onDropLayer?: (dragged: string) => void
 }) {
   const deletable = active && onDelete
+  const duplicable = active && onDuplicate
   const drag = layer && onDropLayer
     ? {
         draggable: true,
@@ -42,17 +47,26 @@ export default function ElementRow({
         type="button"
         role="option"
         aria-selected={active}
-        className={['item-list-item element-row', active && 'active', deletable && 'has-delete'].filter(Boolean).join(' ')}
+        className={['item-list-item element-row', active && 'active', deletable && 'has-delete', deletable && duplicable && 'has-two-actions'].filter(Boolean).join(' ')}
         onClick={onClick}
       >
         {icon}
         <span className="element-row-label">{label}</span>
         <span className="element-row-meta">{meta}</span>
       </button>
-      {deletable && (
-        <button type="button" className="element-row-delete" aria-label={deleteLabel} title={`${deleteLabel} (Del)`} onClick={onDelete}>
-          <IconTrash />
-        </button>
+      {(deletable || duplicable) && (
+        <div className="element-row-actions">
+          {duplicable && (
+            <button type="button" className="element-row-action" aria-label={duplicateLabel} title={`${duplicateLabel} (Ctrl+D)`} onClick={onDuplicate}>
+              <IconDuplicate />
+            </button>
+          )}
+          {deletable && (
+            <button type="button" className="element-row-action element-row-delete" aria-label={deleteLabel} title={`${deleteLabel} (Del)`} onClick={onDelete}>
+              <IconTrash />
+            </button>
+          )}
+        </div>
       )}
     </div>
   )

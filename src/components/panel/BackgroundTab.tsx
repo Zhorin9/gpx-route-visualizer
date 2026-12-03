@@ -7,7 +7,8 @@ import Button from '../ui/Button'
 import { useHasPhotos, usePhotoBackground } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { DEFAULT_COLLAGE } from '../../store/defaults'
-import { GRADIENT_PRESETS } from '../../utils/gradients'
+import GradientPresetGrid from './GradientPresetGrid'
+import { takesOverride } from '../../utils/layouts'
 import { backgroundKind, backgroundKinds } from '../../core/background/registry'
 import { useTranslation } from 'react-i18next'
 import type { BackgroundKind, BackgroundPattern } from '../../types'
@@ -35,6 +36,7 @@ export default function BackgroundTab() {
   const setActiveTab = useAppStore((s) => s.setActiveTab)
   // A collage has no map.
   const collageMode = useAppStore((s) => s.mode === 'collage')
+  const ownBackgrounds = useAppStore((s) => s.slides.filter((sl, i) => takesOverride(s, i) && sl.collageOverride?.background).length)
   const { gradient, bgKind } = collage
   // Kinds added by features (the map) follow the built-in ones and bring their own settings.
   const kindOptions = (collageMode ? BACKGROUND_OPTIONS : [...BACKGROUND_OPTIONS, ...backgroundKinds().map((k) => ({ value: k.kind, label: k.label }))]).map((o) => ({ ...o, label: t(o.label) }))
@@ -55,6 +57,7 @@ export default function BackgroundTab() {
   return (
     <>
       {!collageMode && <p className="hint">{t('backgroundTab.layerHint')}</p>}
+      {ownBackgrounds > 0 && <p className="hint">{t('backgroundTab.ownBackgrounds', { count: ownBackgrounds })}</p>}
 
       <Section title={t('backgroundTab.kind')}>
         <Segmented label={t('backgroundTab.kind')} value={bgKind} options={kindOptions} onChange={(kind) => (backgroundKind(kind)?.select ?? (() => updateBackground({ bgKind: kind })))()} />
@@ -79,23 +82,7 @@ export default function BackgroundTab() {
       {bgKind === 'gradient' && (
         <>
           <Section title={t('backgroundTab.gradientPresets')}>
-            <div className="preset-grid" role="group" aria-label={t('backgroundTab.gradientPresets')}>
-              {GRADIENT_PRESETS.map((preset) => {
-                const active = preset.from === gradient.from && preset.to === gradient.to
-                return (
-                  <button
-                    key={preset.name}
-                    type="button"
-                    className={active ? 'preset-tile active' : 'preset-tile'}
-                    aria-pressed={active}
-                    onClick={() => updateBackground({ gradient: { from: preset.from, to: preset.to } })}
-                  >
-                    <span className="preset-swatch" style={{ background: `linear-gradient(172deg, ${preset.from}, ${preset.to})` }} />
-                    <span>{t(preset.name)}</span>
-                  </button>
-                )
-              })}
-            </div>
+            <GradientPresetGrid value={gradient} onPick={(colors) => updateBackground({ gradient: colors })} />
           </Section>
 
           <Section title={t('backgroundTab.refine')}>

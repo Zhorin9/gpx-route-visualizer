@@ -1,5 +1,5 @@
 import { rotate } from './geometry'
-import type { CarouselKind, FrameKind, LayoutGroup, LayoutKey, Slide } from '../types'
+import type { CarouselKind, CollageStyle, FrameKind, LayoutGroup, LayoutKey, ProjectMode, Slide } from '../types'
 import type { TKey } from '../i18n'
 
 export type SlotKind = 'cell' | 'backdrop' | 'framed'
@@ -137,11 +137,53 @@ export function hasVisiblePhotos(slides: Slide[], kind: CarouselKind) {
   return slides.some((slide) => Object.keys(slide.slots).length > 0)
 }
 
-export function photoCoversFrame(slides: Slide[], kind: CarouselKind, W: number, H: number, gap: number, margin: number): boolean {
-  if (isPanorama(slides, kind)) return Boolean(slides[0].slots[0])
-  const covered = (slide: Slide) =>
-    computeSlots(layoutDef(slide.layoutKey), W, H, gap, margin).some(
-      (slot) => slide.slots[slot.index] && (slot.kind === 'backdrop' || (slot.rotation === 0 && slot.x <= 0.5 && slot.y <= 0.5 && slot.w >= W - 1 && slot.h >= H - 1)),
-    )
-  return slides.every((slide) => !slotCount(slide) || covered(slide))
+// Which slides there are and how they are shown: enough to tell whether a slide's exception applies.
+export interface OverrideScope {
+  slides: Slide[]
+  carouselKind: CarouselKind
+  mode: ProjectMode | null
+}
+
+// A photo fills this slide's frame (with its own spacing), so nothing under it shows.
+export function slideCovered(collage: CollageStyle, scope: OverrideScope, index: number, W: number, H: number): boolean {
+  const slide = scope.slides[index]
+  if (!slide) return false
+  return slideSlots(collage, scope, index, W, H).some(
+    (slot) => slide.slots[slot.index] && (slot.kind === 'backdrop' || (slot.rotation === 0 && slot.x <= 0.5 && slot.y <= 0.5 && slot.w >= W - 1 && slot.h >= H - 1)),
+  )
+}
+
+export function photoCoversFrame(scope: OverrideScope, W: number, H: number, collage: CollageStyle): boolean {
+  const { slides, carouselKind } = scope
+  if (isPanorama(slides, carouselKind)) return Boolean(slides[0].slots[0])
+  return slides.every((slide, i) => !slotCount(slide) || slideCovered(collage, scope, i, W, H))
+}
+
+// Does this slide take its own exception: a photo slide in a series of slides (never a panorama, nor a map project's map slide).
+// An exception left on a slide that takes none (a lone slide, a format without a carousel) is kept, just not applied.
+export function takesOverride(scope: OverrideScope, index: number): boolean {
+  const slide = scope.slides[index]
+  if (!slide) return false
+  if (index === 0 && scope.mode === 'map') return false
+  return scope.carouselKind === 'slides' && scope.slides.length > 1 && slotCount(slide) > 0
+}
+
+// The project's collage style with this slide's exception laid over it. Returns the same object when none applies.
+export function slideCollage(collage: CollageStyle, scope: OverrideScope, index: number): CollageStyle {
+  const o = takesOverride(scope, index) ? scope.slides[index].collageOverride : undefined
+  if (!o) return collage
+  const bg = o.background
+  return {
+    ...collage,
+    ...(bg && { bgKind: bg.bgKind, bgColor: bg.bgColor, gradient: bg.gradient }),
+    frame: o.frame ?? collage.frame,
+    gap: o.spacing?.gap ?? collage.gap,
+    margin: o.spacing?.margin ?? collage.margin,
+  }
+}
+
+// Slot rectangles of a slide, with its own gap and margin. layoutKey lets a preview use another layout.
+export function slideSlots(collage: CollageStyle, scope: OverrideScope, index: number, W: number, H: number, layoutKey = scope.slides[index]?.layoutKey ?? 'g1'): SlotRect[] {
+  const c = slideCollage(collage, scope, index)
+  return computeSlots(layoutDef(layoutKey), W, H, c.gap, c.margin)
 }

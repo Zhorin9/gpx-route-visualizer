@@ -481,6 +481,8 @@ export interface Slide {
   question?: string
   // An exception to the project's wrapper: this slide keeps its content full-bleed.
   wrapperOff?: boolean
+  // Photo slides only: this slide's own background, frame or spacing in place of the project's.
+  collageOverride?: SlideCollageOverride
 }
 
 // Shrinks every slide's content without changing it; a postmark is stamped over the content instead.
@@ -537,6 +539,22 @@ export interface CollageStyle {
   autoContrast: boolean
   frame: FrameStyle
   fit: 'cover' | 'contain'
+}
+
+// Background a photo slide can have instead of the project's; a map stays shared, so it's not an option here.
+export type SlideBgKind = Exclude<BackgroundKind, 'map'>
+
+export interface SlideBackgroundOverride {
+  bgKind: SlideBgKind
+  bgColor: string
+  gradient: GradientStyle
+}
+
+// A photo slide's exception to the project's collage style; each part absent = the project's value.
+export interface SlideCollageOverride {
+  background?: SlideBackgroundOverride
+  frame?: FrameStyle
+  spacing?: { gap: number; margin: number }
 }
 
 export type AspectKey = '9:16' | '4:5' | '1:1' | '16:9'

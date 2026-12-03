@@ -53,7 +53,10 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
       const source = get().slides[index]
       if (!source || !prepareSeries()) return
       commit('slide:dup', (s) => {
-        const copy: Slide = index === 0 ? { layoutKey: source.layoutKey, slots: source.slots, kind: 'photos' } : { ...source, skipped: false }
+        const copy: Slide =
+          index === 0
+            ? { layoutKey: source.layoutKey, slots: source.slots, kind: 'photos', ...(source.collageOverride && { collageOverride: source.collageOverride }) }
+            : { ...source, skipped: false }
         const order = s.slides.map((_, i) => i)
         order.splice(index + 1, 0, -1)
         return reorder(s, [...s.slides.slice(0, index + 1), copy, ...s.slides.slice(index + 1)], order, index + 1)

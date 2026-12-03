@@ -11,7 +11,8 @@ import Segmented from '../ui/Segmented'
 import useSlideScene from '../../hooks/useSlideScene'
 import { useActiveSlide } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
-import { slotCount } from '../../utils/layouts'
+import { slotCount, takesOverride } from '../../utils/layouts'
+import PhotoSlideStyle from './PhotoSlideStyle'
 import { DEFAULT_BACKGROUND, slideLabel, slideKind, slideNumbers } from '../../utils/series'
 import type { SlideBackground } from '../../types'
 import type { TKey } from '../../i18n'
@@ -27,11 +28,14 @@ export default function SlideStylePage() {
   const index = useActiveSlide()
   const slides = useAppStore((s) => s.slides)
   const mode = useAppStore((s) => s.mode)
+  const carouselKind = useAppStore((s) => s.carouselKind)
   const updateSlide = useAppStore((s) => s.updateSlide)
   const applyBackgroundToKind = useAppStore((s) => s.applyBackgroundToKind)
   const { projectLook } = useSlideScene()
   const [confirming, setConfirming] = useState(false)
   const slide = slides[index]
+  // A photo slide in a series takes its own background, frame and spacing, slide 1 included.
+  if (takesOverride({ slides, carouselKind, mode }, index)) return <PhotoSlideStyle index={index} />
   if (!slide || index === 0 || slideKind(slide) === 'photos') {
     return <p className="hint">{t('slideStylePage.unsupportedHint')}</p>
   }

@@ -4,10 +4,10 @@ import { Stage, Layer } from 'react-konva'
 import type Konva from 'konva'
 import useGpxImport from '../hooks/useGpxImport'
 import useMapNavigation from '../hooks/useMapNavigation'
-import { useActiveSlide, useHasBackground, useInkIsDark, usePanorama } from '../store/selectors'
+import { useActiveSlide, useAllSlidesOpaque, useInkIsDark, usePanorama } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS } from '../core/formats/registry'
-import { computeSlots, layoutDef, ribbonSlot, slotAt, slotCount } from '../utils/layouts'
+import { layoutDef, ribbonSlot, slideSlots, slotAt, slotCount } from '../utils/layouts'
 import { stageHandle } from '../utils/exportImage'
 import { slideNumbers } from '../utils/series'
 import { fromBox, intoBox, slideBox } from '../utils/wrappers'
@@ -27,16 +27,16 @@ import { clamp } from '../utils/math'
 export default function CanvasStage({ previewScale }: { previewScale: number }) {
   const { t } = useTranslation()
   const aspectKey = useAppStore((s) => s.aspectKey)
-  const hasBackground = useHasBackground()
+  const allOpaque = useAllSlidesOpaque()
   const previewBackdrop = useAppStore((s) => s.previewBackdrop)
   const adding = useAppStore((s) => s.addingWaypoint)
   const showSafeZones = useAppStore((s) => s.showSafeZones)
   const select = useAppStore((s) => s.select)
   const slides = useAppStore((s) => s.slides)
-  const gap = useAppStore((s) => s.collage.gap)
-  const margin = useAppStore((s) => s.collage.margin)
+  const collage = useAppStore((s) => s.collage)
   const wrapper = useAppStore((s) => s.wrapper)
   const carouselKind = useAppStore((s) => s.carouselKind)
+  const mode = useAppStore((s) => s.mode)
   const activeSlide = useActiveSlide()
   const panorama = usePanorama()
   const previewLayoutKey = useAppStore((s) => s.previewLayoutKey)
@@ -51,12 +51,12 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
   const numbers = slideNumbers(slides)
   const slotsBySlide = panorama
     ? [[ribbonSlot(w, h, slideCount)]]
-    : slides.map((slide) => (slotCount(slide) ? computeSlots(layoutDef(slide.layoutKey), w, h, gap, margin) : []))
+    : slides.map((slide, i) => (slotCount(slide) ? slideSlots(collage, { slides, carouselKind, mode }, i, w, h) : []))
   // Where each slide's content sits under the wrapper; null where it fills the slide.
   const boxes = slides.map((_, i) => slideBox({ wrapper, slides, carouselKind }, i, w, h))
   const first = boxes[0]
   const mapNavigation = useMapNavigation(previewScale, first, w, h)
-  const isCheckerboard = !hasBackground && previewBackdrop === 'checkerboard'
+  const isCheckerboard = !allOpaque && previewBackdrop === 'checkerboard'
   const lightChecker = useInkIsDark()
   const classes = ['stage-wrapper', isCheckerboard && 'checkerboard', lightChecker && 'light-checker', adding && 'is-adding', mapNavigation.navigable && 'map-navigable'].filter(Boolean).join(' ')
 
@@ -118,7 +118,7 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
       style={{
         width: w * slideCount * previewScale,
         height: h * previewScale,
-        ...(!hasBackground && !isCheckerboard ? { background: previewBackdrop } : null),
+        ...(!allOpaque && !isCheckerboard ? { background: previewBackdrop } : null),
       }}
     >
       {/* The map lies under the first slide's content, so it shrinks into the same box. */}

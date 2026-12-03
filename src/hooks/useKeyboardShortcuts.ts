@@ -41,6 +41,12 @@ export default function useKeyboardShortcuts(): void {
         s.redo()
         return
       }
+      // A selected text or sticker: Ctrl+D copies it beside itself.
+      if (mod && key === 'd' && s.selection?.kind === 'text') {
+        e.preventDefault()
+        s.duplicateText(s.selection.id)
+        return
+      }
       // In a series, with nothing selected on the frame: arrows walk the strip, Delete removes
       // the slide, Ctrl+D duplicates it.
       const series = s.carouselKind === 'slides' && s.slides.length > 1
