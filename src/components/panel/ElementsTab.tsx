@@ -47,6 +47,7 @@ function TextLayerRow({ id, onDropLayer }: { id: number; onDropLayer: (dragged: 
   const active = useAppStore((s) => s.selection?.kind === 'text' && s.selection.id === id)
   const select = useAppStore((s) => s.select)
   const deleteText = useAppStore((s) => s.deleteText)
+  const duplicateText = useAppStore((s) => s.duplicateText)
   if (!text) return null
   return (
     <ElementRow
@@ -57,6 +58,8 @@ function TextLayerRow({ id, onDropLayer }: { id: number; onDropLayer: (dragged: 
       onClick={() => select({ kind: 'text', id })}
       onDelete={() => deleteText(id)}
       deleteLabel={text.icon ? t('iconEditor.delete') : t('textEditor.delete')}
+      onDuplicate={() => duplicateText(id)}
+      duplicateLabel={t('elementExport.duplicate')}
       layer={textLayer(id)}
       onDropLayer={onDropLayer}
     />
