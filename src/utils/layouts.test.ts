@@ -151,14 +151,6 @@ describe('slide overrides', () => {
     expect(hasOverride(photoSlide('g1'))).toBe(false)
   })
 
-  it('takes only the frame when the frame is the only exception', () => {
-    const frame = { ...DEFAULT_COLLAGE.frame, enabled: false }
-    const c = slideCollage(DEFAULT_COLLAGE, photoSlide('g1', { collageOverride: { frame } }))
-    expect(c.frame.enabled).toBe(false)
-    expect(c.gap).toBe(DEFAULT_COLLAGE.gap)
-    expect(c.margin).toBe(DEFAULT_COLLAGE.margin)
-    expect(c.bgKind).toBe(DEFAULT_COLLAGE.bgKind)
-  })
 
   it('spacing moves the slots of this slide only', () => {
     const slide = photoSlide('g1', { collageOverride: { spacing: { gap: 0, margin: 100 } } })

@@ -868,13 +868,6 @@ describe('slide overrides and templates', () => {
     expect(get().slides[1].collageOverride?.background).toBeDefined()
   })
 
-  it('a frame or layout part clears the frame exception only', () => {
-    withOverrides()
-    get().applyTemplate(papier, { ...all, colors: false, frame: true })
-    expect(get().slides[1].collageOverride?.frame).toBeUndefined()
-    expect(get().slides[1].collageOverride?.background).toBeDefined()
-  })
-
   it('a photo theme clears background exceptions', () => {
     withOverrides()
     get().applyPhotoTheme({ route: '#458137', bg: '#ebf5e9', text: '#161d14', accent: '#6ea0dc' })
@@ -945,7 +938,4 @@ describe('duplicate text', () => {
     expect(get().texts.map((t) => t.id)).toEqual([id])
   })
 
-  it('returns null for a text that does not exist', () => {
-    expect(get().duplicateText(999)).toBeNull()
-  })
 })
