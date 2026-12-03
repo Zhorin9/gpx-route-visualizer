@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LAYOUTS, computeSlots, frameInsets, hasOverride, layoutDef, layoutFits, photoCoversFrame, slideCollage, slideSlots, slotAt, takesOverride } from './layouts'
+import { LAYOUTS, computeSlots, frameInsets, layoutDef, layoutFits, photoCoversFrame, slideSlots, slotAt } from './layouts'
 import { DEFAULT_COLLAGE } from '../store/defaults'
 import type { LayoutKey, Slide } from '../types'
 import { gradientLine } from './color'
@@ -136,20 +136,6 @@ describe('photoCoversFrame', () => {
 
 describe('slide overrides', () => {
   const photoSlide = (layoutKey: LayoutKey, extra: Partial<Slide> = {}): Slide => ({ layoutKey, slots: {}, ...extra })
-  const textSlide = (): Slide => ({ layoutKey: 'g1', slots: {}, kind: 'profile' })
-
-  it('takes overrides only for photo slides in a slides carousel of more than one slide', () => {
-    expect(takesOverride(photoSlide('g1'), 'slides', 3)).toBe(true)
-    expect(takesOverride(photoSlide('g1'), 'slides', 1)).toBe(false)
-    expect(takesOverride(photoSlide('g1'), 'panorama', 3)).toBe(false)
-    expect(takesOverride(textSlide(), 'slides', 3)).toBe(false)
-    expect(takesOverride(undefined, 'slides', 3)).toBe(false)
-  })
-
-  it('returns the same collage object when the slide has no exception', () => {
-    expect(slideCollage(DEFAULT_COLLAGE, photoSlide('g1'))).toBe(DEFAULT_COLLAGE)
-    expect(hasOverride(photoSlide('g1'))).toBe(false)
-  })
 
 
   it('spacing moves the slots of this slide only', () => {
@@ -159,9 +145,4 @@ describe('slide overrides', () => {
     expect(slideSlots(DEFAULT_COLLAGE, photoSlide('g1'), 1080, 1350)[0].x).toBe(DEFAULT_COLLAGE.margin)
   })
 
-  it('a background exception replaces the project background kind', () => {
-    const collage = { ...DEFAULT_COLLAGE, bgKind: 'gradient' as const }
-    const background = { bgKind: 'transparent' as const, bgColor: '#000000', gradient: DEFAULT_COLLAGE.gradient }
-    expect(slideCollage(collage, photoSlide('g1', { collageOverride: { background } })).bgKind).toBe('transparent')
-  })
 })

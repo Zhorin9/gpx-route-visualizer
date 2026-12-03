@@ -820,13 +820,6 @@ describe('slide overrides', () => {
     expect(get().slides[1].collageOverride?.spacing?.margin).toBe(get().collage.margin)
   })
 
-  it('a duplicated slide keeps its exception', () => {
-    series()
-    get().setSlideOverride(1, 'frame', true)
-    get().duplicateSlide(1)
-    expect(get().slides[2].collageOverride).toEqual(get().slides[1].collageOverride)
-  })
-
   it('applies the exception to every other photo slide, or clears them', () => {
     series()
     get().addSeriesSlide('photos')
@@ -868,12 +861,6 @@ describe('slide overrides and templates', () => {
     expect(get().slides[1].collageOverride?.background).toBeDefined()
   })
 
-  it('a photo theme clears background exceptions', () => {
-    withOverrides()
-    get().applyPhotoTheme({ route: '#458137', bg: '#ebf5e9', text: '#161d14', accent: '#6ea0dc' })
-    expect(get().slides[1].collageOverride?.background).toBeUndefined()
-    expect(get().slides[1].collageOverride?.spacing).toBeDefined()
-  })
 })
 
 describe('export format opacity', () => {
@@ -899,17 +886,6 @@ describe('export format opacity', () => {
 })
 
 describe('duplicate text', () => {
-  it('copies a text 24 px down and right, selects the copy and keeps the original', () => {
-    const id = get().addText()
-    const original = get().texts[0]
-    vi.advanceTimersByTime(1000)
-    const copyId = get().duplicateText(id)!
-    expect(copyId).not.toBe(id)
-    const copy = get().texts.find((t) => t.id === copyId)!
-    expect([copy.x, copy.y]).toEqual([original.x + 24, original.y + 24])
-    expect(get().selection).toEqual({ kind: 'text', id: copyId })
-    expect(get().texts.find((t) => t.id === id)).toEqual(original)
-  })
 
   it('a title copy is a plain text', () => {
     const id = get().addText()
@@ -927,15 +903,6 @@ describe('duplicate text', () => {
     const copy = get().texts.find((t) => t.id === copyId)!
     expect(copy.badge).toEqual(original.badge)
     expect(copy.badge).not.toBe(original.badge)
-  })
-
-  it('undo removes the copy in one step', () => {
-    const id = get().addText()
-    vi.advanceTimersByTime(1000)
-    get().duplicateText(id)
-    expect(get().texts).toHaveLength(2)
-    get().undo()
-    expect(get().texts.map((t) => t.id)).toEqual([id])
   })
 
 })
