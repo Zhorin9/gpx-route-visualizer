@@ -4,6 +4,7 @@ import useGpxImport, { GPX_ACCEPT } from '../hooks/useGpxImport'
 import { useActiveSlide, useHasPhotos, useHasRoute, useManualFlags, usePanorama, usePhotoBackground } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS, FORMAT_ORDER } from '../core/formats/registry'
+import { plural } from '../utils/format'
 import { gradientPresetName } from '../utils/gradients'
 import { layoutDef } from '../utils/layouts'
 import { hasManualLayout } from '../utils/reflow'
@@ -115,7 +116,9 @@ function useFrameSummary() {
   const { w, h } = FORMATS[aspectKey]
 
   const photoBackground = usePhotoBackground()
+  const ownBackgrounds = useAppStore((s) => (s.carouselKind === 'slides' ? s.slides.filter((sl) => sl.collageOverride?.background).length : 0))
   const mode = slideCount > 1 ? `Karuzela ${slideCount} × ${aspectKey}` : `Kadr ${aspectKey}`
+  const own = ownBackgrounds ? ` · ${ownBackgrounds} ${plural(ownBackgrounds, 'slajd', 'slajdy', 'slajdów')} z własnym tłem` : ''
   const preset = gradientPresetName(collage.gradient)
   const background = photoBackground
     ? 'zdjęcie'
@@ -127,7 +130,7 @@ function useFrameSummary() {
         ? `kolor ${collage.bgColor.toUpperCase()}`
         : 'przezroczyste'
 
-  return `${mode} · tło: ${background} · ${w}×${h} px`
+  return `${mode} · tło: ${background}${own} · ${w}×${h} px`
 }
 
 function SafeZoneToggle() {

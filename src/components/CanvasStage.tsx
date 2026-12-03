@@ -2,10 +2,10 @@ import { useState, type DragEvent } from 'react'
 import { Stage, Layer } from 'react-konva'
 import type Konva from 'konva'
 import useGpxImport from '../hooks/useGpxImport'
-import { useActiveSlide, useHasBackground, useHasRoute, useInkIsDark, usePanorama } from '../store/selectors'
+import { useActiveSlide, useAllSlidesOpaque, useHasRoute, useInkIsDark, usePanorama } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS } from '../core/formats/registry'
-import { computeSlots, layoutDef, ribbonSlot, slotAt, slotCount } from '../utils/layouts'
+import { layoutDef, ribbonSlot, slideSlots, slotAt, slotCount } from '../utils/layouts'
 import { stageHandle } from '../utils/exportImage'
 import { slideNumbers } from '../utils/series'
 import { fromBox, intoBox, slideBox } from '../utils/wrappers'
@@ -26,7 +26,7 @@ import { clamp } from '../utils/math'
 
 export default function CanvasStage({ previewScale }: { previewScale: number }) {
   const aspectKey = useAppStore((s) => s.aspectKey)
-  const hasBackground = useHasBackground()
+  const allOpaque = useAllSlidesOpaque()
   const previewBackdrop = useAppStore((s) => s.previewBackdrop)
   const adding = useAppStore((s) => s.addingWaypoint)
   const showSafeZones = useAppStore((s) => s.showSafeZones)
@@ -52,11 +52,11 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
   const numbers = slideNumbers(slides)
   const slotsBySlide = panorama
     ? [[ribbonSlot(w, h, slideCount)]]
-    : slides.map((slide) => (slotCount(slide) ? computeSlots(layoutDef(slide.layoutKey), w, h, collage.gap, collage.margin) : []))
+    : slides.map((slide) => (slotCount(slide) ? slideSlots(collage, slide, w, h) : []))
   // Where each slide's content sits under the wrapper; null where it fills the slide.
   const boxes = slides.map((_, i) => slideBox({ wrapper, slides, carouselKind }, i, w, h))
   const first = boxes[0]
-  const isCheckerboard = !hasBackground && previewBackdrop === 'checkerboard'
+  const isCheckerboard = !allOpaque && previewBackdrop === 'checkerboard'
   const lightChecker = useInkIsDark()
   const classes = ['stage-wrapper', isCheckerboard && 'checkerboard', lightChecker && 'light-checker', adding && 'is-adding'].filter(Boolean).join(' ')
 
@@ -118,7 +118,7 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
       style={{
         width: w * slideCount * previewScale,
         height: h * previewScale,
-        ...(!hasBackground && !isCheckerboard ? { background: previewBackdrop } : null),
+        ...(!allOpaque && !isCheckerboard ? { background: previewBackdrop } : null),
       }}
     >
       {/* The map lies under the first slide's content, so it shrinks into the same box. */}

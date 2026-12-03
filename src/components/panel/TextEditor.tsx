@@ -10,13 +10,14 @@ import IconEditor from './IconEditor'
 import TextField from '../fields/TextField'
 import Button from '../ui/Button'
 import Section from '../ui/Section'
-import { IconTrash } from '../icons'
+import { IconCopy, IconTrash } from '../icons'
 import { useAppStore } from '../../store/useAppStore'
 
 export default function TextEditor({ id }: { id: number }) {
   const selected = useAppStore((s) => s.texts.find((t) => t.id === id))
   const updateText = useAppStore((s) => s.updateText)
   const deleteText = useAppStore((s) => s.deleteText)
+  const duplicateText = useAppStore((s) => s.duplicateText)
 
   if (!selected) return null
   if (selected.icon) return <IconEditor node={selected} />
@@ -119,9 +120,14 @@ export default function TextEditor({ id }: { id: number }) {
         )}
       </Section>
 
-      <Button variant="danger" icon={<IconTrash />} onClick={() => deleteText(selected.id)}>
-        Usuń tekst
-      </Button>
+      <div className="button-row">
+        <Button icon={<IconCopy />} title="Duplikuj (Ctrl+D)" onClick={() => duplicateText(selected.id)}>
+          Duplikuj
+        </Button>
+        <Button variant="danger" icon={<IconTrash />} onClick={() => deleteText(selected.id)}>
+          Usuń tekst
+        </Button>
+      </div>
     </>
   )
 }

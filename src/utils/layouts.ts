@@ -1,5 +1,5 @@
 import { rotate } from './geometry'
-import type { CarouselKind, FrameKind, LayoutGroup, LayoutKey, Slide } from '../types'
+import type { CarouselKind, CollageStyle, FrameKind, LayoutGroup, LayoutKey, Slide } from '../types'
 
 export type SlotKind = 'cell' | 'backdrop' | 'framed'
 
@@ -136,11 +136,53 @@ export function hasVisiblePhotos(slides: Slide[], kind: CarouselKind) {
   return slides.some((slide) => Object.keys(slide.slots).length > 0)
 }
 
-export function photoCoversFrame(slides: Slide[], kind: CarouselKind, W: number, H: number, gap: number, margin: number): boolean {
+export function photoCoversFrame(slides: Slide[], kind: CarouselKind, W: number, H: number, collage: CollageStyle): boolean {
   if (isPanorama(slides, kind)) return Boolean(slides[0].slots[0])
   const covered = (slide: Slide) =>
-    computeSlots(layoutDef(slide.layoutKey), W, H, gap, margin).some(
+    slideSlots(collage, slide, W, H).some(
       (slot) => slide.slots[slot.index] && (slot.kind === 'backdrop' || (slot.rotation === 0 && slot.x <= 0.5 && slot.y <= 0.5 && slot.w >= W - 1 && slot.h >= H - 1)),
     )
   return slides.every((slide) => !slotCount(slide) || covered(slide))
+}
+
+// Does this slide take its own exception: a photo slide in a series of slides (never a panorama).
+export function takesOverride(slide: Slide | undefined, carouselKind: CarouselKind, slideCount: number): boolean {
+  if (!slide) return false
+  return carouselKind === 'slides' && slideCount > 1 && slotCount(slide) > 0
+}
+
+export function hasOverride(slide: Slide | undefined): boolean {
+  return Boolean(slide?.collageOverride)
+}
+
+// The project's collage style with this slide's exception laid over it. Returns the same object when the slide has none.
+// Callers in a panorama never ask for a slide's style (the panorama branches use the shared one).
+export function slideCollage(collage: CollageStyle, slide: Slide | undefined): CollageStyle {
+  const o = slide?.collageOverride
+  if (!o) return collage
+  const bg = o.background
+  return {
+    ...collage,
+    ...(bg && { bgKind: bg.bgKind, bgColor: bg.bgColor, gradient: bg.gradient }),
+    frame: o.frame ?? collage.frame,
+    gap: o.spacing?.gap ?? collage.gap,
+    margin: o.spacing?.margin ?? collage.margin,
+  }
+}
+
+// Slot rectangles of a slide, with its own gap and margin. layoutKey lets a preview use another layout.
+export function slideSlots(collage: CollageStyle, slide: Slide, W: number, H: number, layoutKey = slide.layoutKey): SlotRect[] {
+  const c = slideCollage(collage, slide)
+  return computeSlots(layoutDef(layoutKey), W, H, c.gap, c.margin)
+}
+
+// A lone slide is a plain project: an exception left on it from a series would show with no way to edit it.
+export function plainSlides(slides: Slide[]): Slide[] {
+  if (slides.length > 1) return slides
+  return slides.map((slide) => {
+    if (!slide.collageOverride) return slide
+    const copy = { ...slide }
+    delete copy.collageOverride
+    return copy
+  })
 }

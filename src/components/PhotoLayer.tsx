@@ -9,7 +9,7 @@ import { UI_ONLY } from '../utils/exportImage'
 import { usePhotoAnimation } from '../core/animation/layers'
 import { blurredBackdrop, containLayout, coverLayout } from '../utils/image'
 import PannableCover from './PannableCover'
-import { computeSlots, frameInsets, layoutDef, ribbonSlot, slotCount, type SlotRect } from '../utils/layouts'
+import { frameInsets, layoutDef, ribbonSlot, slideCollage, slideSlots, slotCount, type SlotRect } from '../utils/layouts'
 import SlideBox from './SlideBox'
 import type { CollageStyle, Photo, SlotAssignment } from '../types'
 import { clamp } from '../utils/math'
@@ -239,7 +239,8 @@ export default function PhotoLayer() {
       {slides.map((slide, slideIndex) => {
         if (!slotCount(slide)) return null
         const def = layoutDef(slideIndex === activeSlide && previewLayoutKey ? previewLayoutKey : slide.layoutKey)
-        const slots = computeSlots(def, w, h, collage.gap, collage.margin)
+        const sc = slideCollage(collage, slide)
+        const slots = slideSlots(collage, slide, w, h, def.key)
         return (
           <SlideBox key={slideIndex} slide={slideIndex}>
             {slots.map((slot, order) => {
@@ -250,7 +251,7 @@ export default function PhotoLayer() {
                   slot={slot}
                   slide={slideIndex}
                   frameOffsetX={slideIndex * w}
-                  collage={collage}
+                  collage={sc}
                   assignment={assignment}
                   photo={assignment ? photoById.get(assignment.photoId) : undefined}
                   selected={selection?.kind === 'slot' && selection.slide === slideIndex && selection.index === slot.index}

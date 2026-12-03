@@ -6,6 +6,11 @@ const HISTORY_LIMIT = 100
 
 // What the undo toast calls a step: the whole commit key if listed, else its first segment.
 const STEP_LABELS: Record<string, string> = {
+  'slideOverride': 'wyjątek slajdu',
+  'slideBg': 'tło slajdu',
+  'slideFrame': 'ramka slajdu',
+  'slideSpacing': 'odstępy slajdu',
+  'text:duplicate': 'duplikat tekstu',
   'text:add': 'dodanie tekstu',
   'text:delete': 'usunięcie tekstu',
   'waypoint:add': 'dodanie miejscowości',

@@ -5,7 +5,7 @@ import Section from '../ui/Section'
 import Segmented from '../ui/Segmented'
 import { IconAlert, IconCheckCircle, IconDownload } from '../icons'
 import { plural } from '../../utils/format'
-import { useHasBackground, useHasRoute, useInkIsDark } from '../../store/selectors'
+import { useAllSlidesOpaque, useHasBackground, useHasRoute, useInkIsDark } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { FORMATS, FORMAT_ORDER } from '../../core/formats/registry'
 import { exportFileNames } from '../../utils/exportImage'
@@ -122,6 +122,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
 function ImageExport() {
   const hasRoute = useHasRoute()
   const hasBackground = useHasBackground()
+  const allOpaque = useAllSlidesOpaque()
   const inkIsDark = useInkIsDark()
   const exporting = useAppStore((s) => s.exporting)
   const { aspectKey, slides, parkedSlides } = useStoreAtRest()
@@ -130,14 +131,14 @@ function ImageExport() {
   const photos = useAppStore((s) => s.photos)
   const points = useAppStore((s) => selectTrack(s)?.points ?? null)
   const proofs = use(ProofsContext)
-  const [chosenFormat, setFormat] = useState<ExportFormat>('png')
+  const [chosenFormat, setFormat] = useState<ExportFormat>('jpg')
   const [scale, setScale] = useState<Scale>('1')
   const [picked, setPicked] = useState<AspectKey[]>([aspectKey])
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
 
   const { w, h } = FORMATS[aspectKey]
-  // JPG has no transparency — only makes sense over a photo.
-  const format: ExportFormat = hasBackground ? chosenFormat : 'png'
+  // JPG has no transparency: a transparent slide in the export forces PNG.
+  const format: ExportFormat = allOpaque ? chosenFormat : 'png'
   const fileScale = scale === '2' ? 2 : 1
   const baseName = trackName ?? (hasRoute ? null : 'kolaz')
   const formats = FORMAT_ORDER.filter((f) => picked.includes(f))
@@ -192,11 +193,13 @@ function ImageExport() {
         <div className="export-settings">
           <Section title="Plik">
             <Segmented label="Rozdzielczość" value={scale} options={scaleOptions} onChange={setScale} />
-            <Segmented label="Format pliku" value={format} options={FORMAT_OPTIONS} onChange={setFormat} disabled={!hasBackground} />
+            <Segmented label="Format pliku" value={format} options={FORMAT_OPTIONS} onChange={setFormat} disabled={!allOpaque} />
             <p className="hint">
-              {hasBackground
+              {allOpaque
                 ? 'JPG jest mniejszy, PNG zachowuje pełną jakość.'
-                : 'Bez zdjęcia tła zapisujemy przezroczysty PNG — nałożysz go na zdjęcie w Instagramie.'}
+                : hasBackground
+                  ? 'Część slajdów ma przezroczyste tło — zapisujemy PNG.'
+                  : 'Bez zdjęcia tła zapisujemy przezroczysty PNG — nałożysz go na zdjęcie w Instagramie.'}
             </p>
           </Section>
 

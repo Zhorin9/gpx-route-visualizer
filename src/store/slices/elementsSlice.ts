@@ -11,6 +11,7 @@ const END_CAPTIONS = [
 ]
 const DISTANCE_CAPTION = { dx: -200, dy: -40, fontSize: 52 }
 import type { ElementsSlice, SliceContext } from '../types'
+import type { AspectKey, FormatLayout, TextNode } from '../../types'
 
 
 // Derived from the list rather than a module counter, so ids stay unique after undo.
@@ -45,6 +46,36 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
         selection: s.selection?.kind === 'text' && s.selection.id === id ? null : s.selection,
       }))
       get().showToast('Usunięto tekst', 'undo')
+    },
+
+    duplicateText: (id) => {
+      const s = get()
+      const original = s.texts.find((t) => t.id === id)
+      if (!original) return null
+      const { w, h } = FORMATS[s.aspectKey]
+      const newId = nextId(s.texts)
+      // Stays on the ribbon, as keepInside allows texts to reach.
+      const x = Math.max(0, Math.min(original.x + 24, w * s.slides.length - 60))
+      const y = Math.max(0, Math.min(original.y + 24, h - 20))
+      const { role, ...rest } = structuredClone(original)
+      const copy: TextNode = { ...rest, id: newId, x, y, ...(role === 'title' ? null : { role }) }
+      const shift = (p: { x: number; y: number }) => ({ x: p.x + 24, y: p.y + 24 })
+      // Where the original sits in another format, its copy goes beside it there too.
+      const sourcePos = s.sourceLayout?.texts[id]
+      const sourceLayout: FormatLayout | null = s.sourceLayout && sourcePos ? { ...s.sourceLayout, texts: { ...s.sourceLayout.texts, [newId]: shift(sourcePos) } } : s.sourceLayout
+      const layoutOverrides = { ...s.layoutOverrides }
+      for (const key of Object.keys(layoutOverrides) as AspectKey[]) {
+        const ov = layoutOverrides[key]
+        const pos = ov?.texts[id]
+        if (ov && pos) layoutOverrides[key] = { ...ov, texts: { ...ov.texts, [newId]: shift(pos) } }
+      }
+      commit('text:duplicate', {
+        texts: [...s.texts, copy],
+        selection: { kind: 'text', id: newId },
+        sourceLayout,
+        layoutOverrides,
+      })
+      return newId
     },
 
     addWaypoint: (trackPos) => {

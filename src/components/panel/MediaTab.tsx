@@ -8,6 +8,7 @@ import { useActiveSlide, useHasPhotos, usePanorama } from '../../store/selectors
 import { useAppStore } from '../../store/useAppStore'
 import { DEFAULT_COLLAGE } from '../../store/defaults'
 import { FORMATS } from '../../core/formats/registry'
+import { plural } from '../../utils/format'
 import { LAYOUTS, layoutDef, layoutFits, slotCount, type LayoutDef } from '../../utils/layouts'
 import ThisSlideSection from './ThisSlideSection'
 import { CROP_OPTIONS } from './cropOptions'
@@ -105,6 +106,8 @@ export default function MediaTab() {
   const setCarouselKind = useAppStore((s) => s.setCarouselKind)
   const setSlideCount = useAppStore((s) => s.setSlideCount)
   const panorama = usePanorama()
+  const ownSpacing = useAppStore((s) => (carouselKind === 'slides' ? s.slides.filter((sl) => sl.collageOverride?.spacing).length : 0))
+  const ownFrame = useAppStore((s) => (carouselKind === 'slides' ? s.slides.filter((sl) => sl.collageOverride?.frame).length : 0))
   const activeSlide = useActiveSlide()
   const slide = slides[activeSlide]
   const currentDef = layoutDef(slide.layoutKey)
@@ -174,6 +177,7 @@ export default function MediaTab() {
           {!panorama && (
             <>
               <Section title="Odstępy">
+                {ownSpacing > 0 && <p className="hint">{`${ownSpacing} ${plural(ownSpacing, 'slajd', 'slajdy', 'slajdów')} ${ownSpacing === 1 ? 'ma' : 'mają'} własne odstępy — zmiany tutaj ich nie dotyczą.`}</p>}
                 <SliderField
                   label="Przerwa"
                   unit="px"
@@ -209,6 +213,7 @@ export default function MediaTab() {
               </Section>
 
               <Section title="Ramka zdjęć">
+                {ownFrame > 0 && <p className="hint">{`${ownFrame} ${plural(ownFrame, 'slajd', 'slajdy', 'slajdów')} ${ownFrame === 1 ? 'ma' : 'mają'} własną ramkę — zmiany tutaj ich nie dotyczą.`}</p>}
                 {!isCreative && (
                   <CheckboxField label="Ramka wokół zdjęć" checked={frame.enabled} onChange={(enabled) => updateFrame({ enabled })} />
                 )}
