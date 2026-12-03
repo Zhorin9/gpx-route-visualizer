@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from './ui/Button'
-import { IconClose, IconCopy, IconDownload } from './icons'
+import { IconClose, IconCopy, IconDownload, IconDuplicate } from './icons'
 import { useAppStore } from '../store/useAppStore'
 import useElementPng from '../hooks/useElementPng'
 import { PNG_SIDES, elementNodeId, type ElementTarget, type PngSide } from '../utils/exportElement'
@@ -85,8 +85,8 @@ export default function ElementToolbar() {
       )}
       <span className="slot-toolbar-sep" />
       {target.kind === 'text' && (
-        <Button size="sm" variant="ghost" title={t('elementExport.duplicateHint')} onClick={() => duplicateText(target.id)}>
-          {t('elementExport.duplicate')}
+        <Button size="icon" variant="ghost" aria-label={t('elementExport.duplicate')} title={t('elementExport.duplicateHint')} onClick={() => duplicateText(target.id)}>
+          <IconDuplicate />
         </Button>
       )}
       <LayerButtons />
