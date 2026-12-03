@@ -77,13 +77,14 @@ export default function BackgroundLayer() {
   const collage = useAppStore((s) => s.collage)
   const slides = useAppStore((s) => s.slides)
   const carouselKind = useAppStore((s) => s.carouselKind)
+  const mode = useAppStore((s) => s.mode)
   const aspectKey = useAppStore((s) => s.aspectKey)
   const seed = useAppStore(selectSeed)
 
   const { w, h } = FORMATS[aspectKey]
   const slideCount = slides.length
   const width = w * slideCount
-  const own = slides.map((slide) => (takesOverride(slide, carouselKind, slideCount) ? (slide.collageOverride?.background ?? null) : null))
+  const own = slides.map((slide, i) => (takesOverride({ slides, carouselKind, mode }, i) ? (slide.collageOverride?.background ?? null) : null))
   const shared: Bg | null = collage.bgKind === 'color' || collage.bgKind === 'gradient' ? collage : null
 
   if (!own.some(Boolean)) {

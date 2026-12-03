@@ -70,8 +70,13 @@ function withTemplate(s: TemplateTarget, template: StyleTemplate, parts: Templat
   }
   if (parts.frame) collage = { ...collage, frame: { ...template.frame } }
   // Spacing is not part of a template, so it stays on the slides that have it.
-  const dropped: (keyof SlideCollageOverride)[] = [...(parts.colors ? (['background'] as const) : []), ...(parts.frame || parts.layout ? (['frame'] as const) : [])]
+  const dropped: (keyof SlideCollageOverride)[] = [...(parts.colors ? (['background'] as const) : []), ...(parts.frame ? (['frame'] as const) : [])]
   if (dropped.length) slides = dropOverride(slides, dropped)
+  // A layout reaches only the active slide, so only that slide's own frame gives way to the layout's frame style.
+  if (parts.layout && !parts.frame) {
+    const active = Math.min(s.activeSlide, slides.length - 1)
+    slides = slides.map((slide, i) => (i === active ? dropOverride([slide], ['frame'])[0] : slide))
+  }
   if (parts.effects) {
     const { outline, hardShadow, warp, typing } = template.titleEffect ?? {}
     texts = texts.map((t) =>

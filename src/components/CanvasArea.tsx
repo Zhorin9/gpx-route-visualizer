@@ -6,7 +6,7 @@ import { useAppStore } from '../store/useAppStore'
 import { FORMATS, FORMAT_ORDER } from '../core/formats/registry'
 import { plural } from '../utils/format'
 import { gradientPresetName } from '../utils/gradients'
-import { layoutDef } from '../utils/layouts'
+import { layoutDef, takesOverride } from '../utils/layouts'
 import { hasManualLayout } from '../utils/reflow'
 import type { AspectKey, SelectOption } from '../types'
 import { canvasControls, workspaceFor } from '../core/canvas/chrome'
@@ -116,7 +116,7 @@ function useFrameSummary() {
   const { w, h } = FORMATS[aspectKey]
 
   const photoBackground = usePhotoBackground()
-  const ownBackgrounds = useAppStore((s) => (s.carouselKind === 'slides' ? s.slides.filter((sl) => sl.collageOverride?.background).length : 0))
+  const ownBackgrounds = useAppStore((s) => s.slides.filter((sl, i) => takesOverride(s, i) && sl.collageOverride?.background).length)
   const mode = slideCount > 1 ? `Karuzela ${slideCount} × ${aspectKey}` : `Kadr ${aspectKey}`
   const own = ownBackgrounds ? ` · ${ownBackgrounds} ${plural(ownBackgrounds, 'slajd', 'slajdy', 'slajdów')} z własnym tłem` : ''
   const preset = gradientPresetName(collage.gradient)

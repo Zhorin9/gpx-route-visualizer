@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LAYOUTS, computeSlots, frameInsets, layoutDef, layoutFits, photoCoversFrame, slideSlots, slotAt } from './layouts'
+import { LAYOUTS, computeSlots, frameInsets, layoutDef, layoutFits, photoCoversFrame, slideCollage, slideSlots, slotAt } from './layouts'
 import { DEFAULT_COLLAGE } from '../store/defaults'
 import type { LayoutKey, Slide } from '../types'
 import { gradientLine } from './color'
@@ -117,20 +117,20 @@ describe('photoCoversFrame', () => {
   })
 
   it('is true for one photo over the whole frame or a backdrop photo', () => {
-    expect(photoCoversFrame([slide('g1', [0])], 'slides', W, H, sp(0, 0))).toBe(true)
-    expect(photoCoversFrame([slide('c1', [0])], 'slides', W, H, sp(20, 30))).toBe(true)
+    expect(photoCoversFrame({ slides: [slide('g1', [0])], carouselKind: 'slides', mode: null }, W, H, sp(0, 0))).toBe(true)
+    expect(photoCoversFrame({ slides: [slide('c1', [0])], carouselKind: 'slides', mode: null }, W, H, sp(20, 30))).toBe(true)
   })
 
   it('is false when gaps, margins or empty slots let the background show', () => {
-    expect(photoCoversFrame([slide('g1', [0])], 'slides', W, H, sp(0, 40))).toBe(false)
-    expect(photoCoversFrame([slide('g2h', [0, 1])], 'slides', W, H, sp(8, 0))).toBe(false)
-    expect(photoCoversFrame([slide('c1', [1])], 'slides', W, H, sp(0, 0))).toBe(false)
-    expect(photoCoversFrame([slide('g1', [])], 'slides', W, H, sp(0, 0))).toBe(false)
+    expect(photoCoversFrame({ slides: [slide('g1', [0])], carouselKind: 'slides', mode: null }, W, H, sp(0, 40))).toBe(false)
+    expect(photoCoversFrame({ slides: [slide('g2h', [0, 1])], carouselKind: 'slides', mode: null }, W, H, sp(8, 0))).toBe(false)
+    expect(photoCoversFrame({ slides: [slide('c1', [1])], carouselKind: 'slides', mode: null }, W, H, sp(0, 0))).toBe(false)
+    expect(photoCoversFrame({ slides: [slide('g1', [])], carouselKind: 'slides', mode: null }, W, H, sp(0, 0))).toBe(false)
   })
 
   it('needs every slide covered, or the panorama photo', () => {
-    expect(photoCoversFrame([slide('g1', [0]), slide('g1', [])], 'slides', W, H, sp(0, 0))).toBe(false)
-    expect(photoCoversFrame([slide('g1', [0]), slide('g1', [])], 'panorama', W, H, sp(0, 0))).toBe(true)
+    expect(photoCoversFrame({ slides: [slide('g1', [0]), slide('g1', [])], carouselKind: 'slides', mode: null }, W, H, sp(0, 0))).toBe(false)
+    expect(photoCoversFrame({ slides: [slide('g1', [0]), slide('g1', [])], carouselKind: 'panorama', mode: null }, W, H, sp(0, 0))).toBe(true)
   })
 })
 
@@ -140,9 +140,18 @@ describe('slide overrides', () => {
 
   it('spacing moves the slots of this slide only', () => {
     const slide = photoSlide('g1', { collageOverride: { spacing: { gap: 0, margin: 100 } } })
-    const [slot] = slideSlots(DEFAULT_COLLAGE, slide, 1080, 1350)
+    const scope = { slides: [slide, photoSlide('g1')], carouselKind: 'slides' as const, mode: 'collage' as const }
+    const [slot] = slideSlots(DEFAULT_COLLAGE, scope, 0, 1080, 1350)
     expect(slot.x).toBeGreaterThanOrEqual(100)
-    expect(slideSlots(DEFAULT_COLLAGE, photoSlide('g1'), 1080, 1350)[0].x).toBe(DEFAULT_COLLAGE.margin)
+    expect(slideSlots(DEFAULT_COLLAGE, scope, 1, 1080, 1350)[0].x).toBe(DEFAULT_COLLAGE.margin)
+  })
+
+  it("is kept but not applied on a lone slide or a map project's map slide", () => {
+    const slide = photoSlide('g1', { collageOverride: { spacing: { gap: 0, margin: 100 } } })
+    const alone = { slides: [slide], carouselKind: 'slides' as const, mode: 'collage' as const }
+    expect(slideSlots(DEFAULT_COLLAGE, alone, 0, 1080, 1350)[0].x).toBe(DEFAULT_COLLAGE.margin)
+    const map = { slides: [slide, photoSlide('g1')], carouselKind: 'slides' as const, mode: 'map' as const }
+    expect(slideCollage(DEFAULT_COLLAGE, map, 0)).toBe(DEFAULT_COLLAGE)
   })
 
 })

@@ -1,4 +1,3 @@
-import { plainSlides } from '../../utils/layouts'
 import { FORMATS } from '../../core/formats/registry'
 import { LIMIT_MESSAGE, MAX_EXPORT_SLIDES, applyToPhotoSlides, exportedSlides, followSlides, insertIndex, isExported, moveOrder, newSlide, roomForSlide, slideKind, slidePlace } from '../../utils/series'
 import { selectTrack } from '../derived'
@@ -69,7 +68,7 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
       if (index < 1 || index >= count) return
       commit('slide:remove', (s) => {
         const order = s.slides.map((_, i) => i).filter((i) => i !== index)
-        return reorder(s, plainSlides(s.slides.filter((_, i) => i !== index)), order, Math.min(index, count - 2))
+        return reorder(s, s.slides.filter((_, i) => i !== index), order, Math.min(index, count - 2))
       })
     },
 

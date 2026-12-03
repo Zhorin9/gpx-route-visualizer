@@ -10,7 +10,7 @@ import { FORMATS } from '../../core/formats/registry'
 import { DEFAULT_COLLAGE } from '../../store/defaults'
 import { useAppStore } from '../../store/useAppStore'
 import { contrastRatio, mixHex } from '../../utils/color'
-import { photoCoversFrame, slotCount, takesOverride } from '../../utils/layouts'
+import { slideCovered, takesOverride } from '../../utils/layouts'
 import { slideLabel, slideNumbers } from '../../utils/series'
 import { plural } from '../../utils/format'
 import type { FrameKind, SelectOption, SlideBgKind } from '../../types'
@@ -30,6 +30,7 @@ const FRAME_OPTIONS: SelectOption<FrameKind>[] = [
 export default function PhotoSlideStyle({ index }: { index: number }) {
   const slides = useAppStore((s) => s.slides)
   const mode = useAppStore((s) => s.mode)
+  const carouselKind = useAppStore((s) => s.carouselKind)
   const collage = useAppStore((s) => s.collage)
   const aspectKey = useAppStore((s) => s.aspectKey)
   const textColor = useAppStore((s) => s.statsStyle.color)
@@ -48,10 +49,11 @@ export default function PhotoSlideStyle({ index }: { index: number }) {
   const numbers = slideNumbers(slides)
   const { w, h } = FORMATS[aspectKey]
   // Other photo slides a copy of this exception would reach.
-  const others = slides.filter((sl, i) => i !== index && takesOverride(sl, 'slides', slides.length) && slotCount(sl) > 0).length
+  const scope = { slides, carouselKind, mode }
+  const others = slides.filter((_, i) => i !== index && takesOverride(scope, i)).length
   // Text on a paint: warn when the colour is hard to read on it. A photo that covers the slide hides the paint, so no warning there.
   const paint = bg?.bgKind === 'color' ? bg.bgColor : bg?.bgKind === 'gradient' ? mixHex(bg.gradient.from, bg.gradient.to) : null
-  const covered = photoCoversFrame([slide], 'slides', w, h, collage)
+  const covered = slideCovered(collage, scope, index, w, h)
   const weakContrast = paint !== null && !covered && contrastRatio(textColor, paint) < 3
   // A map stays shared, so a transparent exception would show it; that option is only offered over a plain project background.
   const bgOptions = collage.bgKind === 'map' ? BG_OPTIONS.filter((o) => o.value !== 'transparent') : BG_OPTIONS
@@ -154,7 +156,7 @@ export default function PhotoSlideStyle({ index }: { index: number }) {
           <Button block variant="ghost" onClick={() => clearSlideOverride(index)}>
             Wróć do wspólnych ustawień
           </Button>
-          <p className="hint">{plural(others, 'Pozostały slajd', 'Pozostałe slajdy', 'Pozostałych slajdów')} w karuzeli zachowują swoje ustawienia.</p>
+          {others > 0 && <p className="hint">{plural(others, 'Pozostały slajd', 'Pozostałe slajdy', 'Pozostałych slajdów')} w karuzeli {others === 1 ? 'zachowuje' : 'zachowują'} swoje ustawienia.</p>}
         </Section>
       )}
     </>

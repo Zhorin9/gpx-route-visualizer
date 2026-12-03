@@ -3,7 +3,7 @@ import { profileBand } from '../features/elevation-profile/types'
 import { mapIsSeeThrough } from '../features/map/types'
 import { manualFlags } from '../utils/reflow'
 import { slideBox } from '../utils/wrappers'
-import { hasVisiblePhotos, isPanorama, photoCoversFrame, ribbonSlot, slideCollage, slideSlots } from '../utils/layouts'
+import { hasVisiblePhotos, isPanorama, photoCoversFrame, ribbonSlot, slideCollage, slideCovered, slideSlots, takesOverride } from '../utils/layouts'
 import { slideKind } from '../utils/series'
 import { dayBreaks, projectTrack, trackFit, rangeStats, selectRouteDays, selectRouteParts, selectTrack, trackCumKm, trackDays } from './derived'
 import { useShallow } from 'zustand/react/shallow'
@@ -75,7 +75,7 @@ export { hasVisiblePhotos, isPanorama }
 export function usePhotoBackground() {
   return useAppStore((s) => {
     const { w, h } = FORMATS[s.aspectKey]
-    return photoCoversFrame(s.slides, s.carouselKind, w, h, s.collage)
+    return photoCoversFrame(s, w, h, s.collage)
   })
 }
 
@@ -102,20 +102,21 @@ export function useHasBackground() {
     (s) =>
       (s.collage.bgKind !== 'transparent' && !(s.collage.bgKind === 'map' && mapIsSeeThrough(s.map))) ||
       hasVisiblePhotos(s.slides, s.carouselKind) ||
-      (s.carouselKind === 'slides' && s.slides.some((sl) => sl.collageOverride?.background && sl.collageOverride.background.bgKind !== 'transparent')),
+      s.slides.some((sl, i) => takesOverride(s, i) && sl.collageOverride?.background && sl.collageOverride.background.bgKind !== 'transparent'),
   )
 }
 
-// A slide is opaque when the export of it can be a JPG: its own paper (a profile or summary), a photo, or a background it paints.
+// A slide is opaque when the export of it can be a JPG: its own paper (a profile or summary), a background it paints, or a photo over all of it.
 export function slideIsOpaque(s: AppState, index: number): boolean {
   const slide = s.slides[index]
   if (!slide) return true
   if (slideKind(slide) !== 'photos') return true
-  if (Object.keys(slide.slots).length > 0) return true
-  const collage = slideCollage(s.collage, slide)
+  const collage = slideCollage(s.collage, s, index)
   if (collage.bgKind === 'color' || collage.bgKind === 'gradient') return true
-  if (collage.bgKind === 'map') return !mapIsSeeThrough(s.map)
-  return false
+  if (collage.bgKind === 'map' && !mapIsSeeThrough(s.map)) return true
+  // Over a see-through background only a photo filling the whole slide (margin and gaps included) keeps it opaque.
+  const { w, h } = FORMATS[s.aspectKey]
+  return slideCovered(s.collage, s, index, w, h)
 }
 
 // Every slide that goes to the export is opaque, so the file can be a JPG. A panorama is one photo, judged as before.
@@ -177,11 +178,12 @@ export function useSlideBox(index: number) {
 // Slot rectangles of a slide in frame pixels, for the layout actually applied (not a hover preview).
 export function useSlideSlots(slideIndex: number) {
   const aspectKey = useAppStore((s) => s.aspectKey)
-  const slide = useAppStore((s) => s.slides[slideIndex])
+  const slides = useAppStore((s) => s.slides)
+  const carouselKind = useAppStore((s) => s.carouselKind)
+  const mode = useAppStore((s) => s.mode)
   const collage = useAppStore((s) => s.collage)
   const panorama = usePanorama()
-  const slideCount = useAppStore((s) => s.slides.length)
   const { w, h } = FORMATS[aspectKey]
-  if (panorama) return [ribbonSlot(w, h, slideCount)]
-  return slideSlots(collage, slide ?? { layoutKey: 'g1', slots: {} }, w, h)
+  if (panorama) return [ribbonSlot(w, h, slides.length)]
+  return slideSlots(collage, { slides, carouselKind, mode }, slideIndex, w, h)
 }

@@ -9,6 +9,7 @@ import { useAppStore } from '../../store/useAppStore'
 import { DEFAULT_COLLAGE } from '../../store/defaults'
 import { plural } from '../../utils/format'
 import GradientPresetGrid from './GradientPresetGrid'
+import { takesOverride } from '../../utils/layouts'
 import { backgroundKind, backgroundKinds } from '../../core/background/registry'
 import type { BackgroundKind, BackgroundPattern, SelectOption } from '../../types'
 import './BackgroundTab.css'
@@ -40,7 +41,7 @@ export default function BackgroundTab() {
   const setActiveTab = useAppStore((s) => s.setActiveTab)
   // A collage has no map.
   const collageMode = useAppStore((s) => s.mode === 'collage')
-  const ownBackgrounds = useAppStore((s) => (s.carouselKind === 'slides' ? s.slides.filter((sl) => sl.collageOverride?.background).length : 0))
+  const ownBackgrounds = useAppStore((s) => s.slides.filter((sl, i) => takesOverride(s, i) && sl.collageOverride?.background).length)
   const { gradient, bgKind } = collage
   const backdropIsColor = previewBackdrop !== 'checkerboard'
   // Kinds added by features (the map) follow the built-in ones and bring their own settings.

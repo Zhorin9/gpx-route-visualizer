@@ -202,6 +202,7 @@ export default function PhotoLayer() {
   const selection = useAppStore((s) => s.selection)
   const dimOpacity = useAppStore((s) => s.dimOpacity)
   const carouselKind = useAppStore((s) => s.carouselKind)
+  const mode = useAppStore((s) => s.mode)
   const panorama = usePanorama()
   const activeSlide = useActiveSlide()
   const { w, h } = FORMATS[aspectKey]
@@ -239,8 +240,9 @@ export default function PhotoLayer() {
       {slides.map((slide, slideIndex) => {
         if (!slotCount(slide)) return null
         const def = layoutDef(slideIndex === activeSlide && previewLayoutKey ? previewLayoutKey : slide.layoutKey)
-        const sc = slideCollage(collage, slide)
-        const slots = slideSlots(collage, slide, w, h, def.key)
+        const scope = { slides, carouselKind, mode }
+        const sc = slideCollage(collage, scope, slideIndex)
+        const slots = slideSlots(collage, scope, slideIndex, w, h, def.key)
         return (
           <SlideBox key={slideIndex} slide={slideIndex}>
             {slots.map((slot, order) => {

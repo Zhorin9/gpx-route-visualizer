@@ -1,6 +1,6 @@
 import { FORMATS } from '../../core/formats/registry'
 import { loadPhoto } from '../../utils/image'
-import { frameInsets, frameStyleFor, hasVisiblePhotos, isPanorama, plainSlides, slideCollage, slideSlots, slotCount, takesOverride } from '../../utils/layouts'
+import { frameInsets, frameStyleFor, hasVisiblePhotos, isPanorama, slideCollage, slideSlots, slotCount, takesOverride } from '../../utils/layouts'
 import { INK, PAPER, mixHex, toneOf, type Tone } from '../../utils/color'
 import { measureTextWidth } from '../../utils/measureText'
 import { reflowTo, resetToAuto } from '../../utils/reflow'
@@ -88,7 +88,7 @@ function copyPart(collage: CollageStyle, part: keyof SlideCollageOverride): Slid
 }
 
 // Only a photo slide in a series can take an exception (never a panorama).
-const canOverride = (s: AppState, index: number) => takesOverride(s.slides[index], s.carouselKind, s.slides.length)
+const canOverride = (s: AppState, index: number) => takesOverride(s, index)
 
 function cloneOverride(o: SlideCollageOverride): SlideCollageOverride {
   return structuredClone(o)
@@ -211,7 +211,7 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
     // A slide with its own frame takes the new frame style on that exception; the shared frame stays as it is.
     setLayout: (slide, key) =>
       commit('layout', (s) => {
-        const ownFrame = s.slides[slide]?.collageOverride?.frame
+        const ownFrame = takesOverride(s, slide) ? s.slides[slide].collageOverride?.frame : undefined
         const style = frameStyleFor(key)
         return {
           slides: withSlide(s.slides, slide, (sl) => ({
@@ -229,7 +229,7 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
       commit('carousel', (s) => ({
         slides: on
           ? panoramaRecentred([...s.slides, ...Array.from({ length: CAROUSEL_SLIDES - s.slides.length }, (): Slide => ({ layoutKey: 'g1', slots: {} }))])
-          : plainSlides(s.slides.slice(0, 1)),
+          : s.slides.slice(0, 1),
         carouselKind: on ? 'panorama' : s.carouselKind,
         activeSlide: 0,
         selection: s.selection?.kind === 'slot' ? null : s.selection,
@@ -334,7 +334,7 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
         const source = s.slides[from].collageOverride
         return {
           slides: s.slides.map((sl, i) =>
-            i === from || !slotCount(sl) ? sl : patchOverride(sl, () => (source ? cloneOverride(source) : {})),
+            i === from || !takesOverride(s, i) ? sl : patchOverride(sl, () => (source ? cloneOverride(source) : {})),
           ),
         }
       })
@@ -343,12 +343,9 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
     addCaption: (slide, index) => {
       const s = get()
       const { w, h } = FORMATS[s.aspectKey]
-      const target = s.slides[slide]
-      const slot = target
-        ? slideSlots(s.collage, target, w, h)[index]
-        : slideSlots(s.collage, { layoutKey: 'g1', slots: {} }, w, h)[index]
+      const slot = slideSlots(s.collage, s, slide, w, h)[index]
       if (!slot) return
-      const { frame } = slideCollage(s.collage, target)
+      const { frame } = slideCollage(s.collage, s, slide)
       const insets = frameInsets(slot, frame.thickness, frame.style, slot.kind === 'framed' || frame.enabled)
       const fontSize = clamp((insets.bottom || 40) * 0.55, 22, 46)
       const text = makeText(nextId(s.texts), w, h)

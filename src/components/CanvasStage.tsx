@@ -38,6 +38,7 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
   const collage = useAppStore((s) => s.collage)
   const wrapper = useAppStore((s) => s.wrapper)
   const carouselKind = useAppStore((s) => s.carouselKind)
+  const mode = useAppStore((s) => s.mode)
   const activeSlide = useActiveSlide()
   const panorama = usePanorama()
   const previewLayoutKey = useAppStore((s) => s.previewLayoutKey)
@@ -52,7 +53,7 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
   const numbers = slideNumbers(slides)
   const slotsBySlide = panorama
     ? [[ribbonSlot(w, h, slideCount)]]
-    : slides.map((slide) => (slotCount(slide) ? slideSlots(collage, slide, w, h) : []))
+    : slides.map((slide, i) => (slotCount(slide) ? slideSlots(collage, { slides, carouselKind, mode }, i, w, h) : []))
   // Where each slide's content sits under the wrapper; null where it fills the slide.
   const boxes = slides.map((_, i) => slideBox({ wrapper, slides, carouselKind }, i, w, h))
   const first = boxes[0]

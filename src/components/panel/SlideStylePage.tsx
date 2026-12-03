@@ -32,7 +32,7 @@ export default function SlideStylePage() {
   const [confirming, setConfirming] = useState(false)
   const slide = slides[index]
   // A photo slide in a series takes its own background, frame and spacing, slide 1 included.
-  if (slide && takesOverride(slide, carouselKind, slides.length)) return <PhotoSlideStyle index={index} />
+  if (takesOverride({ slides, carouselKind, mode }, index)) return <PhotoSlideStyle index={index} />
   if (!slide || index === 0 || slideKind(slide) === 'photos') {
     return <p className="hint">Własne tło i kolory mają slajdy Profil i Podsumowanie. Zaznacz taki slajd na pasku slajdów. Zdjęcia biorą tło z zakładki Styl → Tło.</p>
   }
