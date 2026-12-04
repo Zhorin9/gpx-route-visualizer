@@ -14,7 +14,7 @@ import { DEFAULT_MAP_STICKER, LOOK_DRAWING, STICKER_INK, resolvedShape, stickerK
 import { BORDER, WINDOW_PAN_LIMIT, stickerLayout } from './layout'
 import { stageHandle } from '../../utils/exportImage'
 import type { MercatorFit } from '../../utils/gpx'
-import useCountryRings from './useCountryRings'
+import useAreaRings from './useAreaRings'
 import { usePanningSticker } from './panMode'
 import { labelSpan } from './labels'
 
@@ -61,8 +61,11 @@ export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
   const hi = Math.ceil(range.end)
   const distanceKm = useRangeStats()?.distanceKm ?? 0
   const shape = resolvedShape(sticker.shape ?? DEFAULT_MAP_STICKER.shape, distanceKm)
-  const country = useCountryRings(track?.points, lo, hi, shape === 'country')
-  const countryRings = country?.rings ?? null
+  const regionPart = sticker.regionPart ?? DEFAULT_MAP_STICKER.regionPart
+  const regionBorders = sticker.regionBorders ?? DEFAULT_MAP_STICKER.regionBorders
+  const area = useAreaRings(track?.points, lo, hi, shape === 'country' || shape === 'region' ? shape : null, regionPart)
+  const areaRings = area?.rings ?? null
+  const innerBorders = area?.innerBorders ?? null
 
   const zoom = sticker.zoom ?? 1
   const panning = usePanningSticker((p) => p.id === sticker.id)
@@ -70,8 +73,8 @@ export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
   const pan = panDraft ?? sticker.pan ?? DEFAULT_MAP_STICKER.pan
   const frame = shape === 'window' ? (sticker.frame ?? DEFAULT_MAP_STICKER.frame) : null
   const layout = useMemo(
-    () => (track ? stickerLayout({ points: track.points, lo, hi, day, parts, W, margin, countryRings, zoom, window: frame && { frame, pan: { x: pan.x, y: pan.y } } }) : null),
-    [track, lo, hi, W, margin, day, parts, countryRings, zoom, frame, pan.x, pan.y],
+    () => (track ? stickerLayout({ points: track.points, lo, hi, day, parts, W, margin, areaRings, innerBorders, zoom, window: frame && { frame, pan: { x: pan.x, y: pan.y } } }) : null),
+    [track, lo, hi, W, margin, day, parts, areaRings, innerBorders, zoom, frame, pan.x, pan.y],
   )
 
   const [map, setMap] = useState<RenderedMap | null>(null)
@@ -229,6 +232,10 @@ export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
         </Group>
       )}
       <Group listening={false} {...{ none: null, box: { clipX: 0, clipY: 0, clipWidth: W, clipHeight: H }, outline: { clipFunc: clip } }[layout.clip]}>
+      {regionBorders &&
+        layout.innerBorders.map((line, i) => (
+          <Line key={`border-${i}`} points={line} stroke={drawing.contourShare > 0 ? STICKER_INK : sticker.palette.label} strokeWidth={Math.max(W * drawing.contourShare * 0.5, W * 0.0025)} dash={[W * 0.012, W * 0.008]} lineCap="round" lineJoin="round" listening={false} perfectDrawEnabled={false} />
+        ))}
       {drawing.routeHalo &&
         legs.filter((leg) => leg.inFocus).map((leg) => (
           <Line key={`halo-${leg.id}`} points={leg.points} stroke={drawing.routeHalo ?? undefined} strokeWidth={routeWidth * 2.25} lineJoin="round" lineCap="round" listening={false} perfectDrawEnabled={false} />

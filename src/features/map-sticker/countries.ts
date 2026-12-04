@@ -7,11 +7,13 @@ export type CountryTopology = Topology<{ countries: GeometryCollection<{ name: s
 
 export interface CountryShape {
   names: string[]
+  // world-atlas ids (ISO 3166-1 numeric, e.g. Spain "724"); the regions of these countries are looked up by id.
+  ids: string[]
   rings: LonLat[][]
 }
 
 const MAX_SAMPLES = 400
-const MIN_SHARE = 0.05
+export const MIN_SHARE = 0.05
 
 let countriesFile: Promise<CountryTopology> | null = null
 
@@ -24,7 +26,7 @@ export function loadCountries(): Promise<CountryTopology> {
   return countriesFile
 }
 
-function inside([x, y]: LonLat, ring: Position[]): boolean {
+export function inside([x, y]: LonLat, ring: Position[]): boolean {
   let hit = false
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i]
@@ -34,16 +36,16 @@ function inside([x, y]: LonLat, ring: Position[]): boolean {
   return hit
 }
 
-const outerRings = (geometry: Polygon | MultiPolygon): Position[][] => (geometry.type === 'Polygon' ? [geometry.coordinates[0]] : geometry.coordinates.map((p) => p[0]))
+export const outerRings = (geometry: Polygon | MultiPolygon): Position[][] => (geometry.type === 'Polygon' ? [geometry.coordinates[0]] : geometry.coordinates.map((p) => p[0]))
 
-interface Bounds {
+export interface Bounds {
   minX: number
   minY: number
   maxX: number
   maxY: number
 }
 
-function boundsOf(rings: Position[][]): Bounds {
+export function boundsOf(rings: Position[][]): Bounds {
   const b = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
   for (const ring of rings) {
     for (const [x, y] of ring) {
@@ -54,11 +56,43 @@ function boundsOf(rings: Position[][]): Bounds {
   return b
 }
 
-const overlaps = (a: Bounds, b: Bounds) => a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY
+export const overlaps = (a: Bounds, b: Bounds) => a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY
 
 function sampled(route: LonLat[]): LonLat[] {
   const step = Math.max(1, Math.ceil(route.length / MAX_SAMPLES))
   return route.filter((_, i) => i % step === 0)
+}
+
+const EARTH_RADIUS_KM = 6371
+
+function haversineKm([lon1, lat1]: LonLat, [lon2, lat2]: LonLat): number {
+  const rad = Math.PI / 180
+  const dLat = (lat2 - lat1) * rad
+  const dLon = (lon2 - lon1) * rad
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)))
+}
+
+// `count` points spread evenly along the route's length, so a long stop does not outweigh a fast drive.
+// A route without length (one point, or only stops) gives its first point.
+export function sampledByDistance(route: LonLat[], count: number): LonLat[] {
+  if (!route.length) return []
+  const along = [0]
+  for (let i = 1; i < route.length; i++) along.push(along[i - 1] + haversineKm(route[i - 1], route[i]))
+  const total = along[along.length - 1]
+  if (route.length === 1 || total === 0 || count < 2) return [route[0]]
+  const out: LonLat[] = []
+  let seg = 0
+  for (let k = 0; k < count; k++) {
+    const target = (total * k) / (count - 1)
+    while (seg < route.length - 2 && along[seg + 1] < target) seg++
+    const span = along[seg + 1] - along[seg]
+    const t = span > 0 ? (target - along[seg]) / span : 0
+    const [x0, y0] = route[seg]
+    const [x1, y1] = route[seg + 1]
+    out.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t])
+  }
+  return out
 }
 
 export function countryShape(topo: CountryTopology, route: LonLat[]): CountryShape | null {
@@ -79,5 +113,9 @@ export function countryShape(topo: CountryTopology, route: LonLat[]): CountrySha
   const onRoute = all.filter((ring) => samples.some((p) => inside(p, ring)))
   const routeBox = boundsOf(onRoute)
   const rings = all.filter((ring) => onRoute.includes(ring) || overlaps(boundsOf([ring]), routeBox))
-  return { names: chosen.map((c) => c.properties?.name ?? ''), rings: rings.map((ring) => ring.map(([x, y]) => [x, y] as LonLat)) }
+  return {
+    names: chosen.map((c) => c.properties?.name ?? ''),
+    ids: chosen.map((c) => String(c.id)),
+    rings: rings.map((ring) => ring.map(([x, y]) => [x, y] as LonLat)),
+  }
 }

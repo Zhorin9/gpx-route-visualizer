@@ -8,7 +8,8 @@ import { useRangeStats, useStickerColor } from '../../store/selectors'
 import { selectRouteDays, selectTrack } from '../../store/derived'
 import { archiveBaseName } from '../../utils/exportImage'
 import type { ElementVariant } from '../../utils/exportElement'
-import { DEFAULT_MAP_STICKER, resolvedShape, stickerIdOf, stickerKind, withLook, type MapSticker, type MapStickerEdge, type MapStickerLook, type MapStickerScope, type MapStickerSettings, type MapStickerShadow } from './model'
+import { DEFAULT_MAP_STICKER, resolvedShape, stickerIdOf, stickerKind, withLook, type MapSticker, type MapStickerEdge, type MapStickerLook, type MapStickerRegionPart, type MapStickerScope, type MapStickerSettings, type MapStickerShadow } from './model'
+import useAreaRings from './useAreaRings'
 import RotationField from '../../components/fields/RotationField'
 import { IconCopy, IconMove, IconReset, IconTrash } from '../../components/icons'
 import { usePanningSticker } from './panMode'
@@ -59,6 +60,13 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
   const trackName = useAppStore((s) => selectTrack(s)?.name ?? null)
   const scope = sticker.scope ?? DEFAULT_MAP_STICKER.scope
   const shape = resolvedShape(sticker.shape ?? DEFAULT_MAP_STICKER.shape, useRangeStats()?.distanceKm ?? 0)
+  // The same outline the sticker draws (same route range); here it tells whether the route is on an island.
+  const trackPoints = useAppStore((s) => selectTrack(s)?.points)
+  const range = useAppStore((s) => s.range)
+  const region = useAreaRings(trackPoints, Math.floor(range.start), Math.ceil(range.end), shape === 'region' ? 'region' : null, 'whole')
+  const regionPart = sticker.regionPart ?? DEFAULT_MAP_STICKER.regionPart
+  const regionBorders = sticker.regionBorders ?? DEFAULT_MAP_STICKER.regionBorders
+  const regionParts: MapStickerRegionPart[] = ['island', 'whole']
   const scopeValue = scope.kind === 'day' && scope.day < dayCount ? String(scope.day) : 'all'
   const fileBase = `naklejka-mapa-${archiveBaseName(trackName)}`
   const withScope = (other: MapStickerScope) => ({
@@ -87,10 +95,22 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
           { value: 'country', label: t('mapSticker.shapes.country') },
           { value: 'hull', label: t('mapSticker.shapes.hull') },
           { value: 'window', label: t('mapSticker.shapes.window') },
-          { value: 'region', label: t('mapSticker.shapes.regionLater'), disabled: true },
+          { value: 'region', label: t('mapSticker.shapes.region') },
         ]}
-        onChange={(v) => v !== 'region' && update({ shape: v })}
+        onChange={(v) => update({ shape: v })}
       />
+      {shape === 'region' && region?.island && (
+        <Segmented
+          label={t('mapSticker.regionPart.label')}
+          showLabel
+          value={regionPart}
+          options={regionParts.map((value) => ({ value, label: t(`mapSticker.regionPart.${value}`) }))}
+          onChange={(part) => update({ regionPart: part })}
+        />
+      )}
+      {shape === 'region' && (region?.names.length ?? 0) >= 2 && (
+        <CheckboxField label={t('mapSticker.regionBorders')} checked={regionBorders} onChange={(on) => update({ regionBorders: on })} />
+      )}
       {shape === 'window' && (
         <Segmented
           label={t('mapSticker.frame')}
