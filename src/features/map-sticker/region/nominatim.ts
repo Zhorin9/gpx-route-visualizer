@@ -18,6 +18,8 @@ export type FetchRegion = (at: LonLat) => Promise<StoredRegion | null>
 const URL_BASE = 'https://nominatim.openstreetmap.org/reverse'
 // Nominatim's usage policy allows one request a second.
 const SPACING_MS = 1100
+// A stalled request would hold up every later region; past this it fails and the sticker falls back.
+const TIMEOUT_MS = 20_000
 // About 0.2 km²: hundreds of rocks around a coast would only weigh a region down.
 const MIN_ISLET_AREA = 2e-5
 const PRECISION = 1e5
@@ -40,7 +42,8 @@ export function regionFromNominatim(answer: NominatimReverse): StoredRegion | nu
     .map((polygon) => simplifyRing(polygon[0].map(([x, y]) => [round(x), round(y)] as LonLat)))
     .filter((ring) => ring.length >= 4 && ringArea(ring) >= MIN_ISLET_AREA)
   if (!rings.length) return null
-  const code = answer.address?.['ISO3166-2-lvl4'] ?? `${(answer.osm_type ?? '?')[0].toUpperCase()}${answer.osm_id ?? ''}`
+  // The OSM object, not the ISO code: an area below level 4 carries its parent's level-4 code.
+  const code = `${(answer.osm_type ?? '?')[0].toUpperCase()}${answer.osm_id ?? ''}`
   return { code, name: answer.name || answer.address?.state || code, rings, box: boxOf(rings) }
 }
 
@@ -61,7 +64,7 @@ function spaced<T>(task: () => Promise<T>): Promise<T> {
 export const fetchRegionAt: FetchRegion = ([lon, lat]) =>
   spaced(async () => {
     const language = i18n.language?.slice(0, 2) || 'en'
-    const response = await fetch(`${URL_BASE}?lat=${lat}&lon=${lon}&zoom=5&format=jsonv2&polygon_geojson=1&addressdetails=1&accept-language=${language}`)
+    const response = await fetch(`${URL_BASE}?lat=${lat}&lon=${lon}&zoom=5&format=jsonv2&polygon_geojson=1&addressdetails=1&accept-language=${language}`, { signal: AbortSignal.timeout(TIMEOUT_MS) })
     if (!response.ok) throw new Error(`nominatim ${response.status}`)
     return regionFromNominatim((await response.json()) as NominatimReverse)
   })

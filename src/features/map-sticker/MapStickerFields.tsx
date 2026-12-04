@@ -108,7 +108,7 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
           onChange={(part) => update({ regionPart: part })}
         />
       )}
-      {shape === 'region' && (region?.names.length ?? 0) >= 2 && (
+      {shape === 'region' && (region?.names.length ?? 0) >= 2 && !(region?.island && regionPart === 'island') && (
         <CheckboxField label={t('mapSticker.regionBorders')} checked={regionBorders} onChange={(on) => update({ regionBorders: on })} />
       )}
       {shape === 'window' && (

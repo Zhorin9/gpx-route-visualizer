@@ -9,7 +9,7 @@ const MAX_FETCHES = 4
 const MAX_ASKED = 500
 const ASKED_KM = 3
 
-// Points no kept region covers even after asking (a beach past the simplified coast) are asked once a session.
+// Points no answer covers (open sea, a beach past the simplified coast) are asked once a session.
 let asked: LonLat[] = []
 // The sticker and its panel resolve the same route together; the second must reuse the first one's fetch.
 let fetching: Promise<void> = Promise.resolve()
@@ -45,13 +45,15 @@ async function fetchMissing(samples: LonLat[], land: LonLat[][], fetchRegion: Fe
     const open = samples.map((p, i) => onLand[i] && !regions.some((r) => regionHas(r, p)) && !asked.some((q) => nearKm(p, q) < ASKED_KM))
     const at = nextToAsk(open)
     if (at < 0) return
-    asked = [samples[at], ...asked].slice(0, MAX_ASKED)
+    let region
     try {
-      const region = await fetchRegion(samples[at])
-      if (region) keepRegion(region)
+      region = await fetchRegion(samples[at])
     } catch {
       return
     }
+    if (region) keepRegion(region)
+    // Remembered only when the answer leaves the point uncovered, so a failed or evicted fetch is asked again.
+    if (!region || !regionHas(region, samples[at])) asked = [samples[at], ...asked].slice(0, MAX_ASKED)
   }
 }
 

@@ -10,9 +10,9 @@ export type AreaShape = Omit<RegionShape, 'codes'>
 
 // Null while loading or off the land; the sticker then shows the route's surroundings.
 export default function useAreaRings(points: GpxPoint[] | undefined, lo: number, hi: number, kind: AreaKind | null, part: MapStickerRegionPart): AreaShape | null {
-  // Tagged, so switching kind or part never shows the previous outline.
-  const key = kind === 'region' ? `region:${part}` : kind ?? ''
-  const [state, setState] = useState<{ key: string; shape: AreaShape | null }>({ key: '', shape: null })
+  // Tagged with what it was made for, so a changed route, range, kind or part never shows the previous outline.
+  const key = `${kind}:${part}:${lo}:${hi}`
+  const [state, setState] = useState<{ key: string; points: GpxPoint[] | undefined; shape: AreaShape | null }>({ key: '', points: undefined, shape: null })
   useEffect(() => {
     if (!kind || !points) return
     let live = true
@@ -25,10 +25,10 @@ export default function useAreaRings(points: GpxPoint[] | undefined, lo: number,
         return regionShape(topo, route, part)
       })
       .catch(() => null)
-      .then((shape) => live && setState({ key, shape }))
+      .then((shape) => live && setState({ key, points, shape }))
     return () => {
       live = false
     }
   }, [points, lo, hi, kind, part, key])
-  return kind && state.key === key ? state.shape : null
+  return kind && state.key === key && state.points === points ? state.shape : null
 }

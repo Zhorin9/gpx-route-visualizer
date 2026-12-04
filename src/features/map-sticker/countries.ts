@@ -85,17 +85,28 @@ export function countryShape(topo: CountryTopology, route: LonLat[]): CountrySha
   }
 }
 
-// An island is any land of a country but its largest: Majorca for Spain, not Great Britain for the UK.
+// An island is land of a country that is not its largest and has no land border: Majorca for Spain,
+// but not Kaliningrad or Alaska.
 export function onIsland(topo: CountryTopology, at: LonLat): boolean {
-  for (const geometry of topo.objects.countries.geometries) {
+  const geometries = topo.objects.countries.geometries
+  for (const geometry of geometries) {
     if (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon') continue
     const lands = outerRings((feature(topo, geometry) as Feature<Polygon | MultiPolygon>).geometry)
     const here = lands.findIndex((ring) => inside(at, ring))
     if (here < 0) continue
     const areas = lands.map(ringArea)
-    return areas[here] < Math.max(...areas)
+    if (areas[here] >= Math.max(...areas)) return false
+    const polygons = geometry.type === 'Polygon' ? [geometry.arcs] : geometry.arcs
+    const arcsHere = new Set(polygons[here][0].map((arc) => (arc < 0 ? ~arc : arc)))
+    return !geometries.some((other) => other !== geometry && arcsOf(other).some((arc) => arcsHere.has(arc)))
   }
   return false
+}
+
+function arcsOf(geometry: CountryTopology['objects']['countries']['geometries'][number]): number[] {
+  if (geometry.type === 'Polygon') return geometry.arcs.flat().map((arc) => (arc < 0 ? ~arc : arc))
+  if (geometry.type === 'MultiPolygon') return geometry.arcs.flat(2).map((arc) => (arc < 0 ? ~arc : arc))
+  return []
 }
 
 export function ringArea(ring: Position[]): number {

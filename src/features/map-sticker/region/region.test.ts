@@ -50,9 +50,16 @@ describe('regions', () => {
     expect(keptRegions().map((r) => r.code)).toEqual(['A'])
   })
 
-  it('reads a Nominatim region by its ISO code and refuses a country', () => {
+  it('asks again after a failed fetch', async () => {
+    const fetchRegion = vi.fn<(at: LonLat) => Promise<StoredRegion | null>>().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(B)
+    const route = line([1.2, 0.5], [1.8, 0.5])
+    expect(await regionShape(COUNTRIES, route, 'whole', fetchRegion)).toBeNull()
+    expect((await regionShape(COUNTRIES, route, 'whole', fetchRegion))!.codes).toEqual(['B'])
+  })
+
+  it('reads a Nominatim region by its OSM object and refuses a country', () => {
     const geojson = { type: 'Polygon', coordinates: [square(0, 0, 1, 1)] }
-    expect(regionFromNominatim({ name: 'Małopolskie', addresstype: 'state', address: { 'ISO3166-2-lvl4': 'PL-12' }, geojson })!.code).toBe('PL-12')
+    expect(regionFromNominatim({ osm_type: 'relation', osm_id: 224459, name: 'Małopolskie', addresstype: 'state', geojson })!.code).toBe('R224459')
     expect(regionFromNominatim({ name: 'Polska', addresstype: 'country', geojson })).toBeNull()
   })
 
