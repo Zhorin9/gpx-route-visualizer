@@ -945,3 +945,61 @@ describe('travel journal style', () => {
     expect(order.indexOf(`element:mapSticker:${sticker.id}`)).toBeLessThan(order.indexOf('slot:0:1'))
   })
 })
+
+describe('annotation arrows', () => {
+  it('adds an arrow in the middle of the slide in view, selected, and undoes it', () => {
+    const kind = get().addArrow()
+    const arrow = get().arrows[0]
+    expect(kind).toBe(`annotationArrow:${arrow.id}`)
+    expect(get().selection).toEqual({ kind: 'element', element: kind })
+    expect(arrow.x2).toBeGreaterThan(arrow.x1)
+    get().undo()
+    expect(get().arrows).toHaveLength(0)
+  })
+
+  it('updates, duplicates and removes an arrow, clearing the selection on removal', () => {
+    get().addArrow()
+    const id = get().arrows[0].id
+    get().updateArrow(id, { bend: -0.6, head: 'both' })
+    expect(get().arrows[0]).toMatchObject({ bend: -0.6, head: 'both' })
+    get().duplicateArrow(id)
+    expect(get().arrows).toHaveLength(2)
+    const copy = get().arrows[1]
+    expect(copy).toMatchObject({ bend: -0.6, head: 'both', x1: get().arrows[0].x1 + 40 })
+    get().removeArrow(copy.id)
+    expect(get().arrows.map((a) => a.id)).toEqual([id])
+    get().removeArrow(id)
+    expect(get().arrows).toHaveLength(0)
+    expect(get().selection).toBeNull()
+  })
+})
+
+describe('conversation stickers', () => {
+  it('adds one with a question and two answers, duplicates it off its spot, and removes it', () => {
+    const kind = get().addChatSticker()
+    const id = get().chatStickers[0].id
+    expect(get().chatStickers[0].messages.map((m) => m.from)).toEqual(['quote', 'them'])
+    expect(get().selection).toEqual({ kind: 'element', element: kind })
+    get().setPlacement(kind, { x: 100, y: 200 })
+    get().updateChatSticker(id, { theme: 'dark', replyLabel: null })
+    get().duplicateChatSticker(id)
+    const copy = get().chatStickers[1]
+    expect(copy).toMatchObject({ theme: 'dark', replyLabel: null })
+    expect(get().placements[`chatSticker:${copy.id}`]).toEqual({ x: 140, y: 240 })
+    get().removeChatSticker(copy.id)
+    expect(get().chatStickers.map((c) => c.id)).toEqual([id])
+    expect(get().placements[`chatSticker:${copy.id}`]).toBeUndefined()
+  })
+})
+
+describe('arrow from a caption', () => {
+  it('starts an arrow at the caption and selects it', () => {
+    const textId = get().addText()
+    const kind = get().addArrowFromText(textId)
+    expect(kind).toMatch(/^annotationArrow:\d+$/)
+    expect(get().selection).toEqual({ kind: 'element', element: kind })
+    const arrow = get().arrows[0]
+    expect(arrow.x2).not.toBe(arrow.x1)
+    expect(get().addArrowFromText(9999)).toBeNull()
+  })
+})

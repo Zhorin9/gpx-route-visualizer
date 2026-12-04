@@ -73,6 +73,9 @@ const FONTS: FontDef[] = [
   { family: 'Special Elite', group: 'tech', weight: 400, boldWeight: 400, load: () => import('@fontsource/special-elite/400.css') },
   { family: 'Sedgwick Ave Display', group: 'handwritten', weight: 400, boldWeight: 400, load: () => import('@fontsource/sedgwick-ave-display/400.css') },
   { family: 'Rubik', group: 'sans', weight: 700, boldWeight: 800, load: () => Promise.all([import('@fontsource/rubik/700.css'), import('@fontsource/rubik/800.css')]) },
+  { family: 'Archivo', group: 'sans', weight: 800, boldWeight: 900, load: () => Promise.all([import('@fontsource/archivo/800.css'), import('@fontsource/archivo/900.css'), import('@fontsource/archivo/800-italic.css'), import('@fontsource/archivo/900-italic.css')]) },
+  { family: 'Gluten', group: 'handwritten', weight: 700, boldWeight: 800, load: () => Promise.all([import('@fontsource/gluten/700.css'), import('@fontsource/gluten/800.css')]) },
+  { family: 'Caveat Brush', group: 'script', weight: 400, boldWeight: 400, load: () => import('@fontsource/caveat-brush/400.css') },
 ]
 
 const FONTS_BY_FAMILY = new Map(FONTS.map((f) => [f.family, f]))

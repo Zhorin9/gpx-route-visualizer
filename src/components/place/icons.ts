@@ -24,6 +24,8 @@ export type IconId =
   | 'sparkle'
   | 'burst'
   | 'circleMark'
+  | 'starScribble'
+  | 'circleScribble'
   | 'underline'
   | 'xMark'
   | 'exclaim'
@@ -125,6 +127,8 @@ export const ICONS: readonly IconDef[] = [
   { id: 'sparkle', label: 'icons.sparkle', category: 'accents', fill: 'M24 3l4 15 15 6-15 4-4 17-4-17-15-4 15-6z', line: 'M40 6l-3 6M8 40l4-5' },
   { id: 'burst', label: 'icons.burst', category: 'accents', fill: 'M24.0 3.0L27.7 12.6L36.3 7.0L33.7 16.9L44.0 17.5L36.0 24.0L44.0 30.5L33.7 31.1L36.3 41.0L27.7 35.4L24.0 45.0L20.3 35.4L11.7 41.0L14.3 31.1L4.0 30.5L12.0 24.0L4.0 17.5L14.3 16.9L11.7 7.0L20.3 12.6Z', line: '' },
   { id: 'circleMark', label: 'icons.circleMark', category: 'accents', fill: '', line: 'M26 9c12 1 19 7 18 15s-10 15-21 15S4 32 4 24 14 8 28 10' },
+  { id: 'circleScribble', label: 'icons.circleScribble', category: 'accents', fill: '', line: 'M25 8c11 0 18 6 18 16s-8 17-19 17S5 33 6 22 14 7 30 9c6 1 10 3 12 6M30 36c4-2 6-6 5-10' },
+  { id: 'starScribble', label: 'icons.starScribble', category: 'accents', fill: '', line: 'M22 5l5 13 14 1M41 19l-12 4-8 13M14 40l8-12-13-8 14-2 4-13 3 12M20 6l-4 13 8 1' },
   { id: 'underline', label: 'icons.underline', category: 'accents', fill: '', line: 'M4 30c10-3 28-4 40-1M8 37c10-2 22-2 32 0' },
   { id: 'xMark', label: 'icons.xMark', category: 'accents', fill: '', line: 'M12 12l24 24M36 12L12 36' },
   { id: 'exclaim', label: 'icons.exclaim', category: 'accents', fill: 'M19 6h10l-2.5 26h-5zM20.5 39a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0', line: '' },

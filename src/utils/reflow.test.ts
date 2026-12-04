@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SLIDES } from '../store/defaults'
 import type { DocumentState } from '../store/types'
+import { DEFAULT_ARROW } from '../features/annotation-arrow/model'
 import { manualFlags, reflowTo, slideCountIn } from './reflow'
 
 type State = Parameters<typeof reflowTo>[0]
@@ -14,12 +15,22 @@ const state = (over: Partial<State> = {}): State => ({
   layoutOverrides: {},
   slides: DEFAULT_SLIDES,
   parkedSlides: [],
+  arrows: [],
   ...over,
 })
 
 const step = (s: State, key: State['aspectKey']): State => ({ ...s, ...reflowTo(s, key) }) as State
 
 describe('reflow between formats', () => {
+  it('keeps an arrow on its slide in another format and brings it back', () => {
+    const arrow = { ...DEFAULT_ARROW, id: 1, x1: 1080 + 100, y1: 300, x2: 1080 + 400, y2: 500 }
+    const tall = step(state({ arrows: [arrow] }), '9:16')
+    expect(tall.arrows[0].x1).toBe(arrow.x1)
+    expect(tall.arrows[0].y1).toBeGreaterThan(arrow.y1)
+    const back = step(tall, '4:5').arrows[0]
+    for (const key of ['x1', 'y1', 'x2', 'y2'] as const) expect(back[key]).toBeCloseTo(arrow[key], 9)
+  })
+
   it('shows one slide in a format without a carousel and brings the others back', () => {
     const photo = (photoId: number) => ({ photoId, offsetX: 0, offsetY: 0, zoom: 1 })
     const slides = [1, 2, 3].map((id) => ({ layoutKey: 'g1' as const, slots: { 0: photo(id) } }))

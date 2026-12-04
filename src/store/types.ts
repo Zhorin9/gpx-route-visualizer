@@ -2,6 +2,8 @@ import type { StickerSettings } from '../utils/sticker'
 import type { TKey } from '../i18n'
 import type { PhotoLook } from '../utils/photoLook'
 import type { MapSticker, MapStickerSettings } from '../features/map-sticker/model'
+import type { ArrowNode } from '../features/annotation-arrow/model'
+import type { ChatSticker } from '../features/chat-sticker/model'
 import type { IconFinish } from '../components/place/icons'
 import type { TextKind } from './textKinds'
 import type {
@@ -109,6 +111,9 @@ export interface DocumentState {
   // A short line over the title; its words stay when a style hides it.
   kicker: { shown: boolean; text: string }
   mapStickers: MapSticker[]
+  // Hand-drawn arrows between a caption and what it names; frame coordinates, as texts have.
+  arrows: ArrowNode[]
+  chatStickers: ChatSticker[]
   layerOrder: string[]
 }
 
@@ -270,6 +275,19 @@ export interface ElementsSlice {
   updateMapSticker: (id: number, patch: Partial<MapStickerSettings>) => void
   setLayerOrder: (keys: string[]) => void
   arrangeMapStickers: (layout: Pick<DocumentState, 'mapStickers' | 'placements' | 'layerOrder'>) => void
+  // Starts on the slide in view, from the middle of the frame down and to the right.
+  addArrow: () => string
+  // A copy 40 px right and down, selected.
+  duplicateArrow: (id: number) => void
+  removeArrow: (id: number) => void
+  updateArrow: (id: number, patch: Partial<ArrowNode>) => void
+  // An arrow from a caption to the middle of its slide; null if there is no such caption.
+  addArrowFromText: (id: number) => string | null
+  // Starts with a question and two answers, on the slide in view.
+  addChatSticker: () => string
+  duplicateChatSticker: (id: number) => void
+  removeChatSticker: (id: number) => void
+  updateChatSticker: (id: number, patch: Partial<ChatSticker>) => void
   setKicker: (patch: Partial<DocumentState['kicker']>) => void
   // Besides a plain text: a loose icon, a badge or a text bent over an icon; all move and turn like a text.
   addText: (kind?: TextKind) => number

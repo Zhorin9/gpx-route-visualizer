@@ -117,4 +117,11 @@ export const BUILT_IN_TEMPLATES: StyleTemplate[] = [
   template({ id: 'gravel', name: 'Plakat gravel', desc: 'templates.gravel', group: 'poster', fonts: { title: 'Bagel Fat One', data: 'Rubik', note: 'Rubik' },
     titleUppercase: true, statsStyle: columns(36), textColor: '#ffffff', titleColor: YELLOW, route: line(YELLOW, 22), gradient: { ...BROWN, from: '#9a7a52', to: '#5c4930' }, photoLook: { grade: 'vivid', fade: 0, grain: 0 },
     pointStyle: points('square'), titleEffect: { hardShadow: { dx: 0, dy: 9, color: 'rgba(120,80,0,0.45)' }, warp: { kind: 'wave', amount: 15, length: 3.4 } }, kicker: true, iconFinish: 'sticker' }),
+  // Bikepacking zine (white on photo): sporty slanted grotesque for the title, plain grotesque for the numbers.
+  template({ id: 'zin-sport', name: 'Zin sportowy', desc: 'templates.zin-sport', group: 'poster', fonts: { title: 'Archivo', data: 'Inter', note: 'Rubik' },
+    titleUppercase: true, titleItalic: true, textColor: '#ffffff', route: line('#ffffff', 4), gradient: flat('#1d2a1f'), pointStyle: points('label'), iconFinish: 'line',
+    titleEffect: { hardShadow: shadow(4, 'rgba(0,0,0,0.45)') } }),
+  // Marker zine: fat rounded marker title, hand-written place labels, white route drawn freehand.
+  template({ id: 'zin-flamaster', name: 'Zin flamaster', desc: 'templates.zin-flamaster', group: 'poster', fonts: { title: 'Gluten', data: 'Inter', note: 'Kalam' },
+    titleUppercase: true, textColor: '#ffffff', route: line('#ffffff', 7, undefined, { pen: 1 }), gradient: flat('#14261a'), pointStyle: points('circle'), iconFinish: 'line' }),
 ]
