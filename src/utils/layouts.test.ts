@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LAYOUTS, computeSlots, frameInsets, layoutDef, layoutFits, photoCoversFrame, slideCollage, slideSlots, slotAt } from './layouts'
+import { rotate } from './geometry'
 import { DEFAULT_COLLAGE } from '../store/defaults'
 import type { LayoutKey, Slide } from '../types'
 
@@ -46,6 +47,25 @@ describe('computeSlots', () => {
   })
 })
 
+describe('creative layouts', () => {
+  it('keeps every rotated frame inside the picture', () => {
+    for (const [w, h] of [[1080, 1350], [1080, 1080], [1080, 1920], [1920, 1080]]) {
+      for (const def of LAYOUTS.filter((l) => l.group === 'creative')) {
+        for (const s of computeSlots(def, w, h, 0, 0).filter((slot) => slot.kind === 'framed')) {
+          for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            const corner = rotate((dx * s.w) / 2, (dy * s.h) / 2, s.rotation)
+            const x = (s.x + s.w / 2 + corner.x) / w
+            const y = (s.y + s.h / 2 + corner.y) / h
+            const where = `${def.key} #${s.index} in ${w}x${h}`
+            expect(Math.min(x, y), where).toBeGreaterThanOrEqual(-0.01)
+            expect(Math.max(x, y), where).toBeLessThanOrEqual(1.01)
+          }
+        }
+      }
+    }
+  })
+})
+
 describe('frameInsets', () => {
   const slot = { index: 0, x: 0, y: 0, w: 400, h: 300, rotation: 0, kind: 'framed' as const }
 
@@ -70,6 +90,13 @@ describe('slotAt', () => {
     const slots = computeSlots(layoutDef('c1'), W, H, 0, 0)
     expect(slotAt(slots, W / 2, H / 2)?.index).toBe(1)
     expect(slotAt(slots, 10, 10)?.index).toBe(0)
+  })
+
+  it('picks the frame drawn last where scrapbook frames overlap', () => {
+    const slots = computeSlots(layoutDef('c5'), W, H, 0, 0)
+    expect(slotAt(slots, W / 2, H * 0.56)?.index).toBe(2)
+    // Left of the middle frame only the left one of the fan is hit.
+    expect(slotAt(slots, W * 0.15, H * 0.6)?.index).toBe(0)
   })
 
   it('accounts for rotation', () => {

@@ -300,6 +300,11 @@ const pl = {
     c2: 'Tło + ramka w rogu',
     c3: 'Tło + duża na dole',
     c4: 'Scrapbook ×3',
+    c5: 'Wachlarz ×3',
+    c6: 'Stos ×4',
+    c7: 'Kaskada ×4',
+    c8: 'Tło + 2 polaroidy',
+    c9: 'Duże + 2 przypięte',
   },
   gradients: {
     goldenHour: 'Złota godzina',

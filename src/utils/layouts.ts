@@ -54,6 +54,11 @@ export const LAYOUTS: LayoutDef[] = [
   creative('c2', 'layouts.c2', [BACKDROP, framed(0.5, 0.55, 0.42, 0.36)]),
   creative('c3', 'layouts.c3', [BACKDROP, framed(0.08, 0.36, 0.84, 0.56)]),
   creative('c4', 'layouts.c4', [framed(0.08, 0.06, 0.56, 0.46, -2), framed(0.4, 0.3, 0.52, 0.4, 2.5), framed(0.14, 0.58, 0.58, 0.36, -1.5)]),
+  creative('c5', 'layouts.c5', [framed(0.05, 0.42, 0.42, 0.4, -10), framed(0.53, 0.42, 0.42, 0.4, 10), framed(0.29, 0.34, 0.42, 0.44, 0)]),
+  creative('c6', 'layouts.c6', [framed(0.1, 0.12, 0.52, 0.42, -8), framed(0.4, 0.2, 0.5, 0.4, 5), framed(0.14, 0.46, 0.5, 0.4, -3), framed(0.3, 0.3, 0.54, 0.44, 2)]),
+  creative('c7', 'layouts.c7', [framed(0.06, 0.05, 0.4, 0.3, -3), framed(0.22, 0.26, 0.4, 0.3, 3), framed(0.38, 0.47, 0.4, 0.3, -3), framed(0.54, 0.66, 0.4, 0.3, 3)]),
+  creative('c8', 'layouts.c8', [BACKDROP, framed(0.4, 0.5, 0.34, 0.3, -6), framed(0.58, 0.62, 0.34, 0.3, 4)]),
+  creative('c9', 'layouts.c9', [framed(0.14, 0.16, 0.72, 0.62, -1), framed(0.04, 0.06, 0.32, 0.26, -8), framed(0.6, 0.66, 0.34, 0.28, 7)]),
 ]
 
 const LAYOUT_BY_KEY = new Map(LAYOUTS.map((l) => [l.key, l]))
