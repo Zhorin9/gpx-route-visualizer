@@ -106,7 +106,7 @@ export const BUILT_IN_TEMPLATES: StyleTemplate[] = [
     gradient: BROWN, layoutKey: 'c1', pointStyle: points('label'), iconFinish: 'line' }),
   template({ id: 'szkicownik', name: 'Szkicownik', desc: 'templates.szkicownik', group: 'sticker', fonts: { title: 'Caveat', data: 'Caveat', note: 'Caveat' },
     titleUppercase: false, statsStyle: columns(30), textColor: '#3a2a1c', route: line('#3a2a1c', 8, undefined, { pen: 1, echo: { width: 0.45, opacity: 0.5, dx: 3, dy: 6 } }), frame: POLAROID,
-    gradient: flat('#efe6d2', 'none', 6), layoutKey: 'c1', pointStyle: points('polaroid'), iconFinish: 'ink' }),
+    gradient: flat('#efe6d2', 'none', 6), layoutKey: 'c5', pointStyle: points('polaroid'), iconFinish: 'ink' }),
 
   template({ id: 'retro70', name: 'Retro 70.', desc: 'templates.retro70', group: 'poster', fonts: { title: 'Shrikhand', data: 'Rubik', note: 'Rubik' },
     titleUppercase: false, textColor: YELLOW, statsStyle: columns(32), route: line(YELLOW, 16, undefined, { casing: casing(12, RED) }), gradient: { ...BROWN, from: '#8b6f4a', to: '#4a3b28', grain: 28 }, photoLook: { grade: 'warm', fade: 0, grain: 28 },

@@ -302,6 +302,11 @@ const en: typeof pl = {
     c2: 'Background + corner frame',
     c3: 'Background + large at the bottom',
     c4: 'Scrapbook ×3',
+    c5: 'Fan ×3',
+    c6: 'Pile ×4',
+    c7: 'Cascade ×4',
+    c8: 'Backdrop + 2 polaroids',
+    c9: 'Big + 2 pinned',
   },
   gradients: {
     goldenHour: 'Golden hour',

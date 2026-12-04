@@ -39,6 +39,21 @@ interface LayoutInput {
 
 export const WINDOW_PAN_LIMIT = 0.5
 const CIRCLE_CORNER = (1 - Math.SQRT1_2) / 2
+export const MARGIN_LIMIT = 0.4
+// Shares of the box's short side: padding is as asked up to the first, and never passes the second.
+const PADDING_AS_ASKED = 0.25
+const PADDING_LIMIT = 0.4
+
+// A wide margin is eased into the room the box has: padding on both sides must leave the route some.
+function marginRoom(W: number, side: number, margin: number): { padding: number; grow: number } {
+  const asked = (m: number) => W * (m + BORDER) * 1.4
+  const raw = asked(margin)
+  const knee = side * PADDING_AS_ASKED
+  if (raw <= knee) return { padding: raw, grow: W * margin }
+  const share = Math.min(1, (raw - knee) / (asked(MARGIN_LIMIT) - knee))
+  const padding = knee + (side * PADDING_LIMIT - knee) * share
+  return { padding, grow: (W * margin * padding) / raw }
+}
 
 function zoomedAround(fit: MercatorFit, W: number, H: number, zoom: number, centre: { x: number; y: number }): MercatorFit {
   return { scale: fit.scale * zoom, x0: fit.x0 + centre.x / fit.scale - W / (2 * fit.scale * zoom), y0: fit.y0 + centre.y / fit.scale - H / (2 * fit.scale * zoom) }
@@ -87,7 +102,9 @@ export function stickerLayout({ points, lo, hi, day, parts, W, margin, countryRi
   const country = rings?.flatMap(asPoints) ?? null
   const shapePoints = country ?? points.slice(focusLo, focusHi + 1)
   const H = window?.frame === 'circle' ? W : boxHeight(shapePoints, W)
-  const padding = country ? W * BORDER * 1.4 : W * (margin + BORDER) * 1.4 + (window?.frame === 'circle' ? W * CIRCLE_CORNER : 0)
+  const corner = window?.frame === 'circle' ? W * CIRCLE_CORNER : 0
+  const room = marginRoom(W, Math.min(W, H) - corner * 2, margin)
+  const padding = country ? W * BORDER * 1.4 : room.padding + corner
   const wholeShape = fitMercator(shapePoints, W, H, padding)
   const aim = day ? centreOf(projectWithFit(points.slice(focusLo, focusHi + 1), wholeShape)) : { x: W / 2, y: H / 2 }
   const fit = window
@@ -96,7 +113,7 @@ export function stickerLayout({ points, lo, hi, day, parts, W, margin, countryRi
   const flat = Array.from(projectWithFit(route, fit))
   const between = (a: number, b: number) => flat.slice((a - lo) * 2, (b - lo + 1) * 2)
   const fittedShapes = () =>
-    rings ? rings.map((ring) => Array.from(projectWithFit(asPoints(ring), fit))) : [grown(convexHull(between(focusLo, focusHi)), W * margin * zoom).flat()]
+    rings ? rings.map((ring) => Array.from(projectWithFit(asPoints(ring), fit))) : [grown(convexHull(between(focusLo, focusHi)), room.grow * zoom).flat()]
   const outlines = window
     ? [frameOutline(window.frame, W, H)]
     : zoom > 1

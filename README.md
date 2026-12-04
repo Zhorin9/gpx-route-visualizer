@@ -37,7 +37,7 @@ A project can change kind later. `sample.gpx` in the repository is a short ride 
 ## Features
 
 **Photos and layouts**
-- Grids for 1–4 photos and their variants, plus scrapbook layouts with polaroid frames.
+- Grids for 1–4 photos and their variants, plus scrapbook layouts with polaroid frames (a fan, a pile, a cascade, pinned prints and more).
 - Pan and zoom a photo inside its slot, a "whole photo" mode over a blurred fill, gaps, margins and frames.
 - A strip of loaded photos: click a photo or drag it onto a slot. Files can also be dropped straight from the disk.
 - Photos with a location or time in their EXIF data are matched to places on the route.
