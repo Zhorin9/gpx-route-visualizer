@@ -4,7 +4,8 @@ import { regionShape, type RegionShape } from './regions'
 import type { MapStickerRegionPart } from './model'
 import type { GpxPoint } from '../../types'
 
-// What the sticker's outline is made of: the country's outline, or the regions the route crosses.
+// What the sticker's outline is made of: the country's outline, or the regions the route crosses
+// (fetched from OpenStreetMap the first time, then kept in this browser).
 export type AreaKind = 'country' | 'region'
 export type AreaShape = RegionShape
 
@@ -23,7 +24,7 @@ export default function useAreaRings(points: GpxPoint[] | undefined, lo: number,
         const country = countryShape(topo, route)
         if (!country) return null
         if (kind === 'country') return { names: country.names, rings: country.rings, innerBorders: [], island: false }
-        return regionShape(country.ids, route, part)
+        return regionShape(topo, route, part)
       })
       .catch(() => null)
       .then((shape) => live && setState({ key, shape }))

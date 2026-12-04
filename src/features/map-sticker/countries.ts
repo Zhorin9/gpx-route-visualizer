@@ -7,8 +7,6 @@ export type CountryTopology = Topology<{ countries: GeometryCollection<{ name: s
 
 export interface CountryShape {
   names: string[]
-  // world-atlas ids (ISO 3166-1 numeric, e.g. Spain "724"); the regions of these countries are looked up by id.
-  ids: string[]
   rings: LonLat[][]
 }
 
@@ -115,7 +113,6 @@ export function countryShape(topo: CountryTopology, route: LonLat[]): CountrySha
   const rings = all.filter((ring) => onRoute.includes(ring) || overlaps(boundsOf([ring]), routeBox))
   return {
     names: chosen.map((c) => c.properties?.name ?? ''),
-    ids: chosen.map((c) => String(c.id)),
     rings: rings.map((ring) => ring.map(([x, y]) => [x, y] as LonLat)),
   }
 }
