@@ -13,6 +13,7 @@ import RotationField from '../../components/fields/RotationField'
 import { IconCopy, IconMove, IconReset, IconTrash } from '../../components/icons'
 import { usePanningSticker } from './panMode'
 import type { WindowFrame } from './shape'
+import { MARGIN_LIMIT } from './layout'
 import Button from '../../components/ui/Button'
 import ElementPngSection from '../../components/panel/ElementPngSection'
 import { useAppStore } from '../../store/useAppStore'
@@ -159,7 +160,7 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
           label={t('mapSticker.margin')}
           unit="%"
           min={2}
-          max={40}
+          max={MARGIN_LIMIT * 100}
           value={Math.round(margin * 100)}
           defaultValue={Math.round(DEFAULT_MAP_STICKER.margin * 100)}
           onChange={(v) => update({ margin: v / 100 })}
