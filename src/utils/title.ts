@@ -20,3 +20,13 @@ export function fittedTitleSize(node: TextNode, frameW: number): number {
   const max = frameW * TITLE_MAX_WIDTH
   return width > max ? Math.floor(node.fontSize * (max / width)) : node.fontSize
 }
+
+// The box a text is drawn in, before rotation: a title is centred in its column at its fitted size.
+export function textBox(node: TextNode, column: number): { x: number; y: number; width: number; height: number } {
+  const isTitle = node.role === 'title'
+  const fontSize = isTitle ? fittedTitleSize(node, column) : node.fontSize
+  const style = konvaFontStyle(node.fontFamily, { bold: node.bold, italic: node.italic })
+  const lines = displayText(node).split('\n')
+  const width = Math.max(0, ...lines.map((line) => measureTextWidth(line, node.fontFamily, fontSize, style) + node.letterSpacing * line.length))
+  return { x: isTitle ? node.x + (column - width) / 2 : node.x, y: node.y, width, height: lines.length * fontSize }
+}

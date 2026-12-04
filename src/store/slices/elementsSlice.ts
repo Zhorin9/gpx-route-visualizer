@@ -1,12 +1,17 @@
-import { FORMATS } from '../../core/formats/registry'
+import { FORMATS, textColumn } from '../../core/formats/registry'
 import { canvasElement } from '../../core/canvas/registry'
 import { DEFAULT_MAP_STICKER, stickerKind } from '../../features/map-sticker/model'
+import { DEFAULT_ARROW, arrowKind, type ArrowNode } from '../../features/annotation-arrow/model'
+import { arrowFromCaption } from '../../features/annotation-arrow/geometry'
+import { moveArrow } from '../../features/annotation-arrow/placement'
+import { DEFAULT_CHAT, chatKind, type ChatSticker } from '../../features/chat-sticker/model'
 import i18n from '../../i18n'
 import { makeText, makeWaypoint, nextId } from '../defaults'
 import { TEXT_KINDS } from '../textKinds'
 import { styledText, styledWaypoint } from '../newElementLook'
 import { dayBreaks, selectRouteDays, selectTrack, trackCumKm } from '../derived'
 import { routeCaptions } from '../../utils/routeCaptions'
+import { textBox } from '../../utils/title'
 
 // Large, as on the board, the distance larger still; each stands off its point to its own side.
 const END_CAPTIONS = [
@@ -14,7 +19,7 @@ const END_CAPTIONS = [
   { dx: 40, dy: -60, fontSize: 40 },
 ]
 const DISTANCE_CAPTION = { dx: -200, dy: -40, fontSize: 52 }
-import type { DocumentState, ElementsSlice, SliceContext } from '../types'
+import type { AppState, DocumentState, ElementsSlice, SliceContext } from '../types'
 import type { TextNode } from '../../types'
 import { elementLayer } from '../../core/canvas/layers'
 
@@ -34,15 +39,40 @@ function withoutElement(s: ElementTraces, kind: string): ElementTraces {
   return { placements, layerOrder: s.layerOrder.filter((key) => key !== elementLayer(kind)), layoutOverrides }
 }
 
+// An element's traces gone, and the selection with it if it was selected.
+function dropElement(s: AppState, kind: string): Partial<AppState> {
+  return { ...withoutElement(s, kind), ...(s.selection?.kind === 'element' && s.selection.element === kind ? { selection: null } : null) }
+}
+
+// A copy of a hand-placed element goes a little off the original's spot.
+function placedBeside(s: Pick<DocumentState, 'placements'>, from: string, to: string): DocumentState['placements'] {
+  const placed = s.placements[from]
+  return placed && placed.x != null && placed.y != null ? { ...s.placements, [to]: { x: placed.x + DUPLICATE_SHIFT, y: placed.y + DUPLICATE_SHIFT } } : s.placements
+}
+
+// Left edge of the slide in view, where new elements go.
+function slideLeft(s: Pick<AppState, 'activeSlide' | 'slides' | 'aspectKey'>): number {
+  return Math.min(s.activeSlide, s.slides.length - 1) * FORMATS[s.aspectKey].w
+}
+
+const selected = (kind: string) => ({ selection: { kind: 'element' as const, element: kind } })
+
 
 // Derived from the list rather than a module counter, so ids stay unique after undo.
 export function createElementsSlice({ get, commit }: SliceContext): ElementsSlice {
+  // A new arrow in the default look, selected.
+  function addArrow(s: AppState, ends: Pick<ArrowNode, 'x1' | 'y1' | 'x2' | 'y2'>): string {
+    const arrow: ArrowNode = { ...DEFAULT_ARROW, ...ends, id: nextId(s.arrows) }
+    commit(`arrow:add:${arrow.id}`, { arrows: [...s.arrows, arrow], ...selected(arrowKind(arrow.id)) })
+    return arrowKind(arrow.id)
+  }
+
   const slice: ElementsSlice = {
     addText: (kind = 'text') => {
       const s = get()
       const { w, h } = FORMATS[s.aspectKey]
       const base = makeText(nextId(s.texts), w, h)
-      const shown = { ...base, x: base.x + Math.min(s.activeSlide, s.slides.length - 1) * w }
+      const shown = { ...base, x: base.x + slideLeft(s) }
       const node = styledText(s, { ...shown, ...TEXT_KINDS[kind](s.statsStyle.color, shown) })
       commit('text:add', {
         texts: [...s.texts, node],
@@ -63,21 +93,72 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
       const source = s.mapStickers.find((m) => m.id === id)
       if (!source) return
       const copy = { ...source, id: nextId(s.mapStickers) }
-      const placed = s.placements[stickerKind(id)]
-      const shifted = placed && placed.x != null && placed.y != null ? { [stickerKind(copy.id)]: { x: placed.x + DUPLICATE_SHIFT, y: placed.y + DUPLICATE_SHIFT } } : null
       commit(`mapSticker:add:${copy.id}`, {
         mapStickers: [...s.mapStickers, copy],
-        placements: { ...s.placements, ...shifted },
-        selection: { kind: 'element', element: stickerKind(copy.id) },
+        placements: placedBeside(s, stickerKind(id), stickerKind(copy.id)),
+        ...selected(stickerKind(copy.id)),
       })
     },
     removeMapSticker: (id) =>
       commit('mapSticker:remove', (s) => ({
         mapStickers: s.mapStickers.filter((m) => m.id !== id),
-        ...withoutElement(s, stickerKind(id)),
-        ...(s.selection?.kind === 'element' && s.selection.element === stickerKind(id) ? { selection: null } : null),
+        ...dropElement(s, stickerKind(id)),
       })),
     arrangeMapStickers: (layout) => commit('mapSticker:arrange', layout),
+    addArrow: () => {
+      const s = get()
+      const { w, h } = FORMATS[s.aspectKey]
+      // From the middle of the frame, a quarter of its width down and to the right.
+      const x1 = slideLeft(s) + w / 2
+      const y1 = h / 2
+      return addArrow(s, { x1, y1, x2: x1 + w / 4, y2: y1 + w / 6 })
+    },
+    addArrowFromText: (id) => {
+      const s = get()
+      const text = s.texts.find((t) => t.id === id)
+      if (!text) return null
+      const { w, h } = FORMATS[s.aspectKey]
+      return addArrow(s, arrowFromCaption(textBox(text, textColumn(s.aspectKey).w), { x: slideLeft(s) + w / 2, y: h / 2 }, w / 4))
+    },
+    duplicateArrow: (id) => {
+      const s = get()
+      const source = s.arrows.find((a) => a.id === id)
+      if (!source) return
+      const copy: ArrowNode = { ...moveArrow(source, DUPLICATE_SHIFT, DUPLICATE_SHIFT), id: nextId(s.arrows) }
+      commit(`arrow:add:${copy.id}`, { arrows: [...s.arrows, copy], ...selected(arrowKind(copy.id)) })
+    },
+    removeArrow: (id) => commit('arrow:remove', (s) => ({ arrows: s.arrows.filter((a) => a.id !== id), ...dropElement(s, arrowKind(id)) })),
+    updateArrow: (id, patch) => commit(`arrow:${id}:${Object.keys(patch).join()}`, (s) => ({ arrows: s.arrows.map((a) => (a.id === id ? { ...a, ...patch } : a)) })),
+    addChatSticker: () => {
+      const s = get()
+      const { w, h } = FORMATS[s.aspectKey]
+      const sticker: ChatSticker = {
+        ...DEFAULT_CHAT,
+        id: nextId(s.chatStickers),
+        x: slideLeft(s) + (w - DEFAULT_CHAT.width) / 2,
+        y: h / 3,
+        replyLabel: i18n.t('chat.replyLabel'),
+        messages: [
+          { id: 1, text: i18n.t('chat.sampleQuote'), from: 'quote' },
+          { id: 2, text: i18n.t('chat.sampleReply'), from: 'them' },
+        ],
+      }
+      commit(`chat:add:${sticker.id}`, { chatStickers: [...s.chatStickers, sticker], ...selected(chatKind(sticker.id)) })
+      return chatKind(sticker.id)
+    },
+    duplicateChatSticker: (id) => {
+      const s = get()
+      const source = s.chatStickers.find((c) => c.id === id)
+      if (!source) return
+      const copy: ChatSticker = { ...structuredClone(source), id: nextId(s.chatStickers), x: source.x + DUPLICATE_SHIFT, y: source.y + DUPLICATE_SHIFT }
+      commit(`chat:add:${copy.id}`, {
+        chatStickers: [...s.chatStickers, copy],
+        placements: placedBeside(s, chatKind(id), chatKind(copy.id)),
+        ...selected(chatKind(copy.id)),
+      })
+    },
+    removeChatSticker: (id) => commit('chat:remove', (s) => ({ chatStickers: s.chatStickers.filter((c) => c.id !== id), ...dropElement(s, chatKind(id)) })),
+    updateChatSticker: (id, patch) => commit(`chat:${id}:${Object.keys(patch).join()}`, (s) => ({ chatStickers: s.chatStickers.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
     setLayerOrder: (layerOrder) => commit(`layers:${layerOrder.join(',')}`, { layerOrder }),
     updateMapSticker: (id, patch) => commit(`mapSticker:${id}`, (s) => ({ mapStickers: s.mapStickers.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
     setKicker: (patch) => commit('kicker', (s) => ({ kicker: { ...s.kicker, ...patch } })),

@@ -11,7 +11,7 @@ import { clearTextMeasureCache } from '../utils/measureText'
 export default function useFontPreload(): void {
   const families = useAppStore(
     useShallow((s) => [
-      ...new Set([s.statsStyle.fontFamily, ...s.texts.map((t) => t.fontFamily), ...s.waypoints.map((w) => w.fontFamily)]),
+      ...new Set([s.statsStyle.fontFamily, ...s.texts.map((t) => t.fontFamily), ...s.waypoints.map((w) => w.fontFamily), ...s.chatStickers.map((c) => c.fontFamily)]),
     ]),
   )
 

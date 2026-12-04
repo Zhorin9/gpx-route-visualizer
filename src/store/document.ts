@@ -48,6 +48,8 @@ export const INITIAL_DOCUMENT: DocumentState = {
   stampTime: null,
   kicker: { shown: false, text: DEFAULT_KICKER },
   mapStickers: [],
+  arrows: [],
+  chatStickers: [],
   layerOrder: [],
 }
 

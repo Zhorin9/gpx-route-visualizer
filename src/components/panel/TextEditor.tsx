@@ -18,6 +18,7 @@ export default function TextEditor({ id }: { id: number }) {
   const { t } = useTranslation()
   const selected = useAppStore((s) => s.texts.find((x) => x.id === id))
   const updateText = useAppStore((s) => s.updateText)
+  const addArrowFromText = useAppStore((s) => s.addArrowFromText)
 
   if (!selected) return null
   if (selected.icon) return <IconEditor node={selected} />
@@ -37,6 +38,9 @@ export default function TextEditor({ id }: { id: number }) {
           </Button>
         </div>
         <ColorField label={t('textEditor.color')} value={selected.color} onChange={(color) => update({ color })} />
+        <Button size="sm" variant="ghost" onClick={() => addArrowFromText(selected.id)}>
+          {t('textEditor.arrowFromText')}
+        </Button>
       </Section>
 
       <Section title={t('textEditor.layout')}>
