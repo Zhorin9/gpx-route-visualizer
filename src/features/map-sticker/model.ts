@@ -6,7 +6,9 @@ export const MAP_STICKER_KIND = 'mapSticker'
 export type MapStickerLook = 'journal' | 'notes' | 'sticker' | 'sketch'
 export type MapStickerEdge = 'none' | 'white' | 'ink'
 export type MapStickerShadow = 'none' | 'soft' | 'hard'
-export type MapStickerShape = 'auto' | 'country' | 'hull' | 'window'
+export type MapStickerShape = 'auto' | 'country' | 'region' | 'hull' | 'window'
+// Shape 'region' on an island: the island alone, or the whole region it belongs to.
+export type MapStickerRegionPart = 'island' | 'whole'
 export type MapStickerScope = { kind: 'all' } | { kind: 'day'; day: number; only: boolean }
 
 export interface MapStickerSettings {
@@ -17,6 +19,9 @@ export interface MapStickerSettings {
   zoom: number
   pan: { x: number; y: number }
   shape: MapStickerShape
+  regionPart: MapStickerRegionPart
+  // Shape 'region' with two or more regions: a dashed line between them.
+  regionBorders: boolean
   frame: WindowFrame
   look: MapStickerLook
   edge: MapStickerEdge
@@ -92,6 +97,8 @@ export const DEFAULT_MAP_STICKER: MapStickerSettings = {
   zoom: 1,
   pan: { x: 0, y: 0 },
   shape: 'auto',
+  regionPart: 'island',
+  regionBorders: false,
   frame: 'circle',
   styleId: 'positron',
   routeOutside: true,

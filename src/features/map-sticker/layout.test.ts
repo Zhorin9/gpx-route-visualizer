@@ -7,7 +7,7 @@ const points = [[15.52, 50.83], [15.59, 50.85], [15.65, 50.855], [15.7, 50.82]].
 const W = 500
 
 const layoutAt = (margin: number, frame: WindowFrame | null) =>
-  stickerLayout({ points, lo: 0, hi: points.length - 1, day: undefined, parts: [], W, margin, countryRings: null, zoom: 1, window: frame && { frame, pan: { x: 0, y: 0 } } })!
+  stickerLayout({ points, lo: 0, hi: points.length - 1, day: undefined, parts: [], W, margin, areaRings: null, zoom: 1, window: frame && { frame, pan: { x: 0, y: 0 } } })!
 
 describe('map sticker margin', () => {
   // A negative scale once broke the shared map renderer: every sticker stayed bare land until a reload.

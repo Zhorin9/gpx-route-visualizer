@@ -16,6 +16,8 @@ export interface StickerLayout {
   H: number
   fit: MercatorFit
   outlines: number[][]
+  // Lines between the regions of an area shape, drawn over the land (not part of the fit).
+  innerBorders: number[][]
   legs: StickerLeg[]
   clip: 'none' | 'box' | 'outline'
   start: number[]
@@ -32,7 +34,8 @@ interface LayoutInput {
   parts: RoutePart[]
   W: number
   margin: number
-  countryRings: LonLat[][] | null
+  areaRings: LonLat[][] | null
+  innerBorders?: LonLat[][] | null
   zoom: number
   window: { frame: WindowFrame; pan: { x: number; y: number } } | null
 }
@@ -92,13 +95,13 @@ function boxHeight(shapePoints: GpxPoint[], W: number): number {
   return Math.round(W * Math.min(1.5, Math.max(0.6, (maxY - minY) / (maxX - minX || 1))))
 }
 
-export function stickerLayout({ points, lo, hi, day, parts, W, margin, countryRings, zoom, window }: LayoutInput): StickerLayout | null {
+export function stickerLayout({ points, lo, hi, day, parts, W, margin, areaRings, innerBorders, zoom, window }: LayoutInput): StickerLayout | null {
   const route = points.slice(lo, hi + 1)
   if (route.length < 2) return null
   const dayLo = day ? Math.max(lo, day.startIdx) : lo
   const dayHi = day ? Math.min(hi, day.endIdx) : hi
   const [focusLo, focusHi] = dayHi > dayLo ? [dayLo, dayHi] : [lo, hi]
-  const rings = countryRings?.length ? countryRings : null
+  const rings = areaRings?.length ? areaRings : null
   const country = rings?.flatMap(asPoints) ?? null
   const shapePoints = country ?? points.slice(focusLo, focusHi + 1)
   const H = window?.frame === 'circle' ? W : boxHeight(shapePoints, W)
@@ -120,6 +123,7 @@ export function stickerLayout({ points, lo, hi, day, parts, W, margin, countryRi
       ? fittedShapes().map((outline) => clippedToBox(outline, W, H)).filter((outline) => outline.length >= 6)
       : fittedShapes()
   const clip = window ? 'outline' : zoom > 1 ? 'box' : 'none'
+  const borders = innerBorders?.map((line) => Array.from(projectWithFit(asPoints(line), fit))) ?? []
   const legs = parts
     .map((part) => {
       const inFocus = !day || (part.startIdx >= day.startIdx && part.endIdx <= day.endIdx)
@@ -128,5 +132,5 @@ export function stickerLayout({ points, lo, hi, day, parts, W, margin, countryRi
     })
     .filter(({ a, b }) => b > a)
     .map(({ a, b, part, inFocus }) => ({ id: part.id, points: between(a, b), dashed: part.dashed, inFocus }))
-  return { H, fit, outlines, legs, clip, start: between(focusLo, focusLo), focusLo, focusHi, at: (index) => between(index, index) }
+  return { H, fit, outlines, innerBorders: borders, legs, clip, start: between(focusLo, focusLo), focusLo, focusHi, at: (index) => between(index, index) }
 }

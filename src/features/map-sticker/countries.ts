@@ -11,7 +11,7 @@ export interface CountryShape {
 }
 
 const MAX_SAMPLES = 400
-const MIN_SHARE = 0.05
+export const MIN_SHARE = 0.05
 
 let countriesFile: Promise<CountryTopology> | null = null
 
@@ -24,7 +24,7 @@ export function loadCountries(): Promise<CountryTopology> {
   return countriesFile
 }
 
-function inside([x, y]: LonLat, ring: Position[]): boolean {
+export function inside([x, y]: LonLat, ring: Position[]): boolean {
   let hit = false
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i]
@@ -34,7 +34,7 @@ function inside([x, y]: LonLat, ring: Position[]): boolean {
   return hit
 }
 
-const outerRings = (geometry: Polygon | MultiPolygon): Position[][] => (geometry.type === 'Polygon' ? [geometry.coordinates[0]] : geometry.coordinates.map((p) => p[0]))
+export const outerRings = (geometry: Polygon | MultiPolygon): Position[][] => (geometry.type === 'Polygon' ? [geometry.coordinates[0]] : geometry.coordinates.map((p) => p[0]))
 
 interface Bounds {
   minX: number
@@ -79,5 +79,38 @@ export function countryShape(topo: CountryTopology, route: LonLat[]): CountrySha
   const onRoute = all.filter((ring) => samples.some((p) => inside(p, ring)))
   const routeBox = boundsOf(onRoute)
   const rings = all.filter((ring) => onRoute.includes(ring) || overlaps(boundsOf([ring]), routeBox))
-  return { names: chosen.map((c) => c.properties?.name ?? ''), rings: rings.map((ring) => ring.map(([x, y]) => [x, y] as LonLat)) }
+  return {
+    names: chosen.map((c) => c.properties?.name ?? ''),
+    rings: rings.map((ring) => ring.map(([x, y]) => [x, y] as LonLat)),
+  }
+}
+
+// An island is land of a country that is not its largest and has no land border: Majorca for Spain,
+// but not Kaliningrad or Alaska.
+export function onIsland(topo: CountryTopology, at: LonLat): boolean {
+  const geometries = topo.objects.countries.geometries
+  for (const geometry of geometries) {
+    if (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon') continue
+    const lands = outerRings((feature(topo, geometry) as Feature<Polygon | MultiPolygon>).geometry)
+    const here = lands.findIndex((ring) => inside(at, ring))
+    if (here < 0) continue
+    const areas = lands.map(ringArea)
+    if (areas[here] >= Math.max(...areas)) return false
+    const polygons = geometry.type === 'Polygon' ? [geometry.arcs] : geometry.arcs
+    const arcsHere = new Set(polygons[here][0].map((arc) => (arc < 0 ? ~arc : arc)))
+    return !geometries.some((other) => other !== geometry && arcsOf(other).some((arc) => arcsHere.has(arc)))
+  }
+  return false
+}
+
+function arcsOf(geometry: CountryTopology['objects']['countries']['geometries'][number]): number[] {
+  if (geometry.type === 'Polygon') return geometry.arcs.flat().map((arc) => (arc < 0 ? ~arc : arc))
+  if (geometry.type === 'MultiPolygon') return geometry.arcs.flat(2).map((arc) => (arc < 0 ? ~arc : arc))
+  return []
+}
+
+export function ringArea(ring: Position[]): number {
+  let sum = 0
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) sum += (ring[j][0] + ring[i][0]) * (ring[j][1] - ring[i][1])
+  return Math.abs(sum) / 2
 }
