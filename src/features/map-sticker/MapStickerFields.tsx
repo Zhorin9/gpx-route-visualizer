@@ -60,7 +60,7 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
   const trackName = useAppStore((s) => selectTrack(s)?.name ?? null)
   const scope = sticker.scope ?? DEFAULT_MAP_STICKER.scope
   const shape = resolvedShape(sticker.shape ?? DEFAULT_MAP_STICKER.shape, useRangeStats()?.distanceKm ?? 0)
-  // The same outline the sticker draws (same route range); here it tells whether the route is on an island.
+  // Same outline as the sticker draws; the panel needs to know whether the route is on an island.
   const trackPoints = useAppStore((s) => selectTrack(s)?.points)
   const range = useAppStore((s) => s.range)
   const region = useAreaRings(trackPoints, Math.floor(range.start), Math.ceil(range.end), shape === 'region' ? 'region' : null, 'whole')

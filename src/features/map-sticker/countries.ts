@@ -36,14 +36,14 @@ export function inside([x, y]: LonLat, ring: Position[]): boolean {
 
 export const outerRings = (geometry: Polygon | MultiPolygon): Position[][] => (geometry.type === 'Polygon' ? [geometry.coordinates[0]] : geometry.coordinates.map((p) => p[0]))
 
-export interface Bounds {
+interface Bounds {
   minX: number
   minY: number
   maxX: number
   maxY: number
 }
 
-export function boundsOf(rings: Position[][]): Bounds {
+function boundsOf(rings: Position[][]): Bounds {
   const b = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
   for (const ring of rings) {
     for (const [x, y] of ring) {
@@ -54,43 +54,11 @@ export function boundsOf(rings: Position[][]): Bounds {
   return b
 }
 
-export const overlaps = (a: Bounds, b: Bounds) => a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY
+const overlaps = (a: Bounds, b: Bounds) => a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY
 
 function sampled(route: LonLat[]): LonLat[] {
   const step = Math.max(1, Math.ceil(route.length / MAX_SAMPLES))
   return route.filter((_, i) => i % step === 0)
-}
-
-const EARTH_RADIUS_KM = 6371
-
-function haversineKm([lon1, lat1]: LonLat, [lon2, lat2]: LonLat): number {
-  const rad = Math.PI / 180
-  const dLat = (lat2 - lat1) * rad
-  const dLon = (lon2 - lon1) * rad
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)))
-}
-
-// `count` points spread evenly along the route's length, so a long stop does not outweigh a fast drive.
-// A route without length (one point, or only stops) gives its first point.
-export function sampledByDistance(route: LonLat[], count: number): LonLat[] {
-  if (!route.length) return []
-  const along = [0]
-  for (let i = 1; i < route.length; i++) along.push(along[i - 1] + haversineKm(route[i - 1], route[i]))
-  const total = along[along.length - 1]
-  if (route.length === 1 || total === 0 || count < 2) return [route[0]]
-  const out: LonLat[] = []
-  let seg = 0
-  for (let k = 0; k < count; k++) {
-    const target = (total * k) / (count - 1)
-    while (seg < route.length - 2 && along[seg + 1] < target) seg++
-    const span = along[seg + 1] - along[seg]
-    const t = span > 0 ? (target - along[seg]) / span : 0
-    const [x0, y0] = route[seg]
-    const [x1, y1] = route[seg + 1]
-    out.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t])
-  }
-  return out
 }
 
 export function countryShape(topo: CountryTopology, route: LonLat[]): CountryShape | null {
@@ -115,4 +83,23 @@ export function countryShape(topo: CountryTopology, route: LonLat[]): CountrySha
     names: chosen.map((c) => c.properties?.name ?? ''),
     rings: rings.map((ring) => ring.map(([x, y]) => [x, y] as LonLat)),
   }
+}
+
+// An island is any land of a country but its largest: Majorca for Spain, not Great Britain for the UK.
+export function onIsland(topo: CountryTopology, at: LonLat): boolean {
+  for (const geometry of topo.objects.countries.geometries) {
+    if (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon') continue
+    const lands = outerRings((feature(topo, geometry) as Feature<Polygon | MultiPolygon>).geometry)
+    const here = lands.findIndex((ring) => inside(at, ring))
+    if (here < 0) continue
+    const areas = lands.map(ringArea)
+    return areas[here] < Math.max(...areas)
+  }
+  return false
+}
+
+export function ringArea(ring: Position[]): number {
+  let sum = 0
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) sum += (ring[j][0] + ring[i][0]) * (ring[j][1] - ring[i][1])
+  return Math.abs(sum) / 2
 }
