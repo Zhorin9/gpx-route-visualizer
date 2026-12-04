@@ -52,8 +52,3 @@ export function touchRegions(codes: string[]): void {
   kept = [...all.filter((r) => codes.includes(r.code)), ...all.filter((r) => !codes.includes(r.code))]
   save()
 }
-
-export function forgetKeptRegions(): void {
-  kept = []
-  storage()?.removeItem(STORAGE_KEY)
-}

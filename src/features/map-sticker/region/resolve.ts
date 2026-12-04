@@ -14,10 +14,6 @@ let asked: LonLat[] = []
 // The sticker and its panel resolve the same route together; the second must reuse the first one's fetch.
 let fetching: Promise<void> = Promise.resolve()
 
-export function forgetAskedPoints(): void {
-  asked = []
-}
-
 const nearKm = ([x0, y0]: LonLat, [x1, y1]: LonLat) => Math.hypot((x1 - x0) * Math.cos((y0 * Math.PI) / 180), y1 - y0) * 111
 
 // The middle of the longest uncovered stretch, so one fetch covers as much of it as it can.
