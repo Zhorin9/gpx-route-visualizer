@@ -1,45 +1,46 @@
-/* "Classical" design system: editorial, light ground, colour applied as stroke rather than fill. */
+/* "Topographic map" design system: forest shell, map-paper ground, water blue for selection,
+   route red for the one main action, contour brown for guides. Archivo with its width axis. */
 :root {
   color-scheme: light;
 
-  --color-bg: #f3f2f2;
-  --color-surface: #eae9e9;
-  --color-text: #201f1d;
-  --color-accent: #b68235;
-  --color-divider: color-mix(in srgb, #201f1d 16%, transparent);
+  --color-bg: #f4f1e6;
+  --color-surface: #ece7da;
+  --color-text: #1c1e1c;
+  --color-accent: #1d6fa5;
+  --color-divider: color-mix(in srgb, #1c1e1c 16%, transparent);
 
-  --color-neutral-100: #f8f4f4;
-  --color-neutral-200: #eae7e7;
-  --color-neutral-300: #d7d3d3;
-  --color-neutral-400: #bab6b6;
-  --color-neutral-500: #9b9797;
-  --color-neutral-600: #7d7979;
-  --color-neutral-700: #605d5d;
-  --color-neutral-800: #444141;
-  --color-neutral-900: #2d2b2b;
+  --color-neutral-100: #fbfbf8;
+  --color-neutral-200: #ebe6da;
+  --color-neutral-300: #d8d2c4;
+  --color-neutral-400: #b9b3a4;
+  --color-neutral-500: #8f9488;
+  --color-neutral-600: #6b7466;
+  --color-neutral-700: #4f5a4b;
+  --color-neutral-800: #34402f;
+  --color-neutral-900: #1c2a20;
 
-  --color-accent-100: #fff3e4;
-  --color-accent-200: #ffe3bf;
-  --color-accent-300: #facb8d;
-  --color-accent-400: #e1ad66;
-  --color-accent-500: #c28d41;
-  --color-accent-600: #a06f24;
-  --color-accent-700: #7d5411;
-  --color-accent-800: #5a3b0a;
-  --color-accent-900: #3a270d;
+  --color-accent-100: #e8f1f8;
+  --color-accent-200: #c4def0;
+  --color-accent-300: #93c1e2;
+  --color-accent-400: #5a9cce;
+  --color-accent-500: #1d6fa5;
+  --color-accent-600: #175c8a;
+  --color-accent-700: #0f4f7a;
+  --color-accent-800: #0b3c5d;
+  --color-accent-900: #082a42;
 
-  --shadow-sm: 0 1px 2px color-mix(in srgb, #2d2b2b 14%, transparent);
-  --shadow-md: 0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent);
-  --shadow-lg: 0 12px 32px color-mix(in srgb, #2d2b2b 22%, transparent);
+  --shadow-sm: 0 1px 2px color-mix(in srgb, #14201a 16%, transparent);
+  --shadow-md: 0 3px 10px color-mix(in srgb, #14201a 18%, transparent);
+  --shadow-lg: 0 12px 30px color-mix(in srgb, #14201a 28%, transparent);
 
   --bg: var(--color-bg);
-  --panel-bg: var(--color-bg);
+  --panel-bg: var(--color-neutral-100);
   --surface: var(--color-surface);
   --surface-2: var(--color-neutral-200);
   --border: var(--color-divider);
   --border-strong: color-mix(in srgb, var(--color-text) 35%, transparent);
   --text: var(--color-text);
-  --text-muted: color-mix(in srgb, var(--color-text) 70%, transparent);
+  --text-muted: var(--color-neutral-700);
   --accent: var(--color-accent);
   --accent-soft: var(--color-accent-100);
   --accent-strong: var(--color-accent-500);
@@ -49,8 +50,28 @@
   --on-accent-soft: var(--color-accent-900);
   --on-accent: #ffffff;
   --focus: var(--color-accent);
-  --danger: #a33a2c;
-  --danger-soft: color-mix(in srgb, #a33a2c 10%, transparent);
+  --danger: #b3261e;
+  --danger-soft: color-mix(in srgb, #b3261e 10%, transparent);
+
+  /* Roles of the map world. */
+  --shell: #1f3a2b;
+  --shell-raised: #2f4a3a;
+  --on-shell: #f4f1e6;
+  --on-shell-muted: #c9d8bd;
+  --shell-line: color-mix(in srgb, #f4f1e6 22%, transparent);
+  --focus-on-shell: #7fb8e0;
+  --toolbar: #e3ebdb;
+  --toolbar-line: #b9c7ad;
+  --toolbar-control-line: #9fb092;
+  --route: #c8352b;
+  --route-deep: #a82a21;
+  --on-route: #ffffff;
+  --contour: #9a5b2e;
+  --map-terrain: #d9e5c9;
+  --map-water: #c4def0;
+  --map-water-line: #1d6fa5;
+  --neatline-dark: #1c1e1c;
+  --neatline-light: #f4f1e6;
 
   --placeholder: var(--color-neutral-300);
   --placeholder-strong: var(--color-neutral-400);
@@ -61,8 +82,8 @@
   --checker-b: #4a4643;
   --checker-light-a: #d6d2ce;
   --checker-light-b: #e9e6e3;
-  --menu-hover: var(--color-neutral-100);
-  --backdrop: color-mix(in srgb, var(--color-neutral-900) 35%, transparent);
+  --menu-hover: var(--toolbar);
+  --backdrop: color-mix(in srgb, #14201a 45%, transparent);
   --shadow-up: 0 -4px 12px rgb(0 0 0 / 0.06);
   --frame-dim: color-mix(in srgb, var(--color-text) 38%, transparent);
   --dark-backdrop: color-mix(in srgb, var(--color-neutral-900) 94%, transparent);
@@ -79,28 +100,32 @@
   --wrapper-stamp-edge: #dccdb2;
   --wrapper-postmark: rgba(58, 42, 28, 0.6);
   /* Pins and labels on the trip map; the same ink as the route drawn by MapLibre (tripLayers.ts). */
-  --map-ink: #24351f;
-  --map-paper: #f3f2f2;
+  --map-ink: #1c1e1c;
+  --map-paper: #f4f1e6;
 
   /* Animation timeline: one colour per kind of track. */
-  --track-header: #8a6326;
-  --track-waypoints: #3f7350;
-  --track-stats: #605d5d;
+  --track-header: #2f4a3a;
+  --track-waypoints: #1d6fa5;
+  --track-stats: #9a5b2e;
   --track-photos: #4a6f8f;
   --timeline-handle: rgba(255, 255, 255, 0.35);
-  --playhead: #d9412b;
+  --playhead: #c8352b;
 
-  --radius-lg: 7px;
-  --radius: 4px;
-  --radius-sm: 4px;
+  --radius-lg: 2px;
+  --radius: 2px;
+  --radius-sm: 2px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
-  --font-heading: 'Cormorant Garamond', Georgia, serif;
-  --font-ui: 'Lora', Georgia, serif;
-  --text-xs: 11px;
+  --font-heading: 'Archivo Variable', Archivo, system-ui, sans-serif;
+  --font-ui: 'Archivo Variable', Archivo, system-ui, sans-serif;
+  --stretch-condensed: 62%;
+  --stretch-narrow: 87%;
+  --stretch-wide: 112%;
+  --tracking-caps: 0.14em;
+  --text-xs: 12px;
   --text-sm: 12px;
   --text-md: 13px;
   --transition: 0.15s ease;
@@ -125,6 +150,7 @@ body {
   font-family: var(--font-ui);
   font-size: 14px;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -135,9 +161,10 @@ h4,
 h5,
 h6 {
   font-family: var(--font-heading);
-  font-weight: 600;
+  font-weight: 700;
+  font-stretch: var(--stretch-narrow);
   line-height: 1.12;
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
 }
 
 button,
