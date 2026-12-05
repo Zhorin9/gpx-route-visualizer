@@ -10,7 +10,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "preview": "vite preview",
-    "deployDev": "npx wrangler pages deploy dist --project-name tripcard"
+    "deployDev": "npx wrangler pages deploy dist --project-name tripcard --branch main"
   },
   "dependencies": {
     "@fontsource/alfa-slab-one": "^5.3.0",
