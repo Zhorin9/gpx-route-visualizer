@@ -84,7 +84,7 @@
   border-color: var(--shell-line);
 }
 
-.top-bar .tag-outline {
+.project-menu > .tag-outline {
   font-weight: 600;
   font-stretch: var(--stretch-wide);
   letter-spacing: 0.1em;
@@ -93,16 +93,16 @@
   border-color: var(--toolbar-control-line);
 }
 
-.top-bar .btn-ghost {
+.top-bar-actions > .btn-ghost {
   color: var(--on-shell);
 }
 
-.top-bar .btn-ghost:hover:not(:disabled) {
+.top-bar-actions > .btn-ghost:hover:not(:disabled) {
   background: var(--shell-line);
 }
 
 /* The one main action: route red. */
-.top-bar .btn-primary {
+.top-bar-actions > .btn-primary {
   font-weight: 800;
   font-stretch: var(--stretch-wide);
   letter-spacing: 0.06em;
@@ -112,8 +112,8 @@
   border-color: var(--route);
 }
 
-.top-bar .btn-primary:hover:not(:disabled),
-.top-bar .btn-primary:active:not(:disabled) {
+.top-bar-actions > .btn-primary:hover:not(:disabled),
+.top-bar-actions > .btn-primary:active:not(:disabled) {
   background: var(--route-deep);
   border-color: var(--route-deep);
 }
@@ -184,6 +184,8 @@
 }
 
 .dialog {
+  --focus: var(--accent);
+  color: var(--text);
   width: min(520px, 100%);
   display: flex;
   flex-direction: column;
@@ -194,11 +196,32 @@
   box-shadow: var(--shadow-lg);
 }
 
+/* A dialog opens under a forest band with its title, condensed like the panel's. */
+.dialog > .dialog-title,
+.dialog > .dialog-head {
+  --focus: var(--focus-on-shell);
+  margin: -24px -24px 0;
+  padding: 18px 24px 14px;
+  color: var(--on-shell);
+  background: var(--shell);
+}
+
+.dialog-head .btn-ghost {
+  color: var(--on-shell);
+}
+
+.dialog-head .btn-ghost:hover:not(:disabled) {
+  background: var(--shell-raised);
+}
+
 .dialog-title {
   margin: 0;
   font-family: var(--font-heading);
-  font-weight: 600;
-  font-size: 24px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: 36px;
+  line-height: 0.95;
+  text-transform: uppercase;
 }
 
 .dialog-actions {
@@ -233,20 +256,29 @@
 
 .mode-change-kicker {
   font-size: 12px;
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--text);
 }
 
 .mode-change-kicker.loss {
-  color: var(--accent-text);
+  color: var(--danger);
+}
+
+.mode-change-lists > div:has(.loss) {
+  margin: -8px;
+  padding: 8px;
+  background: var(--danger-soft);
 }
 
 .mode-change-warn {
   margin: 0;
   padding: 10px 12px;
   font-size: 13px;
-  border: 1px solid var(--accent);
+  border-left: 3px solid var(--danger);
+  background: var(--surface);
 }
 
 .top-bar-actions {
@@ -331,8 +363,9 @@
 }
 
 .view-switch-opt.active {
-  color: var(--accent-text);
-  border-bottom-color: var(--accent);
+  font-weight: 600;
+  color: var(--on-shell);
+  background: var(--shell);
 }
 
 .canvas-area {
@@ -624,8 +657,7 @@
 }
 
 .status-card.status-error {
-  border-style: solid;
-  border-color: var(--border);
+  border: 1.5px solid var(--danger);
 }
 
 .status-card > svg {
@@ -641,7 +673,11 @@
 
 .status-card h3 {
   margin: 0;
-  font-size: 22px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: 28px;
+  line-height: 1;
+  text-transform: uppercase;
 }
 
 .status-card p {
@@ -681,9 +717,9 @@
   align-items: center;
   gap: 14px;
   padding: var(--space-3) var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-md);
+  background: var(--toolbar);
+  border: 1px solid var(--toolbar-line);
+  box-shadow: var(--shadow-lg);
   width: max-content;
   max-width: calc(100% - 2 * var(--space-3));
   font-size: 14px;
@@ -693,6 +729,7 @@
 
 .toast-error {
   border-color: var(--danger);
+  box-shadow: inset 3px 0 0 var(--danger), var(--shadow-lg);
 }
 
 .toast-action {
@@ -701,8 +738,10 @@
   background: none;
   border: none;
   padding: 0;
+  font-weight: 600;
   color: var(--accent-text);
   text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 

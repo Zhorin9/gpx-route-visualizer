@@ -37,12 +37,14 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-5);
-  background: var(--dark-surface);
+  background: var(--map-terrain);
+  border: 1px solid var(--neatline-dark);
+  box-shadow: inset 0 0 0 5px var(--neatline-light), inset 0 0 0 6px var(--neatline-dark);
 }
 
 .export-sheet .hint {
   margin: 0;
-  color: var(--on-dark-muted);
+  color: var(--text-muted);
 }
 
 .proof-grid {
@@ -57,7 +59,7 @@
   flex-direction: column;
   gap: 2px;
   max-width: 100%;
-  color: var(--on-dark);
+  color: var(--text);
   cursor: pointer;
 }
 
@@ -131,13 +133,14 @@
 .proof-name {
   font-family: var(--font-heading);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 800;
+  font-stretch: var(--stretch-narrow);
 }
 
 .proof-meta {
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
-  color: var(--on-dark-faint);
+  color: var(--text-muted);
 }
 
 .export-settings {
@@ -276,4 +279,22 @@
     flex-direction: column;
     align-items: stretch;
   }
+}
+
+/* Download is the one route-red action in the dialog. */
+.export-actions .btn-primary,
+.export-footer .btn-primary {
+  font-weight: 800;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-route);
+  background: var(--route);
+  border-color: var(--route);
+}
+
+.export-actions .btn-primary:hover:not(:disabled),
+.export-footer .btn-primary:hover:not(:disabled) {
+  background: var(--route-deep);
+  border-color: var(--route-deep);
 }

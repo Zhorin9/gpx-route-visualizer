@@ -44,7 +44,7 @@ export default function ChangeModeDialog({ from, onClose }: { from: ProjectMode;
           {t('common.cancel')}
         </Button>
         <Button
-          variant="primary"
+          variant={losing ? 'danger' : 'primary'}
           onClick={() => {
             changeMode(to)
             onClose()

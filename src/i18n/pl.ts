@@ -528,7 +528,8 @@ const pl = {
     failed: 'Nie udało się zapisać PNG.',
   },
   startScreen: {
-    intro: 'Od czego zaczynasz? Trasę z GPX i miejsca na mapie połączysz w jednym projekcie. Kolaż to same zdjęcia, bez mapy.',
+    question: 'Od czego zaczynasz?',
+    intro: 'Trasę z GPX i miejsca na mapie połączysz w jednym projekcie. Kolaż to same zdjęcia, bez mapy.',
     activityKicker: 'Aktywność',
     activityTitle: 'Dodaj trasę GPX',
     activityBody: 'Rower, bieg, wędrówka. Kolorowanie według prędkości lub nachylenia, profil wysokości i statystyki wyliczone z pliku.',

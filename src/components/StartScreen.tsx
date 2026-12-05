@@ -30,9 +30,9 @@ function ModeCard({ kicker, title, body, art, action, note, onDropFiles }: { kic
   }
   return (
     <section className={over ? 'mode-card over' : 'mode-card'} {...drop}>
-      <span className="mode-card-kicker">{kicker}</span>
-      <h2>{title}</h2>
-      <p>{body}</p>
+      <h2>{kicker}</h2>
+      <p className="mode-card-title">{title}</p>
+      <p className="mode-card-body">{body}</p>
       <svg className="mode-card-art" viewBox="0 0 300 80" fill="none" aria-hidden="true">
         {art}
       </svg>
@@ -41,6 +41,26 @@ function ModeCard({ kicker, title, body, art, action, note, onDropFiles }: { kic
         {!(onDropFiles && touch) && <span className="mode-card-note">{note}</span>}
       </div>
     </section>
+  )
+}
+
+// Contours, a lake and a river drawn as a sheet under the three ways in. Decoration only.
+function StartMapBackdrop() {
+  return (
+    <svg className="start-screen-map" viewBox="0 0 1440 640" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+      <path className="start-map-terrain" d="M-20 120 C 120 30, 330 160, 560 90 S 900 20, 1100 100 S 1340 170, 1460 110 L1460 -20 L-20 -20 Z" />
+      <path className="start-map-terrain" d="M880 660 C 960 520, 1120 480, 1220 540 S 1400 500, 1460 470 L1460 660 Z" />
+      <path className="start-map-water" d="M80 560 C 120 500, 260 490, 300 530 S 250 630, 180 625 S 60 600, 80 560 Z" />
+      <g className="start-map-contours">
+        <path d="M-20 300 C 160 240, 300 360, 480 300 S 760 230, 940 300 S 1240 360, 1460 290" />
+        <path d="M-20 340 C 170 282, 310 400, 490 340 S 770 270, 950 340 S 1250 400, 1460 330" />
+        <path d="M-20 382 C 180 326, 320 442, 500 382 S 780 312, 960 382 S 1260 442, 1460 372" />
+        <path d="M-20 426 C 190 372, 330 486, 510 426 S 790 356, 970 426 S 1270 486, 1460 416" />
+        <path d="M600 200 C 660 150, 760 165, 790 215 S 720 290, 650 275 S 560 240, 600 200 Z" />
+        <path d="M630 210 C 680 175, 750 185, 768 222 S 710 268, 660 258 S 600 236, 630 210 Z" />
+      </g>
+      <path className="start-map-river" d="M300 530 C 460 500, 520 590, 760 560 S 1100 610, 1460 600" />
+    </svg>
   )
 }
 
@@ -65,13 +85,18 @@ export default function StartScreen() {
   return (
     <main className="start-screen">
       <header className="start-screen-header">
-        <div>
-          <h1>Tripcard</h1>
+        <div className="start-screen-heading">
+          <h1>{t('startScreen.question')}</h1>
           <p>{t('startScreen.intro')}</p>
         </div>
-        <LanguageSwitch />
+        <div className="start-screen-brand">
+          <span className="start-screen-wordmark">Tripcard</span>
+          <LanguageSwitch />
+        </div>
       </header>
-      <div className="start-screen-cards">
+      <div className="start-screen-sheet">
+        <StartMapBackdrop />
+        <div className="start-screen-cards">
         <ModeCard
           kicker={t('startScreen.activityKicker')}
           title={t('startScreen.activityTitle')}
@@ -129,6 +154,7 @@ export default function StartScreen() {
           note={t('startScreen.orDragHere')}
           onDropFiles={start('collage')}
         />
+        </div>
       </div>
     </main>
   )

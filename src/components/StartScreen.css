@@ -1,93 +1,189 @@
-
+/* The start: a forest header with the question, then three ways in laid on a map sheet. */
 .start-screen {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 32px;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 40px;
+  background: var(--bg);
 }
 
 .start-screen-header {
+  --focus: var(--focus-on-shell);
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-5);
+  padding: 28px 48px 30px;
+  color: var(--on-shell);
+  background: var(--shell);
 }
 
-.start-screen-header .view-switch {
-  flex: none;
+.start-screen-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 760px;
 }
 
 .start-screen-header h1 {
-  margin: 0 0 6px;
+  margin: 0;
   font-family: var(--font-heading);
-  font-weight: 600;
-  font-size: 34px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: clamp(48px, 7vw, 84px);
+  line-height: 0.9;
+  text-transform: uppercase;
 }
 
 .start-screen-header p {
   margin: 0;
-  color: var(--text-muted);
-  font-size: 14px;
+  max-width: 60ch;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--on-shell-muted);
+}
+
+.start-screen-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.start-screen-wordmark {
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: 15px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.start-screen-header .view-switch {
+  flex: none;
+  border-color: var(--shell-line);
+}
+
+.start-screen-header .view-switch-opt {
+  color: var(--on-shell);
+}
+
+.start-screen-header .view-switch-opt + .view-switch-opt {
+  border-left-color: var(--shell-line);
+}
+
+.start-screen-header .view-switch-opt.active {
+  color: var(--shell);
+  background: var(--on-shell);
+  border-bottom-color: transparent;
+}
+
+/* The sheet: map backdrop inside a black-and-white neatline. */
+.start-screen-sheet {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  margin: 16px;
+  padding: 40px 32px;
+  overflow: hidden;
+  border: 6px solid transparent;
+  border-image: repeating-linear-gradient(90deg, var(--neatline-dark) 0 32px, var(--neatline-light) 32px 64px) 6;
+  outline: 1px solid var(--neatline-dark);
+}
+
+.start-screen-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.8;
+}
+
+.start-map-terrain {
+  fill: var(--map-terrain);
+}
+
+.start-map-water {
+  fill: var(--map-water);
+  stroke: var(--map-water-line);
+  stroke-opacity: 0.5;
+}
+
+.start-map-contours {
+  stroke: var(--contour);
+  stroke-opacity: 0.38;
+}
+
+.start-map-river {
+  stroke: var(--map-water-line);
+  stroke-width: 1.5;
+  stroke-opacity: 0.5;
 }
 
 .start-screen-cards {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 24px;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
 }
 
 .mode-card {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 32px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  gap: 12px;
+  padding: 28px;
+  background: var(--panel-bg);
+  border: 1px solid var(--neatline-dark);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
 }
 
 .mode-card.over {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-.mode-card-kicker {
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-text);
+  box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-lg);
 }
 
 .mode-card h2 {
   margin: 0;
   font-family: var(--font-heading);
-  font-weight: 600;
-  font-size: 26px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: 44px;
+  line-height: 0.9;
+  text-transform: uppercase;
 }
 
-.mode-card p {
+.mode-card-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.mode-card-body {
   margin: 0;
   flex: 1;
   font-size: 14px;
   line-height: 1.55;
+  color: var(--text-muted);
   text-wrap: pretty;
 }
 
 .mode-card-art {
   width: 100%;
   height: 80px;
-  stroke: var(--accent);
-  stroke-width: 2;
+  stroke: var(--route);
+  stroke-width: 2.5;
   stroke-linecap: round;
 }
 
 .mode-card-stop {
-  fill: var(--bg);
+  fill: var(--panel-bg);
+  stroke: var(--neatline-dark);
+  stroke-width: 2;
 }
 
 .mode-card-action {
@@ -97,14 +193,27 @@
   gap: 10px;
 }
 
+.mode-card-action .btn {
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
 .mode-card-note {
   font-size: 12px;
+  font-style: italic;
   color: var(--text-muted);
 }
 
 @media (max-width: 900px) {
-  .start-screen {
-    padding: 24px 16px;
+  .start-screen-header {
+    padding: 20px 16px;
+  }
+
+  .start-screen-sheet {
+    margin: 8px;
+    padding: 20px 12px;
   }
 
   .start-screen-cards {

@@ -530,7 +530,8 @@ const en: typeof pl = {
     failed: "Couldn't save the PNG.",
   },
   startScreen: {
-    intro: 'Where do you start? A GPX route and places on the map come together in one project. A collage is photos only, no map.',
+    question: 'Where do you start?',
+    intro: 'A GPX route and places on the map come together in one project. A collage is photos only, no map.',
     activityKicker: 'Activity',
     activityTitle: 'Add a GPX route',
     activityBody: 'Cycling, running, hiking. Coloring by speed or gradient, an elevation profile and stats computed from the file.',
