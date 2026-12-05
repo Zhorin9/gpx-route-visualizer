@@ -40,7 +40,8 @@ export interface MapSticker extends MapStickerSettings {
   id: number
 }
 
-export type MapStickerLookFields = Omit<MapStickerSettings, 'size' | 'margin' | 'rotation' | 'zoom' | 'pan' | 'scope'>
+type MapStickerFrameFields = 'size' | 'margin' | 'rotation' | 'zoom' | 'pan' | 'scope'
+export type MapStickerLookFields = Omit<MapStickerSettings, MapStickerFrameFields>
 
 export const stickerKind = (id: number) => `${MAP_STICKER_KIND}:${id}`
 export const stickerIdOf = (kind: string): number | null => (kind.startsWith(`${MAP_STICKER_KIND}:`) ? Number(kind.slice(MAP_STICKER_KIND.length + 1)) : null)
@@ -106,3 +107,15 @@ export const DEFAULT_MAP_STICKER: MapStickerSettings = {
   labels: true,
   ...withLook('notes', null),
 }
+
+// What "reset" brings back: size, surroundings, turn, zoom, pan and days. The look stays, as a style gave it.
+export function frameDefaults(): Pick<MapStickerSettings, MapStickerFrameFields> {
+  const { size, margin, rotation, zoom, pan, scope } = DEFAULT_MAP_STICKER
+  return { size, margin, rotation, zoom, pan, scope }
+}
+
+export const hasFrameDefaults = (sticker: Partial<MapStickerSettings>) =>
+  Object.entries(frameDefaults()).every(([key, value]) => {
+    const own = sticker[key as MapStickerFrameFields]
+    return own === undefined || JSON.stringify(own) === JSON.stringify(value)
+  })

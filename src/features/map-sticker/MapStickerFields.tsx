@@ -8,7 +8,7 @@ import { useRangeStats, useStickerColor } from '../../store/selectors'
 import { selectRouteDays, selectTrack } from '../../store/derived'
 import { archiveBaseName } from '../../utils/exportImage'
 import type { ElementVariant } from '../../utils/exportElement'
-import { DEFAULT_MAP_STICKER, resolvedShape, stickerIdOf, stickerKind, withLook, type MapSticker, type MapStickerEdge, type MapStickerLook, type MapStickerRegionPart, type MapStickerScope, type MapStickerSettings, type MapStickerShadow } from './model'
+import { DEFAULT_MAP_STICKER, frameDefaults, hasFrameDefaults, resolvedShape, stickerIdOf, stickerKind, withLook, type MapSticker, type MapStickerEdge, type MapStickerLook, type MapStickerRegionPart, type MapStickerScope, type MapStickerSettings, type MapStickerShadow } from './model'
 import useAreaRings from './useAreaRings'
 import RotationField from '../../components/fields/RotationField'
 import { IconCopy, IconMove, IconReset, IconTrash } from '../../components/icons'
@@ -175,7 +175,8 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
       />
       {shape === 'window' && <PanControls sticker={sticker} onCentre={() => update({ pan: { x: 0, y: 0 } })} />}
       <RotationField value={sticker.rotation ?? 0} onChange={(rotation) => update({ rotation })} />
-      {shape !== 'country' && (
+      {/* A country or a found region is the sticker's own outline, fitted edge to edge: there is no surroundings to set. */}
+      {shape !== 'country' && !(shape === 'region' && region) && (
         <SliderField
           label={t('mapSticker.margin')}
           unit="%"
@@ -193,6 +194,9 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
       <CheckboxField label={t('mapSticker.routeOutside')} checked={sticker.routeOutside ?? false} onChange={(routeOutside) => update({ routeOutside })} />
       <p className="hint">{t('mapSticker.hint')}</p>
       <div className="button-row">
+        <Button variant="ghost" icon={<IconReset />} disabled={hasFrameDefaults(sticker)} onClick={() => update(frameDefaults())}>
+          {t('mapSticker.reset')}
+        </Button>
         <Button icon={<IconCopy />} onClick={() => duplicate(sticker.id)}>
           {t('mapSticker.duplicate')}
         </Button>

@@ -1491,6 +1491,7 @@ const pl = {
     frame: 'Ramka',
     frames: { circle: 'Koło', rounded: 'Zaokrąglona', stamp: 'Znaczek' },
     margin: 'Okolica',
+    reset: 'Resetuj ustawienia',
     look: 'Wygląd',
     looks: { journal: 'Dziennik', notes: 'Notes', sticker: 'Naklejka', sketch: 'Szkic' },
     edge: 'Obwódka',

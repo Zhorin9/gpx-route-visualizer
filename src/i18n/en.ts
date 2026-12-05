@@ -1493,6 +1493,7 @@ const en: typeof pl = {
     frame: 'Frame',
     frames: { circle: 'Circle', rounded: 'Rounded', stamp: 'Stamp' },
     margin: 'Surroundings',
+    reset: 'Reset settings',
     look: 'Look',
     looks: { journal: 'Journal', notes: 'Notes', sticker: 'Sticker', sketch: 'Sketch' },
     edge: 'Edge',
