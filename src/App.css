@@ -11,20 +11,41 @@
   flex: 1;
   min-height: 0;
   display: flex;
-  gap: var(--space-5);
-  padding: var(--space-5);
+  gap: 0;
+  padding: 0;
   overflow: hidden;
+  background: var(--shell);
 }
 
 /* ---------- Top bar: project, undo, settings, download ---------- */
 
 .top-bar {
+  --focus: var(--focus-on-shell);
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px 20px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  padding: 8px 18px;
+  color: var(--on-shell);
+  background: var(--shell);
+  border-bottom: 1px solid var(--shell-line);
+}
+
+/* Wordmark: wide, tracked capitals; a hairline divides it from the project. */
+.top-bar-brand {
+  flex: none;
+  padding-right: 16px;
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: 15px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  border-right: 1px solid var(--shell-line);
+}
+
+@media (max-width: 640px) {
+  .top-bar-brand {
+    display: none;
+  }
 }
 
 /* The project name opens the project menu. */
@@ -46,8 +67,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-heading);
-  font-size: 18px;
-  color: var(--text);
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: 30px;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--on-shell);
   background: none;
   border: 1px solid transparent;
   border-radius: var(--radius);
@@ -56,10 +81,45 @@
 
 .top-bar-name:hover,
 .top-bar-name[aria-expanded="true"] {
-  border-color: var(--border);
+  border-color: var(--shell-line);
+}
+
+.top-bar .tag-outline {
+  font-weight: 600;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--on-shell-muted);
+  border-color: var(--toolbar-control-line);
+}
+
+.top-bar .btn-ghost {
+  color: var(--on-shell);
+}
+
+.top-bar .btn-ghost:hover:not(:disabled) {
+  background: var(--shell-line);
+}
+
+/* The one main action: route red. */
+.top-bar .btn-primary {
+  font-weight: 800;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-route);
+  background: var(--route);
+  border-color: var(--route);
+}
+
+.top-bar .btn-primary:hover:not(:disabled),
+.top-bar .btn-primary:active:not(:disabled) {
+  background: var(--route-deep);
+  border-color: var(--route-deep);
 }
 
 .project-menu-list {
+  --focus: var(--accent);
   position: absolute;
   top: calc(100% + 10px);
   left: 0;
@@ -203,24 +263,26 @@
 .settings-toggle {
   display: flex;
   padding: 7px 9px;
-  color: var(--text);
+  color: var(--on-shell);
   background: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shell-line);
   cursor: pointer;
 }
 
 .settings-toggle:hover,
 .settings-toggle.open {
-  color: var(--accent-text);
-  border-color: var(--accent);
+  color: var(--on-shell);
+  border-color: var(--on-shell-muted);
 }
 
 .settings-menu {
+  --focus: var(--accent);
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
   z-index: 50;
   width: 300px;
+  color: var(--text);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -238,9 +300,11 @@
 
 .settings-label {
   font-size: 12px;
-  letter-spacing: 0.1em;
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--text);
 }
 
 /* Kadr / Mapa */
@@ -278,9 +342,9 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  background: var(--bg);
+  border: none;
+  border-radius: 0;
   overflow: hidden;
 }
 
@@ -311,9 +375,48 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-5);
-  min-height: 56px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  min-height: 48px;
+  padding-block: var(--space-2);
+  background: var(--toolbar);
+  border-bottom: 1px solid var(--toolbar-line);
+}
+
+.canvas-toolbar .segmented {
+  border-color: var(--toolbar-control-line);
+}
+
+.canvas-toolbar .segment + .segment {
+  border-left-color: var(--toolbar-control-line);
+}
+
+/* Formats as sheet sizes: 4:5 · 9:16 · 1:1 · 16:9. */
+.format-chips {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.format-chip {
+  min-width: 44px;
+  height: 32px;
+  padding: 0 8px;
+  font-weight: 700;
+  font-stretch: var(--stretch-narrow);
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--toolbar-control-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.format-chip:hover:not(.active) {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.format-chip.active {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .toolbar-select {
@@ -643,24 +746,25 @@
 /* ---------- Panel ---------- */
 
 .panel {
-  width: 380px;
+  width: 360px;
   flex-shrink: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--panel-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: none;
+  border-radius: 0;
   overflow: hidden;
 }
 
 /* ---------- Tabs ---------- */
 
 .tabs {
+  --focus: var(--focus-on-shell);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  border-bottom: 1px solid var(--border);
+  background: var(--shell);
 }
 
 .tab {
@@ -671,22 +775,23 @@
   align-items: center;
   gap: var(--space-1);
   padding: 10px var(--space-1);
-  margin-bottom: -1px;
   background: none;
-  color: var(--text);
+  color: var(--on-shell-muted);
   border: none;
-  border-bottom: 2px solid transparent;
   cursor: pointer;
   transition: color var(--transition), background var(--transition);
 }
 
 .tab:hover {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--on-shell);
+  background: var(--shell-raised);
 }
 
 .tab.active {
-  color: var(--accent-text);
-  border-bottom-color: var(--accent);
+  --focus: var(--accent);
+  color: var(--text);
+  font-weight: 700;
+  background: var(--panel-bg);
 }
 
 .tab-label {
@@ -703,7 +808,17 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5) var(--space-5);
+  padding: var(--space-4) 18px var(--space-5);
+}
+
+/* The open tab's name as a sheet title: condensed and heavy. */
+.tab-panel-title {
+  margin: 0 0 calc(var(--space-1) * -1);
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: 44px;
+  line-height: 0.85;
+  text-transform: uppercase;
 }
 
 /* ---------- Sections ---------- */
@@ -725,9 +840,11 @@
 
 .section h2 {
   margin: 0;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-caps);
 }
 
 .button-row {
@@ -1106,8 +1223,9 @@
 }
 
 .segment.active {
-  color: var(--accent-text);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 600;
+  color: var(--on-shell);
+  background: var(--shell);
 }
 
 .segment:disabled {
@@ -1158,18 +1276,18 @@
 }
 
 .btn-primary {
-  background: var(--accent-text);
-  color: var(--on-accent);
-  border: 1px solid var(--accent-text);
+  background: var(--shell);
+  color: var(--on-shell);
+  border: 1px solid var(--shell);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-text-strong);
-  border-color: var(--accent-text-strong);
+  background: var(--shell-raised);
+  border-color: var(--shell-raised);
 }
 
 .btn-primary:active:not(:disabled) {
-  background: var(--on-accent-soft);
+  background: var(--dark-surface);
 }
 
 .btn-secondary {
@@ -1786,8 +1904,6 @@
 @media (max-width: 699px) and (orientation: portrait) {
   .app {
     flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-3);
   }
 
   .canvas-area {
@@ -1804,11 +1920,6 @@
 @media (max-height: 520px) and (orientation: landscape) {
   .top-bar {
     padding: var(--space-1) var(--space-3);
-  }
-
-  .app {
-    gap: var(--space-2);
-    padding: var(--space-2);
   }
 
   .panel {
@@ -2100,10 +2211,10 @@
   display: inline-flex;
   align-items: center;
   padding: 3px 10px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   letter-spacing: 0.02em;
   border: 1px solid transparent;
-  border-radius: calc(var(--radius) * 0.75);
+  border-radius: var(--radius-sm);
 }
 
 .tag-outline {

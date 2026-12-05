@@ -32,6 +32,7 @@ function SidePanel() {
   const setActiveTab = useAppStore((s) => s.setActiveTab)
 
   const Panel = PANELS[activeTab]
+  const activeLabel = tabs.find((tab) => tab.key === activeTab)?.label
 
   return (
     <aside className="panel">
@@ -39,6 +40,7 @@ function SidePanel() {
       <Tabs tabs={tabs.map((tab) => ({ ...tab, label: t(tab.label) }))} active={activeTab} onChange={setActiveTab} />
 
       <div className="tab-panel" role="tabpanel" id={tabPanelId(activeTab)} aria-labelledby={tabId(activeTab)} key={activeTab}>
+        {activeLabel && <h2 className="tab-panel-title">{t(activeLabel)}</h2>}
         <Panel />
       </div>
     </aside>

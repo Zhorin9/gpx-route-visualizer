@@ -16,11 +16,19 @@
 }
 
 .slide-strip.vertical {
+  --focus: var(--focus-on-shell);
   flex: none;
   min-height: 0;
   padding: var(--space-3);
+  color: var(--on-shell);
+  background: var(--shell);
   border-top: none;
-  border-right: 1px solid var(--border);
+  border-right: none;
+}
+
+.slide-strip.vertical .slide-rail-toggle,
+.slide-strip.vertical .slide-rail-count {
+  color: var(--on-shell-muted);
 }
 
 .slide-rail-toggle {
@@ -261,4 +269,47 @@
 
 .slide-menu button.danger {
   color: var(--accent-text-strong);
+}
+
+/* On the forest rail: light labels, water-blue ring for the open slide. */
+.slide-strip.vertical .slide-thumb-frame {
+  border-color: var(--shell-line);
+}
+
+.slide-strip.vertical .slide-thumb.active .slide-thumb-frame {
+  border: 2px solid var(--focus-on-shell);
+  outline: 2px solid var(--focus-on-shell);
+  outline-offset: 1px;
+}
+
+.slide-strip.vertical .slide-thumb-label {
+  color: var(--on-shell-muted);
+}
+
+.slide-strip.vertical .slide-thumb.active .slide-thumb-label {
+  font-weight: 600;
+  color: var(--on-shell);
+}
+
+.slide-strip.vertical .slide-add {
+  color: var(--on-shell);
+  border-color: var(--on-shell-muted);
+}
+
+.slide-strip.vertical .slide-add:hover {
+  background: var(--shell-raised);
+}
+
+.slide-strip.vertical .slide-add.full {
+  color: var(--on-shell-muted);
+  border-color: var(--shell-line);
+}
+
+.slide-strip.vertical .slide-thumb.drop-before::before,
+.slide-strip.vertical .slide-thumb.drop-after::after {
+  background: var(--focus-on-shell);
+}
+
+.slide-strip.vertical .slide-thumb.active .slide-thumb-body {
+  background: none;
 }

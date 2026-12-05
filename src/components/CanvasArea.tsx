@@ -9,7 +9,6 @@ import { FORMATS, FORMAT_ORDER } from '../core/formats/registry'
 import { gradientPresetName } from '../utils/gradients'
 import { layoutDef, takesOverride } from '../utils/layouts'
 import { hasManualLayout } from '../utils/reflow'
-import type { AspectKey } from '../types'
 import { canvasControls, workspaceFor } from '../core/canvas/chrome'
 import CanvasStage from './CanvasStage'
 import CenterViewSwitch from './CenterViewSwitch'
@@ -92,13 +91,13 @@ function CanvasToolbar() {
           <span className="toolbar-btn-label">{t('canvasArea.resetPosition')}</span>
         </Button>
       )}
-      <select className="toolbar-select" aria-label={t('canvasArea.format')} title={useFrameSummary()} value={aspectKey} onChange={(e) => setAspectKey(e.target.value as AspectKey)}>
+      <div className="format-chips" role="radiogroup" aria-label={t('canvasArea.format')} title={useFrameSummary()}>
         {FORMAT_ORDER.map((key) => (
-          <option key={key} value={key}>
-            {t(FORMATS[key].label)}
-          </option>
+          <button key={key} type="button" role="radio" aria-checked={key === aspectKey} title={t(FORMATS[key].label)} className={key === aspectKey ? 'format-chip active' : 'format-chip'} onClick={() => setAspectKey(key)}>
+            {key}
+          </button>
         ))}
-      </select>
+      </div>
       {customLayout && <span className="tag-custom">{t('canvasArea.movedManually')}</span>}
       {parkedSlides > 0 && (
         <span className="toolbar-hint" role="status">
