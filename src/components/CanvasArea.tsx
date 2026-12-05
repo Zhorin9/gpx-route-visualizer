@@ -25,8 +25,10 @@ import FileButton from './ui/FileButton'
 import StatusCard from './ui/StatusCard'
 import Toast from './ui/Toast'
 import PostByDefault from './PostByDefault'
+import SheetFrame, { SHEET_STRIP_HEIGHT } from './SheetFrame'
 
-const VIEWPORT_PADDING = 24
+// Room for the sheet's neatline and cartouche around the card.
+const VIEWPORT_PADDING = 44
 const PHONE_VIEWPORT_PADDING = 10
 const RAIL_MIN_AREA_WIDTH = 480
 
@@ -268,7 +270,11 @@ function FrameArea() {
   const series = !panorama && slideCount > 1 && !wholeCarousel
   const shown = series ? 1 : slideCount
   const padding = phone ? PHONE_VIEWPORT_PADDING : VIEWPORT_PADDING
-  const previewScale = width > 0 && height > 0 ? Math.min((width - padding * 2) / (w * shown), (height - padding * 2) / h, 1) : 0
+  // The map-sheet frame is for the desktop and tablet editor; a phone keeps every pixel for the card.
+  const sheet = !phone
+  const elevationStrip = sheet && hasRoute && !collage
+  const stripRoom = elevationStrip ? SHEET_STRIP_HEIGHT : 0
+  const previewScale = width > 0 && height > 0 ? Math.min((width - padding * 2) / (w * shown), (height - padding * 2 - stripRoom) / h, 1) : 0
   const stage = previewScale > 0 && <CanvasStage previewScale={previewScale} />
 
   function handleDrop(e: DragEvent) {
@@ -298,6 +304,7 @@ function FrameArea() {
         <div
           className="canvas-viewport"
           ref={viewportRef}
+          style={stripRoom ? { paddingBottom: stripRoom } : undefined}
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) select(null)
           }}
@@ -324,6 +331,7 @@ function FrameArea() {
               {collage ? t('canvasArea.dropPhotos') : t('canvasArea.dropGpxOrPhoto')}
             </div>
           )}
+          {sheet && <SheetFrame strip={elevationStrip} />}
           {safeZone && <SafeZoneToggle />}
           <MapZoomControls />
           <PostByDefault />

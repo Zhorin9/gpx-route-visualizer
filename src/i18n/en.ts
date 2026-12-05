@@ -373,6 +373,9 @@ const en: typeof pl = {
     profile: 'Elevation profile',
     hardestClimb: 'Hardest climb: {{grade}}%',
   },
+  sheet: {
+    cartouche: 'Sheet {{format}} · {{size}}',
+  },
   canvasArea: {
     toolbar: 'Preview tools',
     mapZoom: 'Map zoom',

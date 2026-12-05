@@ -371,6 +371,9 @@ const pl = {
     profile: 'Profil wysokości',
     hardestClimb: 'Najtrudniejszy podjazd: {{grade}}%',
   },
+  sheet: {
+    cartouche: 'Arkusz {{format}} · {{size}}',
+  },
   canvasArea: {
     toolbar: 'Narzędzia podglądu',
     mapZoom: 'Przybliżenie mapy',
