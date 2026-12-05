@@ -375,6 +375,10 @@ const en: typeof pl = {
   },
   sheet: {
     cartouche: 'Sheet {{format}} · {{size}}',
+    mapBehind: 'Map behind',
+    mapOff: 'Off',
+    mapDim: 'Dimmed',
+    mapFull: 'Full',
   },
   canvasArea: {
     toolbar: 'Preview tools',

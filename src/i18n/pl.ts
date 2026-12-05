@@ -373,6 +373,10 @@ const pl = {
   },
   sheet: {
     cartouche: 'Arkusz {{format}} · {{size}}',
+    mapBehind: 'Mapa w tle',
+    mapOff: 'Wył.',
+    mapDim: 'Przygaszona',
+    mapFull: 'Pełna',
   },
   canvasArea: {
     toolbar: 'Narzędzia podglądu',

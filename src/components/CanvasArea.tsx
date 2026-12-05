@@ -26,11 +26,40 @@ import StatusCard from './ui/StatusCard'
 import Toast from './ui/Toast'
 import PostByDefault from './PostByDefault'
 import SheetFrame, { SHEET_STRIP_HEIGHT } from './SheetFrame'
+import SheetMap from './SheetMap'
 
 // Room for the sheet's neatline and cartouche around the card.
 const VIEWPORT_PADDING = 44
 const PHONE_VIEWPORT_PADDING = 10
 const RAIL_MIN_AREA_WIDTH = 480
+
+// Mapa w tle: off, dimmed or full. Only where there is a route to map, and not on a phone.
+function SheetMapSwitch() {
+  const { t } = useTranslation()
+  const value = useAppStore((s) => s.sheetMap)
+  const setSheetMap = useAppStore((s) => s.setSheetMap)
+  const hasRoute = useHasRoute()
+  const collage = useAppStore((s) => s.mode === 'collage')
+  const phone = useMediaQuery(PHONE_QUERY)
+  if (!hasRoute || collage || phone) return null
+  return (
+    <div className="sheet-map-switch">
+      <span className="sheet-map-switch-label" aria-hidden="true">
+        {t('sheet.mapBehind')}
+      </span>
+      <Segmented
+        label={t('sheet.mapBehind')}
+        value={value}
+        options={[
+          { value: 'off', label: t('sheet.mapOff') },
+          { value: 'dim', label: t('sheet.mapDim') },
+          { value: 'full', label: t('sheet.mapFull') },
+        ]}
+        onChange={setSheetMap}
+      />
+    </div>
+  )
+}
 
 function CanvasToolbar() {
   const { t } = useTranslation()
@@ -93,6 +122,7 @@ function CanvasToolbar() {
           <span className="toolbar-btn-label">{t('canvasArea.resetPosition')}</span>
         </Button>
       )}
+      <SheetMapSwitch />
       <div className="format-chips" role="radiogroup" aria-label={t('canvasArea.format')} title={useFrameSummary()}>
         {FORMAT_ORDER.map((key) => (
           <button key={key} type="button" role="radio" aria-checked={key === aspectKey} title={t(FORMATS[key].label)} className={key === aspectKey ? 'format-chip active' : 'format-chip'} onClick={() => setAspectKey(key)}>
@@ -274,6 +304,7 @@ function FrameArea() {
   const sheet = !phone
   const elevationStrip = sheet && hasRoute && !collage
   const stripRoom = elevationStrip ? SHEET_STRIP_HEIGHT : 0
+  const sheetMap = useAppStore((s) => s.sheetMap)
   const previewScale = width > 0 && height > 0 ? Math.min((width - padding * 2) / (w * shown), (height - padding * 2 - stripRoom) / h, 1) : 0
   const stage = previewScale > 0 && <CanvasStage previewScale={previewScale} />
 
@@ -309,6 +340,7 @@ function FrameArea() {
             if (e.target === e.currentTarget) select(null)
           }}
         >
+          {elevationStrip && sheetMap !== 'off' && <SheetMap mode={sheetMap} />}
           {series ? (
             <div className="slide-window" style={{ width: w * previewScale, height: h * previewScale }}>
               <div style={{ transform: `translateX(${-activeSlide * w * previewScale}px)` }}>{stage}</div>

@@ -46,6 +46,7 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
     activeTab: 'media',
     subTabs: {},
     previewBackdrop: 'checkerboard',
+    sheetMap: 'dim',
     selection: null,
     addingWaypoint: false,
     routeEditable: false,
@@ -71,6 +72,7 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
       set((s) => ({ subTabs: { ...s.subTabs, [tab]: page }, centerView: 'map' }))
     },
     setPreviewBackdrop: (value) => set({ previewBackdrop: value }),
+    setSheetMap: (mode) => set({ sheetMap: mode }),
     select: (selection) => {
       get().keepPreview()
       set((s) => {

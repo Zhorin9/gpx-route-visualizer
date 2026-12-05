@@ -127,6 +127,8 @@ export interface Toast {
   error?: boolean
 }
 
+export type SheetMapMode = 'off' | 'dim' | 'full'
+
 export interface UiSlice {
   // A map project opens on Mapa, on the page it was started from (the trip planner for places).
   startProject: (mode: ProjectMode, page?: string) => void
@@ -136,6 +138,9 @@ export interface UiSlice {
   // Open page inside a tab that has sub-tabs (Mapa → Profil); the first page when unset.
   subTabs: Partial<Record<TabKey, string>>
   previewBackdrop: string
+  // The map of the route's area under the preview: never exported.
+  sheetMap: SheetMapMode
+  setSheetMap: (mode: SheetMapMode) => void
   selection: Selection | null
   addingWaypoint: boolean
   routeEditable: boolean
