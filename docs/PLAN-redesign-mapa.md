@@ -1,6 +1,6 @@
 # Plan: redesign interfejsu — kierunek „Mapa topograficzna”
 
-Status: zatwierdzony kierunek, plan do realizacji (2026-12-05).
+Status: etapy 0–6 zrobione na gałęzi `feature/redesign-mapa` (2026-12-05), czekają na przegląd.
 Makiety: kanwa „TripCard — propozycja redesignu”, strona **Kierunek** (edytor docelowy, start, pobieranie). Stare warianty są na stronie **Archiwum**.
 Kontrakt kierunku (dla agentów Impeccable): `.impeccable/surfaces/src-app-tsx.md`.
 
