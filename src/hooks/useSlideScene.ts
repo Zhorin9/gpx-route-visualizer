@@ -1,6 +1,10 @@
+import { useEffect } from 'react'
 import { FORMATS } from '../core/formats/registry'
 import { selectSeed, selectTrack } from '../store/derived'
 import { withPhotoLook } from '../utils/photoLook'
+import { ensureFontLoaded } from '../utils/fonts'
+import { RECEIPT_MONO } from '../utils/receipt'
+import { formatDateSpan } from '../utils/wrappers/routeFields'
 import { useDayBreaks, useRangeStats, useTrackDays } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { projectLook, seriesRoute } from '../utils/series'
@@ -22,7 +26,22 @@ export default function useSlideScene(): Omit<SlideScene, 'look'> & { projectLoo
   const stats = useRangeStats()
   const days = useTrackDays().length
   useAppStore((s) => s.fontsVersion)
+  const statsContent = useAppStore((s) => s.statsContent)
+  const fields = useAppStore((s) => s.wrapper.fields)
+  // The receipt's heading: the place, then the date and the start time from the track.
+  const start = route?.points[0]?.time
+  const when = start != null ? new Date(start) : null
+  const clock = when ? `${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}` : ''
+  const date = fields.date || (when ? formatDateSpan(when, when) : '')
+  const receiptHead = [fields.title || fields.place, [date, clock].filter(Boolean).join(' ')].filter(Boolean).join(' · ')
+  // The mono receipt font loads on first use; the bump redraws the slides when it is ready.
+  const monoReceipt = useAppStore((s) => s.slides.some((sl) => sl.summaryStyle === 'receipt' && sl.receiptFont !== 'project'))
+  useEffect(() => {
+    if (monoReceipt) void ensureFontLoaded(RECEIPT_MONO).then(() => useAppStore.getState().bumpFontsVersion())
+  }, [monoReceipt])
   return {
+    statKeys: statsContent.order.filter((key) => statsContent.visible[key]),
+    receiptHead,
     w,
     h,
     slides,

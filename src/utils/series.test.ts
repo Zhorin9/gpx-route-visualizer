@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { parseExif, parseExifDate } from './exif'
 import { exportFileNames } from './exportImage'
-import { applyToPhotoSlides, followSlides, insertIndex, mapDots, matchGeo, moveOrder, newSlide, projectLook, roomForSlide, seriesWarnings, slideLabel, slideNumbers } from './series'
+import { applyToPhotoSlides, figuresFromStats, followSlides, insertIndex, mapDots, matchGeo, moveOrder, newSlide, projectLook, roomForSlide, seriesWarnings, slideLabel, slideNumbers } from './series'
 import { DEFAULT_COLLAGE, DEFAULT_ROUTE_STYLE, DEFAULT_TITLE_STYLE } from '../store/defaults'
 import { INK } from './color'
-import type { GpxPoint, Photo, Slide } from '../types'
+import type { GpxPoint, Photo, Slide, StatKey } from '../types'
 
 const photoSlide = (photoId?: number): Slide => ({ ...newSlide('photos'), slots: photoId ? { 0: { photoId, zoom: 1, offsetX: 0, offsetY: 0 } } : {} })
 const frame: Slide = { layoutKey: 'g1', slots: {} }
@@ -163,3 +163,15 @@ describe('project look', () => {
     expect(look('#ebf5e9', '#ffffff').ink).toBe(INK)
   })
 })
+
+describe('receipt figures from the stats header', () => {
+  it('maps the header keys in their order and skips the ones without a figure', () => {
+    const keys: StatKey[] = ['maxElevation', 'day', 'distance', 'movingTime', 'elevation', 'time', 'avgSpeed']
+    expect(figuresFromStats(keys)).toEqual(['highest', 'distance', 'moving', 'gain', 'duration', 'avgSpeed'])
+  })
+
+  it('skips an unknown key', () => {
+    expect(figuresFromStats(['nope' as StatKey, 'distance'])).toEqual(['distance'])
+  })
+})
+

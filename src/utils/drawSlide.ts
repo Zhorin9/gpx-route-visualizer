@@ -7,8 +7,9 @@ import { fitMercator, projectWithFit } from './gpx'
 import { coverLayout } from './image'
 import { percentile } from '../core/data/smoothing'
 import { distanceIn, distanceUnit, formatDistance, formatGain, formatHeight, formatSpeed, type Units } from '../core/units'
-import { DEFAULT_BACKGROUND, DEFAULT_FIGURES, FIGURE_LABELS, slideKind, type SeriesRoute } from './series'
-import type { FigureSize, Photo, Slide, SlideLook, SummaryFigure } from '../types'
+import { DEFAULT_BACKGROUND, DEFAULT_FIGURES, FIGURE_LABELS, figuresFromStats, slideKind, type SeriesRoute } from './series'
+import { RECEIPT_MAX_LINES, RECEIPT_MONO, drawReceipt, type ReceiptContent } from './receipt'
+import type { FigureSize, Photo, Slide, SlideLook, StatKey, SummaryFigure } from '../types'
 import i18n from '../i18n'
 
 // Instagram's own interface covers about this much of the top and bottom of a post.
@@ -25,6 +26,10 @@ export interface SlideScene {
   durationMs: number | null
   gainM: number | null
   days: number
+  // The stats header's visible keys, in its order.
+  statKeys: StatKey[]
+  // The receipt's heading: route or place, then the date and start time.
+  receiptHead: string
   slides: Slide[]
   photos: Map<number, Photo>
 }
@@ -169,6 +174,26 @@ function figureValue(figure: SummaryFigure, scene: SlideScene): string {
 // Value heights in fractions of the shorter side.
 const FIGURE_SIZES: Record<FigureSize, number> = { small: 0.065, medium: 0.09, large: 0.12 }
 
+// The receipt's paper takes this much of the frame's width.
+const RECEIPT_WIDTH = 0.62
+
+function receiptContent(slide: Slide, scene: SlideScene): ReceiptContent {
+  const figures = slide.receiptFromStats ? figuresFromStats(scene.statKeys) : (slide.figures ?? DEFAULT_FIGURES)
+  const rows = [
+    ...figures.map((figure) => ({ label: i18n.t(FIGURE_LABELS[figure]).toUpperCase(), value: figureValue(figure, scene) })),
+    ...(slide.receiptLines ?? []).slice(0, RECEIPT_MAX_LINES).map((line) => ({ label: line.label.toUpperCase(), value: line.value })),
+  ]
+  return {
+    title: i18n.t('receipt.title'),
+    head: slide.receiptHead?.trim() || scene.receiptHead,
+    rows,
+    total: slide.receiptTotal?.trim() || i18n.t('receipt.totalDefault'),
+    totalLabel: i18n.t('receipt.sum'),
+    thanks: i18n.t('receipt.thanks'),
+    seed: slide.receiptHead?.trim() || scene.receiptHead || 'receipt',
+  }
+}
+
 function drawSummary(ctx: CanvasRenderingContext2D, slide: Slide, scene: SlideScene, ink: string) {
   const { w, h, look } = scene
   const u = unit(scene)
@@ -182,6 +207,13 @@ function drawSummary(ctx: CanvasRenderingContext2D, slide: Slide, scene: SlideSc
   const questionTop = h * (1 - SAFE_BAND) - pad * 0.6 - lines.length * lh
   const top = h * SAFE_BAND + pad
   const bottom = lines.length ? questionTop - u * 0.08 : h * (1 - SAFE_BAND) - pad
+
+  if (slide.summaryStyle === 'receipt') {
+    const pw = w * RECEIPT_WIDTH
+    const family = slide.receiptFont === 'project' ? look.font : RECEIPT_MONO
+    drawReceipt(ctx, receiptContent(slide, scene), { x: (w - pw) / 2, y: top, w: pw, h: bottom - top }, { family, ink, unit: u })
+    return questionBlock(ctx, lines, questionTop, scene, ink)
+  }
 
   // More than four figures go in two columns; together they shrink until they fit.
   const figures = slide.figures ?? DEFAULT_FIGURES
@@ -203,10 +235,18 @@ function drawSummary(ctx: CanvasRenderingContext2D, slide: Slide, scene: SlideSc
     text(ctx, value, x, y + size * 0.36, font(look.font, fitted), ink, 'left', 'top')
   })
 
+  questionBlock(ctx, lines, questionTop, scene, ink)
+}
+
+// The question under the figures or the receipt: a rule, then the lines.
+function questionBlock(ctx: CanvasRenderingContext2D, lines: string[], questionTop: number, scene: SlideScene, ink: string) {
   if (!lines.length) return
+  const { w, look } = scene
+  const u = unit(scene)
+  const pad = u * 0.08
   ctx.fillStyle = ink
   ctx.fillRect(pad, questionTop - u * 0.03, w - pad * 2, Math.max(2, u * 0.002))
-  lines.forEach((line, i) => text(ctx, line, pad, questionTop + i * lh, font(look.font, u * 0.042), ink, 'left', 'top'))
+  lines.forEach((line, i) => text(ctx, line, pad, questionTop + i * u * 0.055, font(look.font, u * 0.042), ink, 'left', 'top'))
 }
 
 export function drawDataSlide(ctx: CanvasRenderingContext2D, slide: Slide, scene: SlideScene) {
