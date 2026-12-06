@@ -65,6 +65,7 @@ import type { DataColorSettings } from '../features/data-color/types'
 import type { ProfileSlice } from '../features/elevation-profile/store'
 import type { ProfileSettings } from '../features/elevation-profile/types'
 import type { TravelSlice } from '../features/travel/store'
+import type { StoryTemplateId } from '../utils/storyTemplates'
 
 // Everything undo/redo covers — the user's composition, not UI chrome.
 export interface DocumentState {
@@ -248,6 +249,8 @@ export interface SeriesSlice {
   // One slide per photo, ordered along the route, or as picked without matching.
   confirmPhotoSlides: (byRoute: boolean) => void
   cancelPhotoSlides: () => void
+  // Replaces the slides after the frame with a story template's, in one undo step; returns the photos left in the pool.
+  applyStoryTemplate: (id: StoryTemplateId) => number
 }
 
 export interface RouteSlice {

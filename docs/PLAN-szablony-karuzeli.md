@@ -69,6 +69,19 @@ Szablon opowieści **nie zmienia wyglądu** (kolorów, czcionek, ramek), bo od t
 - Bez GPX → szablon nie tworzy slajdów danych.
 - Teksty użytkownika nie znikają bez ostrzeżenia.
 
+## 7. Korekty po rozpoznaniu kodu (2026-12-06, stan `4daa297`)
+
+| Założenie planu | Co jest w kodzie | Decyzja |
+|---|---|---|
+| Slajd 1 „Otwarcie” tworzony przez szablon | Slajd 0 to zawsze kadr edytora (mapa/kolaż z tytułem), nie da się go usunąć ani przenieść | „Ułóż” **nie rusza slajdu 0**: zostaje z tytułem i tekstami. W trybie kolażu, gdy kadr nie ma jeszcze zdjęć, dostaje zdjęcie otwierające. Szablon opisuje slajdy od 2. |
+| `modes: ProjectMode[]`, tryb „Podróż” | `ProjectMode = 'map' \| 'collage'`; etapy planera (`Stop`) nie mają dat | Pole `modes` wycięte. „Dzień” = część trasy (kolejny plik GPX, `dayBreaks`) wg miejsca zdjęcia; bez części trasy — data kalendarzowa z EXIF; bez obu — równy podział. |
+| Pytanie na slajdzie puenty ze zdjęciem | `question` rysuje tylko slajd `summary` | Pytanie trafia na slajd liczb; puenta to samo zdjęcie. |
+| Trzeba pilnować tekstów (`followSlides`) i warstw (`useLayerOrder`) | `reorder()` w `seriesSlice` już przenosi teksty, strzałki i naklejki rozmowy; `useLayerOrder` liczy warstwy na bieżąco | Bez nowego kodu. Dialog liczy teksty/strzałki/naklejki na slajdach 2+ i ostrzega, że znikną (undo przywraca). |
+| 16:9: przycisk nieaktywny | `prepareSeries()` przy każdym dodaniu slajdu przełącza na 4:5 z komunikatem | Zachowanie jak przy „Dodaj slajd” (spójność). |
+| Osobna strona `StoryTemplatesPage` w panelu + wejście w Media | Pamięć projektu: oszczędzać miejsce, nie dokładać regionów | Jedno wejście: pozycja w menu „+” paska slajdów → dialog z 4 kartami i ostrzeżeniem. Media i ekran startowy: etap 2. |
+
+Realny zakres: 1 nowy moduł danych + testy, 1 akcja store, 1 dialog, 1 pozycja menu, klucze i18n. Typy `Slide` bez zmian.
+
 ## Styk z innymi planami
 - `PLAN-paragon.md`: beat `summary` może mieć `summaryStyle: 'receipt'`. Jeśli paragon jeszcze nie istnieje,
   pole jest opcjonalne i ignorowane.

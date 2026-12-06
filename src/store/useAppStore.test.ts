@@ -1050,3 +1050,27 @@ describe('arrow from a caption', () => {
     expect(get().addArrowFromText(9999)).toBeNull()
   })
 })
+
+describe('story templates', () => {
+  it('replaces the slides after the frame in one undo step and drops texts on the replaced slides', () => {
+    const w = 1080
+    const before = [{ layoutKey: 'g1' as const, slots: {} }, { layoutKey: 'g1' as const, slots: {}, kind: 'summary' as const }]
+    useAppStore.setState({
+      mode: 'map',
+      aspectKey: '4:5',
+      photos: Array.from({ length: 12 }, (_, i) => fakePhoto(i + 1)),
+      slides: before,
+      texts: [makeText(1, 0, 0), { ...makeText(2, 0, 0), x: w + 50 }],
+    })
+    const left = get().applyStoryTemplate('activity')
+    // No route here: the profile and numbers are left out.
+    expect(get().slides.map((s) => s.kind ?? 'photos')).toEqual(['photos', 'photos', 'photos', 'photos', 'photos'])
+    expect(get().slides[0]).toBe(before[0])
+    expect(get().texts.map((t) => t.id)).toEqual([1])
+    expect(get().carouselKind).toBe('slides')
+    expect(left).toBe(0)
+    get().undo()
+    expect(get().slides).toBe(before)
+    expect(get().texts.map((t) => t.id)).toEqual([1, 2])
+  })
+})

@@ -313,3 +313,103 @@
 .slide-strip.vertical .slide-thumb.active .slide-thumb-body {
   background: none;
 }
+
+/* Story templates: one card per template, its slides drawn as shapes in the open format. */
+.story-dialog {
+  max-width: 560px;
+}
+
+.story-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.story-card {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.story-card:hover {
+  border-color: var(--border-strong);
+}
+
+.story-card[aria-checked='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--accent-soft);
+}
+
+.story-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.story-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 13px;
+}
+
+.story-card-name {
+  font-weight: 600;
+}
+
+.story-card-hint {
+  font-size: 12px;
+}
+
+.story-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.story-beat {
+  flex: none;
+  background: var(--map-terrain);
+  fill: color-mix(in srgb, var(--shell) 55%, transparent);
+  stroke: none;
+}
+
+.story-beat rect.backdrop {
+  fill: color-mix(in srgb, var(--shell) 25%, transparent);
+}
+
+.story-beat.frame {
+  background: var(--shell);
+}
+
+.story-beat.frame rect.title {
+  fill: var(--on-shell);
+}
+
+.story-beat.profile path {
+  fill: none;
+  stroke: var(--route);
+  stroke-width: 2;
+}
+
+.story-beat.summary rect {
+  fill: var(--contour);
+}
+
+.story-notes {
+  margin: 0 0 var(--space-3);
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.story-notes .loss {
+  color: var(--danger);
+}
