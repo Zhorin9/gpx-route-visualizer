@@ -254,7 +254,7 @@ function FramePreview({ width, height }: { width: number; height: number }) {
   const aspectKey = useAppStore((s) => s.aspectKey)
   const slideCount = useAppStore((s) => s.slides.length)
   const { w, h } = FORMATS[aspectKey]
-  return <CanvasStage previewScale={Math.min(width / (w * slideCount), height / h)} />
+  return <CanvasStage thumbnail previewScale={Math.min(width / (w * slideCount), height / h)} />
 }
 
 export default function CanvasArea() {

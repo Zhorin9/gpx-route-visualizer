@@ -61,6 +61,12 @@ export function coverLayout(imgW: number, imgH: number, boxW: number, boxH: numb
   return { width, height, x: (boxW - width) / 2 + clampedX, y: (boxH - height) / 2 + clampedY }
 }
 
+// Where a slot's photo lies inside the slot's picture area, whatever the crop: the rectangle the photo is drawn in.
+export function slotPhotoLayout(imgW: number, imgH: number, inner: Box, crop: 'fit' | 'fill' | 'manual', zoom: number, offsetX: number, offsetY: number) {
+  const l = crop === 'fit' ? containLayout(imgW, imgH, inner.w, inner.h) : coverLayout(imgW, imgH, inner.w, inner.h, zoom, offsetX, offsetY)
+  return { x: inner.x + l.x, y: inner.y + l.y, width: l.width, height: l.height }
+}
+
 const ZOOM_STEP = 0.1
 const MAX_ZOOM = 4
 

@@ -24,7 +24,8 @@ import WrapperLayer from './WrapperLayer'
 import type { SlotRect } from '../utils/layouts'
 import { clamp } from '../utils/math'
 
-export default function CanvasStage({ previewScale }: { previewScale: number }) {
+// thumbnail: the small live preview beside a workspace (the travel map); it only shows the card, so it takes no clicks and has no tools.
+export default function CanvasStage({ previewScale, thumbnail = false }: { previewScale: number; thumbnail?: boolean }) {
   const { t } = useTranslation()
   const aspectKey = useAppStore((s) => s.aspectKey)
   const allOpaque = useAllSlidesOpaque()
@@ -146,6 +147,7 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
         height={h * previewScale}
         scaleX={previewScale}
         scaleY={previewScale}
+        listening={!thumbnail}
         onMouseDown={(e) => {
           deselectAndPickSlide(e)
           mapNavigation.startPan(e)
@@ -164,9 +166,9 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
       </Stage>
 
       {/* HTML overlays, so they can never end up in an exported image. */}
-      <SlotToolbar previewScale={previewScale} />
-      <ElementToolbar />
-      {dragRect && (
+      {!thumbnail && <SlotToolbar previewScale={previewScale} />}
+      {!thumbnail && <ElementToolbar />}
+      {dragRect && !thumbnail && (
         <div
           className="drop-slot"
           style={{
@@ -180,7 +182,7 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
           {t('canvasStage.dropToAdd')}
         </div>
       )}
-      {slideCount > 1 && (
+      {slideCount > 1 && !thumbnail && (
         <div className="slide-dividers" aria-hidden="true">
           {slides.map((_, i) => (
             <div key={i} className={i === activeSlide ? 'slide-divider active' : 'slide-divider'} style={{ width: w * previewScale }}>
@@ -189,7 +191,7 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
           ))}
         </div>
       )}
-      {previewLayoutKey && previewLayoutKey !== currentLayoutKey && (
+      {!thumbnail && previewLayoutKey && previewLayoutKey !== currentLayoutKey && (
         <>
           <div
             className="layout-preview-outline"
@@ -199,7 +201,7 @@ export default function CanvasStage({ previewScale }: { previewScale: number }) 
           <span className="layout-preview-tag" style={{ left: (activeSlide + 0.5) * w * previewScale }}>{t('canvasStage.layoutPreview', { layout: t(layoutDef(previewLayoutKey).label) })}</span>
         </>
       )}
-      {safeZone && showSafeZones && (
+      {safeZone && showSafeZones && !thumbnail && (
         <div className="safe-zones" aria-hidden="true">
           <div className="safe-zone" style={{ height: safeZone.top * previewScale }}>
             <span>{t(safeZone.topLabel)}</span>

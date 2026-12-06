@@ -1,0 +1,4 @@
+# Cloudflare Pages. Cross-origin isolation for multi-threaded WebAssembly (the photo cutout); see vite.config.ts.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
