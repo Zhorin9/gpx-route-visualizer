@@ -1,6 +1,6 @@
 import { FORMATS, bottomInset } from '../core/formats/registry'
 import { profileBand } from '../features/elevation-profile/types'
-import { headerBottom, STATS_KIND } from '../features/stats/model/header'
+import { headerBottom } from '../features/stats/model/header'
 import { mapIsSeeThrough } from '../features/map/types'
 import { manualFlags } from '../utils/reflow'
 import { slideBox } from '../utils/wrappers'
@@ -25,7 +25,7 @@ function routeBox(s: AppState): [number, number, number, number] {
   if (columns) return [columns.routeW, h - bottomInset(s.aspectKey) + ROUTE_PAD_OVERLAP - profileBand(s), 0, 0]
   const stats = rangeStats(selectTrack(s), s.range, dayBreaks(selectRouteDays(s)), selectRouteParts(s))
   const title = s.texts.find((t) => t.role === 'title')
-  const header = headerBottom(s.aspectKey, title, stats, s.statsContent, s.statsStyle, s.statsLayout, s.placements[STATS_KIND], s.fontsVersion)
+  const header = headerBottom(s.aspectKey, title, stats, s.statsContent, s.statsStyle, s.statsLayout, s.fontsVersion)
   return [isRibbon(s.slides, s.carouselKind) ? w * s.slides.length : w, h, header ? header + EDGE_GAP : 0, safeZone ? safeZone.bottom + EDGE_GAP : 0]
 }
 
