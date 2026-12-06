@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
@@ -22,6 +23,14 @@ const isolation: Plugin = { name: 'cross-origin-isolation', configureServer: iso
 
 export default defineConfig({
   plugins: [react(), isolation],
+  resolve: {
+    alias: [
+      // onnxruntime-web's default build carries the asyncify runtime's loader and so pulls in its 25.6 MiB WebAssembly,
+      // over Cloudflare Pages' 25 MiB limit for a file. This build (the package's own "use-extern-wasm" variant) takes
+      // both from env.wasm.wasmPaths instead, which the cutout worker points at the plain 14 MiB build.
+      { find: /^onnxruntime-web\/webgpu$/, replacement: fileURLToPath(new URL('./node_modules/onnxruntime-web/dist/ort.webgpu.min.mjs', import.meta.url)) },
+    ],
+  },
   // MapLibre's worker imports a shared chunk, so it is built as a module.
   worker: { format: 'es' },
   build: {

@@ -3,19 +3,17 @@ import { AutoModel, AutoProcessor, RawImage, env, type PreTrainedModel, type Pro
 // The runtime's WebAssembly from our own bundle; by default transformers.js would fetch it from a CDN. The package
 // doesn't export these files, hence the path; package.json pins onnxruntime-web to the exact version transformers
 // asks for, so there is one copy, at the top of node_modules, and these files match the runtime.
-import asyncifyWasm from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm?url'
-import plainWasm from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm?url'
-import plainMjs from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs?url'
+// The plain build, not the asyncify one transformers.js picks by default: that one is only needed for WebGPU, which
+// the cutout never uses, and at 25.6 MiB it is over Cloudflare Pages' 25 MiB limit for a file (the plain one is 14).
+import wasm from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm?url'
+import mjs from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs?url'
 import type { CutoutQuality } from './quality'
 
 // Everything runs on this device: the photo never leaves the worker. Only the model is fetched, once, and the browser keeps it.
 env.allowLocalModels = false
 
-// Safari before 26 without WebGPU cannot run the asyncify build (the same rule transformers.js applies).
-const safari = /Version\/(\d+)[^ ]* .*Safari/.exec(navigator.userAgent)
-const oldSafari = !!safari && !/Chrome|Chromium|Edg/.test(navigator.userAgent) && Number(safari[1]) < 26 && !('gpu' in navigator)
 const onnx = env.backends.onnx
-if (onnx.wasm) onnx.wasm.wasmPaths = oldSafari ? { wasm: plainWasm, mjs: plainMjs } : { wasm: asyncifyWasm }
+if (onnx.wasm) onnx.wasm.wasmPaths = { wasm, mjs }
 
 interface ModelSpec {
   quality: CutoutQuality
