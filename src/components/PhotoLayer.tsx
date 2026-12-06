@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react'
+import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Circle, Group, Image as KonvaImage, Layer, Line, Rect, Text } from 'react-konva'
 import type Konva from 'konva'
@@ -13,7 +13,6 @@ import PannableCover from './PannableCover'
 import useSettled from '../hooks/useSettled'
 import { selectSeed } from '../store/derived'
 import { withPhotoLook } from '../utils/photoLook'
-import { endLivePan, setLivePan } from '../features/cutout/store'
 import { frameInsets, hasVisiblePhotos, layoutDef, ribbonSlot, slideCollage, slideSlots, slotCount, type SlotRect } from '../utils/layouts'
 import SlideBox from './SlideBox'
 import type { CollageStyle, Photo, SlotAssignment } from '../types'
@@ -40,8 +39,6 @@ function PhotoImage({ photo, assignment, inner, fit, slide, index }: { photo: Ph
   const seed = useAppStore(selectSeed)
   const img = withPhotoLook(photo.image, look, seed)
   const crop = assignment.crop ?? (fit === 'contain' ? 'fit' : 'manual')
-  // A drag cut short (the slot unmounts, an undo) never reaches onPan: its live offset must not outlive it.
-  useEffect(() => () => endLivePan(slide, index), [slide, index])
 
   if (crop === 'fit') {
     const back = coverLayout(img.width, img.height, inner.w, inner.h, 1, 0, 0)
@@ -66,11 +63,7 @@ function PhotoImage({ photo, assignment, inner, fit, slide, index }: { photo: Ph
       zoom={assignment.zoom}
       offsetX={assignment.offsetX}
       offsetY={assignment.offsetY}
-      onPanMove={assignment.cutout ? (offsetX, offsetY) => setLivePan({ slide, index, offsetX, offsetY }) : undefined}
-      onPan={(offsetX, offsetY) => {
-        updateSlot(slide, index, { offsetX, offsetY })
-        setLivePan(null)
-      }}
+      onPan={(offsetX, offsetY) => updateSlot(slide, index, { offsetX, offsetY })}
       onZoom={(zoom) => updateSlot(slide, index, { zoom })}
     />
   )

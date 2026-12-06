@@ -8,7 +8,6 @@ export const ROUTE_LAYER = 'route'
 export const elementLayer = (kind: ElementKind) => `element:${kind}`
 export const textLayer = (id: number) => `text:${id}`
 export const slotLayer = (slide: number, index: number) => `slot:${slide}:${index}`
-export const cutoutLayer = (slide: number, index: number) => `cutout:${slide}:${index}`
 
 export function layerKeyOf(selection: Selection | null): LayerKey | null {
   if (!selection) return null

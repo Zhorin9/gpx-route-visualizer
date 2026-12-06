@@ -3,8 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { canvasElements, type CanvasElementDefinition } from '../core/canvas/registry'
 import { ROUTE_LAYER, elementLayer, orderedLayers, slotLayer, textLayer, type LayerKey } from '../core/canvas/layers'
 import { useShownSlots } from '../components/PhotoLayer'
-import { useCutoutLayers } from '../features/cutout/useCutoutLayers'
-import { useHasRoute, usePanorama } from '../store/selectors'
+import { useHasRoute } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 
 function useElementLayers(def: CanvasElementDefinition): LayerKey[] {
@@ -25,9 +24,6 @@ export default function useLayerOrder(): LayerKey[] {
   // oxlint-disable-next-line react-hooks/rules-of-hooks
   const elements = canvasElements().flatMap((def) => useElementLayers(def))
   const framed = (shown ?? []).flatMap((slots, slide) => slots.filter((s) => s.kind === 'framed').map((s) => slotLayer(slide, s.index)))
-  const panorama = usePanorama()
-  const cutouts = useCutoutLayers(shown, panorama)
-  // A cutout goes above everything of its slide by default, so a title can slip behind the person.
-  const signature = [...framed, ...(hasRoute && !routeHidden ? [ROUTE_LAYER] : []), ...elements, ...textIds.map(textLayer), ...cutouts].join('|')
+  const signature = [...framed, ...(hasRoute && !routeHidden ? [ROUTE_LAYER] : []), ...elements, ...textIds.map(textLayer)].join('|')
   return useMemo(() => orderedLayers(signature ? signature.split('|') : [], stored), [signature, stored])
 }
