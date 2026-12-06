@@ -62,7 +62,8 @@ export const DEFAULT_MAP: MapSettings = {
   grain: 0,
   labels: true,
   hillshade: false,
-  creditSize: 12,
+  // The smallest the slider allows: the credit has to be there, not to be read first.
+  creditSize: 6,
   creditColor: null,
 }
 

@@ -1,0 +1,41 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "anton",
+        "createdAt": "2026-12-06T10:32:52.923Z",
+        "reason": "Example posts on the start screen show template (card) typefaces, which DESIGN.md keeps outside the interface type system; the start-screen example cards come from the approved TopoStart mock"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "cormorant garamond",
+        "createdAt": "2026-12-06T10:32:53.022Z",
+        "reason": "Example posts on the start screen show template (card) typefaces, which DESIGN.md keeps outside the interface type system; the start-screen example cards come from the approved TopoStart mock"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "bebas neue",
+        "createdAt": "2026-12-06T10:32:53.112Z",
+        "reason": "Example posts on the start screen show template (card) typefaces, which DESIGN.md keeps outside the interface type system; the start-screen example cards come from the approved TopoStart mock"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "cinzel",
+        "createdAt": "2026-12-06T11:34:39.817Z"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "lora",
+        "createdAt": "2026-12-06T11:34:39.894Z"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "caveat",
+        "createdAt": "2026-12-06T11:34:39.972Z"
+      }
+    ]
+  }
+}

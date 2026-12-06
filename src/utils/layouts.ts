@@ -34,6 +34,8 @@ const grid = (key: LayoutKey, label: TKey, cells: LayoutCell[], orientation?: La
 const creative = (key: LayoutKey, label: TKey, cells: LayoutCell[]): LayoutDef => ({ key, label, group: 'creative', cells })
 
 export const LAYOUTS: LayoutDef[] = [
+  // No photo: the slide shows its own background (a map, a colour), the route and the texts.
+  grid('g0', 'layouts.g0', []),
   grid('g1', 'layouts.g1', [cell(0, 0, 1, 1)]),
   grid('g2h', 'layouts.g2h', [cell(0, 0, 1, 0.5), cell(0, 0.5, 1, 0.5)]),
   grid('g2v', 'layouts.g2v', [cell(0, 0, 0.5, 1), cell(0.5, 0, 0.5, 1)]),
@@ -50,6 +52,7 @@ export const LAYOUTS: LayoutDef[] = [
   grid('w1b2s', 'layouts.w1b2s', [cell(0, 0, 2 * T, 1), cell(2 * T, 0, T, 0.5), cell(2 * T, 0.5, T, 0.5)], 'landscape'),
   // Leaves the side column of the landscape layout to the title and stats.
   grid('w1p', 'layouts.w1p', [cell(0, 0, 0.6, 1)], 'landscape'),
+  creative('c11', 'layouts.c11', [framed(0.18, 0.26, 0.64, 0.48)]),
   creative('c1', 'layouts.c1', [BACKDROP, framed(0.18, 0.26, 0.64, 0.48)]),
   creative('c2', 'layouts.c2', [BACKDROP, framed(0.5, 0.55, 0.42, 0.36)]),
   creative('c3', 'layouts.c3', [BACKDROP, framed(0.08, 0.36, 0.84, 0.56)]),
@@ -58,6 +61,7 @@ export const LAYOUTS: LayoutDef[] = [
   creative('c6', 'layouts.c6', [framed(0.1, 0.12, 0.52, 0.42, -8), framed(0.4, 0.2, 0.5, 0.4, 5), framed(0.14, 0.46, 0.5, 0.4, -3), framed(0.3, 0.3, 0.54, 0.44, 2)]),
   creative('c7', 'layouts.c7', [framed(0.06, 0.05, 0.4, 0.3, -3), framed(0.22, 0.26, 0.4, 0.3, 3), framed(0.38, 0.47, 0.4, 0.3, -3), framed(0.54, 0.66, 0.4, 0.3, 3)]),
   creative('c8', 'layouts.c8', [BACKDROP, framed(0.4, 0.5, 0.34, 0.3, -6), framed(0.58, 0.62, 0.34, 0.3, 4)]),
+  creative('c10', 'layouts.c10', [framed(0.14, 0.5, 0.72, 0.42, -3)]),
   creative('c9', 'layouts.c9', [framed(0.14, 0.16, 0.72, 0.62, -1), framed(0.04, 0.06, 0.32, 0.26, -8), framed(0.6, 0.66, 0.34, 0.28, 7)]),
 ]
 
@@ -70,7 +74,8 @@ export function layoutFits(def: LayoutDef, w: number, h: number): boolean {
 }
 
 export function layoutDef(key: LayoutKey): LayoutDef {
-  return LAYOUT_BY_KEY.get(key) ?? LAYOUTS[0]
+  // An unknown key keeps its photos on one full slide, never the empty layout.
+  return LAYOUT_BY_KEY.get(key) ?? LAYOUT_BY_KEY.get('g1')!
 }
 
 export interface SlotRect {
@@ -132,9 +137,21 @@ export function frameStyleFor(key: LayoutKey): FrameKind {
 
 export const slotCount = (slide: Slide) => ((slide.kind ?? 'photos') === 'photos' ? layoutDef(slide.layoutKey).cells.length : 0)
 
+// One wide photo cut into the slides.
 export function isPanorama(slides: Slide[], kind: CarouselKind) {
   return kind === 'panorama' && slides.length > 1
 }
+
+// The slides read as one picture: the background, the route and the texts run across them (a panorama, or a ribbon of photos).
+export function isRibbon(slides: Slide[], kind: CarouselKind) {
+  return kind !== 'slides' && slides.length > 1
+}
+
+// Offered in every group of the picker.
+export const NO_PHOTO_LAYOUT: LayoutKey = 'g0'
+
+// A ribbon's slide starts with a photo pinned over the shared map, so the map stays in sight.
+export const RIBBON_LAYOUT: LayoutKey = 'c10'
 
 // A panorama hides the other slides' slots.
 export function hasVisiblePhotos(slides: Slide[], kind: CarouselKind) {

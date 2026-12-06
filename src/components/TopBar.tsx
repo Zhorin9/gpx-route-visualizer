@@ -75,6 +75,9 @@ export default function TopBar() {
 
   return (
     <header className="top-bar">
+      <span className="top-bar-brand" aria-hidden="true">
+        Tripcard
+      </span>
       <ProjectMenu name={name} />
       <div className="top-bar-actions">
         <Button size="icon" variant="ghost" title={`${t('topBar.undo')} (Ctrl+Z)`} aria-label={t('topBar.undo')} onClick={undo} disabled={!canUndo}>

@@ -135,6 +135,84 @@ function EmptySlot({ inner, label, onPick }: { inner: Box; label: string; onPick
   )
 }
 
+// An empty background photo is optional: the slide's own background (a map, a colour) shows through,
+// with only a small button in the corner instead of a veil over the whole slide.
+function EmptyBackdrop({ inner, label, onPick }: { inner: Box; label: string; onPick: () => void }) {
+  const [hover, setHover] = useState(false)
+  const h = clamp(inner.h * 0.045, 34, 60)
+  const fontSize = h * 0.42
+  const width = h * 0.9 + label.length * fontSize * 0.56 + h * 0.5
+  const x = inner.x + inner.w * 0.04
+  const y = inner.y + inner.h - h - inner.h * 0.025
+  const cx = x + h * 0.55
+  const cy = y + h / 2
+  const arm = h * 0.18
+  const ink = hover ? '#ffffff' : ACCENT
+
+  function setCursor(e: Konva.KonvaEventObject<MouseEvent>, cursor: string) {
+    e.target.getStage()!.container().style.cursor = cursor
+  }
+
+  return (
+    <>
+      <Rect
+        name={UI_ONLY}
+        x={inner.x + 6}
+        y={inner.y + 6}
+        width={inner.w - 12}
+        height={inner.h - 12}
+        stroke={ACCENT}
+        strokeWidth={2}
+        strokeScaleEnabled={false}
+        dash={[14, 9]}
+        opacity={0.6}
+        listening={false}
+      />
+      <Rect
+        name={UI_ONLY}
+        x={x}
+        y={y}
+        width={width}
+        height={h}
+        cornerRadius={h / 2}
+        fill={hover ? ACCENT : 'rgba(255, 255, 255, 0.92)'}
+        stroke={ACCENT}
+        strokeWidth={2}
+        strokeScaleEnabled={false}
+        shadowColor="#2d2b2b"
+        shadowBlur={8}
+        shadowOffsetY={2}
+        shadowOpacity={0.2}
+        onClick={onPick}
+        onTap={onPick}
+        onMouseEnter={(e) => {
+          setHover(true)
+          setCursor(e, 'pointer')
+        }}
+        onMouseLeave={(e) => {
+          setHover(false)
+          setCursor(e, '')
+        }}
+      />
+      <Line name={UI_ONLY} points={[cx - arm, cy, cx + arm, cy]} stroke={ink} strokeWidth={h * 0.08} lineCap="round" listening={false} />
+      <Line name={UI_ONLY} points={[cx, cy - arm, cx, cy + arm]} stroke={ink} strokeWidth={h * 0.08} lineCap="round" listening={false} />
+      <Text
+        name={UI_ONLY}
+        x={x + h * 0.9}
+        y={y}
+        height={h}
+        verticalAlign="middle"
+        text={label}
+        fontFamily="Lora"
+        fontStyle="600"
+        fontSize={fontSize}
+        fill={ink}
+        listening={false}
+      />
+    </>
+  )
+}
+
 function SlotView({ slot, slide, frameOffsetX, collage, assignment, photo, selected, emptyLabel, order, count, dim = 0 }: SlotViewProps) {
   const { t } = useTranslation()
   const animation = usePhotoAnimation(order, count)
@@ -176,10 +254,12 @@ function SlotView({ slot, slide, frameOffsetX, collage, assignment, photo, selec
       <Group clipX={inner.x} clipY={inner.y} clipWidth={inner.w} clipHeight={inner.h}>
         {photo && assignment ? (
           <PhotoImage photo={photo} assignment={assignment} inner={inner} fit={collage.fit} slide={slide} index={slot.index} />
+        ) : slot.kind === 'backdrop' && !emptyLabel ? (
+          <EmptyBackdrop inner={inner} label={t('photoLayer.addBackdropPhoto')} onPick={() => requestPhoto({ slide, index: slot.index })} />
         ) : (
           <EmptySlot inner={inner} label={emptyLabel ?? (slot.kind === 'backdrop' ? t('photoLayer.addBackdropPhoto') : t('photoLayer.addPhoto'))} onPick={() => requestPhoto({ slide, index: slot.index })} />
         )}
-        {dim > 0 && <Rect x={inner.x} y={inner.y} width={inner.w} height={inner.h} fill="#000000" opacity={dim} listening={false} />}
+        {dim > 0 && photo && assignment && <Rect x={inner.x} y={inner.y} width={inner.w} height={inner.h} fill="#000000" opacity={dim} listening={false} />}
       </Group>
       {selected && (
         <Rect

@@ -13,6 +13,7 @@
     "deployDev": "npx wrangler pages deploy dist --project-name tripcard"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.0",
     "@fontsource/alfa-slab-one": "^5.3.0",
     "@fontsource/amatic-sc": "^5.3.0",
     "@fontsource/anton": "^5.3.0",

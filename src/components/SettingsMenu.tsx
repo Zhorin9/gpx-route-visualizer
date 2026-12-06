@@ -5,6 +5,7 @@ import { distanceUnit, type Units } from '../core/units'
 import LanguageSwitch from './LanguageSwitch'
 import ColorField from './fields/ColorField'
 import CheckboxField from './fields/CheckboxField'
+import type { SheetMapMode } from '../store/types'
 
 const DEFAULT_BACKDROP_COLOR = '#cfcccc'
 
@@ -51,6 +52,24 @@ function PreviewBackdropChoice() {
   )
 }
 
+function SheetMapChoice() {
+  const { t } = useTranslation()
+  const value = useAppStore((s) => s.sheetMap)
+  const setSheetMap = useAppStore((s) => s.setSheetMap)
+  return (
+    <Choice<SheetMapMode>
+      label={t('sheet.mapBehind')}
+      value={value}
+      options={[
+        { value: 'off', label: t('sheet.mapOff') },
+        { value: 'dim', label: t('sheet.mapDim') },
+        { value: 'full', label: t('sheet.mapFull') },
+      ]}
+      onChange={setSheetMap}
+    />
+  )
+}
+
 export default function SettingsMenu() {
   const { t } = useTranslation()
   const units = useAppStore((s) => s.statsContent.units)
@@ -81,6 +100,7 @@ export default function SettingsMenu() {
         options={[0, 1, 2].map((digits) => ({ value: String(digits), label: `${formatNumber(15.678, digits)} ${distanceUnit(units)}` }))}
         onChange={(v) => updateStatsContent({ distancePrecision: Number(v) })}
       />
+      <SheetMapChoice />
       <PreviewBackdropChoice />
       <CheckboxField label={t('topBar.loopPreview')} checked={loop} onChange={(on) => updateAnimation({ loop: on })} />
       <CheckboxField label={t('topBar.styleNewElements')} checked={styleNewElements} onChange={setStyleNewElements} />

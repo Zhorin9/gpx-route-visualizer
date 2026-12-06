@@ -11,20 +11,41 @@
   flex: 1;
   min-height: 0;
   display: flex;
-  gap: var(--space-5);
-  padding: var(--space-5);
+  gap: 0;
+  padding: 0;
   overflow: hidden;
+  background: var(--shell);
 }
 
 /* ---------- Top bar: project, undo, settings, download ---------- */
 
 .top-bar {
+  --focus: var(--focus-on-shell);
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px 20px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  padding: 8px 18px;
+  color: var(--on-shell);
+  background: var(--shell);
+  border-bottom: 1px solid var(--shell-line);
+}
+
+/* Wordmark: wide, tracked capitals; a hairline divides it from the project. */
+.top-bar-brand {
+  flex: none;
+  padding-right: 16px;
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: 15px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  border-right: 1px solid var(--shell-line);
+}
+
+@media (max-width: 640px) {
+  .top-bar-brand {
+    display: none;
+  }
 }
 
 /* The project name opens the project menu. */
@@ -46,8 +67,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-heading);
-  font-size: 18px;
-  color: var(--text);
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: 30px;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--on-shell);
   background: none;
   border: 1px solid transparent;
   border-radius: var(--radius);
@@ -56,10 +81,45 @@
 
 .top-bar-name:hover,
 .top-bar-name[aria-expanded="true"] {
-  border-color: var(--border);
+  border-color: var(--shell-line);
+}
+
+.project-menu > .tag-outline {
+  font-weight: 600;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--on-shell-muted);
+  border-color: var(--toolbar-control-line);
+}
+
+.top-bar-actions > .btn-ghost {
+  color: var(--on-shell);
+}
+
+.top-bar-actions > .btn-ghost:hover:not(:disabled) {
+  background: var(--shell-line);
+}
+
+/* The one main action: route red. */
+.top-bar-actions > .btn-primary {
+  font-weight: 800;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-route);
+  background: var(--route);
+  border-color: var(--route);
+}
+
+.top-bar-actions > .btn-primary:hover:not(:disabled),
+.top-bar-actions > .btn-primary:active:not(:disabled) {
+  background: var(--route-deep);
+  border-color: var(--route-deep);
 }
 
 .project-menu-list {
+  --focus: var(--accent);
   position: absolute;
   top: calc(100% + 10px);
   left: 0;
@@ -124,6 +184,8 @@
 }
 
 .dialog {
+  --focus: var(--accent);
+  color: var(--text);
   width: min(520px, 100%);
   display: flex;
   flex-direction: column;
@@ -134,11 +196,32 @@
   box-shadow: var(--shadow-lg);
 }
 
+/* A dialog opens under a forest band with its title, condensed like the panel's. */
+.dialog > .dialog-title,
+.dialog > .dialog-head {
+  --focus: var(--focus-on-shell);
+  margin: -24px -24px 0;
+  padding: 18px 24px 14px;
+  color: var(--on-shell);
+  background: var(--shell);
+}
+
+.dialog-head .btn-ghost {
+  color: var(--on-shell);
+}
+
+.dialog-head .btn-ghost:hover:not(:disabled) {
+  background: var(--shell-raised);
+}
+
 .dialog-title {
   margin: 0;
   font-family: var(--font-heading);
-  font-weight: 600;
-  font-size: 24px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: 36px;
+  line-height: 0.95;
+  text-transform: uppercase;
 }
 
 .dialog-actions {
@@ -173,20 +256,29 @@
 
 .mode-change-kicker {
   font-size: 12px;
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--text);
 }
 
 .mode-change-kicker.loss {
-  color: var(--accent-text);
+  color: var(--danger);
+}
+
+.mode-change-lists > div:has(.loss) {
+  margin: -8px;
+  padding: 8px;
+  background: var(--danger-soft);
 }
 
 .mode-change-warn {
   margin: 0;
   padding: 10px 12px;
   font-size: 13px;
-  border: 1px solid var(--accent);
+  border-left: 3px solid var(--danger);
+  background: var(--surface);
 }
 
 .top-bar-actions {
@@ -203,24 +295,26 @@
 .settings-toggle {
   display: flex;
   padding: 7px 9px;
-  color: var(--text);
+  color: var(--on-shell);
   background: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shell-line);
   cursor: pointer;
 }
 
 .settings-toggle:hover,
 .settings-toggle.open {
-  color: var(--accent-text);
-  border-color: var(--accent);
+  color: var(--on-shell);
+  border-color: var(--on-shell-muted);
 }
 
 .settings-menu {
+  --focus: var(--accent);
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
   z-index: 50;
   width: 300px;
+  color: var(--text);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -238,9 +332,11 @@
 
 .settings-label {
   font-size: 12px;
-  letter-spacing: 0.1em;
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--text);
 }
 
 /* Kadr / Mapa */
@@ -267,8 +363,9 @@
 }
 
 .view-switch-opt.active {
-  color: var(--accent-text);
-  border-bottom-color: var(--accent);
+  font-weight: 600;
+  color: var(--on-shell);
+  background: var(--shell);
 }
 
 .canvas-area {
@@ -278,9 +375,9 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  background: var(--bg);
+  border: none;
+  border-radius: 0;
   overflow: hidden;
 }
 
@@ -311,9 +408,48 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-5);
-  min-height: 56px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  min-height: 48px;
+  padding-block: var(--space-2);
+  background: var(--toolbar);
+  border-bottom: 1px solid var(--toolbar-line);
+}
+
+.canvas-toolbar .segmented {
+  border-color: var(--toolbar-control-line);
+}
+
+.canvas-toolbar .segment + .segment {
+  border-left-color: var(--toolbar-control-line);
+}
+
+/* Formats as sheet sizes: 4:5 · 9:16 · 1:1 · 16:9. */
+.format-chips {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.format-chip {
+  min-width: 44px;
+  height: 32px;
+  padding: 0 8px;
+  font-weight: 700;
+  font-stretch: var(--stretch-narrow);
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--toolbar-control-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.format-chip:hover:not(.active) {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.format-chip.active {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .toolbar-select {
@@ -521,8 +657,7 @@
 }
 
 .status-card.status-error {
-  border-style: solid;
-  border-color: var(--border);
+  border: 1.5px solid var(--danger);
 }
 
 .status-card > svg {
@@ -538,7 +673,11 @@
 
 .status-card h3 {
   margin: 0;
-  font-size: 22px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: 28px;
+  line-height: 1;
+  text-transform: uppercase;
 }
 
 .status-card p {
@@ -554,17 +693,28 @@
   box-shadow: var(--shadow-md);
 }
 
+/* Dragging a file over the work area: the sheet turns into one big drop zone. */
 .drop-indicator {
   position: absolute;
-  inset: var(--space-3);
+  inset: 26px;
+  z-index: 20;
   display: grid;
   place-items: center;
   border: 2px dashed var(--accent);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  color: var(--text);
-  font-weight: 600;
+  background: color-mix(in srgb, var(--accent-soft) 88%, transparent);
   pointer-events: none;
+}
+
+.drop-indicator span {
+  padding: 6px 14px;
+  font-size: 32px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 /* ---------- Toast ---------- */
@@ -578,9 +728,9 @@
   align-items: center;
   gap: 14px;
   padding: var(--space-3) var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-md);
+  background: var(--toolbar);
+  border: 1px solid var(--toolbar-line);
+  box-shadow: var(--shadow-lg);
   width: max-content;
   max-width: calc(100% - 2 * var(--space-3));
   font-size: 14px;
@@ -590,6 +740,7 @@
 
 .toast-error {
   border-color: var(--danger);
+  box-shadow: inset 3px 0 0 var(--danger), var(--shadow-lg);
 }
 
 .toast-action {
@@ -598,8 +749,10 @@
   background: none;
   border: none;
   padding: 0;
+  font-weight: 600;
   color: var(--accent-text);
   text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
@@ -643,24 +796,25 @@
 /* ---------- Panel ---------- */
 
 .panel {
-  width: 380px;
+  width: 360px;
   flex-shrink: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--panel-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: none;
+  border-radius: 0;
   overflow: hidden;
 }
 
 /* ---------- Tabs ---------- */
 
 .tabs {
+  --focus: var(--focus-on-shell);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  border-bottom: 1px solid var(--border);
+  background: var(--shell);
 }
 
 .tab {
@@ -671,22 +825,23 @@
   align-items: center;
   gap: var(--space-1);
   padding: 10px var(--space-1);
-  margin-bottom: -1px;
   background: none;
-  color: var(--text);
+  color: var(--on-shell-muted);
   border: none;
-  border-bottom: 2px solid transparent;
   cursor: pointer;
   transition: color var(--transition), background var(--transition);
 }
 
 .tab:hover {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--on-shell);
+  background: var(--shell-raised);
 }
 
 .tab.active {
-  color: var(--accent-text);
-  border-bottom-color: var(--accent);
+  --focus: var(--accent);
+  color: var(--text);
+  font-weight: 700;
+  background: var(--panel-bg);
 }
 
 .tab-label {
@@ -703,7 +858,17 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5) var(--space-5);
+  padding: var(--space-4) 18px var(--space-5);
+}
+
+/* The open tab's name as a sheet title: condensed and heavy. */
+.tab-panel-title {
+  margin: 0 0 calc(var(--space-1) * -1);
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: 44px;
+  line-height: 0.85;
+  text-transform: uppercase;
 }
 
 /* ---------- Sections ---------- */
@@ -725,9 +890,11 @@
 
 .section h2 {
   margin: 0;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-caps);
 }
 
 .button-row {
@@ -1106,8 +1273,9 @@
 }
 
 .segment.active {
-  color: var(--accent-text);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 600;
+  color: var(--on-shell);
+  background: var(--shell);
 }
 
 .segment:disabled {
@@ -1158,18 +1326,18 @@
 }
 
 .btn-primary {
-  background: var(--accent-text);
-  color: var(--on-accent);
-  border: 1px solid var(--accent-text);
+  background: var(--shell);
+  color: var(--on-shell);
+  border: 1px solid var(--shell);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-text-strong);
-  border-color: var(--accent-text-strong);
+  background: var(--shell-raised);
+  border-color: var(--shell-raised);
 }
 
 .btn-primary:active:not(:disabled) {
-  background: var(--on-accent-soft);
+  background: var(--dark-surface);
 }
 
 .btn-secondary {
@@ -1265,21 +1433,32 @@
   gap: 2px;
   padding: var(--space-1);
   white-space: nowrap;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  --focus: var(--focus-on-shell);
+  color: var(--on-shell);
+  background: var(--shell);
+  border: 1px solid var(--shell);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
 }
 
+/* Floating tools over the card: forest, like the shell. */
 .slot-toolbar .btn-ghost {
-  color: var(--text);
+  color: var(--on-shell);
+}
+
+.slot-toolbar .btn-ghost:hover:not(:disabled) {
+  background: var(--shell-raised);
+}
+
+.slot-toolbar .btn-danger {
+  color: var(--on-shell);
 }
 
 .slot-toolbar-sep {
   width: 1px;
   height: 20px;
   margin: 0 var(--space-1);
-  background: var(--border);
+  background: var(--shell-line);
 }
 
 .element-toolbar {
@@ -1294,9 +1473,9 @@
   padding: 0 var(--space-1);
   font: inherit;
   font-size: var(--text-md);
-  color: var(--text);
-  background: transparent;
-  border: 1px solid var(--border);
+  color: var(--on-shell);
+  background: var(--shell);
+  border: 1px solid var(--shell-line);
   border-radius: var(--radius);
 }
 
@@ -1786,8 +1965,6 @@
 @media (max-width: 699px) and (orientation: portrait) {
   .app {
     flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-3);
   }
 
   .canvas-area {
@@ -1804,11 +1981,6 @@
 @media (max-height: 520px) and (orientation: landscape) {
   .top-bar {
     padding: var(--space-1) var(--space-3);
-  }
-
-  .app {
-    gap: var(--space-2);
-    padding: var(--space-2);
   }
 
   .panel {
@@ -2100,10 +2272,10 @@
   display: inline-flex;
   align-items: center;
   padding: 3px 10px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   letter-spacing: 0.02em;
   border: 1px solid transparent;
-  border-radius: calc(var(--radius) * 0.75);
+  border-radius: var(--radius-sm);
 }
 
 .tag-outline {
@@ -2234,4 +2406,160 @@
   color: var(--on-accent-soft);
   background: var(--accent-soft);
   border-color: var(--accent);
+}
+
+/* ---------- Map sheet around the preview ---------- */
+
+.sheet-frame {
+  position: absolute;
+  inset: 12px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.sheet-cartouche {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  max-width: calc(100% - 96px);
+  overflow: hidden;
+  padding: 3px 8px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text);
+  background: var(--neatline-light);
+  border: 1px solid var(--toolbar-line);
+}
+
+.sheet-north {
+  position: absolute;
+  top: 14px;
+  right: 64px;
+}
+
+/* Controls on the preview keep clear of the sheet's marks. */
+.canvas-viewport:has(.sheet-frame) .canvas-corner-btn {
+  top: 30px;
+  right: 30px;
+}
+
+.canvas-viewport:has(.sheet-frame) .map-zoom {
+  right: 30px;
+  bottom: 30px;
+}
+
+.canvas-viewport:has(.sheet-strip) .map-zoom {
+  bottom: 74px;
+}
+
+.sheet-north-arrow {
+  fill: var(--neatline-dark);
+}
+
+.sheet-north text {
+  font-size: 10px;
+  font-weight: 800;
+  fill: var(--neatline-dark);
+}
+
+/* Elevation along the bottom edge of the sheet; the red tick follows the animation preview. */
+.sheet-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44px;
+  border-top: 1px solid var(--toolbar-line);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+}
+
+.sheet-strip svg {
+  display: block;
+}
+
+.sheet-strip-fill {
+  fill: color-mix(in srgb, var(--contour) 22%, transparent);
+}
+
+.sheet-strip-line {
+  fill: none;
+  stroke: var(--contour);
+  stroke-width: 1.5px;
+}
+
+.sheet-strip-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--route);
+}
+
+.sheet-strip-label {
+  position: absolute;
+  top: 3px;
+  left: 8px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* The route's area under the preview; dimmed by default so the post stays the brightest thing. */
+.sheet-map {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.sheet-map-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.sheet-map.dim {
+  opacity: 0.6;
+}
+
+.canvas-viewport > .stage-wrapper,
+.canvas-viewport > .slide-window {
+  position: relative;
+  z-index: 0;
+  box-shadow: var(--shadow-lg);
+}
+
+.sheet-map-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.sheet-map-switch + .format-chips {
+  margin-left: var(--space-3);
+}
+
+.sheet-map-switch .field {
+  gap: 0;
+}
+
+.sheet-map-switch-label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@media (max-width: 1180px) {
+  .sheet-map-switch-label {
+    display: none;
+  }
 }

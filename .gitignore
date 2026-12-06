@@ -27,3 +27,7 @@ docs/design/
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# Claude Code: skills and agents installed locally by Impeccable
+.claude/skills/
+.claude/agents/

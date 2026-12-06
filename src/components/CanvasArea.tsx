@@ -3,13 +3,12 @@ import { useTranslation } from 'react-i18next'
 import useElementSize from '../hooks/useElementSize'
 import useMediaQuery, { PHONE_QUERY } from '../hooks/useMediaQuery'
 import useGpxImport, { GPX_ACCEPT } from '../hooks/useGpxImport'
-import { useActiveSlide, useHasPhotos, useHasRoute, useManualFlags, usePanorama, usePhotoBackground } from '../store/selectors'
+import { useActiveSlide, useHasPhotos, useHasRoute, useManualFlags, usePhotoBackground, useRibbon } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS, FORMAT_ORDER } from '../core/formats/registry'
 import { gradientPresetName } from '../utils/gradients'
 import { layoutDef, takesOverride } from '../utils/layouts'
 import { hasManualLayout } from '../utils/reflow'
-import type { AspectKey } from '../types'
 import { canvasControls, workspaceFor } from '../core/canvas/chrome'
 import CanvasStage from './CanvasStage'
 import CenterViewSwitch from './CenterViewSwitch'
@@ -26,10 +25,41 @@ import FileButton from './ui/FileButton'
 import StatusCard from './ui/StatusCard'
 import Toast from './ui/Toast'
 import PostByDefault from './PostByDefault'
+import SheetFrame, { SHEET_STRIP_HEIGHT } from './SheetFrame'
+import SheetMap from './SheetMap'
 
-const VIEWPORT_PADDING = 24
+// Room for the sheet's cartouche and north arrow around the card.
+const VIEWPORT_PADDING = 40
 const PHONE_VIEWPORT_PADDING = 10
 const RAIL_MIN_AREA_WIDTH = 480
+
+// Mapa w tle: off, dimmed or full. Only where there is a route to map, and not on a phone.
+function SheetMapSwitch() {
+  const { t } = useTranslation()
+  const value = useAppStore((s) => s.sheetMap)
+  const setSheetMap = useAppStore((s) => s.setSheetMap)
+  const hasRoute = useHasRoute()
+  const collage = useAppStore((s) => s.mode === 'collage')
+  const phone = useMediaQuery(PHONE_QUERY)
+  if (!hasRoute || collage || phone) return null
+  return (
+    <div className="sheet-map-switch">
+      <span className="sheet-map-switch-label" aria-hidden="true">
+        {t('sheet.mapBehind')}
+      </span>
+      <Segmented
+        label={t('sheet.mapBehind')}
+        value={value}
+        options={[
+          { value: 'off', label: t('sheet.mapOff') },
+          { value: 'dim', label: t('sheet.mapDim') },
+          { value: 'full', label: t('sheet.mapFull') },
+        ]}
+        onChange={setSheetMap}
+      />
+    </div>
+  )
+}
 
 function CanvasToolbar() {
   const { t } = useTranslation()
@@ -48,7 +78,7 @@ function CanvasToolbar() {
   const setAspectKey = useAppStore((s) => s.setAspectKey)
   const customLayout = hasManualLayout(useManualFlags())
   const setAddingWaypoint = useAppStore((s) => s.setAddingWaypoint)
-  const seriesOfSlides = !usePanorama() && slideCount > 1
+  const seriesOfSlides = !useRibbon() && slideCount > 1
   const wholeCarousel = useAppStore((s) => s.wholeCarousel)
   const setWholeCarousel = useAppStore((s) => s.setWholeCarousel)
 
@@ -92,13 +122,14 @@ function CanvasToolbar() {
           <span className="toolbar-btn-label">{t('canvasArea.resetPosition')}</span>
         </Button>
       )}
-      <select className="toolbar-select" aria-label={t('canvasArea.format')} title={useFrameSummary()} value={aspectKey} onChange={(e) => setAspectKey(e.target.value as AspectKey)}>
+      <SheetMapSwitch />
+      <div className="format-chips" role="radiogroup" aria-label={t('canvasArea.format')} title={useFrameSummary()}>
         {FORMAT_ORDER.map((key) => (
-          <option key={key} value={key}>
-            {t(FORMATS[key].label)}
-          </option>
+          <button key={key} type="button" role="radio" aria-checked={key === aspectKey} title={t(FORMATS[key].label)} className={key === aspectKey ? 'format-chip active' : 'format-chip'} onClick={() => setAspectKey(key)}>
+            {key}
+          </button>
         ))}
-      </select>
+      </div>
       {customLayout && <span className="tag-custom">{t('canvasArea.movedManually')}</span>}
       {parkedSlides > 0 && (
         <span className="toolbar-hint" role="status">
@@ -174,8 +205,8 @@ function MapZoomControls() {
   const zoomBy = (factor: number) => setRouteTransform(zoomedAround(useAppStore.getState().routeTransform, { x: w / 2, y: h / 2 }, factor))
   return (
     <div className="map-zoom" role="group" aria-label={t('canvasArea.mapZoom')}>
-      <Button size="icon" variant="ghost" icon={<IconPlus />} aria-label={t('canvasArea.zoomIn')} title={t('canvasArea.zoomIn')} onClick={() => zoomBy(BUTTON_ZOOM_FACTOR)} />
-      <Button size="icon" variant="ghost" icon={<IconMinus />} aria-label={t('canvasArea.zoomOut')} title={t('canvasArea.zoomOut')} onClick={() => zoomBy(1 / BUTTON_ZOOM_FACTOR)} />
+      <Button size="icon" variant="ghost" icon={<IconPlus />} aria-label={t('canvasArea.zoomIn')} title={`${t('canvasArea.zoomIn')} (${t('canvasArea.wheelZoomHint')})`} onClick={() => zoomBy(BUTTON_ZOOM_FACTOR)} />
+      <Button size="icon" variant="ghost" icon={<IconMinus />} aria-label={t('canvasArea.zoomOut')} title={`${t('canvasArea.zoomOut')} (${t('canvasArea.wheelZoomHint')})`} onClick={() => zoomBy(1 / BUTTON_ZOOM_FACTOR)} />
       <Button size="icon" variant="ghost" icon={<IconFit />} aria-label={t('canvasArea.showWholeRoute')} title={t('canvasArea.showWholeRoute')} onClick={resetRouteTransform} />
     </div>
   )
@@ -250,7 +281,7 @@ function FrameArea() {
   const hasRoute = useHasRoute()
   const hasPhotos = useHasPhotos()
   const slideCount = useAppStore((s) => s.slides.length)
-  const panorama = usePanorama()
+  const ribbon = useRibbon()
   const activeSlide = useActiveSlide()
   const cellCount = useAppStore((s) => layoutDef(s.slides[0].layoutKey).cells.length)
   const select = useAppStore((s) => s.select)
@@ -263,13 +294,18 @@ function FrameArea() {
   const { w, h, safeZone } = FORMATS[aspectKey]
   // A tall frame leaves room at its side: the slides go on a rail there instead of under it.
   const rail = h > w && (phone || area.width >= RAIL_MIN_AREA_WIDTH)
-  const strip = !panorama && !(phone && slideCount === 1)
-  // A series shows the selected slide, or every slide when asked; a panorama is one picture, so it shows whole.
+  const strip = !ribbon && !(phone && slideCount === 1)
+  // A series shows the selected slide, or every slide when asked; a panorama or ribbon is one picture, so it shows whole.
   const wholeCarousel = useAppStore((s) => s.wholeCarousel)
-  const series = !panorama && slideCount > 1 && !wholeCarousel
+  const series = !ribbon && slideCount > 1 && !wholeCarousel
   const shown = series ? 1 : slideCount
   const padding = phone ? PHONE_VIEWPORT_PADDING : VIEWPORT_PADDING
-  const previewScale = width > 0 && height > 0 ? Math.min((width - padding * 2) / (w * shown), (height - padding * 2) / h, 1) : 0
+  // The map-sheet frame is for the desktop and tablet editor; a phone keeps every pixel for the card.
+  const sheet = !phone
+  const elevationStrip = sheet && hasRoute && !collage
+  const stripRoom = elevationStrip ? SHEET_STRIP_HEIGHT : 0
+  const sheetMap = useAppStore((s) => s.sheetMap)
+  const previewScale = width > 0 && height > 0 ? Math.min((width - padding * 2) / (w * shown), (height - padding * 2 - stripRoom) / h, 1) : 0
   const stage = previewScale > 0 && <CanvasStage previewScale={previewScale} />
 
   function handleDrop(e: DragEvent) {
@@ -299,10 +335,12 @@ function FrameArea() {
         <div
           className="canvas-viewport"
           ref={viewportRef}
+          style={stripRoom ? { paddingBottom: stripRoom } : undefined}
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) select(null)
           }}
         >
+          {elevationStrip && sheetMap !== 'off' && <SheetMap mode={sheetMap} />}
           {series ? (
             <div className="slide-window" style={{ width: w * previewScale, height: h * previewScale }}>
               <div style={{ transform: `translateX(${-activeSlide * w * previewScale}px)` }}>{stage}</div>
@@ -322,9 +360,10 @@ function FrameArea() {
           )}
           {dragging && (
             <div className="drop-indicator" aria-hidden="true">
-              {collage ? t('canvasArea.dropPhotos') : t('canvasArea.dropGpxOrPhoto')}
+              <span>{collage ? t('canvasArea.dropPhotos') : t('canvasArea.dropGpxOrPhoto')}</span>
             </div>
           )}
+          {sheet && <SheetFrame strip={elevationStrip} />}
           {safeZone && <SafeZoneToggle />}
           <MapZoomControls />
           <PostByDefault />

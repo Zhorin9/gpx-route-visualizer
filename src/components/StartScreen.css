@@ -1,113 +1,340 @@
-
+/* The start: a forest header with the question, then three ways in laid on a map sheet. */
 .start-screen {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 32px;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 40px;
+  background: var(--bg);
 }
 
 .start-screen-header {
+  --focus: var(--focus-on-shell);
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-5);
+  padding: 28px 48px 30px;
+  color: var(--on-shell);
+  background: var(--shell);
 }
 
-.start-screen-header .view-switch {
-  flex: none;
+.start-screen-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 760px;
 }
 
 .start-screen-header h1 {
-  margin: 0 0 6px;
+  margin: 0;
   font-family: var(--font-heading);
-  font-weight: 600;
-  font-size: 34px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: clamp(48px, 7vw, 84px);
+  line-height: 0.9;
+  text-transform: uppercase;
 }
 
 .start-screen-header p {
   margin: 0;
-  color: var(--text-muted);
+  max-width: 60ch;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--on-shell-muted);
+}
+
+.start-screen-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.start-screen-wordmark {
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: 15px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.start-screen-header .view-switch {
+  flex: none;
+  border-color: var(--shell-line);
+}
+
+.start-screen-header .view-switch-opt {
+  color: var(--on-shell);
+}
+
+.start-screen-header .view-switch-opt + .view-switch-opt {
+  border-left-color: var(--shell-line);
+}
+
+.start-screen-header .view-switch-opt.active {
+  color: var(--shell);
+  background: var(--on-shell);
+  border-bottom-color: transparent;
+}
+
+/* The sheet: a drawn map behind the three ways in. */
+.start-screen-sheet {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 48px 32px;
+  overflow: hidden;
+}
+
+.start-screen-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.65;
+}
+
+.start-map-terrain {
+  fill: var(--map-terrain);
+}
+
+.start-map-water {
+  fill: var(--map-water);
+  stroke: var(--map-water-line);
+  stroke-opacity: 0.5;
+}
+
+.start-map-contours {
+  stroke: var(--contour);
+  stroke-opacity: 0.38;
+}
+
+.start-map-river {
+  stroke: var(--map-water-line);
+  stroke-width: 1.5;
+  stroke-opacity: 0.5;
+}
+
+/* Stamped on the sheet: the cards below are examples, not the user's work. */
+.start-screen-examples {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 1;
+  padding: 4px 10px;
   font-size: 14px;
+  font-weight: 700;
+  font-stretch: 75%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--neatline-light);
+  border: 1.5px solid var(--neatline-dark);
 }
 
 .start-screen-cards {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  align-items: stretch;
+  gap: 40px;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
 }
 
+/* A way in: an example post, its name, what it does, how to start. No box around it. */
+/* Each column is centred on its example post, so the name and the button stand under it. */
 .mode-card {
+  position: relative;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 14px;
-  padding: 32px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.mode-card.over {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-.mode-card-kicker {
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-text);
+  padding: 16px;
+  text-align: center;
 }
 
 .mode-card h2 {
-  margin: 0;
+  margin: 8px 0 0;
   font-family: var(--font-heading);
-  font-weight: 600;
-  font-size: 26px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: 40px;
+  line-height: 0.95;
+  text-transform: uppercase;
 }
 
-.mode-card p {
-  margin: 0;
+/* Takes the slack, so the buttons stand on one line whatever the length of the text. */
+.mode-card-body {
   flex: 1;
+  margin: 0;
+  max-width: 34ch;
   font-size: 14px;
-  line-height: 1.55;
+  line-height: 1.5;
   text-wrap: pretty;
-}
-
-.mode-card-art {
-  width: 100%;
-  height: 80px;
-  stroke: var(--accent);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.mode-card-stop {
-  fill: var(--bg);
 }
 
 .mode-card-action {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+
+.mode-card-action .btn {
+  min-height: 44px;
+  padding-inline: 18px;
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }
 
 .mode-card-note {
-  font-size: 12px;
+  font-size: 13px;
+  font-style: italic;
   color: var(--text-muted);
 }
 
+/* Dragging a file over a way in: the whole column becomes the drop zone. */
+.mode-card-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--accent-soft) 88%, transparent);
+  border: 2px dashed var(--accent);
+}
+
+.mode-card-drop span {
+  padding: 6px 14px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: 32px;
+  text-transform: uppercase;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* Example posts: tilted prints on the sheet. */
+.mode-card-example {
+  align-self: center;
+}
+
+.example-card {
+  text-align: left;
+  width: 216px;
+  height: 270px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-lg);
+}
+
+.example-card svg {
+  flex: 1;
+  min-height: 0;
+}
+
+.example-title {
+  line-height: 1;
+}
+
+.example-activity {
+  padding: 18px 16px 12px;
+  color: var(--example-activity-ink);
+  background: var(--example-activity-paper);
+  transform: rotate(-2deg);
+}
+
+.example-activity .example-title {
+  font-family: Anton, sans-serif;
+  font-size: 30px;
+  text-transform: uppercase;
+}
+
+.example-stats {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.example-trip {
+  padding: 18px 16px 12px;
+  color: var(--example-trip-ink);
+  background: var(--example-trip-paper);
+  transform: rotate(1.5deg);
+}
+
+.example-trip .example-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.example-modes {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.example-collage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 1.4fr 1fr auto;
+  gap: 6px;
+  padding: 10px;
+  color: var(--example-collage-ink);
+  background: var(--example-collage-paper);
+  transform: rotate(-1deg);
+}
+
+.example-photo.wide,
+.example-collage .example-title {
+  grid-column: span 2;
+}
+
+.example-collage .example-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 26px;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .example-card {
+    transition: transform 0.2s ease;
+  }
+
+  .mode-card:hover .example-card {
+    transform: rotate(0deg) translateY(-4px);
+  }
+}
+
 @media (max-width: 900px) {
-  .start-screen {
-    padding: 24px 16px;
+  .start-screen-header {
+    padding: 20px 16px;
+  }
+
+  .start-screen-sheet {
+    margin: 8px;
+    padding: 20px 12px;
   }
 
   .start-screen-cards {
     grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .start-screen-examples {
+    position: static;
+    align-self: flex-start;
+    margin-bottom: 12px;
   }
 }

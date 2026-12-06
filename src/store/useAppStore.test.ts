@@ -8,6 +8,7 @@ import { lookChanged } from './slices/templatesSlice'
 import { useAppStore } from './useAppStore'
 import { makeText } from './defaults'
 import { allSlidesOpaque } from './selectors'
+import { isPanorama, isRibbon, layoutDef, slotCount } from '../utils/layouts'
 import { selectStampTime } from '../features/stamp/model'
 
 const initial = useAppStore.getState()
@@ -163,6 +164,52 @@ describe('carousel', () => {
     expect(get().slides[0].slots[0]).toMatchObject({ photoId: 1, zoom: 1 })
     get().setSlideCount(99)
     expect(get().slides).toHaveLength(5)
+  })
+
+  it('gives each slide of a ribbon its own photo pinned over the shared map', () => {
+    useAppStore.setState({ photos: [fakePhoto(1)] })
+    get().setCarousel(true)
+    get().assignPhoto(0, 0, 1)
+    get().setCarouselKind('ribbon')
+    expect(get().slides.map((sl) => sl.layoutKey)).toEqual(['c10', 'c10'])
+    expect(get().slides[0].slots[0]).toMatchObject({ photoId: 1 })
+    expect(get().collage.frame.style).toBe('polaroid')
+    get().setSlideCount(3)
+    expect(get().slides[2].layoutKey).toBe('c10')
+    expect(isRibbon(get().slides, get().carouselKind)).toBe(true)
+    expect(isPanorama(get().slides, get().carouselKind)).toBe(false)
+  })
+
+  it('takes a photo out of its slot with Delete and keeps it in the library', () => {
+    useAppStore.setState({ photos: [fakePhoto(1)] })
+    get().assignPhoto(0, 0, 1)
+    get().select({ kind: 'slot', slide: 0, index: 0 })
+    get().deleteSelection()
+    expect(get().slides[0].slots[0]).toBeUndefined()
+    expect(get().photos).toHaveLength(1)
+  })
+
+  it('leaves a ribbon slide without photos and gives them back with a layout', () => {
+    useAppStore.setState({ photos: [fakePhoto(1)] })
+    get().setCarousel(true)
+    get().setCarouselKind('ribbon')
+    get().assignPhoto(1, 0, 1)
+    get().setLayout(1, 'g0')
+    expect(slotCount(get().slides[1])).toBe(0)
+    get().setLayout(1, 'c10')
+    expect(get().slides[1].slots[0]).toMatchObject({ photoId: 1 })
+  })
+
+  it('turns a profile slide of a series into a photo slide on the ribbon', () => {
+    get().setCarousel(true)
+    get().setCarouselKind('slides')
+    useAppStore.setState((s) => ({ slides: [s.slides[0], { layoutKey: 'g1', slots: {}, kind: 'profile' }] }))
+    get().setCarouselKind('ribbon')
+    expect(get().slides[1]).toEqual({ layoutKey: 'c10', slots: {} })
+  })
+
+  it('keeps an unknown layout on one full photo', () => {
+    expect(layoutDef('zz' as never).key).toBe('g1')
   })
 
   it('starts a panorama with empty slides and can switch to separate layouts', () => {

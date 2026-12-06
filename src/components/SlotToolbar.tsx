@@ -1,7 +1,8 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from './ui/Button'
 import { IconClose, IconMinus, IconPlus, IconReplace, IconTrash, IconType, IconFit } from './icons'
-import { usePanorama, useSlideBox, useSlideSlots } from '../store/selectors'
+import { usePanorama, useRibbon, useSlideBox, useSlideSlots } from '../store/selectors'
 import { intoBox } from '../utils/wrappers'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS } from '../core/formats/registry'
@@ -13,6 +14,13 @@ import LayerButtons from './LayerButtons'
 
 export default function SlotToolbar({ previewScale }: { previewScale: number }) {
   const selection = useAppStore((s) => s.selection)
+  // The bar's own width, measured: its buttons change with the slot.
+  const barRef = useRef<HTMLDivElement>(null)
+  const [barW, setBarW] = useState(330)
+  useLayoutEffect(() => {
+    const width = barRef.current?.offsetWidth
+    if (width && Math.abs(width - barW) > 1) setBarW(width)
+  })
   const assignment = useAppStore((s) =>
     s.selection?.kind === 'slot' ? s.slides[s.selection.slide]?.slots[s.selection.index] : undefined,
   )
@@ -26,6 +34,10 @@ export default function SlotToolbar({ previewScale }: { previewScale: number }) 
   const addCaption = useAppStore((s) => s.addCaption)
   const select = useAppStore((s) => s.select)
   const panorama = usePanorama()
+  // Slides side by side on screen: a ribbon, or a series shown whole. Otherwise only the selected slide is in view.
+  const ribbon = useRibbon()
+  const wholeCarousel = useAppStore((s) => s.wholeCarousel)
+  const sideBySide = ribbon || wholeCarousel
   const slideCount = useAppStore((s) => s.slides.length)
   const slots = useSlideSlots(selection?.kind === 'slot' ? selection.slide : 0)
   const box = useSlideBox(selection?.kind === 'slot' ? selection.slide : 0)
@@ -42,10 +54,14 @@ export default function SlotToolbar({ previewScale }: { previewScale: number }) 
 
   const rad = (slot.rotation * Math.PI) / 180
   const bh = Math.abs(slot.w * Math.sin(rad)) + Math.abs(slot.h * Math.cos(rad))
-  // Keep the bar inside the frame; its width is roughly 330px.
+  // Keep the bar inside the frames (the slides sit side by side); wider than them, it centres on them.
   const frameW = FORMATS[aspectKey].w * previewScale * (panorama ? slideCount : 1)
-  const localX = clamp((slot.x + slot.w / 2) * previewScale, 170, frameW - 170)
-  const cx = localX + selection.slide * frameW
+  const slideW = FORMATS[aspectKey].w * previewScale
+  const from = sideBySide ? 0 : selection.slide * slideW
+  const to = sideBySide ? slideW * slideCount : from + slideW
+  const half = barW / 2 + 4
+  const wanted = (slot.x + slot.w / 2) * previewScale + selection.slide * frameW
+  const cx = half * 2 >= to - from ? (from + to) / 2 : clamp(wanted, from + half, to - half)
   const top = (slot.y + slot.h / 2 - bh / 2) * previewScale
   const bottom = top + bh * previewScale
   const above = top >= 52
@@ -56,7 +72,7 @@ export default function SlotToolbar({ previewScale }: { previewScale: number }) 
   const canCaption = !panorama && (slot.kind === 'framed' || framed)
 
   return (
-    <div className="slot-toolbar" style={style} role="toolbar" aria-label={t('slotToolbar.toolbar')}>
+    <div ref={barRef} className="slot-toolbar" style={style} role="toolbar" aria-label={t('slotToolbar.toolbar')}>
       <Button size="sm" variant="ghost" icon={<IconReplace />} onClick={() => requestPhoto({ slide, index })}>
         {assignment ? t('slotToolbar.replace') : t('slotToolbar.addPhoto')}
       </Button>
@@ -95,8 +111,8 @@ export default function SlotToolbar({ previewScale }: { previewScale: number }) 
               {t('slotToolbar.caption')}
             </Button>
           )}
-          <Button size="icon" variant="ghost" aria-label={t('slotToolbar.removePhoto')} onClick={() => clearSlot(slide, index)}>
-            <IconTrash />
+          <Button size="sm" variant="ghost" icon={<IconTrash />} title={t('slotToolbar.removePhotoHint')} onClick={() => clearSlot(slide, index)}>
+            {t('slotToolbar.removePhoto')}
           </Button>
         </>
       )}

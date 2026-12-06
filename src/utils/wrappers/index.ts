@@ -1,4 +1,4 @@
-import { isPanorama } from '../layouts'
+import { isRibbon } from '../layouts'
 import { rad, type ContentBox } from './box'
 import type { WrapperDef, WrapperScene } from './paint'
 import { album } from './album'
@@ -42,10 +42,10 @@ export function contentBox(id: WrapperId, w: number, h: number, fields: Wrapper[
   return { x: room.l * u + (aw - w * s) / 2, y: room.t * u + (ah - h * s) / 2, w: w * s, h: h * s, rotation }
 }
 
-// null: full-bleed (no wrapper, a postmark over the content, an excepted slide, a panorama).
+// null: full-bleed (no wrapper, a postmark over the content, an excepted slide, a panorama or ribbon).
 export function slideBox(s: { wrapper: Wrapper; slides: Slide[]; carouselKind: CarouselKind }, index: number, w: number, h: number): ContentBox | null {
   const { id, fields } = s.wrapper
-  if (id === 'none' || id === 'postmark' || s.slides[index]?.wrapperOff || isPanorama(s.slides, s.carouselKind)) return null
+  if (id === 'none' || id === 'postmark' || s.slides[index]?.wrapperOff || isRibbon(s.slides, s.carouselKind)) return null
   return contentBox(id, w, h, fields)
 }
 

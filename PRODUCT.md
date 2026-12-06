@@ -13,6 +13,8 @@ Two audiences carry equal weight; neither leads product decisions.
 - **Amateur athletes**: cyclists, runners and hikers with a GPX file from Garmin, Strava or Komoot who want to post a ride, run or hike on Instagram with its route, profile and stats.
 - **Travellers**: people posting a holiday or a trip, where photos and places come first and a GPX file exists only sometimes.
 
+Both come to it as creators: people who want their Instagram and other social posts to look better and more their own, so the editor itself should feel like a creative tool with character, not a generic form.
+
 The job is the same for both: turn a trip into a finished post, story, carousel or route video without putting it together across several programs.
 
 The interface is Polish first (the default and the fallback) with English as a full second locale, chosen from the browser language or the user's saved choice.

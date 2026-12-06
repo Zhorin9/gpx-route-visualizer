@@ -5,10 +5,10 @@ import { useActiveSlide } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import useDismiss from '../hooks/useDismiss'
 import { FORMATS } from '../core/formats/registry'
-import { layoutDef, slotCount } from '../utils/layouts'
+import { layoutDef } from '../utils/layouts'
 import LayoutCells from './LayoutCells'
 import { drawDataSlide } from '../utils/drawSlide'
-import { LIMIT_MESSAGE, kindBlocker, roomForSlide, slideLabel, slideNumbers } from '../utils/series'
+import { LIMIT_MESSAGE, kindBlocker, roomForSlide, slideKind, slideLabel, slideNumbers } from '../utils/series'
 import useSlideScene from '../hooks/useSlideScene'
 import type { Slide, SlideKind } from '../types'
 import type { TKey } from '../i18n'
@@ -241,7 +241,7 @@ export default function SlideStrip({ vertical }: { vertical: boolean }) {
                 onClick={() => setActiveSlide(index)}
               >
                 <span className="slide-thumb-frame" style={thumb}>
-                  {slotCount(slide) ? <PhotoThumb slide={slide} {...thumb} /> : <DataThumb slide={slide} {...thumb} />}
+                  {slideKind(slide) === 'photos' ? <PhotoThumb slide={slide} {...thumb} /> : <DataThumb slide={slide} {...thumb} />}
                   <span className="slide-thumb-number">{n ?? '—'}</span>
                 </span>
                 <span className="slide-thumb-label">{slideLabel(slide, index, mode)}</span>

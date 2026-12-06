@@ -6,6 +6,9 @@ import { fromBox, type ContentBox } from '../utils/wrappers/box'
 
 const WHEEL_ZOOM_RATE = 0.002
 
+// Browsers report a trackpad pinch as a wheel event with ctrlKey set.
+export const wantsZoom = (e: Pick<WheelEvent, 'ctrlKey' | 'metaKey'>): boolean => e.ctrlKey || e.metaKey
+
 export function useMapNavigable(): boolean {
   const mapShown = useAppStore((s) => s.collage.bgKind === 'map')
   return useHasRoute() && mapShown
@@ -18,7 +21,8 @@ export default function useMapNavigation(previewScale: number, box: ContentBox |
 
   function zoomAtPointer(e: Konva.KonvaEventObject<WheelEvent>) {
     const pointer = e.target.getStage()?.getPointerPosition()
-    if (!navigable || e.evt.defaultPrevented || !pointer) return
+    // A plain wheel is scrolling, not zooming: the map would jump at every brush of the wheel. Ctrl (or Cmd, or a trackpad pinch) zooms.
+    if (!navigable || e.evt.defaultPrevented || !pointer || !wantsZoom(e.evt)) return
     e.evt.preventDefault()
     const at = inRouteSpace(pointer.x / previewScale, pointer.y / previewScale)
     setRouteTransform(zoomedAround(useAppStore.getState().routeTransform, at, Math.exp(-e.evt.deltaY * WHEEL_ZOOM_RATE)))

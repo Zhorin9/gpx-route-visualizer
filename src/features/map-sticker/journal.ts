@@ -23,7 +23,7 @@ export function journalCarousel(s: Pick<DocumentState, 'aspectKey' | 'slides' | 
   const mapStickers = [...arranged, ...s.mapStickers.slice(arranged.length)]
   const placements = {
     ...s.placements,
-    [stickerKind(whole.id)]: { x: s.carouselKind === 'panorama' ? w * (1 - WHOLE_SIZE / 2) : w * (1 - WHOLE_SIZE - DAY_INSET), y: h * TOP },
+    [stickerKind(whole.id)]: { x: s.carouselKind !== 'slides' ? w * (1 - WHOLE_SIZE / 2) : w * (1 - WHOLE_SIZE - DAY_INSET), y: h * TOP },
     ...Object.fromEntries(days.map((m, i) => [stickerKind(m.id), { x: dayIndexes[i] * w + w * (1 - DAY_SIZE - DAY_INSET), y: h * TOP }])),
   }
   const stickers = arranged.map((m) => elementLayer(stickerKind(m.id)))
