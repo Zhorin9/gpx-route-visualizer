@@ -8,7 +8,7 @@ import { lookChanged } from './slices/templatesSlice'
 import { useAppStore } from './useAppStore'
 import { makeText } from './defaults'
 import { allSlidesOpaque } from './selectors'
-import { isPanorama, isRibbon, slotCount } from '../utils/layouts'
+import { isPanorama, isRibbon, layoutDef, slotCount } from '../utils/layouts'
 import { selectStampTime } from '../features/stamp/model'
 
 const initial = useAppStore.getState()
@@ -198,6 +198,18 @@ describe('carousel', () => {
     expect(slotCount(get().slides[1])).toBe(0)
     get().setLayout(1, 'c10')
     expect(get().slides[1].slots[0]).toMatchObject({ photoId: 1 })
+  })
+
+  it('turns a profile slide of a series into a photo slide on the ribbon', () => {
+    get().setCarousel(true)
+    get().setCarouselKind('slides')
+    useAppStore.setState((s) => ({ slides: [s.slides[0], { layoutKey: 'g1', slots: {}, kind: 'profile' }] }))
+    get().setCarouselKind('ribbon')
+    expect(get().slides[1]).toEqual({ layoutKey: 'c10', slots: {} })
+  })
+
+  it('keeps an unknown layout on one full photo', () => {
+    expect(layoutDef('zz' as never).key).toBe('g1')
   })
 
   it('starts a panorama with empty slides and can switch to separate layouts', () => {

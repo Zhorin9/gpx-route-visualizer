@@ -263,12 +263,17 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
       if (get().carouselKind === kind) return
       commit('carousel:kind', (s) => {
         // A photo filling its slide would hide the shared map: a ribbon pins it over the map instead (the photo keeps its slot).
-        const pinned = kind === 'ribbon' && s.slides.some((sl) => sl.layoutKey === 'g1')
+        // A profile or summary slide of a series has no place on the ribbon: it becomes a photo slide (undo brings it back).
+        const toRibbon = (sl: Slide): Slide => {
+          if ((sl.kind ?? 'photos') !== 'photos') return { layoutKey: RIBBON_LAYOUT, slots: {} }
+          return sl.layoutKey === 'g1' ? { ...sl, layoutKey: RIBBON_LAYOUT } : sl
+        }
+        const pinned = kind === 'ribbon' && s.slides.some((sl) => toRibbon(sl) !== sl)
         return {
           carouselKind: kind,
           activeSlide: 0,
           selection: s.selection?.kind === 'slot' ? null : s.selection,
-          slides: panoramaRecentred(pinned ? s.slides.map((sl) => (sl.layoutKey === 'g1' ? { ...sl, layoutKey: RIBBON_LAYOUT } : sl)) : s.slides),
+          slides: panoramaRecentred(pinned ? s.slides.map(toRibbon) : s.slides),
           ...(pinned && { collage: { ...s.collage, frame: { ...s.collage.frame, style: frameStyleFor(RIBBON_LAYOUT) } } }),
         }
       })

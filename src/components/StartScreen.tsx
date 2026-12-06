@@ -131,7 +131,7 @@ export default function StartScreen() {
     startProject(mode, page)
     // A collage opens on a grid with a slot for every photo, when there is one.
     const photos = Array.from(files ?? []).filter((f) => f.type.startsWith('image/')).length
-    const grid = LAYOUTS.find((l) => l.group === 'grid' && l.cells.length === photos && layoutFits(l, format.w, format.h))
+    const grid = photos > 0 ? LAYOUTS.find((l) => l.group === 'grid' && l.cells.length === photos && layoutFits(l, format.w, format.h)) : undefined
     if (mode === 'collage' && grid) setLayout(0, grid.key)
     if (files) importFiles(files)
   }

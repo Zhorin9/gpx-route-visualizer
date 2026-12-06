@@ -74,7 +74,8 @@ export function layoutFits(def: LayoutDef, w: number, h: number): boolean {
 }
 
 export function layoutDef(key: LayoutKey): LayoutDef {
-  return LAYOUT_BY_KEY.get(key) ?? LAYOUTS[0]
+  // An unknown key keeps its photos on one full slide, never the empty layout.
+  return LAYOUT_BY_KEY.get(key) ?? LAYOUT_BY_KEY.get('g1')!
 }
 
 export interface SlotRect {
