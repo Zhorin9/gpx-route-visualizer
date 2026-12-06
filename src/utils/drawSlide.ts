@@ -184,7 +184,7 @@ function receiptContent(slide: Slide, scene: SlideScene): ReceiptContent {
     ...(slide.receiptLines ?? []).slice(0, RECEIPT_MAX_LINES).map((line) => ({ label: line.label.toUpperCase(), value: line.value })),
   ]
   return {
-    title: `TRIPCARD · ${i18n.t('receipt.title')}`,
+    title: i18n.t('receipt.title'),
     head: scene.receiptHead,
     rows,
     total: slide.receiptTotal?.trim() || i18n.t('receipt.totalDefault'),
