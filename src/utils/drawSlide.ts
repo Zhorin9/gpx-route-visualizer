@@ -8,7 +8,7 @@ import { coverLayout } from './image'
 import { percentile } from '../core/data/smoothing'
 import { distanceIn, distanceUnit, formatDistance, formatGain, formatHeight, formatSpeed, type Units } from '../core/units'
 import { DEFAULT_BACKGROUND, DEFAULT_FIGURES, FIGURE_LABELS, figuresFromStats, slideKind, type SeriesRoute } from './series'
-import { RECEIPT_MAX_LINES, RECEIPT_MONO, drawReceipt, type ReceiptContent } from './receipt'
+import { RECEIPT_MAX_LINES, RECEIPT_MONO, drawReceipt, receiptInk, type ReceiptContent } from './receipt'
 import type { FigureSize, Photo, Slide, SlideLook, StatKey, SummaryFigure } from '../types'
 import i18n from '../i18n'
 
@@ -178,10 +178,13 @@ const FIGURE_SIZES: Record<FigureSize, number> = { small: 0.065, medium: 0.09, l
 const RECEIPT_WIDTH = 0.62
 
 function receiptContent(slide: Slide, scene: SlideScene): ReceiptContent {
-  const figures = slide.receiptFromStats ? figuresFromStats(scene.statKeys) : (slide.figures ?? DEFAULT_FIGURES)
+  // A stats header with no numbers in it (only the day, or every chip hidden) falls back to the slide's own.
+  const fromStats = slide.receiptFromStats ? figuresFromStats(scene.statKeys) : []
+  const figures = fromStats.length ? fromStats : (slide.figures ?? DEFAULT_FIGURES)
+  const own = (slide.receiptLines ?? []).slice(0, RECEIPT_MAX_LINES).filter((line) => line.label.trim() || line.value.trim())
   const rows = [
     ...figures.map((figure) => ({ label: i18n.t(FIGURE_LABELS[figure]).toUpperCase(), value: figureValue(figure, scene) })),
-    ...(slide.receiptLines ?? []).slice(0, RECEIPT_MAX_LINES).map((line) => ({ label: line.label.toUpperCase(), value: line.value })),
+    ...own.map((line) => ({ label: line.label.toUpperCase(), value: line.value })),
   ]
   return {
     title: i18n.t('receipt.title'),
@@ -190,7 +193,8 @@ function receiptContent(slide: Slide, scene: SlideScene): ReceiptContent {
     total: slide.receiptTotal?.trim() || i18n.t('receipt.totalDefault'),
     totalLabel: i18n.t('receipt.sum'),
     thanks: i18n.t('receipt.thanks'),
-    seed: slide.receiptHead?.trim() || scene.receiptHead || 'receipt',
+    // From the route, not the edited heading: the code doesn't change while the heading is typed.
+    seed: scene.receiptHead || 'receipt',
   }
 }
 
@@ -211,7 +215,7 @@ function drawSummary(ctx: CanvasRenderingContext2D, slide: Slide, scene: SlideSc
   if (slide.summaryStyle === 'receipt') {
     const pw = w * RECEIPT_WIDTH
     const family = slide.receiptFont === 'project' ? look.font : RECEIPT_MONO
-    drawReceipt(ctx, receiptContent(slide, scene), { x: (w - pw) / 2, y: top, w: pw, h: bottom - top }, { family, ink, unit: u })
+    drawReceipt(ctx, receiptContent(slide, scene), { x: (w - pw) / 2, y: top, w: pw, h: bottom - top }, { family, ink: receiptInk(look.ink), unit: u })
     return questionBlock(ctx, lines, questionTop, scene, ink)
   }
 

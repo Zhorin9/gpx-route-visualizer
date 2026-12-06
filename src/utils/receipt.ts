@@ -1,5 +1,6 @@
 import type { Box } from './geometry'
-import { drawText } from './canvasText'
+import { drawText, fitText } from './canvasText'
+import { INK, contrastRatio } from './color'
 import { canvasFont } from './fonts'
 import { noShadow, shadow } from './wrappers/paint'
 import type { ReceiptLine } from '../types'
@@ -12,6 +13,12 @@ const TILT = (-2 * Math.PI) / 180
 export const RECEIPT_MAX_LINES = 6
 // The default receipt font, whatever the project's look.
 export const RECEIPT_MONO = 'JetBrains Mono'
+
+// The receipt's own ink: the look's ink when it reads on the paper, else the default dark ink. The slide's
+// background never decides it: a dark photo behind the receipt doesn't make the paper dark.
+export function receiptInk(lookInk: string): string {
+  return contrastRatio(lookInk, RECEIPT_PAPER) >= 4.5 ? lookInk : INK
+}
 
 // Positions in line heights, from the paper's top edge.
 const TITLE_AT = 0.9
@@ -36,30 +43,34 @@ export interface ReceiptLayout {
   barcode: number
   thanks: number
   height: number
-  // False when the lines don't fit even at the smallest size.
+  // False when some items were left off: they don't fit even at the smallest size.
   fits: boolean
 }
 
-// The font shrinks until the receipt fits the height it is given, down to minFont.
+// The font shrinks until the receipt fits the height it is given, down to minFont; at that size the
+// items that still don't fit are left off (items holds only the ones laid out), never drawn past the paper.
 export function receiptLayout(itemCount: number, maxHeight: number, startFont: number, minFont: number): ReceiptLayout {
-  const heightAt = (size: number) => (ITEMS_AT + itemCount + TOTAL_GAP + BARCODE_GAP + THANKS_GAP + BOTTOM_PAD) * size * LINE
+  const fixed = ITEMS_AT + TOTAL_GAP + BARCODE_GAP + THANKS_GAP + BOTTOM_PAD
+  const heightAt = (size: number, items: number) => (fixed + items) * size * LINE
   let fontSize = startFont
-  while (heightAt(fontSize) > maxHeight && fontSize > minFont) fontSize = Math.max(minFont, fontSize * 0.94)
+  while (heightAt(fontSize, itemCount) > maxHeight && fontSize > minFont) fontSize = Math.max(minFont, fontSize * 0.94)
+  const room = Math.floor(maxHeight / (fontSize * LINE) - fixed + 1e-9)
+  const shown = Math.max(0, Math.min(itemCount, room))
   const lineH = fontSize * LINE
   const at = (k: number) => k * lineH
-  const total = at(ITEMS_AT + itemCount + TOTAL_GAP)
+  const total = at(ITEMS_AT + shown + TOTAL_GAP)
   return {
     fontSize,
     lineH,
     title: at(TITLE_AT),
     head: at(HEAD_AT),
     rule: at(RULE_AT),
-    items: Array.from({ length: itemCount }, (_, i) => at(ITEMS_AT + i)),
+    items: Array.from({ length: shown }, (_, i) => at(ITEMS_AT + i)),
     total,
     barcode: total + at(BARCODE_GAP),
     thanks: total + at(BARCODE_GAP + THANKS_GAP),
-    height: heightAt(fontSize),
-    fits: heightAt(fontSize) <= maxHeight,
+    height: heightAt(fontSize, shown),
+    fits: shown === itemCount,
   }
 }
 
@@ -122,10 +133,33 @@ export function drawReceipt(ctx: CanvasRenderingContext2D, content: ReceiptConte
   ctx.fill()
   noShadow(ctx)
 
-  ctx.fillStyle = ink
-  const line = (y: number, value: string, align: CanvasTextAlign, x: number) => {
+  const inner = pw - pad * 2
+  // Every line is fitted to the paper and returns its width. A heading shrinks a little before it is cut with
+  // an ellipsis; a row keeps the size of the others and is only cut.
+  const line = (y: number, value: string, align: CanvasTextAlign, x: number, maxW = inner, shrink = true) => {
+    const fits = (text: string) => ctx.measureText(text).width <= maxW
+    let fitted = value
+    if (shrink) fitted = fitText(ctx, value, Math.max(1, maxW), family, size)
+    else {
+      ctx.font = font(size)
+      if (!fits(value)) {
+        let cut = value
+        while (cut.length > 1 && !fits(`${cut}…`)) cut = cut.slice(0, -1)
+        fitted = `${cut.trimEnd()}…`
+      }
+    }
+    drawText(ctx, fitted, x, y0 + y, ink, align, 'top')
+    return ctx.measureText(fitted).width
+  }
+  // The value keeps its room first, the label takes the rest; dots fill what is left between them.
+  const row = (y: number, label: string, value: string) => {
     ctx.font = font(size)
-    drawText(ctx, value, x, y0 + y, ink, align, 'top')
+    const dot = ctx.measureText('.').width
+    const valueW = line(y, value, 'right', x0 + pw - pad, inner * 0.5, false)
+    const labelW = line(y, label, 'left', x0 + pad, inner - valueW - dot * 3, false)
+    ctx.font = font(size)
+    const count = Math.floor((inner - labelW - valueW - dot * 3) / dot)
+    if (count > 0) drawText(ctx, '.'.repeat(count), x0 + pad + labelW + dot, y0 + y, ink, 'left', 'top')
   }
   const dashed = (y: number) => {
     ctx.save()
@@ -143,21 +177,9 @@ export function drawReceipt(ctx: CanvasRenderingContext2D, content: ReceiptConte
   line(lay.title, content.title, 'center', 0)
   line(lay.head, content.head, 'center', 0)
   dashed(lay.rule)
-  content.rows.forEach((row, i) => {
-    const y = lay.items[i]
-    ctx.font = font(size)
-    line(y, row.label, 'left', x0 + pad)
-    line(y, row.value, 'right', x0 + pw - pad)
-    // Dots fill the space between the label and the value.
-    const labelEnd = x0 + pad + ctx.measureText(row.label).width
-    const valueStart = x0 + pw - pad - ctx.measureText(row.value).width
-    const dot = ctx.measureText('.').width
-    const count = Math.floor((valueStart - labelEnd - dot * 3) / dot)
-    if (count > 0) line(y, '.'.repeat(count), 'left', labelEnd + dot)
-  })
+  lay.items.forEach((y, i) => row(y, content.rows[i].label, content.rows[i].value))
   dashed(lay.total - lay.lineH * 0.35)
-  line(lay.total, content.totalLabel, 'left', x0 + pad)
-  line(lay.total, content.total, 'right', x0 + pw - pad)
+  row(lay.total, content.totalLabel, content.total)
 
   // Barcode: a decoration that is the same for the same route.
   const widths = barcodeWidths(content.seed, 40)
@@ -166,6 +188,7 @@ export function drawReceipt(ctx: CanvasRenderingContext2D, content: ReceiptConte
   let bx = x0 + pad
   widths.forEach((w, i) => {
     const wpx = (w / sum) * bw
+    ctx.fillStyle = ink
     if (i % 2 === 0) ctx.fillRect(bx, y0 + lay.barcode, wpx, lay.lineH * 0.9)
     bx += wpx
   })
