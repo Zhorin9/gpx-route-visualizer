@@ -66,7 +66,7 @@ export function MapCreditFields() {
   const updateMap = useAppStore((s) => s.updateMap)
   return (
     <>
-      <SliderField label={t('map.creditSize')} unit="px" min={8} max={24} value={map.creditSize} defaultValue={DEFAULT_MAP.creditSize} onChange={(creditSize) => updateMap({ creditSize })} />
+      <SliderField label={t('map.creditSize')} unit="px" min={6} max={24} value={map.creditSize} defaultValue={DEFAULT_MAP.creditSize} onChange={(creditSize) => updateMap({ creditSize })} />
       <ColorField label={t('map.creditColor')} value={map.creditColor ?? textColor} onChange={(creditColor) => updateMap({ creditColor })} />
     </>
   )
