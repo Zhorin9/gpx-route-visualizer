@@ -383,6 +383,7 @@ const en: typeof pl = {
   canvasArea: {
     toolbar: 'Preview tools',
     mapZoom: 'Map zoom',
+    wheelZoomHint: 'Ctrl + mouse wheel',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     showWholeRoute: 'Show the whole route',

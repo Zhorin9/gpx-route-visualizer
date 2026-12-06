@@ -381,6 +381,7 @@ const pl = {
   canvasArea: {
     toolbar: 'Narzędzia podglądu',
     mapZoom: 'Przybliżenie mapy',
+    wheelZoomHint: 'Ctrl + kółko myszy',
     zoomIn: 'Przybliż',
     zoomOut: 'Oddal',
     showWholeRoute: 'Pokaż całą trasę',

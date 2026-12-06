@@ -205,8 +205,8 @@ function MapZoomControls() {
   const zoomBy = (factor: number) => setRouteTransform(zoomedAround(useAppStore.getState().routeTransform, { x: w / 2, y: h / 2 }, factor))
   return (
     <div className="map-zoom" role="group" aria-label={t('canvasArea.mapZoom')}>
-      <Button size="icon" variant="ghost" icon={<IconPlus />} aria-label={t('canvasArea.zoomIn')} title={t('canvasArea.zoomIn')} onClick={() => zoomBy(BUTTON_ZOOM_FACTOR)} />
-      <Button size="icon" variant="ghost" icon={<IconMinus />} aria-label={t('canvasArea.zoomOut')} title={t('canvasArea.zoomOut')} onClick={() => zoomBy(1 / BUTTON_ZOOM_FACTOR)} />
+      <Button size="icon" variant="ghost" icon={<IconPlus />} aria-label={t('canvasArea.zoomIn')} title={`${t('canvasArea.zoomIn')} (${t('canvasArea.wheelZoomHint')})`} onClick={() => zoomBy(BUTTON_ZOOM_FACTOR)} />
+      <Button size="icon" variant="ghost" icon={<IconMinus />} aria-label={t('canvasArea.zoomOut')} title={`${t('canvasArea.zoomOut')} (${t('canvasArea.wheelZoomHint')})`} onClick={() => zoomBy(1 / BUTTON_ZOOM_FACTOR)} />
       <Button size="icon" variant="ghost" icon={<IconFit />} aria-label={t('canvasArea.showWholeRoute')} title={t('canvasArea.showWholeRoute')} onClick={resetRouteTransform} />
     </div>
   )
