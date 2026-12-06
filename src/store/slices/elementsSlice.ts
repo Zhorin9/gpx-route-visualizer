@@ -164,6 +164,7 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
     setKicker: (patch) => commit('kicker', (s) => ({ kicker: { ...s.kicker, ...patch } })),
     setStamp: (stamp) => commit('stamp', { stamp, ...(stamp ? null : { selection: null }) }),
     setStampTime: (stampTime) => commit('stamp', { stampTime }),
+    updateWeather: (patch) => commit(`weather:${Object.keys(patch).join()}`, (s) => ({ weather: { ...s.weather, ...patch } })),
     updatePhotoLook: (patch) => commit('photoLook', (s) => ({ photoLook: { ...s.photoLook, ...patch } })),
     updateSticker: (patch) => commit('sticker', (s) => (s.sticker ? { sticker: { ...s.sticker, ...patch } } : {})),
     updateText: (id, patch) =>

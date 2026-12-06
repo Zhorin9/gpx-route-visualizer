@@ -42,7 +42,7 @@ A training app's share card gives a route, and a generic design editor gives a l
 ## Capabilities and Constraints
 
 - **Every input is optional.** A collage needs no GPX; a route needs no photos; a trip needs no file.
-- **No account, no own server.** Everything runs in the browser and public services are called from it directly. Photos and routes never leave the device; only stop coordinates and the map area reach outside services. `localStorage` keeps only look-and-feel preferences and the user's own templates; user fonts live in IndexedDB.
+- **No account, no own server.** Everything runs in the browser and public services are called from it directly. Photos and routes never leave the device; only stop coordinates and the map area reach outside services. The weather sticker asks Open-Meteo (no key) for the route's day, sending the middle point rounded to about 1 km and the trip's dates, widened by a day on each side. `localStorage` keeps only look-and-feel preferences and the user's own templates; user fonts live in IndexedDB.
 - **Offline-tolerant.** A GPX route works without a network. When the map, planner or sketch background can't be fetched, the editor says so and falls back (a straight line, no map background, route only).
 - **Map licences are respected.** The map's credit stays on the exported graphic. It can be moved, resized and recoloured, but not removed. Esri World Imagery is licensed for non-commercial use with attribution, so any change to the business model has to revisit it.
 - **4:5 is the source layout.** Other formats are derived from it; anything moved by hand keeps its place per format.

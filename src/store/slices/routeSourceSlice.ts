@@ -3,6 +3,7 @@ import { parseGpxText } from '../../utils/gpx'
 import i18n from '../../i18n'
 import { DAY_COLORS, DEFAULT_STATS_CONTENT, IDENTITY_TRANSFORM, makeTitle, nextId } from '../defaults'
 import { joinTrack } from '../derived'
+import { DEFAULT_WEATHER_OVERRIDES } from '../../features/weather/model'
 import type { RouteSource, RouteStyle, TrackPart } from '../../types'
 import type { RouteSourceSlice, SliceContext } from '../types'
 
@@ -81,6 +82,8 @@ export function createRouteSourceSlice({ set, get, commit }: SliceContext): Rout
         layoutOverrides: Object.fromEntries(Object.entries(s.layoutOverrides).map(([k, o]) => [k, { ...o, route: undefined }])),
         statsContent: { ...s.statsContent, overrides: DEFAULT_STATS_CONTENT.overrides },
         stampTime: null,
+        // Hand-typed values belong to the old route; the look stays.
+        weather: { ...s.weather, overrides: DEFAULT_WEATHER_OVERRIDES },
       }))
     },
 
