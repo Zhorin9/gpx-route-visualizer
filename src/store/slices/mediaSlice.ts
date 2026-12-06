@@ -1,7 +1,7 @@
 import { FORMATS } from '../../core/formats/registry'
 import i18n from '../../i18n'
 import { loadPhoto } from '../../utils/image'
-import { frameInsets, frameStyleFor, hasVisiblePhotos, isPanorama, slideCollage, slideSlots, slotCount, takesOverride } from '../../utils/layouts'
+import { RIBBON_LAYOUT, frameInsets, frameStyleFor, hasVisiblePhotos, isPanorama, slideCollage, slideSlots, slotCount, takesOverride } from '../../utils/layouts'
 import { INK, PAPER, mixHex, toneOf, type Tone } from '../../utils/color'
 import { measureTextWidth } from '../../utils/measureText'
 import { reflowTo, resetToAuto } from '../../utils/reflow'
@@ -249,7 +249,7 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
       commit('carousel:count', (s) => ({
         slides: panoramaRecentred(
           next > s.slides.length
-            ? [...s.slides, ...Array.from({ length: next - s.slides.length }, (): Slide => ({ layoutKey: 'g1', slots: {} }))]
+            ? [...s.slides, ...Array.from({ length: next - s.slides.length }, (): Slide => ({ layoutKey: s.carouselKind === 'ribbon' ? RIBBON_LAYOUT : 'g1', slots: {} }))]
             : s.slides.slice(0, next),
         ),
         activeSlide: Math.min(s.activeSlide, next - 1),
@@ -261,12 +261,17 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
 
     setCarouselKind: (kind: CarouselKind) => {
       if (get().carouselKind === kind) return
-      commit('carousel:kind', (s) => ({
-        carouselKind: kind,
-        activeSlide: 0,
-        selection: s.selection?.kind === 'slot' ? null : s.selection,
-        slides: panoramaRecentred(s.slides),
-      }))
+      commit('carousel:kind', (s) => {
+        // A photo filling its slide would hide the shared map: a ribbon pins it over the map instead (the photo keeps its slot).
+        const pinned = kind === 'ribbon' && s.slides.some((sl) => sl.layoutKey === 'g1')
+        return {
+          carouselKind: kind,
+          activeSlide: 0,
+          selection: s.selection?.kind === 'slot' ? null : s.selection,
+          slides: panoramaRecentred(pinned ? s.slides.map((sl) => (sl.layoutKey === 'g1' ? { ...sl, layoutKey: RIBBON_LAYOUT } : sl)) : s.slides),
+          ...(pinned && { collage: { ...s.collage, frame: { ...s.collage.frame, style: frameStyleFor(RIBBON_LAYOUT) } } }),
+        }
+      })
     },
 
     updateCollage: (patch) => commit(`collage:${Object.keys(patch).join()}`, (s) => ({ collage: { ...s.collage, ...patch } })),

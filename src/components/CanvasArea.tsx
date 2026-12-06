@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import useElementSize from '../hooks/useElementSize'
 import useMediaQuery, { PHONE_QUERY } from '../hooks/useMediaQuery'
 import useGpxImport, { GPX_ACCEPT } from '../hooks/useGpxImport'
-import { useActiveSlide, useHasPhotos, useHasRoute, useManualFlags, usePanorama, usePhotoBackground } from '../store/selectors'
+import { useActiveSlide, useHasPhotos, useHasRoute, useManualFlags, usePhotoBackground, useRibbon } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS, FORMAT_ORDER } from '../core/formats/registry'
 import { gradientPresetName } from '../utils/gradients'
@@ -78,7 +78,7 @@ function CanvasToolbar() {
   const setAspectKey = useAppStore((s) => s.setAspectKey)
   const customLayout = hasManualLayout(useManualFlags())
   const setAddingWaypoint = useAppStore((s) => s.setAddingWaypoint)
-  const seriesOfSlides = !usePanorama() && slideCount > 1
+  const seriesOfSlides = !useRibbon() && slideCount > 1
   const wholeCarousel = useAppStore((s) => s.wholeCarousel)
   const setWholeCarousel = useAppStore((s) => s.setWholeCarousel)
 
@@ -281,7 +281,7 @@ function FrameArea() {
   const hasRoute = useHasRoute()
   const hasPhotos = useHasPhotos()
   const slideCount = useAppStore((s) => s.slides.length)
-  const panorama = usePanorama()
+  const ribbon = useRibbon()
   const activeSlide = useActiveSlide()
   const cellCount = useAppStore((s) => layoutDef(s.slides[0].layoutKey).cells.length)
   const select = useAppStore((s) => s.select)
@@ -294,10 +294,10 @@ function FrameArea() {
   const { w, h, safeZone } = FORMATS[aspectKey]
   // A tall frame leaves room at its side: the slides go on a rail there instead of under it.
   const rail = h > w && (phone || area.width >= RAIL_MIN_AREA_WIDTH)
-  const strip = !panorama && !(phone && slideCount === 1)
-  // A series shows the selected slide, or every slide when asked; a panorama is one picture, so it shows whole.
+  const strip = !ribbon && !(phone && slideCount === 1)
+  // A series shows the selected slide, or every slide when asked; a panorama or ribbon is one picture, so it shows whole.
   const wholeCarousel = useAppStore((s) => s.wholeCarousel)
-  const series = !panorama && slideCount > 1 && !wholeCarousel
+  const series = !ribbon && slideCount > 1 && !wholeCarousel
   const shown = series ? 1 : slideCount
   const padding = phone ? PHONE_VIEWPORT_PADDING : VIEWPORT_PADDING
   // The map-sheet frame is for the desktop and tablet editor; a phone keeps every pixel for the card.

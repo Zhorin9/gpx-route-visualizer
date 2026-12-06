@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import CheckboxField from '../fields/CheckboxField'
 import Section from '../ui/Section'
 import { FORMATS } from '../../core/formats/registry'
-import { useActiveSlide, usePanorama } from '../../store/selectors'
+import { useActiveSlide, useRibbon } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { slideNumbers } from '../../utils/series'
 import { WRAPPER_OPTIONS } from '../../utils/wrappers'
@@ -17,7 +17,7 @@ export default function WrapperSection() {
   const updateWrapper = useAppStore((s) => s.updateWrapper)
   const updateSlide = useAppStore((s) => s.updateSlide)
   const index = useActiveSlide()
-  const panorama = usePanorama()
+  const panorama = useRibbon()
   const on = wrapper.id !== 'none'
 
   return (

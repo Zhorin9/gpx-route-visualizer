@@ -8,6 +8,7 @@ import { lookChanged } from './slices/templatesSlice'
 import { useAppStore } from './useAppStore'
 import { makeText } from './defaults'
 import { allSlidesOpaque } from './selectors'
+import { isPanorama, isRibbon } from '../utils/layouts'
 import { selectStampTime } from '../features/stamp/model'
 
 const initial = useAppStore.getState()
@@ -163,6 +164,20 @@ describe('carousel', () => {
     expect(get().slides[0].slots[0]).toMatchObject({ photoId: 1, zoom: 1 })
     get().setSlideCount(99)
     expect(get().slides).toHaveLength(5)
+  })
+
+  it('gives each slide of a ribbon its own photo pinned over the shared map', () => {
+    useAppStore.setState({ photos: [fakePhoto(1)] })
+    get().setCarousel(true)
+    get().assignPhoto(0, 0, 1)
+    get().setCarouselKind('ribbon')
+    expect(get().slides.map((sl) => sl.layoutKey)).toEqual(['c10', 'c10'])
+    expect(get().slides[0].slots[0]).toMatchObject({ photoId: 1 })
+    expect(get().collage.frame.style).toBe('polaroid')
+    get().setSlideCount(3)
+    expect(get().slides[2].layoutKey).toBe('c10')
+    expect(isRibbon(get().slides, get().carouselKind)).toBe(true)
+    expect(isPanorama(get().slides, get().carouselKind)).toBe(false)
   })
 
   it('starts a panorama with empty slides and can switch to separate layouts', () => {

@@ -58,6 +58,7 @@ export const LAYOUTS: LayoutDef[] = [
   creative('c6', 'layouts.c6', [framed(0.1, 0.12, 0.52, 0.42, -8), framed(0.4, 0.2, 0.5, 0.4, 5), framed(0.14, 0.46, 0.5, 0.4, -3), framed(0.3, 0.3, 0.54, 0.44, 2)]),
   creative('c7', 'layouts.c7', [framed(0.06, 0.05, 0.4, 0.3, -3), framed(0.22, 0.26, 0.4, 0.3, 3), framed(0.38, 0.47, 0.4, 0.3, -3), framed(0.54, 0.66, 0.4, 0.3, 3)]),
   creative('c8', 'layouts.c8', [BACKDROP, framed(0.4, 0.5, 0.34, 0.3, -6), framed(0.58, 0.62, 0.34, 0.3, 4)]),
+  creative('c10', 'layouts.c10', [framed(0.14, 0.5, 0.72, 0.42, -3)]),
   creative('c9', 'layouts.c9', [framed(0.14, 0.16, 0.72, 0.62, -1), framed(0.04, 0.06, 0.32, 0.26, -8), framed(0.6, 0.66, 0.34, 0.28, 7)]),
 ]
 
@@ -132,9 +133,18 @@ export function frameStyleFor(key: LayoutKey): FrameKind {
 
 export const slotCount = (slide: Slide) => ((slide.kind ?? 'photos') === 'photos' ? layoutDef(slide.layoutKey).cells.length : 0)
 
+// One wide photo cut into the slides.
 export function isPanorama(slides: Slide[], kind: CarouselKind) {
   return kind === 'panorama' && slides.length > 1
 }
+
+// The slides read as one picture: the background, the route and the texts run across them (a panorama, or a ribbon of photos).
+export function isRibbon(slides: Slide[], kind: CarouselKind) {
+  return kind !== 'slides' && slides.length > 1
+}
+
+// A ribbon's slide starts with a photo pinned over the shared map, so the map stays in sight.
+export const RIBBON_LAYOUT: LayoutKey = 'c10'
 
 // A panorama hides the other slides' slots.
 export function hasVisiblePhotos(slides: Slide[], kind: CarouselKind) {

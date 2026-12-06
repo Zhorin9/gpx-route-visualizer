@@ -4,7 +4,7 @@ import ColorField from '../fields/ColorField'
 import CheckboxField from '../fields/CheckboxField'
 import Section from '../ui/Section'
 import Segmented from '../ui/Segmented'
-import { useActiveSlide, useHasPhotos, usePanorama } from '../../store/selectors'
+import { useActiveSlide, useHasPhotos, usePanorama, useRibbon } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { DEFAULT_COLLAGE } from '../../store/defaults'
 import { FORMATS } from '../../core/formats/registry'
@@ -26,6 +26,7 @@ const GROUP_OPTIONS: { value: LayoutGroup; label: TKey }[] = [
 
 const CAROUSEL_KIND_OPTIONS: { value: CarouselKind; label: TKey }[] = [
   { value: 'panorama', label: 'mediaTab.onePhoto' },
+  { value: 'ribbon', label: 'mediaTab.photoPerSlide' },
   { value: 'slides', label: 'mediaTab.separateLayouts' },
 ]
 
@@ -109,12 +110,16 @@ export default function MediaTab() {
   const setCarouselKind = useAppStore((s) => s.setCarouselKind)
   const setSlideCount = useAppStore((s) => s.setSlideCount)
   const panorama = usePanorama()
+  const ribbon = useRibbon()
   const ownSpacing = useAppStore((s) => s.slides.filter((sl, i) => takesOverride(s, i) && sl.collageOverride?.spacing).length)
   const ownFrame = useAppStore((s) => s.slides.filter((sl, i) => takesOverride(s, i) && sl.collageOverride?.frame).length)
   const activeSlide = useActiveSlide()
   const slide = slides[activeSlide]
   const currentDef = layoutDef(slide.layoutKey)
-  const [group, setGroup] = useState<LayoutGroup>(currentDef.group)
+  // The list opens on the applied layout's group, also when the layout changed elsewhere (another slide, a new split).
+  const [picked, setPicked] = useState<{ layout: LayoutKey; group: LayoutGroup } | null>(null)
+  const group = picked?.layout === slide.layoutKey ? picked.group : currentDef.group
+  const setGroup = (g: LayoutGroup) => setPicked({ layout: slide.layoutKey, group: g })
   const photoMap = new Map(photos.map((p) => [p.id, p]))
   const { frame } = collage
   const format = useAppStore((s) => FORMATS[s.aspectKey])
@@ -131,12 +136,10 @@ export default function MediaTab() {
   const carouselSection = slides.length > 1 && (
     <Section title={t('mediaTab.carousel')}>
       <Segmented label={t('mediaTab.splitMode')} showLabel value={carouselKind} options={CAROUSEL_KIND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={setCarouselKind} />
-      {panorama ? (
+      {ribbon ? (
         <>
           <Segmented label={t('mediaTab.slideCount')} showLabel value={String(slides.length)} options={SLIDE_COUNT_OPTIONS} onChange={(n) => setSlideCount(Number(n))} />
-          <p className="hint">
-            {t('mediaTab.panoramaHint')}
-          </p>
+          <p className="hint">{t(panorama ? 'mediaTab.panoramaHint' : 'mediaTab.ribbonHint')}</p>
         </>
       ) : (
         <p className="hint">{t('mediaTab.slidesHint')}</p>
@@ -145,7 +148,7 @@ export default function MediaTab() {
   )
 
   // A profile or summary has no photos: the tab shows only its own options.
-  const seriesSlide = !panorama && activeSlide > 0 && <ThisSlideSection />
+  const seriesSlide = !ribbon && activeSlide > 0 && <ThisSlideSection />
   if (!panorama && !slotCount(slide)) return seriesSlide || null
 
   return (

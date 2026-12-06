@@ -4,7 +4,7 @@ import { headerBottom, STATS_KIND } from '../features/stats/model/header'
 import { mapIsSeeThrough } from '../features/map/types'
 import { manualFlags } from '../utils/reflow'
 import { slideBox } from '../utils/wrappers'
-import { hasVisiblePhotos, isPanorama, photoCoversFrame, ribbonSlot, slideCollage, slideCovered, slideSlots, takesOverride } from '../utils/layouts'
+import { hasVisiblePhotos, isPanorama, isRibbon, photoCoversFrame, ribbonSlot, slideCollage, slideCovered, slideSlots, takesOverride } from '../utils/layouts'
 import { slideKind } from '../utils/series'
 import { dayBreaks, projectTrack, trackFit, rangeStats, selectRouteDays, selectRouteParts, selectTrack, trackCumKm, trackDays } from './derived'
 import { useShallow } from 'zustand/react/shallow'
@@ -26,7 +26,7 @@ function routeBox(s: AppState): [number, number, number, number] {
   const stats = rangeStats(selectTrack(s), s.range, dayBreaks(selectRouteDays(s)), selectRouteParts(s))
   const title = s.texts.find((t) => t.role === 'title')
   const header = headerBottom(s.aspectKey, title, stats, s.statsContent, s.statsStyle, s.statsLayout, s.placements[STATS_KIND], s.fontsVersion)
-  return [isPanorama(s.slides, s.carouselKind) ? w * s.slides.length : w, h, header ? header + EDGE_GAP : 0, safeZone ? safeZone.bottom + EDGE_GAP : 0]
+  return [isRibbon(s.slides, s.carouselKind) ? w * s.slides.length : w, h, header ? header + EDGE_GAP : 0, safeZone ? safeZone.bottom + EDGE_GAP : 0]
 }
 
 export function useRouteBox() {
@@ -154,6 +154,10 @@ export function useManualFlags() {
 
 export function usePanorama() {
   return useAppStore((s) => isPanorama(s.slides, s.carouselKind))
+}
+
+export function useRibbon() {
+  return useAppStore((s) => isRibbon(s.slides, s.carouselKind))
 }
 
 export function useHasPhotos() {

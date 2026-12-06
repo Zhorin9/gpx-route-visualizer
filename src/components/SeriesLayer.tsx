@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { Group, Layer, Shape } from 'react-konva'
 import useSlideScene from '../hooks/useSlideScene'
-import { usePanorama } from '../store/selectors'
+import { useRibbon } from '../store/selectors'
 import { drawDataSlide, drawOverlays } from '../utils/drawSlide'
 import { slideKind, slidePlace } from '../utils/series'
 import SlideBox from './SlideBox'
@@ -19,7 +19,7 @@ function SlideShape({ index, x, draw }: { index: number; x: number; draw: (ctx: 
 }
 
 function SeriesLayer() {
-  const panorama = usePanorama()
+  const panorama = useRibbon()
   const { projectLook: look, ...scene } = useSlideScene()
   if (panorama || scene.slides.length < 2) return null
   const points = scene.route?.points ?? null
