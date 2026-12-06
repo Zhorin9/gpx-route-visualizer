@@ -105,7 +105,29 @@ maska pierwszego planu (osoba, rower, pies, szczyt). Z maski korzystają dwa efe
 - Żadne żądanie sieciowe nie zawiera danych zdjęcia (sprawdź w zakładce Network).
 
 ## 8. Wynik spike'u
-_(uzupełnia wykonawca: model, licencja, rozmiar, czasy, przykładowe wyniki)_
+
+Decyzja właściciela: wycinamy osoby, z wyborem poziomu od najmniejszego pobrania. Oba poziomy to ten sam model
+na CPU (WASM), więc działa w każdej przeglądarce. Do pobrania doliczyć raz silnik ONNX z naszego bundla
+(~27 MB, ~7 MB po kompresji).
+
+| Poziom | Model | Licencja | Pierwsze pobranie | Czas (model w cache) |
+|---|---|---|---|---|
+| Szybko (domyślny) | `Xenova/modnet`, uint8 | Apache-2.0 | ~14 MB | ~0,9 s |
+| Dokładniej | `Xenova/modnet`, fp32 | Apache-2.0 | ~33 MB | ~0,9 s |
+
+Czasy: laptop dewelopera, 12 wątków, Chrome, strona z izolacją cross-origin (COOP/COEP), wejście 512×864.
+Bez izolacji WASM liczy na jednym wątku: 1,7 s i 2,2 s.
+
+Odrzucone:
+- `onnx-community/BiRefNet_lite-ONNX` (MIT, 114 MB, fp16 tylko na WebGPU): na laptopie dewelopera nie działa
+  (shader potrzebuje 17 buforów, limit GPU 16), a waży za dużo na podróż.
+- `onnx-community/ISNet-ONNX`: licencja AGPL-3.0.
+
+Izolacja cross-origin: `public/_headers` (Cloudflare Pages) i wtyczka w `vite.config.ts` (dev i preview),
+z `Cross-Origin-Embedder-Policy: credentialless`, żeby kafelki mapy, satelita, wyszukiwarka i pogoda
+z innych hostów dalej się ładowały. Sprawdzone ręcznie: mapa, satelita, wyszukiwanie miejsca.
+
+Jakość na zdjęciach z osobami: do sprawdzenia na prawdziwych zdjęciach (repozytorium nie ma zdjęć z osobami).
 
 ## Styk z innymi planami
 Brak wspólnych plików logiki. Konflikty możliwe tylko przy dopisywaniu w `register.ts` i `i18n/*.ts`.

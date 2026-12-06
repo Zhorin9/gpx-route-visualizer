@@ -17,15 +17,31 @@ export interface WeatherOverrides {
   group: WeatherGroup | null
 }
 
+// What the sticker says. The wind's side relative to the ride is its own switch and off by default.
+export interface WeatherShow {
+  temp: boolean
+  wind: boolean
+  precip: boolean
+  // A word for the sky ("sunny", "rain") next to the icon.
+  desc: boolean
+  windDir: boolean
+}
+
 export interface WeatherSettings {
   shown: boolean
   variant: WeatherVariant
+  show: WeatherShow
   overrides: WeatherOverrides
 }
 
 export const DEFAULT_WEATHER_OVERRIDES: WeatherOverrides = { tempC: null, windKmh: null, precipMm: null, windRel: null, group: null }
 
-export const DEFAULT_WEATHER: WeatherSettings = { shown: false, variant: 'chip', overrides: DEFAULT_WEATHER_OVERRIDES }
+export const DEFAULT_WEATHER_SHOW: WeatherShow = { temp: true, wind: true, precip: true, desc: false, windDir: false }
+
+export const DEFAULT_WEATHER: WeatherSettings = { shown: false, variant: 'chip', show: DEFAULT_WEATHER_SHOW, overrides: DEFAULT_WEATHER_OVERRIDES }
+
+// A document saved before a switch existed has none for it: the default stands in.
+export const weatherShow = (settings: Pick<WeatherSettings, 'show'>): WeatherShow => ({ ...DEFAULT_WEATHER_SHOW, ...settings.show })
 
 // One hour of weather as any service gives it, already in the sticker's terms. `time` is epoch ms at the
 // start of the hour (UTC); `windFrom` is the direction the wind blows from, in degrees. The service's own

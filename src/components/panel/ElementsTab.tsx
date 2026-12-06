@@ -15,7 +15,7 @@ import { iconById } from '../place/icons'
 import { canvasElement, canvasElements, type CanvasElementDefinition } from '../../core/canvas/registry'
 import { useHasRoute } from '../../store/selectors'
 import useLayerOrder from '../../hooks/useLayerOrder'
-import { elementLayer, placedAt, slotLayer, textLayer } from '../../core/canvas/layers'
+import { cutoutLayer, elementLayer, placedAt, slotLayer, textLayer } from '../../core/canvas/layers'
 import { useAppStore } from '../../store/useAppStore'
 import FontField from '../fields/FontField'
 import { FIELD_LABELS, wrapperFieldsOf } from '../../utils/wrappers'
@@ -83,6 +83,22 @@ function SlotLayerRow({ slide, index, onDropLayer }: { slide: number; index: num
   )
 }
 
+function CutoutLayerRow({ slide, index, onDropLayer }: { slide: number; index: number; onDropLayer: (dragged: string) => void }) {
+  const { t } = useTranslation()
+  const select = useAppStore((s) => s.select)
+  return (
+    <ElementRow
+      icon={<IconImage />}
+      label={t('layers.cutout')}
+      meta={t('layers.cutoutMeta')}
+      active={false}
+      onClick={() => select({ kind: 'slot', slide, index })}
+      layer={cutoutLayer(slide, index)}
+      onDropLayer={onDropLayer}
+    />
+  )
+}
+
 function LayerRows() {
   const keys = useLayerOrder()
   const setLayerOrder = useAppStore((s) => s.setLayerOrder)
@@ -93,6 +109,7 @@ function LayerRows() {
     }
     const [kind, ...rest] = key.split(':')
     if (kind === 'text') return <TextLayerRow key={key} id={Number(rest[0])} onDropLayer={onDropLayer} />
+    if (kind === 'cutout') return <CutoutLayerRow key={key} slide={Number(rest[0])} index={Number(rest[1])} onDropLayer={onDropLayer} />
     if (kind === 'slot') return <SlotLayerRow key={key} slide={Number(rest[0])} index={Number(rest[1])} onDropLayer={onDropLayer} />
     if (kind !== 'element') return null
     const def = canvasElement(rest.join(':'))

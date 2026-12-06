@@ -2,6 +2,7 @@ import { registerAnimation } from './animation'
 import { registerAnnotationArrow } from './annotation-arrow'
 import { registerChatSticker } from './chat-sticker'
 import { registerCamera } from './camera'
+import { registerCutout } from './cutout'
 import { registerDataColor } from './data-color'
 import { registerElevationProfile } from './elevation-profile'
 import { registerKicker } from './kicker'
@@ -28,4 +29,5 @@ export function registerFeatures() {
   registerAnnotationArrow()
   registerChatSticker()
   registerWeather()
+  registerCutout()
 }
