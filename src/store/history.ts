@@ -40,6 +40,7 @@ const STEP_LABELS: Record<string, TKey> = {
   'slide:apply:bg': 'history.slideApplyBg',
   slide: 'history.slide',
   'photos:slides': 'history.photosSlides',
+  'slide:story': 'history.story',
   text: 'history.text',
   waypoint: 'history.waypoint',
   nudge: 'history.nudge',

@@ -91,9 +91,9 @@ export function insertIndex(slides: Slide[], selected: number, kind: SlideKind):
   return Math.min(at, slides.length)
 }
 
-// `order` lists, for each new position, the slide that was there before (-1 for a new one).
-export function followSlides<T extends { x: number }>(texts: T[], order: number[], w: number): T[] {
-  const count = Math.max(...order) + 1
+// `order` lists, for each new position, the slide that was there before (-1 for a new one). `count` is how many
+// slides there were: without it, slides removed from the end aren't known and their texts would stay past the series.
+export function followSlides<T extends { x: number }>(texts: T[], order: number[], w: number, count = Math.max(...order) + 1): T[] {
   return texts.flatMap((t) => {
     const from = clamp(Math.floor(t.x / w), 0, count - 1)
     const to = order.indexOf(from)

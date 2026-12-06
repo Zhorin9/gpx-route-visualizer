@@ -7,6 +7,7 @@ import useDismiss from '../hooks/useDismiss'
 import { FORMATS } from '../core/formats/registry'
 import { layoutDef } from '../utils/layouts'
 import LayoutCells from './LayoutCells'
+import StoryTemplatesDialog from './StoryTemplatesDialog'
 import { drawDataSlide } from '../utils/drawSlide'
 import { LIMIT_MESSAGE, kindBlocker, roomForSlide, slideKind, slideLabel, slideNumbers } from '../utils/series'
 import useSlideScene from '../hooks/useSlideScene'
@@ -80,7 +81,7 @@ function SlideMenu({ index, count, at, onClose }: { index: number; count: number
   )
 }
 
-function AddMenu({ at, onClose }: { at: CSSProperties; onClose: () => void }) {
+function AddMenu({ at, onClose, onStory }: { at: CSSProperties; onClose: () => void; onStory: () => void }) {
   const addSeriesSlide = useAppStore((s) => s.addSeriesSlide)
   const importPhotoSlides = useAppStore((s) => s.importPhotoSlides)
   const { route } = useSlideScene()
@@ -93,6 +94,17 @@ function AddMenu({ at, onClose }: { at: CSSProperties; onClose: () => void }) {
       <button type="button" role="menuitem" onClick={() => fileRef.current?.click()}>
         {t('slideStrip.photos')}
         <span className="text-muted">{t('slideStrip.slideEach')}</span>
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          onClose()
+          onStory()
+        }}
+      >
+        {t('slideStrip.fromStory')}
+        <span className="text-muted">{t('slideStrip.fromStoryHint')}</span>
       </button>
       <input
         ref={fileRef}
@@ -156,6 +168,7 @@ export default function SlideStrip({ vertical }: { vertical: boolean }) {
   const [menu, setMenu] = useState<{ of: number | 'add'; at: CSSProperties } | null>(null)
   const [dropAt, setDropAt] = useState<number | null>(null)
   const [railHidden, setRailHidden] = useState(false)
+  const [storyOpen, setStoryOpen] = useState(false)
   const closeMenu = useCallback(() => setMenu(null), [])
   useFirstUseHint(slides.length)
   // Menus open beside the rail or above the strip, on the page: the scrolling strip would cut them off.
@@ -265,9 +278,10 @@ export default function SlideStrip({ vertical }: { vertical: boolean }) {
           >
             <IconPlus width={18} height={18} />
           </button>
-          {menu?.of === 'add' && <AddMenu at={menu.at} onClose={closeMenu} />}
+          {menu?.of === 'add' && <AddMenu at={menu.at} onClose={closeMenu} onStory={() => setStoryOpen(true)} />}
         </div>
       </div>
+      {storyOpen && <StoryTemplatesDialog onClose={() => setStoryOpen(false)} />}
     </div>
   )
 }

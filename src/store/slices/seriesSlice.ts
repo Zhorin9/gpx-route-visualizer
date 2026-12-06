@@ -1,7 +1,8 @@
 import { FORMATS } from '../../core/formats/registry'
 import i18n from '../../i18n'
-import { LIMIT_MESSAGE, MAX_EXPORT_SLIDES, applyToPhotoSlides, exportedSlides, followSlides, insertIndex, isExported, moveOrder, newSlide, roomForSlide, slideKind, slidePlace } from '../../utils/series'
-import { selectTrack } from '../derived'
+import { LIMIT_MESSAGE, MAX_EXPORT_SLIDES, applyToPhotoSlides, exportedSlides, followSlides, insertIndex, isExported, moveOrder, newSlide, roomForSlide, seriesRoute, slideKind, slidePlace } from '../../utils/series'
+import { dayBreaks, selectRouteDays, selectTrack } from '../derived'
+import { planStory, storyTemplate } from '../../utils/storyTemplates'
 import { asTexts } from '../../features/annotation-arrow/placement'
 import { chatsAsTexts } from '../../features/chat-sticker/placement'
 import { DEFAULT_SLOT_CROP } from '../defaults'
@@ -14,9 +15,9 @@ import type { Slide } from '../../types'
 function reorder(s: AppState, slides: Slide[], order: number[], active: number): Partial<AppState> {
   return {
     slides,
-    texts: followSlides(s.texts, order, FORMATS[s.aspectKey].w),
-    arrows: asTexts(s.arrows, (items) => followSlides(items, order, FORMATS[s.aspectKey].w)),
-    ...chatsAsTexts(s, (items) => followSlides(items, order, FORMATS[s.aspectKey].w)),
+    texts: followSlides(s.texts, order, FORMATS[s.aspectKey].w, s.slides.length),
+    arrows: asTexts(s.arrows, (items) => followSlides(items, order, FORMATS[s.aspectKey].w, s.slides.length)),
+    ...chatsAsTexts(s, (items) => followSlides(items, order, FORMATS[s.aspectKey].w, s.slides.length)),
     activeSlide: active,
     selection: s.selection?.kind === 'slot' ? null : s.selection,
   }
@@ -147,5 +148,32 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
     },
 
     cancelPhotoSlides: () => set({ photoImport: null }),
+
+    // The frame stays (a collage frame without photos gets the opening ones); texts on the replaced slides go with them.
+    applyStoryTemplate: (id) => {
+      const s = get()
+      if (!FORMATS[s.aspectKey].carousel) {
+        s.setAspectKey('4:5')
+        s.showToast(i18n.t('seriesSlice.seriesFormat'))
+      }
+      const { w, h } = FORMATS[get().aspectKey]
+      let unused = 0
+      commit('slide:story', (st) => {
+        const breaks = dayBreaks(selectRouteDays(st))
+        const plan = planStory(storyTemplate(id), {
+          photos: st.photos,
+          frame: st.slides[0],
+          mode: st.mode,
+          route: seriesRoute(selectTrack(st)?.points ?? null, breaks),
+          dayBreaks: breaks,
+          w,
+          h,
+        })
+        unused = plan.unused
+        const order = [0, ...plan.slides.map(() => -1)]
+        return { carouselKind: 'slides', ...reorder(st, [plan.frame, ...plan.slides], order, plan.slides.length ? 1 : 0) }
+      })
+      return unused
+    },
   }
 }

@@ -35,6 +35,8 @@ describe('series of slides', () => {
     const texts = [{ x: 100 }, { x: 1180 }, { x: 2200 }]
     expect(followSlides(texts, [0, 2, 1], 1080).map((t) => t.x)).toEqual([100, 2260, 1120])
     expect(followSlides(texts, [0, 2], 1080).map((t) => t.x)).toEqual([100, 1120])
+    // The last of three slides removed: its text goes too.
+    expect(followSlides(texts, [0, 1], 1080, 3).map((t) => t.x)).toEqual([100, 1180])
   })
 
   it('counts only exported slides against the limit and in the numbers', () => {
