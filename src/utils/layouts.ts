@@ -34,6 +34,8 @@ const grid = (key: LayoutKey, label: TKey, cells: LayoutCell[], orientation?: La
 const creative = (key: LayoutKey, label: TKey, cells: LayoutCell[]): LayoutDef => ({ key, label, group: 'creative', cells })
 
 export const LAYOUTS: LayoutDef[] = [
+  // No photo: the slide shows its own background (a map, a colour), the route and the texts.
+  grid('g0', 'layouts.g0', []),
   grid('g1', 'layouts.g1', [cell(0, 0, 1, 1)]),
   grid('g2h', 'layouts.g2h', [cell(0, 0, 1, 0.5), cell(0, 0.5, 1, 0.5)]),
   grid('g2v', 'layouts.g2v', [cell(0, 0, 0.5, 1), cell(0.5, 0, 0.5, 1)]),
@@ -143,6 +145,9 @@ export function isPanorama(slides: Slide[], kind: CarouselKind) {
 export function isRibbon(slides: Slide[], kind: CarouselKind) {
   return kind !== 'slides' && slides.length > 1
 }
+
+// Offered in every group of the picker.
+export const NO_PHOTO_LAYOUT: LayoutKey = 'g0'
 
 // A ribbon's slide starts with a photo pinned over the shared map, so the map stays in sight.
 export const RIBBON_LAYOUT: LayoutKey = 'c10'

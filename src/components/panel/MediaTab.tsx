@@ -8,7 +8,8 @@ import { useActiveSlide, useHasPhotos, usePanorama, useRibbon } from '../../stor
 import { useAppStore } from '../../store/useAppStore'
 import { DEFAULT_COLLAGE } from '../../store/defaults'
 import { FORMATS } from '../../core/formats/registry'
-import { LAYOUTS, layoutDef, layoutFits, slotCount, takesOverride, type LayoutDef } from '../../utils/layouts'
+import { LAYOUTS, NO_PHOTO_LAYOUT, layoutDef, layoutFits, takesOverride, type LayoutDef } from '../../utils/layouts'
+import { slideKind } from '../../utils/series'
 import ThisSlideSection from './ThisSlideSection'
 import { CROP_OPTIONS } from './cropOptions'
 import LayoutCells from '../LayoutCells'
@@ -147,9 +148,9 @@ export default function MediaTab() {
     </Section>
   )
 
-  // A profile or summary has no photos: the tab shows only its own options.
+  // A profile or summary has no photos: the tab shows only its own options. A photo slide left without photos keeps its layouts.
   const seriesSlide = !ribbon && activeSlide > 0 && <ThisSlideSection />
-  if (!panorama && !slotCount(slide)) return seriesSlide || null
+  if (!panorama && slideKind(slide) !== 'photos') return seriesSlide || null
 
   return (
     <>
@@ -161,7 +162,7 @@ export default function MediaTab() {
         <Section collapseId="layout" title={`${collageMode ? t('mediaTab.frameSplit') : t('mediaTab.layout')}${slides.length > 1 ? t('mediaTab.slideSuffix', { n: activeSlide + 1 }) : ''}`}>
           <Segmented label={t('mediaTab.layoutGroup')} value={group} options={GROUP_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={setGroup} />
           <div className="layout-grid" role="group" aria-label={t('mediaTab.photoLayouts')}>
-            {LAYOUTS.filter((l) => l.group === group && (layoutFits(l, format.w, format.h) || l.key === slide.layoutKey)).map((def) => (
+            {LAYOUTS.filter((l) => (l.group === group || l.key === NO_PHOTO_LAYOUT) && (layoutFits(l, format.w, format.h) || l.key === slide.layoutKey)).map((def) => (
               <LayoutThumb
                 key={def.key}
                 def={def}

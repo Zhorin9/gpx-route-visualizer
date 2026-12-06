@@ -8,7 +8,7 @@ import { lookChanged } from './slices/templatesSlice'
 import { useAppStore } from './useAppStore'
 import { makeText } from './defaults'
 import { allSlidesOpaque } from './selectors'
-import { isPanorama, isRibbon } from '../utils/layouts'
+import { isPanorama, isRibbon, slotCount } from '../utils/layouts'
 import { selectStampTime } from '../features/stamp/model'
 
 const initial = useAppStore.getState()
@@ -187,6 +187,17 @@ describe('carousel', () => {
     get().deleteSelection()
     expect(get().slides[0].slots[0]).toBeUndefined()
     expect(get().photos).toHaveLength(1)
+  })
+
+  it('leaves a ribbon slide without photos and gives them back with a layout', () => {
+    useAppStore.setState({ photos: [fakePhoto(1)] })
+    get().setCarousel(true)
+    get().setCarouselKind('ribbon')
+    get().assignPhoto(1, 0, 1)
+    get().setLayout(1, 'g0')
+    expect(slotCount(get().slides[1])).toBe(0)
+    get().setLayout(1, 'c10')
+    expect(get().slides[1].slots[0]).toMatchObject({ photoId: 1 })
   })
 
   it('starts a panorama with empty slides and can switch to separate layouts', () => {

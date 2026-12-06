@@ -308,6 +308,7 @@ const en: typeof pl = {
     g3s1b: '3 small + 1 large',
     w1b2s: '1 large + 2 small beside',
     w1p: 'Photo with a text strip',
+    g0: 'No photos',
     c1: 'Background + centered frame',
     c11: 'Centered frame',
     c2: 'Background + corner frame',

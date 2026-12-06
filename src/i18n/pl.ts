@@ -306,6 +306,7 @@ const pl = {
     g3s1b: '3 małe + 1 duże',
     w1b2s: '1 duże + 2 małe obok',
     w1p: 'Zdjęcie z pasem na tekst',
+    g0: 'Bez zdjęć',
     c1: 'Tło + ramka na środku',
     c11: 'Ramka na środku',
     c2: 'Tło + ramka w rogu',
