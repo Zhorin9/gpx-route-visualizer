@@ -11,6 +11,7 @@ import { registerStamp } from './stamp'
 import { registerStats } from './stats'
 import { registerTravel } from './travel'
 import { registerVideoExport } from './video-export'
+import { registerWeather } from './weather'
 
 export function registerFeatures() {
   registerStats()
@@ -26,4 +27,5 @@ export function registerFeatures() {
   registerMapSticker()
   registerAnnotationArrow()
   registerChatSticker()
+  registerWeather()
 }

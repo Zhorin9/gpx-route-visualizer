@@ -4,6 +4,7 @@ import type { PhotoLook } from '../utils/photoLook'
 import type { MapSticker, MapStickerSettings } from '../features/map-sticker/model'
 import type { ArrowNode } from '../features/annotation-arrow/model'
 import type { ChatSticker } from '../features/chat-sticker/model'
+import type { WeatherSettings } from '../features/weather/model'
 import type { IconFinish } from '../components/place/icons'
 import type { TextKind } from './textKinds'
 import type {
@@ -108,6 +109,8 @@ export interface DocumentState {
   // The route's start day and time in a corner, as a camera stamps a frame.
   stamp: boolean
   stampTime: number | null
+  // The weather sticker: its look and the values typed by hand; the fetched ones are not here.
+  weather: WeatherSettings
   // A short line over the title; its words stay when a style hides it.
   kicker: { shown: boolean; text: string }
   mapStickers: MapSticker[]
@@ -274,6 +277,7 @@ export interface ElementsSlice {
   updatePhotoLook: (patch: Partial<PhotoLook>) => void
   setStamp: (on: boolean) => void
   setStampTime: (time: number | null) => void
+  updateWeather: (patch: Partial<WeatherSettings>) => void
   addMapSticker: () => string
   duplicateMapSticker: (id: number) => void
   removeMapSticker: (id: number) => void
