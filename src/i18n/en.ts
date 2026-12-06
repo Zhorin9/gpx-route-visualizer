@@ -751,8 +751,6 @@ const en: typeof pl = {
   fontField: {
     font: 'Font',
     search: 'Search fonts',
-    all: 'All',
-    styles: 'Font styles',
     fonts: 'Fonts',
     noMatch: 'No fonts match “{{query}}”.',
   },

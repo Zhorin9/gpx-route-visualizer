@@ -749,8 +749,6 @@ const pl = {
   fontField: {
     font: 'Czcionka',
     search: 'Szukaj czcionki',
-    all: 'Wszystkie',
-    styles: 'Style czcionek',
     fonts: 'Czcionki',
     noMatch: 'Brak czcionek dla „{{query}}”.',
   },

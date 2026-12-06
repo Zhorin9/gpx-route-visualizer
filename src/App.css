@@ -2349,11 +2349,11 @@
   flex: none;
 }
 
+/* Wraps: a hidden horizontal scroll left the last chips out of a mouse's reach. */
 .filter-chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .filter-chip {
