@@ -497,6 +497,8 @@ export interface Slide {
   // Receipt: the closing figure; empty means the default word.
   receiptTotal?: string
   receiptFont?: ReceiptFont
+  // Receipt: the heading line; empty means the place, date and start time from the route.
+  receiptHead?: string
   // An exception to the project's wrapper: this slide keeps its content full-bleed.
   wrapperOff?: boolean
   // Photo slides only: this slide's own background, frame or spacing in place of the project's.

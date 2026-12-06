@@ -178,10 +178,12 @@ const RECEIPT_FONT_OPTIONS: { value: ReceiptFont; label: TKey }[] = [
 function ReceiptFields({ slide, index }: { slide: Slide; index: number }) {
   const { t } = useTranslation()
   const updateSlide = useAppStore((s) => s.updateSlide)
+  const { receiptHead: automaticHead } = useSlideScene()
   const lines = slide.receiptLines ?? []
   const setLines = (next: ReceiptLine[]) => updateSlide(index, { receiptLines: next })
   return (
     <>
+      <TextField label={t('thisSlideSection.receiptHead')} value={slide.receiptHead ?? ''} placeholder={automaticHead} onChange={(receiptHead) => updateSlide(index, { receiptHead })} />
       <CheckboxField label={t('thisSlideSection.receiptFromStats')} checked={!!slide.receiptFromStats} onChange={(receiptFromStats) => updateSlide(index, { receiptFromStats })} />
       <span className="field-label">{t('thisSlideSection.receiptLines')}</span>
       {lines.map((line, i) => (

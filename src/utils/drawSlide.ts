@@ -185,12 +185,12 @@ function receiptContent(slide: Slide, scene: SlideScene): ReceiptContent {
   ]
   return {
     title: i18n.t('receipt.title'),
-    head: scene.receiptHead,
+    head: slide.receiptHead?.trim() || scene.receiptHead,
     rows,
     total: slide.receiptTotal?.trim() || i18n.t('receipt.totalDefault'),
     totalLabel: i18n.t('receipt.sum'),
     thanks: i18n.t('receipt.thanks'),
-    seed: scene.receiptHead || 'receipt',
+    seed: slide.receiptHead?.trim() || scene.receiptHead || 'receipt',
   }
 }
 

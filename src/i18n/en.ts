@@ -1295,6 +1295,7 @@ const en: typeof pl = {
     style: 'Style',
     styleFigures: 'Figures',
     styleReceipt: 'Receipt',
+    receiptHead: 'Receipt heading',
     receiptFromStats: 'As in the stats header',
     receiptLines: 'Extra lines',
     lineLabel: 'Label',

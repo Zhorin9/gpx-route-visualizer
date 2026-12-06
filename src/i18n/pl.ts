@@ -1293,6 +1293,7 @@ const pl = {
     style: 'Styl',
     styleFigures: 'Liczby',
     styleReceipt: 'Paragon',
+    receiptHead: 'Nagłówek paragonu',
     receiptFromStats: 'Jak w nagłówku statystyk',
     receiptLines: 'Dodatkowe pozycje',
     lineLabel: 'Opis',
