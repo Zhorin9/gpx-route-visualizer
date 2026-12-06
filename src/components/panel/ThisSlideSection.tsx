@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import CheckboxField from '../fields/CheckboxField'
 import SliderField from '../fields/SliderField'
@@ -13,7 +13,8 @@ import { useAppStore } from '../../store/useAppStore'
 import { markerText } from '../../utils/drawSlide'
 import { DEFAULT_FIGURES, DEFAULT_OVERLAYS, FIGURE_LABELS, SUMMARY_FIGURES, applyTargets, slideLabel, slideKind, slideNumbers, slidePlace, type ApplyChoice, type PlaceSource } from '../../utils/series'
 import { CROP_OPTIONS } from './cropOptions'
-import type { FigureSize, MiniMap, Slide } from '../../types'
+import { RECEIPT_MAX_LINES } from '../../utils/receipt'
+import type { FigureSize, MiniMap, ReceiptFont, ReceiptLine, Slide, SummaryStyle } from '../../types'
 import type { TKey } from '../../i18n'
 
 const MINI_MAP_OPTIONS: { value: MiniMap; label: TKey }[] = [
@@ -164,29 +165,93 @@ function firstIndexAtKm(cumKm: Float64Array, km: number): number {
   return lo
 }
 
+const STYLE_OPTIONS: { value: SummaryStyle; label: TKey }[] = [
+  { value: 'figures', label: 'thisSlideSection.styleFigures' },
+  { value: 'receipt', label: 'thisSlideSection.styleReceipt' },
+]
+
+const RECEIPT_FONT_OPTIONS: { value: ReceiptFont; label: TKey }[] = [
+  { value: 'mono', label: 'thisSlideSection.fontMono' },
+  { value: 'project', label: 'thisSlideSection.fontProject' },
+]
+
+function ReceiptFields({ slide, index }: { slide: Slide; index: number }) {
+  const { t } = useTranslation()
+  const updateSlide = useAppStore((s) => s.updateSlide)
+  const lines = slide.receiptLines ?? []
+  const setLines = (next: ReceiptLine[]) => updateSlide(index, { receiptLines: next })
+  return (
+    <>
+      <CheckboxField label={t('thisSlideSection.receiptFromStats')} checked={!!slide.receiptFromStats} onChange={(receiptFromStats) => updateSlide(index, { receiptFromStats })} />
+      <span className="field-label">{t('thisSlideSection.receiptLines')}</span>
+      {lines.map((line, i) => (
+        <Fragment key={i}>
+          <TextField label={t('thisSlideSection.lineLabel')} value={line.label} onChange={(label) => setLines(lines.map((l, j) => (j === i ? { ...l, label } : l)))} />
+          <TextField label={t('thisSlideSection.lineValue')} value={line.value} onChange={(value) => setLines(lines.map((l, j) => (j === i ? { ...l, value } : l)))} />
+          <Button variant="ghost" onClick={() => setLines(lines.filter((_, j) => j !== i))}>
+            {t('thisSlideSection.removeLine')}
+          </Button>
+        </Fragment>
+      ))}
+      {lines.length < RECEIPT_MAX_LINES ? (
+        <Button block onClick={() => setLines([...lines, { label: '', value: '' }])}>
+          {t('thisSlideSection.addLine')}
+        </Button>
+      ) : (
+        <p className="hint">{t('thisSlideSection.linesFull', { max: RECEIPT_MAX_LINES })}</p>
+      )}
+      <TextField label={t('thisSlideSection.receiptTotal')} value={slide.receiptTotal ?? ''} placeholder={t('receipt.totalDefault')} onChange={(receiptTotal) => updateSlide(index, { receiptTotal })} />
+      <Segmented
+        label={t('thisSlideSection.receiptFont')}
+        showLabel
+        value={slide.receiptFont ?? 'mono'}
+        options={RECEIPT_FONT_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+        onChange={(receiptFont) => updateSlide(index, { receiptFont })}
+      />
+    </>
+  )
+}
+
 function SummaryFields({ slide, index }: { slide: Slide; index: number }) {
   const { t } = useTranslation()
   const updateSlide = useAppStore((s) => s.updateSlide)
   const figures = slide.figures ?? DEFAULT_FIGURES
+  const style = slide.summaryStyle ?? 'figures'
+  // A receipt taken from the stats header has its numbers there, not in these checkboxes.
+  const ownFigures = style === 'figures' || !slide.receiptFromStats
   return (
     <>
-      <span className="field-label">{t('thisSlideSection.figures')}</span>
-      {SUMMARY_FIGURES.map((f) => (
-        <CheckboxField
-          key={f}
-          label={t(FIGURE_LABELS[f])}
-          checked={figures.includes(f)}
-          onChange={(on) => updateSlide(index, { figures: SUMMARY_FIGURES.filter((x) => (x === f ? on : figures.includes(x))) })}
-        />
-      ))}
       <Segmented
-        label={t('thisSlideSection.figureSize')}
+        label={t('thisSlideSection.style')}
         showLabel
-        value={slide.figureSize ?? 'medium'}
-        options={SIZE_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
-        onChange={(figureSize) => updateSlide(index, { figureSize })}
+        value={style}
+        options={STYLE_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+        onChange={(summaryStyle) => updateSlide(index, { summaryStyle })}
       />
-      {figures.length > 4 && <p className="hint">{t('thisSlideSection.figuresHint')}</p>}
+      {style === 'receipt' && <ReceiptFields slide={slide} index={index} />}
+      {ownFigures && (
+        <>
+          <span className="field-label">{t('thisSlideSection.figures')}</span>
+          {SUMMARY_FIGURES.map((f) => (
+            <CheckboxField
+              key={f}
+              label={t(FIGURE_LABELS[f])}
+              checked={figures.includes(f)}
+              onChange={(on) => updateSlide(index, { figures: SUMMARY_FIGURES.filter((x) => (x === f ? on : figures.includes(x))) })}
+            />
+          ))}
+        </>
+      )}
+      {style === 'figures' && (
+        <Segmented
+          label={t('thisSlideSection.figureSize')}
+          showLabel
+          value={slide.figureSize ?? 'medium'}
+          options={SIZE_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+          onChange={(figureSize) => updateSlide(index, { figureSize })}
+        />
+      )}
+      {style === 'figures' && figures.length > 4 && <p className="hint">{t('thisSlideSection.figuresHint')}</p>}
       <TextField label={t('thisSlideSection.question')} multiline value={slide.question ?? ''} placeholder={t('thisSlideSection.questionPlaceholder')} onChange={(question) => updateSlide(index, { question })} />
     </>
   )

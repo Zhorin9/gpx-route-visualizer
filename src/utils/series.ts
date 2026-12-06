@@ -4,7 +4,7 @@ import { INK, PAPER, contrastRatio, toneOf } from './color'
 import { cumulativeDistanceKm, kmBetween, nearestIndex } from './gpx'
 import { layoutDef } from './layouts'
 import { memoOne } from './memo'
-import type { CollageStyle, GpxPoint, Photo, PhotoGeo, ProjectMode, RouteStyle, Slide, SlideBackground, SlideKind, SlideLook, SlideOverlays, StatsStyle, SummaryFigure, TitleStyle } from '../types'
+import type { CollageStyle, GpxPoint, Photo, PhotoGeo, ProjectMode, RouteStyle, Slide, SlideBackground, SlideKind, SlideLook, SlideOverlays, StatKey, StatsStyle, SummaryFigure, TitleStyle } from '../types'
 import { clamp } from './math'
 import i18n, { type TKey } from '../i18n'
 
@@ -29,6 +29,24 @@ export const FIGURE_LABELS: Record<SummaryFigure, TKey> = {
 }
 
 export const SUMMARY_FIGURES = Object.keys(FIGURE_LABELS) as SummaryFigure[]
+
+// The stats header's keys that have a summary figure; the day label has none.
+const FIGURE_OF_STAT: Partial<Record<StatKey, SummaryFigure>> = {
+  distance: 'distance',
+  time: 'duration',
+  movingTime: 'moving',
+  avgSpeed: 'avgSpeed',
+  elevation: 'gain',
+  maxElevation: 'highest',
+}
+
+// Keeps the order given; keys without a figure are skipped.
+export function figuresFromStats(statKeys: readonly StatKey[]): SummaryFigure[] {
+  return statKeys.flatMap((key) => {
+    const figure = FIGURE_OF_STAT[key]
+    return figure ? [figure] : []
+  })
+}
 
 export const slideKind = (slide: Slide): SlideKind => slide.kind ?? 'photos'
 

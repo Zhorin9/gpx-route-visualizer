@@ -436,6 +436,15 @@ export interface SlideOverlays {
   marker: boolean
 }
 
+export type SummaryStyle = 'figures' | 'receipt'
+
+export type ReceiptFont = 'mono' | 'project'
+
+export interface ReceiptLine {
+  label: string
+  value: string
+}
+
 export type SummaryFigure = 'distance' | 'moving' | 'duration' | 'gain' | 'avgSpeed' | 'highest' | 'climb' | 'days'
 
 // How large a summary's figures are; many of them shrink further to fit.
@@ -479,6 +488,15 @@ export interface Slide {
   figures?: SummaryFigure[]
   figureSize?: FigureSize
   question?: string
+  // figures: big numbers; receipt: the same numbers printed as a till receipt.
+  summaryStyle?: SummaryStyle
+  // Receipt: take the numbers from the stats header (its visible chips, in its order) instead of `figures`.
+  receiptFromStats?: boolean
+  // Receipt: extra lines under the numbers (at most RECEIPT_MAX_LINES are drawn).
+  receiptLines?: ReceiptLine[]
+  // Receipt: the closing figure; empty means the default word.
+  receiptTotal?: string
+  receiptFont?: ReceiptFont
   // An exception to the project's wrapper: this slide keeps its content full-bleed.
   wrapperOff?: boolean
   // Photo slides only: this slide's own background, frame or spacing in place of the project's.
