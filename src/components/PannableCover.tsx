@@ -14,13 +14,11 @@ interface Props {
   offsetX: number
   offsetY: number
   onPan: (offsetX: number, offsetY: number) => void
-  // While dragging, before onPan settles it: for what has to move along with the photo.
-  onPanMove?: (offsetX: number, offsetY: number) => void
   onZoom: (zoom: number) => void
   keepDragFromParent?: boolean
 }
 
-export default function PannableCover({ image, box, zoom, offsetX, offsetY, onPan, onPanMove, onZoom, keepDragFromParent }: Props) {
+export default function PannableCover({ image, box, zoom, offsetX, offsetY, onPan, onZoom, keepDragFromParent }: Props) {
   const look = useSettled(useAppStore((s) => s.photoLook))
   const seed = useAppStore(selectSeed)
   const layout = coverLayout(image.width, image.height, box.w, box.h, zoom, offsetX, offsetY)
@@ -39,7 +37,6 @@ export default function PannableCover({ image, box, zoom, offsetX, offsetY, onPa
       onDragMove={(e) => {
         stopBubble(e)
         e.target.position(coveringPosition(e.target.position(), box, layout))
-        onPanMove?.(e.target.x() - box.x - (box.w - layout.width) / 2, e.target.y() - box.y - (box.h - layout.height) / 2)
       }}
       onDragEnd={(e) => {
         stopBubble(e)

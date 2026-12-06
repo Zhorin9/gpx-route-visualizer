@@ -422,10 +422,6 @@ export interface SlotAssignment {
   offsetY: number
   // Unset: the collage-wide fit decides.
   crop?: SlotCrop
-  // The photo's foreground cut out and drawn again as its own layer (above the texts by default).
-  cutout?: boolean
-  // The cutout is not clipped to the slot, only to the photo itself.
-  cutoutBleed?: boolean
 }
 
 // photos: a layout of photos (one photo is Zdjęcie, more a Kolaż); profile and summary are drawn

@@ -19,7 +19,6 @@ import type { CarouselKind, FrameKind, LayoutGroup, LayoutKey, Photo, SelectOpti
 import type { TKey } from '../../i18n'
 import { useTranslation } from 'react-i18next'
 import PhotoLookSection from './PhotoLookSection'
-import CutoutSection from '../../features/cutout/CutoutSection'
 
 const GROUP_OPTIONS: { value: LayoutGroup; label: TKey }[] = [
   { value: 'grid', label: 'mediaTab.groupGrid' },
@@ -252,7 +251,6 @@ export default function MediaTab() {
               {collage.fit === 'contain' && <p className="hint">{t('mediaTab.containHint')}</p>}
             </Section>
           )}
-          {!panorama && <CutoutSection />}
           <PhotoLookSection />
         </>
       )}

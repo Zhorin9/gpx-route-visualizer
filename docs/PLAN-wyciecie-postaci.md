@@ -1,5 +1,10 @@
 # Plan: wycięcie postaci ze zdjęcia (tekst za postacią, wyjście poza ramkę)
 
+> **Status: wycofane.** Zrobione w PR #53 (`5723b91`), potem usunięte na gałęzi `feature/usun-wyciecie`:
+> mała szansa na częste użycie nie uzasadniała kosztów — nagłówków COOP/COEP na całej aplikacji (blokują popupy
+> z `window.opener` i osadzenia z ciasteczkami), przypiętego `onnxruntime-web` i ~15 MB WebAssembly w buildzie
+> (wersja asyncify przekraczała limit 25 MiB Cloudflare Pages). Do odtworzenia z historii git, gdyby wróciło.
+
 Dokument dla wykonawcy (innego modelu / dewelopera). Kontekst, decyzje, model danych, kroki z plikami,
 pułapki, testy i kryteria akceptacji. Po każdym kroku `npm run typecheck`, `npm test`, `npm run lint`.
 
