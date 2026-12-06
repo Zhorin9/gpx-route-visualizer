@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { barcodeWidths, receiptLayout } from './receipt'
+import { INK } from './color'
+import { barcodeWidths, receiptInk, receiptLayout } from './receipt'
 
 describe('receipt layout', () => {
   it('stacks the lines top to bottom, with the items in order', () => {
@@ -24,10 +25,21 @@ describe('receipt layout', () => {
     expect(lay.fits).toBe(true)
   })
 
-  it('stops at the smallest font and reports that it does not fit', () => {
+  it('stops at the smallest font and leaves off the items that still do not fit', () => {
     const lay = receiptLayout(200, 300, 40, 10)
     expect(lay.fontSize).toBe(10)
     expect(lay.fits).toBe(false)
+    expect(lay.items.length).toBeGreaterThan(0)
+    expect(lay.items.length).toBeLessThan(200)
+    expect(lay.height).toBeLessThanOrEqual(300)
+    expect(lay.thanks).toBeLessThan(lay.height)
+  })
+})
+
+describe('receipt ink', () => {
+  it('keeps a dark look ink and swaps a light one for the dark default', () => {
+    expect(receiptInk('#1a1a1a')).toBe('#1a1a1a')
+    expect(receiptInk('#f3f2f2')).toBe(INK)
   })
 })
 

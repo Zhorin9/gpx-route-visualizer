@@ -7,11 +7,12 @@ import Button from '../ui/Button'
 import Dialog from '../ui/Dialog'
 import Section from '../ui/Section'
 import Segmented from '../ui/Segmented'
+import useReceiptHead from '../../hooks/useReceiptHead'
 import useSlideScene from '../../hooks/useSlideScene'
 import { useActiveSlide } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { markerText } from '../../utils/drawSlide'
-import { DEFAULT_FIGURES, DEFAULT_OVERLAYS, FIGURE_LABELS, SUMMARY_FIGURES, applyTargets, slideLabel, slideKind, slideNumbers, slidePlace, type ApplyChoice, type PlaceSource } from '../../utils/series'
+import { DEFAULT_FIGURES, DEFAULT_OVERLAYS, FIGURE_LABELS, SUMMARY_FIGURES, applyTargets, figuresFromStats, slideLabel, slideKind, slideNumbers, slidePlace, type ApplyChoice, type PlaceSource } from '../../utils/series'
 import { CROP_OPTIONS } from './cropOptions'
 import { RECEIPT_MAX_LINES } from '../../utils/receipt'
 import type { FigureSize, MiniMap, ReceiptFont, ReceiptLine, Slide, SummaryStyle } from '../../types'
@@ -178,7 +179,7 @@ const RECEIPT_FONT_OPTIONS: { value: ReceiptFont; label: TKey }[] = [
 function ReceiptFields({ slide, index }: { slide: Slide; index: number }) {
   const { t } = useTranslation()
   const updateSlide = useAppStore((s) => s.updateSlide)
-  const { receiptHead: automaticHead } = useSlideScene()
+  const automaticHead = useReceiptHead()
   const lines = slide.receiptLines ?? []
   const setLines = (next: ReceiptLine[]) => updateSlide(index, { receiptLines: next })
   return (
@@ -219,8 +220,11 @@ function SummaryFields({ slide, index }: { slide: Slide; index: number }) {
   const updateSlide = useAppStore((s) => s.updateSlide)
   const figures = slide.figures ?? DEFAULT_FIGURES
   const style = slide.summaryStyle ?? 'figures'
-  // A receipt taken from the stats header has its numbers there, not in these checkboxes.
-  const ownFigures = style === 'figures' || !slide.receiptFromStats
+  const statsHaveFigures = useAppStore((s) => figuresFromStats(s.statsContent.order.filter((key) => s.statsContent.visible[key])).length > 0)
+  const fromStats = style === 'receipt' && !!slide.receiptFromStats
+  // A receipt taken from the stats header has its numbers there, not in these checkboxes; a header with
+  // no numbers in it falls back to them.
+  const ownFigures = !fromStats || !statsHaveFigures
   return (
     <>
       <Segmented
@@ -231,6 +235,7 @@ function SummaryFields({ slide, index }: { slide: Slide; index: number }) {
         onChange={(summaryStyle) => updateSlide(index, { summaryStyle })}
       />
       {style === 'receipt' && <ReceiptFields slide={slide} index={index} />}
+      {fromStats && !statsHaveFigures && <p className="hint">{t('thisSlideSection.statsNoFigures')}</p>}
       {ownFigures && (
         <>
           <span className="field-label">{t('thisSlideSection.figures')}</span>

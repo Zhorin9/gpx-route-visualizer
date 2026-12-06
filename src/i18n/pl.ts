@@ -1295,6 +1295,7 @@ const pl = {
     styleReceipt: 'Paragon',
     receiptHead: 'Nagłówek paragonu',
     receiptFromStats: 'Jak w nagłówku statystyk',
+    statsNoFigures: 'Nagłówek statystyk nie pokazuje teraz żadnych liczb, więc paragon bierze liczby zaznaczone niżej.',
     receiptLines: 'Dodatkowe pozycje',
     lineLabel: 'Opis',
     lineValue: 'Wartość',

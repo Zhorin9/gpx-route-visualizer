@@ -1297,6 +1297,7 @@ const en: typeof pl = {
     styleReceipt: 'Receipt',
     receiptHead: 'Receipt heading',
     receiptFromStats: 'As in the stats header',
+    statsNoFigures: 'The stats header shows no numbers right now, so the receipt takes the ones ticked below.',
     receiptLines: 'Extra lines',
     lineLabel: 'Label',
     lineValue: 'Value',
