@@ -11,8 +11,7 @@ const STRIP_COLUMNS = 240
 // Height of the elevation strip; the canvas viewport keeps this much room for it.
 export const SHEET_STRIP_HEIGHT = 44
 
-// The work area as a map sheet: black-and-white neatline, a cartouche naming the sheet,
-// a north arrow and the route's elevation along the bottom edge. Decoration only: it
+// The work area as a map sheet: a cartouche naming the sheet, a north arrow and the route's elevation along the bottom edge. Decoration only: it
 // never takes clicks and never reaches the export.
 export default function SheetFrame({ strip }: { strip: boolean }) {
   const { t } = useTranslation()
@@ -22,11 +21,6 @@ export default function SheetFrame({ strip }: { strip: boolean }) {
 
   return (
     <div className="sheet-frame" aria-hidden="true">
-      <svg className="sheet-neatline" width="100%" height="100%" preserveAspectRatio="none">
-        <rect width="100%" height="100%" fill="none" className="sheet-neatline-light" />
-        <rect width="100%" height="100%" fill="none" className="sheet-neatline-dark" />
-      </svg>
-      <span className="sheet-neatline-inner" />
       <span className="sheet-cartouche">
         {t('sheet.cartouche', { format: aspectKey, size: `${w}×${h}` })}
         {template && <> · {templateName(template)}</>}

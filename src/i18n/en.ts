@@ -530,6 +530,13 @@ const en: typeof pl = {
     failed: "Couldn't save the PNG.",
   },
   startScreen: {
+    examples: 'Examples · yours will come from your routes and photos',
+    exampleStats: '18.6 km · 2 h 45 min',
+    exampleTrip: 'Getaway',
+    exampleModes: 'Train · car · on foot',
+    exampleCollage: 'Summer · 24 photos',
+    dropGpx: 'Drop the GPX file',
+    dropPhotos: 'Drop the photos',
     question: 'Where do you start?',
     intro: 'A GPX route and places on the map come together in one project. A collage is photos only, no map.',
     activityKicker: 'Activity',

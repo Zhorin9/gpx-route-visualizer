@@ -181,7 +181,7 @@ components:
 
 ## Overview
 
-**Topographic map sheet.** The editor is dressed as a printed map: a deep forest shell (top bar, slide rail, tab bar, floating tools), map paper for the work surfaces, relief green for the canvas toolbar, water blue for what is selected, route red for the one main action, and contour brown for guides. The preview sits on a map sheet: a black-and-white neatline, a cartouche naming the sheet, a north arrow, the route's elevation along the bottom edge and, by default, a dimmed map of the route's area under the card.
+**Topographic map sheet.** The editor is dressed as a printed map: a deep forest shell (top bar, slide rail, tab bar, floating tools), map paper for the work surfaces, relief green for the canvas toolbar, water blue for what is selected, route red for the one main action, and contour brown for guides. The preview sits on a map sheet: a cartouche naming the sheet, a north arrow, the route's elevation along the bottom edge and, by default, a dimmed map of the route's area under the card.
 
 The audience is creative people improving their social posts, so the interface has character, but **it never outshines the post**: the card is the brightest, sharpest thing on screen; the map behind it is dimmed by default and can be turned off.
 
@@ -204,6 +204,7 @@ Design for desktop and tablet first. A phone keeps the bare card: no sheet frame
 
 ### Named Rules
 
+- **No striped neatline.** The black-and-white map border was tried and dropped: frames and windows stay plain.
 - **One red.** Filled route red is reserved for Download (and its counterparts inside the download dialog). A destructive confirmation is an outlined red button.
 - **Semantic tokens only.** Stylesheets use the semantic tokens of `src/index.css` (`--shell`, `--route`, `--accent`…), never palette steps or literal colours; `theme.test.ts` enforces it.
 - **The user's card is not themed.** Templates, card typefaces and card colours belong to the user's design; none of these rules apply inside the card.
@@ -239,7 +240,7 @@ Flat regions; shadow only for things that float: the card on its sheet, the elem
 ## Components
 
 ### Sheet frame (signature)
-`SheetFrame`: neatline drawn as SVG (6px band of 32px black and paper segments with hairlines both sides), cartouche "ARKUSZ 9:16 · 1080×1920 · template" top-left, north arrow top-right, elevation strip (`features/elevation-profile` data) along the bottom with a red tick following the animation preview. Decoration only: `aria-hidden`, no pointer events, not exported.
+`SheetFrame`: cartouche "ARKUSZ 9:16 · 1080×1920 · template" top-left, north arrow top-right, elevation strip (`features/elevation-profile` data) along the bottom with a red tick following the animation preview. Decoration only: `aria-hidden`, no pointer events, not exported.
 
 ### Map behind (signature)
 `SheetMap`: a still MapLibre map in the interface's map colours, route in red, fitted so the line runs on from under the card. **Mapa w tle: Wył. / Przygaszona / Pełna** (dimmed by default, opacity 0.6), in the canvas toolbar and Settings, remembered with the preferences. Off for collages, without a route, on phones and when the map cannot load. Never exported.
@@ -257,10 +258,10 @@ Dialogs open under a forest title band. Menus are paper sheets with a shadow. To
 Condensed uppercase title; the file-error card has a 1.5px red border and a forest button to pick another file.
 
 ### Start screen
-Forest header with the question in display type; three equal columns (Aktywność, Podróż, Same zdjęcia) as paper cards on a drawn map sheet inside the neatline.
+Forest header with the question in display type; three equal columns (Aktywność, Podróż, Same zdjęcia) on a drawn map, each with a slightly tilted example post (stamped "Przykłady"), a condensed name, a short description and a forest button. Dragging a file over a column turns it into a dashed water-blue drop zone; the canvas uses the same drop zone.
 
 ### Download
-Formats shown at scale on a terrain-green sheet with a neatline; one red Download button.
+Formats shown at scale on a terrain-green sheet; one red Download button.
 
 ## Do's and Don'ts
 

@@ -28,8 +28,8 @@ import PostByDefault from './PostByDefault'
 import SheetFrame, { SHEET_STRIP_HEIGHT } from './SheetFrame'
 import SheetMap from './SheetMap'
 
-// Room for the sheet's neatline and cartouche around the card.
-const VIEWPORT_PADDING = 44
+// Room for the sheet's cartouche and north arrow around the card.
+const VIEWPORT_PADDING = 40
 const PHONE_VIEWPORT_PADDING = 10
 const RAIL_MIN_AREA_WIDTH = 480
 
@@ -360,7 +360,7 @@ function FrameArea() {
           )}
           {dragging && (
             <div className="drop-indicator" aria-hidden="true">
-              {collage ? t('canvasArea.dropPhotos') : t('canvasArea.dropGpxOrPhoto')}
+              <span>{collage ? t('canvasArea.dropPhotos') : t('canvasArea.dropGpxOrPhoto')}</span>
             </div>
           )}
           {sheet && <SheetFrame strip={elevationStrip} />}

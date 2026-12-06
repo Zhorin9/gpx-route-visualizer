@@ -38,8 +38,7 @@
   gap: var(--space-3);
   padding: var(--space-5);
   background: var(--map-terrain);
-  border: 1px solid var(--neatline-dark);
-  box-shadow: inset 0 0 0 5px var(--neatline-light), inset 0 0 0 6px var(--neatline-dark);
+  border: 1px solid var(--toolbar-line);
 }
 
 .export-sheet .hint {

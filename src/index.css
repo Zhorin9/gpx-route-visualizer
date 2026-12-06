@@ -92,6 +92,13 @@
   --on-dark: var(--color-neutral-100);
   --on-dark-muted: var(--color-neutral-300);
   --on-dark-faint: var(--color-neutral-400);
+  /* Example posts on the start screen: template colours, not interface roles. */
+  --example-activity-paper: #121a2b;
+  --example-activity-ink: #f2e6cf;
+  --example-trip-paper: #eef0e8;
+  --example-trip-ink: #22351f;
+  --example-collage-paper: #e9a23b;
+  --example-collage-ink: #1d1a16;
   --wrapper-photo-a: #9fb09a;
   --wrapper-photo-b: #aab9a5;
   --wrapper-paper: #f7f1e3;

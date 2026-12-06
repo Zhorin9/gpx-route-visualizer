@@ -1,4 +1,4 @@
-import { useState, type DragEvent, type ReactNode } from 'react'
+import { useEffect, useState, type DragEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import useGpxImport, { GPX_ACCEPT } from '../hooks/useGpxImport'
 import { useAppStore } from '../store/useAppStore'
@@ -9,11 +9,12 @@ import FileButton from './ui/FileButton'
 import LanguageSwitch from './LanguageSwitch'
 import useMediaQuery from '../hooks/useMediaQuery'
 import type { ProjectMode } from '../types'
+import { ensureFontLoaded } from '../utils/fonts'
 import './StartScreen.css'
 
 const TOUCH_QUERY = '(pointer: coarse)'
 
-function ModeCard({ kicker, title, body, art, action, note, onDropFiles }: { kicker: string; title: string; body: string; art: ReactNode; action: ReactNode; note: string; onDropFiles?: (files: FileList) => void }) {
+function ModeCard({ kicker, body, example, action, note, dropLabel, onDropFiles }: { kicker: string; body: string; example: ReactNode; action: ReactNode; note: string; dropLabel?: string; onDropFiles?: (files: FileList) => void }) {
   const [over, setOver] = useState(false)
   const touch = useMediaQuery(TOUCH_QUERY)
   const drop = onDropFiles && {
@@ -21,7 +22,9 @@ function ModeCard({ kicker, title, body, art, action, note, onDropFiles }: { kic
       e.preventDefault()
       setOver(true)
     },
-    onDragLeave: () => setOver(false),
+    onDragLeave: (e: DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false)
+    },
     onDrop: (e: DragEvent) => {
       e.preventDefault()
       setOver(false)
@@ -30,17 +33,64 @@ function ModeCard({ kicker, title, body, art, action, note, onDropFiles }: { kic
   }
   return (
     <section className={over ? 'mode-card over' : 'mode-card'} {...drop}>
+      <div className="mode-card-example" aria-hidden="true">
+        {example}
+      </div>
       <h2>{kicker}</h2>
-      <p className="mode-card-title">{title}</p>
       <p className="mode-card-body">{body}</p>
-      <svg className="mode-card-art" viewBox="0 0 300 80" fill="none" aria-hidden="true">
-        {art}
-      </svg>
       <div className="mode-card-action">
         {action}
         {!(onDropFiles && touch) && <span className="mode-card-note">{note}</span>}
       </div>
+      {over && dropLabel && (
+        <div className="mode-card-drop" aria-hidden="true">
+          <span>{dropLabel}</span>
+        </div>
+      )}
     </section>
+  )
+}
+
+// Example posts, one per way in: what the user will make, drawn in three template looks.
+// They are pictures of user content, so they keep the templates' own colours and typefaces.
+function ActivityExample() {
+  const { t } = useTranslation()
+  return (
+    <div className="example-card example-activity">
+      <span className="example-title">Sample Ride</span>
+      <span className="example-stats">{t('startScreen.exampleStats')}</span>
+      <svg viewBox="0 0 100 100" fill="none">
+        <path d="M14 74 C 30 62, 44 56, 56 40 S 82 26, 86 50 S 76 82, 68 88" stroke="#e1ad66" strokeWidth="3.5" strokeLinecap="round" />
+      </svg>
+    </div>
+  )
+}
+
+function TripExample() {
+  const { t } = useTranslation()
+  return (
+    <div className="example-card example-trip">
+      <span className="example-title">{t('startScreen.exampleTrip')}</span>
+      <svg viewBox="0 0 100 110" fill="none">
+        <path d="M14 90 Q 36 50 54 66 T 88 22" stroke="#2f6b35" strokeWidth="2.5" strokeDasharray="1 6" strokeLinecap="round" />
+        <circle cx="14" cy="90" r="4" fill="#eef0e8" stroke="#22351f" strokeWidth="2" />
+        <circle cx="54" cy="66" r="4" fill="#eef0e8" stroke="#22351f" strokeWidth="2" />
+        <circle cx="88" cy="22" r="4" fill="#22351f" />
+      </svg>
+      <span className="example-modes">{t('startScreen.exampleModes')}</span>
+    </div>
+  )
+}
+
+function CollageExample() {
+  const { t } = useTranslation()
+  return (
+    <div className="example-card example-collage">
+      <span className="example-photo wide" style={{ background: '#6f8a7a' }} />
+      <span className="example-photo" style={{ background: '#b7795a' }} />
+      <span className="example-photo" style={{ background: '#3c5a78' }} />
+      <span className="example-title">{t('startScreen.exampleCollage')}</span>
+    </div>
   )
 }
 
@@ -65,6 +115,10 @@ function StartMapBackdrop() {
 }
 
 export default function StartScreen() {
+  // The example posts are drawn in template typefaces, loaded on demand like on a card.
+  useEffect(() => {
+    for (const family of ['Anton', 'Bebas Neue', 'Cormorant Garamond']) void ensureFontLoaded(family)
+  }, [])
   const startProject = useAppStore((s) => s.startProject)
   const { importFiles } = useGpxImport()
   const { t } = useTranslation()
@@ -96,37 +150,25 @@ export default function StartScreen() {
       </header>
       <div className="start-screen-sheet">
         <StartMapBackdrop />
+        <span className="start-screen-examples">{t('startScreen.examples')}</span>
         <div className="start-screen-cards">
         <ModeCard
           kicker={t('startScreen.activityKicker')}
-          title={t('startScreen.activityTitle')}
           body={t('startScreen.activityBody')}
-          art={<path d="M4 70 C40 66 50 30 90 36 S140 66 180 40 S250 8 296 16" />}
+          example={<ActivityExample />}
           action={
             <FileButton accept={GPX_ACCEPT} variant="primary" onFiles={start('map')}>
               {t('startScreen.chooseGpx')}
             </FileButton>
           }
           note={t('startScreen.orDragHere')}
+          dropLabel={t('startScreen.dropGpx')}
           onDropFiles={start('map')}
         />
         <ModeCard
           kicker={t('startScreen.tripKicker')}
-          title={t('startScreen.tripTitle')}
           body={t('startScreen.tripBody')}
-          art={
-            <>
-              <path d="M30 60 Q80 0 130 40 T230 30 T280 56" strokeDasharray="2 6" />
-              {[
-                [30, 60],
-                [130, 40],
-                [230, 30],
-                [280, 56],
-              ].map(([cx, cy]) => (
-                <circle key={cx} cx={cx} cy={cy} r="5" className="mode-card-stop" />
-              ))}
-            </>
-          }
+          example={<TripExample />}
           action={
             <Button variant="primary" onClick={() => start('map', 'stops')()}>
               {t('startScreen.openMap')}
@@ -136,22 +178,15 @@ export default function StartScreen() {
         />
         <ModeCard
           kicker={t('startScreen.collageKicker')}
-          title={t('startScreen.collageTitle')}
           body={t('startScreen.collageBody')}
-          art={
-            <>
-              <rect x="30" y="8" width="110" height="64" />
-              <rect x="150" y="8" width="60" height="30" />
-              <rect x="150" y="42" width="60" height="30" />
-              <rect x="220" y="8" width="50" height="64" />
-            </>
-          }
+          example={<CollageExample />}
           action={
             <FileButton accept="image/*" multiple variant="primary" onFiles={start('collage')}>
               {t('startScreen.choosePhotos')}
             </FileButton>
           }
           note={t('startScreen.orDragHere')}
+          dropLabel={t('startScreen.dropPhotos')}
           onDropFiles={start('collage')}
         />
         </div>

@@ -693,17 +693,28 @@
   box-shadow: var(--shadow-md);
 }
 
+/* Dragging a file over the work area: the sheet turns into one big drop zone. */
 .drop-indicator {
   position: absolute;
-  inset: var(--space-3);
+  inset: 26px;
+  z-index: 20;
   display: grid;
   place-items: center;
   border: 2px dashed var(--accent);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  color: var(--text);
-  font-weight: 600;
+  background: color-mix(in srgb, var(--accent-soft) 88%, transparent);
   pointer-events: none;
+}
+
+.drop-indicator span {
+  padding: 6px 14px;
+  font-size: 32px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 /* ---------- Toast ---------- */
@@ -2406,33 +2417,6 @@
   pointer-events: none;
 }
 
-/* The neatline: a 6 px band of alternating black and paper, like a map's degree border. */
-.sheet-neatline {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  outline: 1px solid var(--neatline-dark);
-}
-
-.sheet-neatline-inner {
-  position: absolute;
-  inset: 6px;
-  border: 1px solid var(--neatline-dark);
-}
-
-.sheet-neatline rect {
-  stroke-width: 12px;
-}
-
-.sheet-neatline-light {
-  stroke: var(--neatline-light);
-}
-
-.sheet-neatline-dark {
-  stroke: var(--neatline-dark);
-  stroke-dasharray: 32 32;
-}
-
 .sheet-cartouche {
   position: absolute;
   top: 14px;
@@ -2449,7 +2433,7 @@
   text-overflow: ellipsis;
   color: var(--text);
   background: var(--neatline-light);
-  border: 1px solid var(--neatline-dark);
+  border: 1px solid var(--toolbar-line);
 }
 
 .sheet-north {
@@ -2458,7 +2442,7 @@
   right: 64px;
 }
 
-/* Controls on the preview sit inside the sheet's neatline. */
+/* Controls on the preview keep clear of the sheet's marks. */
 .canvas-viewport:has(.sheet-frame) .canvas-corner-btn {
   top: 30px;
   right: 30px;
@@ -2486,9 +2470,9 @@
 /* Elevation along the bottom edge of the sheet; the red tick follows the animation preview. */
 .sheet-strip {
   position: absolute;
-  left: 7px;
-  right: 7px;
-  bottom: 7px;
+  left: 0;
+  right: 0;
+  bottom: 0;
   height: 44px;
   border-top: 1px solid var(--toolbar-line);
   background: color-mix(in srgb, var(--bg) 85%, transparent);

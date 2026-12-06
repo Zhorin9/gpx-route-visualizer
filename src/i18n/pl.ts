@@ -528,6 +528,13 @@ const pl = {
     failed: 'Nie udało się zapisać PNG.',
   },
   startScreen: {
+    examples: 'Przykłady · twoje będą z twoich tras i zdjęć',
+    exampleStats: '18,6 km · 2 h 45 min',
+    exampleTrip: 'Wyjazd',
+    exampleModes: 'Pociąg · auto · pieszo',
+    exampleCollage: 'Lato · 24 zdjęcia',
+    dropGpx: 'Upuść plik GPX',
+    dropPhotos: 'Upuść zdjęcia',
     question: 'Od czego zaczynasz?',
     intro: 'Trasę z GPX i miejsca na mapie połączysz w jednym projekcie. Kolaż to same zdjęcia, bez mapy.',
     activityKicker: 'Aktywność',
