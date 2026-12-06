@@ -260,6 +260,8 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
       if (sel.kind === 'text') slice.deleteText(sel.id)
       else if (sel.kind === 'waypoint') slice.deleteWaypoint(sel.id)
       else if (sel.kind === 'element') canvasElement(sel.element)?.remove?.(sel.element)
+      // A slot only lets go of its photo: the photo stays in the library.
+      else if (sel.kind === 'slot') get().clearSlot(sel.slide, sel.index)
     },
 
     nudgeSelection: (dx, dy) => {

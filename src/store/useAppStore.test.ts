@@ -180,6 +180,15 @@ describe('carousel', () => {
     expect(isPanorama(get().slides, get().carouselKind)).toBe(false)
   })
 
+  it('takes a photo out of its slot with Delete and keeps it in the library', () => {
+    useAppStore.setState({ photos: [fakePhoto(1)] })
+    get().assignPhoto(0, 0, 1)
+    get().select({ kind: 'slot', slide: 0, index: 0 })
+    get().deleteSelection()
+    expect(get().slides[0].slots[0]).toBeUndefined()
+    expect(get().photos).toHaveLength(1)
+  })
+
   it('starts a panorama with empty slides and can switch to separate layouts', () => {
     useAppStore.setState({ photos: [fakePhoto(1), fakePhoto(2)] })
     get().setCarousel(true)

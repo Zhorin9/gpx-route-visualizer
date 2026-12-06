@@ -50,6 +50,7 @@ export const LAYOUTS: LayoutDef[] = [
   grid('w1b2s', 'layouts.w1b2s', [cell(0, 0, 2 * T, 1), cell(2 * T, 0, T, 0.5), cell(2 * T, 0.5, T, 0.5)], 'landscape'),
   // Leaves the side column of the landscape layout to the title and stats.
   grid('w1p', 'layouts.w1p', [cell(0, 0, 0.6, 1)], 'landscape'),
+  creative('c11', 'layouts.c11', [framed(0.18, 0.26, 0.64, 0.48)]),
   creative('c1', 'layouts.c1', [BACKDROP, framed(0.18, 0.26, 0.64, 0.48)]),
   creative('c2', 'layouts.c2', [BACKDROP, framed(0.5, 0.55, 0.42, 0.36)]),
   creative('c3', 'layouts.c3', [BACKDROP, framed(0.08, 0.36, 0.84, 0.56)]),
