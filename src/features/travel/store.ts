@@ -7,6 +7,7 @@ import { posAtDistance } from '../../utils/geometry'
 import { cumulativeDistanceKm } from '../../utils/gpx'
 import type { SliceContext } from '../../store/types'
 import type { GpxPoint, Stop, TrackPart, TravelModeId, TravelPlan, Waypoint } from '../../types'
+import type { TrackSection } from '../sections/model'
 import { journeyOf, legName, legPlans, named, sameLeg, type Journey } from './model/journey'
 import { buildLeg, lineOf, onGround, travelMode } from './model/modes'
 import { scheduleSeconds, tripSchedule } from '../animation/model/schedule'
@@ -52,6 +53,19 @@ function kmAt(cum: Float64Array, pos: number): number {
   return cum[i] + (cum[next] - cum[i]) * (pos - i)
 }
 
+// Where a track position lands on the rebuilt route: the same point of an untouched part, the same share of the distance
+// along a rebuilt one. Null when its part is gone. `partId` says which part it landed in.
+function movePosition(pos: number, before: JoinedTrack | null, after: JoinedTrack, cache: Record<string, GpxPoint[]>): { pos: number; partId: number } | null {
+  const old = before?.parts.find((p) => pos >= p.startIdx && pos <= p.endIdx)
+  const now = old && after.parts.find((p) => p.id === old.id)
+  if (!old || !now) return null
+  if (old.sourceKey === now.sourceKey) return { pos: pos - old.startIdx + now.startIdx, partId: now.id }
+  const from = cumulativeDistanceKm(cache[old.sourceKey])
+  const to = cumulativeDistanceKm(cache[now.sourceKey])
+  const share = kmAt(from, pos - old.startIdx) / (from[from.length - 1] || 1)
+  return { pos: now.startIdx + posAtDistance(to, 0, to.length - 1, share * to[to.length - 1]), partId: now.id }
+}
+
 // A stop's label follows its stop; any other place keeps its share of the distance along a rebuilt part.
 function moveWaypoints(waypoints: Waypoint[], before: JoinedTrack | null, after: JoinedTrack, cache: Record<string, GpxPoint[]>, stopPos: Map<number, number>) {
   return waypoints.flatMap((w): Waypoint[] => {
@@ -59,14 +73,21 @@ function moveWaypoints(waypoints: Waypoint[], before: JoinedTrack | null, after:
       const pos = stopPos.get(w.stopId)
       return pos == null ? [] : [{ ...w, trackPos: pos }]
     }
-    const old = before?.parts.find((p) => w.trackPos >= p.startIdx && w.trackPos <= p.endIdx)
-    const now = old && after.parts.find((p) => p.id === old.id)
-    if (!old || !now) return []
-    if (old.sourceKey === now.sourceKey) return [{ ...w, trackPos: w.trackPos - old.startIdx + now.startIdx }]
-    const from = cumulativeDistanceKm(cache[old.sourceKey])
-    const to = cumulativeDistanceKm(cache[now.sourceKey])
-    const share = kmAt(from, w.trackPos - old.startIdx) / (from[from.length - 1] || 1)
-    return [{ ...w, trackPos: now.startIdx + posAtDistance(to, 0, to.length - 1, share * to[to.length - 1]) }]
+    const moved = movePosition(w.trackPos, before, after, cache)
+    return moved ? [{ ...w, trackPos: moved.pos }] : []
+  })
+}
+
+// A section keeps its stretch the same way; one whose part is gone, or that no longer fits in one part, goes.
+export function moveSections(sections: TrackSection[], before: JoinedTrack | null, after: JoinedTrack | null, cache: Record<string, GpxPoint[]>): TrackSection[] {
+  if (!after) return []
+  return sections.flatMap((section): TrackSection[] => {
+    const start = movePosition(section.startIdx, before, after, cache)
+    const end = movePosition(section.endIdx, before, after, cache)
+    if (!start || !end || start.partId !== end.partId) return []
+    const startIdx = Math.round(start.pos)
+    const endIdx = Math.round(end.pos)
+    return endIdx > startIdx ? [{ ...section, startIdx, endIdx }] : []
   })
 }
 
@@ -178,7 +199,9 @@ export function createTravelSlice({ set, get, commit }: SliceContext): TravelSli
       const oldNames = new Map(journeyOf(before, null).stops.map((st) => [st.id, st.name]))
       const newNames = new Map(stops.map((st) => [st.id, st.name]))
       const stopPos = stopPositions(after?.parts ?? [])
-      const moved = after ? moveWaypoints(s.waypoints, joinTrack(s.routeSource, s.trackCache), after, cache, stopPos) : []
+      const joinedBefore = joinTrack(s.routeSource, s.trackCache)
+      const moved = after ? moveWaypoints(s.waypoints, joinedBefore, after, cache, stopPos) : []
+      const sections = moveSections(s.sections, joinedBefore, after, cache)
       // A renamed stop renames its label too, unless the label was written by hand.
       const waypoints = moved.map((w) => {
         const name = w.stopId != null ? newNames.get(w.stopId) : undefined
@@ -207,6 +230,7 @@ export function createTravelSlice({ set, get, commit }: SliceContext): TravelSli
         range: { start: 0, end: Math.max(0, (after?.track.points.length ?? 1) - 1) },
         progress: 100,
         waypoints,
+        sections,
         texts,
         ...(before.length ? null : { routeTransform: IDENTITY_TRANSFORM }),
       })

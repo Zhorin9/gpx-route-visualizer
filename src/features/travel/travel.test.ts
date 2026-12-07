@@ -4,12 +4,15 @@ import { rangeStats, selectRouteParts, selectTrack } from '../../store/derived'
 import { useAppStore } from '../../store/useAppStore'
 import { cumulativeDistanceKm, parseGpxText, toGpxText } from '../../utils/gpx'
 import { registerTravel } from '.'
+import { moveSections } from './store'
+import type { JoinedTrack } from '../../store/derived'
+import type { TrackSection } from '../sections/model'
 import { addStop, insertStop, journeyOf, legPlans, makeStop, makeVia, removeStop, repeatAtEnd, reverseJourney, updateStop, type Journey } from './model/journey'
 import { greatCircle } from './model/lines'
 import { parseBRouter } from './providers/brouter'
 import { areasFirst, parsePhoton, placeAt, searchPlaces } from './providers/geocoding'
 import { nearestLine } from './workspace/tripLayers'
-import type { Stop } from '../../types'
+import type { GpxPoint, Stop } from '../../types'
 
 const GDANSK = { lat: 54.352, lon: 18.6466 }
 const ISTANBUL = { lat: 41.0082, lon: 28.9784 }
@@ -327,5 +330,31 @@ describe('route options and the train', () => {
     const points = get().trackCache[part.sourceKey]
     const hours = ((points[1].time ?? 0) - (points[0].time ?? 0)) / 3_600_000
     expect(hours).toBeCloseTo(cumulativeDistanceKm(points)[1] / 95, 2)
+  })
+})
+
+describe('moveSections', () => {
+  const pts = (n: number, lon0: number) => Array.from({ length: n }, (_, i) => ({ lat: 50, lon: lon0 + i * 0.001, ele: 0 }))
+  const part = (id: number, sourceKey: string, startIdx: number, endIdx: number) => ({ id, sourceKey, startIdx, endIdx }) as unknown as JoinedTrack['parts'][number]
+  const section = (id: number, startIdx: number, endIdx: number) => ({ id, startIdx, endIdx }) as TrackSection
+  const cache = { a: pts(10, 0), b: pts(10, 1), c: pts(30, 0) } as unknown as Record<string, GpxPoint[]>
+  // Part 1 rebuilt from 10 to 30 points; part 2 untouched, now 20 points later.
+  const before = { track: { points: [] }, parts: [part(1, 'a', 0, 9), part(2, 'b', 10, 19)] } as unknown as JoinedTrack
+  const after = { track: { points: [] }, parts: [part(1, 'c', 0, 29), part(2, 'b', 30, 39)] } as unknown as JoinedTrack
+
+  it('moves a section on an untouched part with it', () => {
+    expect(moveSections([section(1, 12, 15)], before, after, cache)).toEqual([section(1, 32, 35)])
+  })
+
+  it('keeps the share of the distance on a rebuilt part', () => {
+    const [moved] = moveSections([section(1, 0, 9)], before, after, cache)
+    expect(moved.startIdx).toBe(0)
+    expect(moved.endIdx).toBe(29)
+  })
+
+  it('drops a section across two parts or on a removed one', () => {
+    expect(moveSections([section(1, 8, 12)], before, after, cache)).toEqual([])
+    expect(moveSections([section(1, 12, 15)], before, { ...after, parts: [part(1, 'c', 0, 29)] } as JoinedTrack, cache)).toEqual([])
+    expect(moveSections([section(1, 12, 15)], before, null, cache)).toEqual([])
   })
 })

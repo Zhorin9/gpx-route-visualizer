@@ -35,8 +35,10 @@ export const useViewZoom = create<ViewZoomState>((set, get) => ({
   focus: null,
   shownScale: 0,
   maxZoom: MAX_ZOOM,
-  publish: (shownScale, maxZoom) => set({ shownScale, maxZoom, zoom: Math.min(get().zoom, maxZoom) }),
-  setZoom: (zoom, pivot = null) => set({ zoom: Math.min(clampZoom(zoom), get().maxZoom), pivot }),
+  // The stored zoom is left alone: a viewport measured at zero for a moment (a layout switch) would otherwise lose it.
+  // The frame shows min(zoom, maxZoom).
+  publish: (shownScale, maxZoom) => set({ shownScale, maxZoom }),
+  setZoom: (zoom, pivot = null) => set({ zoom: Math.min(clampZoom(zoom), Math.max(1, get().maxZoom)), pivot }),
   focusOn: (focus) => set({ focus }),
   clearFocus: () => set({ focus: null }),
 }))

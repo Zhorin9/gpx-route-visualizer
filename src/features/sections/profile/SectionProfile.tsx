@@ -257,8 +257,13 @@ export default function SectionProfile() {
         setDraft(null)
       }
     } else if (live && openSection && drag.mode !== 'new') {
-      const [a, b] = clipToBreaks(live.startIdx, live.endIdx, data!.breaks)
-      updateSection(openSection.id, { startIdx: a, endIdx: b })
+      const moved = live.startIdx === drag.fixed ? live.endIdx : live.startIdx
+      // The end that stayed put keeps its own index: the handles show the section clipped to the trimmed range,
+      // and writing that back would cut off the hidden part. Dragged past it, the visible end is the new other end.
+      const crossed = drag.mode === 'start' ? moved > drag.fixed : moved < drag.fixed
+      const other = crossed ? drag.fixed : drag.mode === 'start' ? openSection.endIdx : openSection.startIdx
+      const [a, b] = clipToBreaks(Math.min(other, moved), Math.max(other, moved), data!.breaks)
+      if (b > a) updateSection(openSection.id, { startIdx: a, endIdx: b })
       setDraft(null)
     }
     setDrag(null)
@@ -270,7 +275,12 @@ export default function SectionProfile() {
     const fixed = which === 'start' ? editing.endIdx : editing.startIdx
     const [lo, hi] = dayBounds(fixed, data!.breaks, start, end)
     const at = clamp(idx, lo, hi)
-    const next = which === 'start' ? { startIdx: Math.min(at, fixed - 1), endIdx: fixed } : { startIdx: fixed, endIdx: Math.max(at, fixed + 1) }
+    const moved = which === 'start' ? Math.min(at, fixed - 1) : Math.max(at, fixed + 1)
+    // Never past the day's ends: the section would cross a night.
+    if (moved < lo || moved > hi) return
+    // As with dragging: the end that stays put keeps its own index, even where the trimmed range hides it.
+    const other = openSection ? (which === 'start' ? openSection.endIdx : openSection.startIdx) : fixed
+    const next = which === 'start' ? { startIdx: moved, endIdx: other } : { startIdx: other, endIdx: moved }
     if (openSection) updateSection(openSection.id, next)
     else setDraft(next)
   }
