@@ -10,6 +10,7 @@ import { minMax } from './minMax'
 import { peak } from './peak'
 import { startFinish } from './startFinish'
 import { totalGain } from './totalGain'
+import { sectionNames } from './sectionNames'
 
 export interface ProfileOverlay {
   isOn: (settings: ProfileSettings) => boolean
@@ -17,7 +18,7 @@ export interface ProfileOverlay {
   build: (chart: ProfileChart, labels: LabelPlacer, settings: ProfileSettings) => SceneItem[]
 }
 
-const PLACED_FIRST_TO_LAST: ProfileOverlay[] = [grid, kmTicks, totalGain, minMax, peak, startFinish, climbLabels, distance]
+const PLACED_FIRST_TO_LAST: ProfileOverlay[] = [grid, kmTicks, sectionNames, totalGain, minMax, peak, startFinish, climbLabels, distance]
 
 export const reservesBand = (band: ProfileOverlay['band'], settings: ProfileSettings) => PLACED_FIRST_TO_LAST.some((o) => o.band === band && o.isOn(settings))
 

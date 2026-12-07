@@ -82,10 +82,39 @@ interface Cell {
   width: number
 }
 
-function columnCells({ chips, style, fontStyle, frameW, measure }: ArrangeInput, labelSize: number): { totalW: number; cells: Cell[] } {
+// How wide a captioned value is: the wider of the value and its caption.
+function captionedWidth(chip: StatChip, { style, fontStyle, measure }: ArrangeInput, labelSize: number): number {
+  const valueW = measure(chip.value, style.fontFamily, style.fontSize, fontStyle)
+  const labelW = style.labels ? measure(chip.label.toUpperCase(), style.fontFamily, labelSize, fontStyle) + labelSize * LABEL_TRACKING * chip.label.length : 0
+  return Math.max(valueW, labelW) + 2
+}
+
+// Spread across a width: the first column starts at the left edge and the last one ends at the right, with even
+// gaps between. Null when the columns don't fit with at least minGap between them.
+function spread(widths: number[], totalW: number, minGap: number): { lefts: number[]; gap: number } | null {
+  if (widths.length < 2) return null
+  const gap = (totalW - widths.reduce((sum, w) => sum + w, 0)) / (widths.length - 1)
+  if (gap < minGap) return null
+  let cursor = 0
+  const lefts = widths.map((w) => {
+    const left = cursor
+    cursor += w + gap
+    return left
+  })
+  return { lefts, gap }
+}
+
+function columnCells(input: ArrangeInput, labelSize: number): { totalW: number; cells: Cell[] } {
+  const { chips, style, frameW } = input
   const inset = style.fontSize * CELL_INSET_RATIO
+  const widths = chips.map((chip) => captionedWidth(chip, input, labelSize))
   if (style.stretch) {
     const totalW = frameW * (1 - 2 * COLUMN_PAD_RATIO)
+    // Left-aligned figures in equal cells would leave the last cell's slack at the right, and the row would sit
+    // off centre: the slack goes between the columns instead, so the box ends where the last figure does.
+    const spaced = spread(widths, totalW, inset * 2)
+    if (spaced) return { totalW, cells: widths.map((width, i) => ({ left: spaced.lefts[i], dividerX: spaced.lefts[i] - spaced.gap / 2, width })) }
+    if (chips.length === 1) return { totalW: widths[0], cells: [{ left: 0, dividerX: 0, width: widths[0] }] }
     const cellW = totalW / chips.length
     return {
       totalW,
@@ -94,10 +123,7 @@ function columnCells({ chips, style, fontStyle, frameW, measure }: ArrangeInput,
   }
   // Compact: each column is as wide as its content, with the chosen spacing between.
   let cursor = 0
-  const cells = chips.map((chip) => {
-    const valueW = measure(chip.value, style.fontFamily, style.fontSize, fontStyle)
-    const labelW = style.labels ? measure(chip.label.toUpperCase(), style.fontFamily, labelSize, fontStyle) + labelSize * LABEL_TRACKING * chip.label.length : 0
-    const width = Math.max(valueW, labelW) + 2
+  const cells = widths.map((width) => {
     const cell = { left: cursor, dividerX: cursor - style.spacing / 2, width }
     cursor += width + style.spacing
     return cell
@@ -152,32 +178,32 @@ const GRID_ROW_GAP_RATIO = 0.45
 export const gridArrangement: StatsArrangementStrategy = {
   id: 'grid',
   label: 'stats.arrangement.grid',
-  arrange: ({ chips, style, fontStyle, frameW, measure }) => {
+  arrange: (input) => {
+    const { chips, style, frameW } = input
     const labelSize = captionSize(style.fontSize)
     const labelBlock = style.labels ? labelSize + captionGap(style.fontSize) : 0
     const cols = Math.min(GRID_COLUMNS, chips.length)
-    const contentW = Math.max(
-      ...chips.map((c) =>
-        Math.max(
-          measure(c.value, style.fontFamily, style.fontSize, fontStyle),
-          style.labels ? measure(c.label.toUpperCase(), style.fontFamily, labelSize, fontStyle) + labelSize * LABEL_TRACKING * c.label.length : 0,
-        ),
-      ),
-    )
-    const cellW = style.stretch ? (frameW * (1 - 2 * COLUMN_PAD_RATIO) - style.spacing * (cols - 1)) / cols : contentW + 2
+    const widths = chips.map((chip) => captionedWidth(chip, input, labelSize))
+    const contentW = Math.max(...widths)
+    const colW = Array.from({ length: cols }, (_, c) => Math.max(...widths.filter((_, i) => i % cols === c)))
+    const stretchedW = frameW * (1 - 2 * COLUMN_PAD_RATIO)
+    // Stretched, the columns spread to the edges (see columnCells); too wide for that, they share the width evenly.
+    const spaced = style.stretch ? spread(colW, stretchedW, style.spacing) : null
+    const cellW = style.stretch ? (stretchedW - style.spacing * (cols - 1)) / cols : contentW
+    const lefts = spaced ? spaced.lefts : colW.map((_, c) => c * (cellW + style.spacing))
+    const cellWidths = spaced ? colW : colW.map(() => cellW)
     const cellH = style.fontSize + labelBlock
     const rowGap = style.fontSize * GRID_ROW_GAP_RATIO
     const rows = Math.ceil(chips.length / cols)
-    const width = cols * cellW + (cols - 1) * style.spacing
+    const width = spaced ? stretchedW : cols * cellW + (cols - 1) * style.spacing
     const height = rows * cellH + (rows - 1) * rowGap
     const texts = chips.flatMap((chip, i) => {
-      const left = (i % cols) * (cellW + style.spacing)
       const top = Math.floor(i / cols) * (cellH + rowGap)
-      return captionedValue(chip, style, left, top, cellW)
+      return captionedValue(chip, style, lefts[i % cols], top, cellWidths[i % cols])
     })
     const dividers: StatsBox['dividers'] = []
     if (style.dividers && cols > 1) {
-      const x = cellW + style.spacing / 2
+      const x = spaced ? lefts[1] - spaced.gap / 2 : cellW + style.spacing / 2
       dividers.push({ x1: x, y1: 0, x2: x, y2: height })
     }
     return { width, height, texts, dividers }

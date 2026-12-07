@@ -4,6 +4,7 @@ import i18n from '../../i18n'
 import { DAY_COLORS, DEFAULT_STATS_CONTENT, IDENTITY_TRANSFORM, makeTitle, nextId } from '../defaults'
 import { joinTrack } from '../derived'
 import { DEFAULT_WEATHER_OVERRIDES } from '../../features/weather/model'
+import { shiftSections } from '../../features/sections/model'
 import type { RouteSource, RouteStyle, TrackPart } from '../../types'
 import type { RouteSourceSlice, SliceContext } from '../types'
 
@@ -77,6 +78,7 @@ export function createRouteSourceSlice({ set, get, commit }: SliceContext): Rout
         range: { start: 0, end: parsed.points.length - 1 },
         progress: 100,
         waypoints: [],
+        sections: [],
         routeTransform: IDENTITY_TRANSFORM,
         sourceLayout: s.sourceLayout && { ...s.sourceLayout, route: IDENTITY_TRANSFORM },
         layoutOverrides: Object.fromEntries(Object.entries(s.layoutOverrides).map(([k, o]) => [k, { ...o, route: undefined }])),
@@ -109,6 +111,7 @@ export function createRouteSourceSlice({ set, get, commit }: SliceContext): Rout
         range: { start: 0, end: points - 1 },
         progress: 100,
         waypoints,
+        sections: shiftSections(s.sections, day),
       })
     },
   }

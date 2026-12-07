@@ -7,6 +7,7 @@ import { registerElevationProfile } from './elevation-profile'
 import { registerKicker } from './kicker'
 import { registerMap } from './map'
 import { registerMapSticker } from './map-sticker'
+import { registerSections } from './sections'
 import { registerStamp } from './stamp'
 import { registerStats } from './stats'
 import { registerTravel } from './travel'
@@ -28,4 +29,5 @@ export function registerFeatures() {
   registerAnnotationArrow()
   registerChatSticker()
   registerWeather()
+  registerSections()
 }

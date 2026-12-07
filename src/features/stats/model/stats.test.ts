@@ -64,6 +64,17 @@ describe('arrangements', () => {
     }
   })
 
+  it('spreads stretched columns edge to edge, so the row centres on what it shows', () => {
+    for (const arrangement of ['columns', 'grid'] as const) {
+      const box = arrangementFor(arrangement).arrange(input({ arrangement, stretch: true }))
+      const values = box.texts.filter((t) => !t.id.endsWith(':label'))
+      const right = Math.max(...values.map((t) => t.x + (t.width ?? 0)))
+      expect(Math.min(...values.map((t) => t.x)), arrangement).toBe(0)
+      expect(right, arrangement).toBeCloseTo(box.width, 3)
+      expect(box.width, arrangement).toBeCloseTo(1080 * 0.9, 3)
+    }
+  })
+
   it('wraps the grid into two columns', () => {
     const box = arrangementFor('grid').arrange(input({ arrangement: 'grid' }))
     const values = box.texts.filter((t) => !t.id.endsWith(':label'))

@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import useElementSize from '../hooks/useElementSize'
 import useMediaQuery, { PHONE_QUERY } from '../hooks/useMediaQuery'
@@ -25,8 +25,11 @@ import FileButton from './ui/FileButton'
 import StatusCard from './ui/StatusCard'
 import Toast from './ui/Toast'
 import PostByDefault from './PostByDefault'
-import SheetFrame, { SHEET_STRIP_HEIGHT } from './SheetFrame'
+import SheetFrame from './SheetFrame'
+import { useSheetStripHeight } from './sheetTool'
 import SheetMap from './SheetMap'
+import { VIEW_ZOOM_STEP, maxViewZoom, useViewZoom } from './viewZoom'
+import RouteOffCard from './RouteOffCard'
 
 // Room for the sheet's cartouche and north arrow around the card.
 const VIEWPORT_PADDING = 40
@@ -122,6 +125,7 @@ function CanvasToolbar() {
           <span className="toolbar-btn-label">{t('canvasArea.resetPosition')}</span>
         </Button>
       )}
+      <ViewZoomControl />
       <SheetMapSwitch />
       <div className="format-chips" role="radiogroup" aria-label={t('canvasArea.format')} title={useFrameSummary()}>
         {FORMAT_ORDER.map((key) => (
@@ -193,6 +197,28 @@ function SafeZoneToggle() {
 }
 
 const BUTTON_ZOOM_FACTOR = 1.25
+const WHEEL_VIEW_ZOOM_RATE = 0.002
+// A view zoomed to a section leaves this much of the viewport around it.
+const FOCUS_FILL = 0.6
+
+// How close the editor looks at the card: the card grows and the viewport scrolls. Not the map's zoom.
+function ViewZoomControl() {
+  const { t } = useTranslation()
+  const zoom = useViewZoom((s) => s.zoom)
+  const scale = useViewZoom((s) => s.shownScale)
+  const max = useViewZoom((s) => s.maxZoom)
+  const setZoom = useViewZoom((s) => s.setZoom)
+  if (scale <= 0) return null
+  return (
+    <div className="view-zoom" role="group" aria-label={t('canvasArea.viewZoom')}>
+      <Button size="icon" variant="ghost" icon={<IconMinus />} aria-label={t('canvasArea.viewZoomOut')} title={`${t('canvasArea.viewZoomOut')} (${t('canvasArea.viewWheelHint')})`} disabled={zoom <= 1} onClick={() => setZoom(zoom / VIEW_ZOOM_STEP)} />
+      <button type="button" className="view-zoom-value" title={t('canvasArea.viewFit')} aria-label={`${t('canvasArea.viewFit')} (${Math.round(scale * 100)}%)`} disabled={zoom <= 1} onClick={() => setZoom(1)}>
+        {Math.round(scale * 100)}%
+      </button>
+      <Button size="icon" variant="ghost" icon={<IconPlus />} aria-label={t('canvasArea.viewZoomIn')} title={`${t('canvasArea.viewZoomIn')} (${t('canvasArea.viewWheelHint')})`} disabled={zoom >= max - 0.001} onClick={() => setZoom(Math.min(zoom * VIEW_ZOOM_STEP, max))} />
+    </div>
+  )
+}
 
 function MapZoomControls() {
   const { t } = useTranslation()
@@ -270,6 +296,130 @@ export default function CanvasArea() {
   return <FrameArea />
 }
 
+interface ViewNavigationInput {
+  previewScale: number
+  fitScale: number
+  maxZoom: number
+  cardW: number
+  activeSlide: number
+}
+
+// Zooming the view keeps the point under the pointer (or the viewport's centre) still; a focus request centres a
+// point of the card; Ctrl + wheel beside the card zooms, Space + drag or the middle button pans.
+function useViewNavigation({ previewScale, fitScale, maxZoom, cardW, activeSlide }: ViewNavigationInput) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const innerRef = useRef<HTMLDivElement>(null)
+  const lastCard = useRef<DOMRect | null>(null)
+  const space = useRef(false)
+  const [grabbing, setGrabbing] = useState(false)
+  const focus = useViewZoom((s) => s.focus)
+  const aspectKey = useAppStore((s) => s.aspectKey)
+
+  const card = () => innerRef.current?.firstElementChild?.getBoundingClientRect() ?? null
+  const remember = () => {
+    lastCard.current = card()
+  }
+
+  useEffect(() => {
+    useViewZoom.getState().publish(previewScale, maxZoom)
+  }, [previewScale, maxZoom])
+
+  // A new format starts from the whole card.
+  useEffect(() => {
+    useViewZoom.getState().setZoom(1)
+  }, [aspectKey])
+
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current
+    const now = card()
+    if (!scroller || !now) return
+    const state = useViewZoom.getState()
+    const before = lastCard.current
+    if (focus) {
+      if (focus.box) {
+        // Pick the zoom first; the next layout centres the point at it.
+        const room = scroller.getBoundingClientRect()
+        const want = Math.min((room.width * FOCUS_FILL) / (Math.max(focus.box.w, 1) * fitScale), (room.height * FOCUS_FILL) / (Math.max(focus.box.h, 1) * fitScale))
+        state.focusOn({ x: focus.x, y: focus.y })
+        state.setZoom(Math.min(want, maxZoom))
+        return
+      }
+      const room = scroller.getBoundingClientRect()
+      const x = now.left + (focus.x - activeSlide * cardW) * previewScale
+      const y = now.top + focus.y * previewScale
+      scroller.scrollLeft += x - (room.left + room.width / 2)
+      scroller.scrollTop += y - (room.top + room.height / 2)
+      state.clearFocus()
+    } else if (before && before.width > 0 && Math.abs(before.width - now.width) > 0.5) {
+      const room = scroller.getBoundingClientRect()
+      const pivot = state.pivot ?? { x: room.left + room.width / 2, y: room.top + room.height / 2 }
+      const fx = (pivot.x - before.left) / before.width
+      const fy = (pivot.y - before.top) / before.height
+      scroller.scrollLeft += now.left + fx * now.width - pivot.x
+      scroller.scrollTop += now.top + fy * now.height - pivot.y
+    }
+    lastCard.current = card()
+  }, [previewScale, focus, fitScale, maxZoom, cardW, activeSlide])
+
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const onWheel = (e: WheelEvent) => {
+      // The map takes Ctrl + wheel over the card; it marks the event when it does.
+      if (!(e.ctrlKey || e.metaKey) || e.defaultPrevented) return
+      e.preventDefault()
+      const state = useViewZoom.getState()
+      state.setZoom(Math.min(state.zoom * Math.exp(-e.deltaY * WHEEL_VIEW_ZOOM_RATE), state.maxZoom), { x: e.clientX, y: e.clientY })
+    }
+    scroller.addEventListener('wheel', onWheel, { passive: false })
+    return () => scroller.removeEventListener('wheel', onWheel)
+  }, [])
+
+  useEffect(() => {
+    const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName))
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || typing(e.target) || useViewZoom.getState().zoom <= 1) return
+      e.preventDefault()
+      space.current = true
+      scrollRef.current?.classList.add('grab')
+    }
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return
+      space.current = false
+      scrollRef.current?.classList.remove('grab')
+    }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+    }
+  }, [])
+
+  function startGrab(e: ReactMouseEvent) {
+    const scroller = scrollRef.current
+    if (!scroller || useViewZoom.getState().zoom <= 1 || !(e.button === 1 || (e.button === 0 && space.current))) return
+    // Captured before the card sees it: a pan of the view is not a click on the card.
+    e.preventDefault()
+    e.stopPropagation()
+    const start = { x: e.clientX, y: e.clientY, left: scroller.scrollLeft, top: scroller.scrollTop }
+    setGrabbing(true)
+    const move = (m: MouseEvent) => {
+      scroller.scrollLeft = start.left - (m.clientX - start.x)
+      scroller.scrollTop = start.top - (m.clientY - start.y)
+    }
+    const end = () => {
+      setGrabbing(false)
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', end)
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', end)
+  }
+
+  return { scrollRef, innerRef, grabbing, remember, startGrab }
+}
+
 function FrameArea() {
   const { t } = useTranslation()
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -303,10 +453,16 @@ function FrameArea() {
   // The map-sheet frame is for the desktop and tablet editor; a phone keeps every pixel for the card.
   const sheet = !phone
   const elevationStrip = sheet && hasRoute && !collage
-  const stripRoom = elevationStrip ? SHEET_STRIP_HEIGHT : 0
+  const stripHeight = useSheetStripHeight()
+  const stripRoom = elevationStrip ? stripHeight : 0
   const sheetMap = useAppStore((s) => s.sheetMap)
-  const previewScale = width > 0 && height > 0 ? Math.min((width - padding * 2) / (w * shown), (height - padding * 2 - stripRoom) / h, 1) : 0
+  const fitScale = width > 0 && height > 0 ? Math.min((width - padding * 2) / (w * shown), (height - padding * 2 - stripRoom) / h, 1) : 0
+  const maxZoom = maxViewZoom(fitScale, w * slideCount, h)
+  const zoom = Math.min(useViewZoom((s) => s.zoom), maxZoom)
+  const previewScale = fitScale * zoom
+  const zoomed = zoom > 1
   const stage = previewScale > 0 && <CanvasStage previewScale={previewScale} />
+  const { scrollRef, innerRef, grabbing, remember, startGrab } = useViewNavigation({ previewScale, fitScale, maxZoom, cardW: w, activeSlide: series ? activeSlide : 0 })
 
   function handleDrop(e: DragEvent) {
     e.preventDefault()
@@ -340,14 +496,28 @@ function FrameArea() {
             if (e.target === e.currentTarget) select(null)
           }}
         >
-          {elevationStrip && sheetMap !== 'off' && <SheetMap mode={sheetMap} />}
-          {series ? (
-            <div className="slide-window" style={{ width: w * previewScale, height: h * previewScale }}>
-              <div style={{ transform: `translateX(${-activeSlide * w * previewScale}px)` }}>{stage}</div>
+          {/* The map around the card is fitted to it, so it only shows while the whole card does. */}
+          {elevationStrip && sheetMap !== 'off' && !zoomed && <SheetMap mode={sheetMap} />}
+          <div
+            ref={scrollRef}
+            className={['canvas-scroll', zoomed && 'zoomed', grabbing && 'grabbing'].filter(Boolean).join(' ')}
+            style={{ bottom: stripRoom }}
+            onScroll={remember}
+            onMouseDownCapture={startGrab}
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget || e.target === innerRef.current) select(null)
+            }}
+          >
+            <div ref={innerRef} className="canvas-scroll-inner" style={{ padding }}>
+              {series ? (
+                <div className="slide-window" style={{ width: w * previewScale, height: h * previewScale }}>
+                  <div style={{ transform: `translateX(${-activeSlide * w * previewScale}px)` }}>{stage}</div>
+                </div>
+              ) : (
+                stage
+              )}
             </div>
-          ) : (
-            stage
-          )}
+          </div>
           {!hasRoute && !hasPhotos && cellCount <= 1 && slideCount === 1 && (
             <div className="canvas-overlay">
               {gpxError ? <GpxErrorCard /> : <EmptyState onFiles={importFiles} />}
@@ -366,6 +536,7 @@ function FrameArea() {
           {sheet && <SheetFrame strip={elevationStrip} />}
           {safeZone && <SafeZoneToggle />}
           <MapZoomControls />
+          {!collage && <RouteOffCard />}
           <PostByDefault />
         </div>
       </div>

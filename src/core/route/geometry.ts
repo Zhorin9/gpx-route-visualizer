@@ -37,7 +37,7 @@ export interface RouteGeometryInput {
 const EMPTY: RouteGeometry = { active: [], segments: [], head: null }
 
 // Cut point on a line by track position; vertices keep their own positions.
-function splitLine(line: IndexedLine, pos: number): [IndexedLine, IndexedLine] {
+export function splitLine(line: IndexedLine, pos: number): [IndexedLine, IndexedLine] {
   const { points, positions } = line
   const n = positions.length
   if (n === 0 || pos <= positions[0]) return [{ points: [], positions: [] }, line]

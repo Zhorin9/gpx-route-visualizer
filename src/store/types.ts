@@ -4,6 +4,7 @@ import type { PhotoLook } from '../utils/photoLook'
 import type { MapSticker, MapStickerSettings } from '../features/map-sticker/model'
 import type { ArrowNode } from '../features/annotation-arrow/model'
 import type { ChatSticker } from '../features/chat-sticker/model'
+import type { TrackSection } from '../features/sections/model'
 import type { WeatherSettings } from '../features/weather/model'
 import type { IconFinish } from '../components/place/icons'
 import type { TextKind } from './textKinds'
@@ -118,6 +119,8 @@ export interface DocumentState {
   // Hand-drawn arrows between a caption and what it names; frame coordinates, as texts have.
   arrows: ArrowNode[]
   chatStickers: ChatSticker[]
+  // Stretches picked out on the route (climbs, a gravel road), on whole-track indices.
+  sections: TrackSection[]
   layerOrder: string[]
 }
 
@@ -262,6 +265,10 @@ export interface RouteSlice {
   setProgress: (value: number) => void
   selectDay: (dayIndex: number) => void
   setKmInterval: (value: KmInterval) => void
+  // Clipped to the day it starts in; null when the list is full or the range is empty.
+  addSection: (startIdx: number, endIdx: number, init?: Partial<Omit<TrackSection, 'id'>>) => number | null
+  updateSection: (id: number, patch: Partial<Omit<TrackSection, 'id'>>) => void
+  removeSection: (id: number) => void
 }
 
 export interface StatsSlice {
