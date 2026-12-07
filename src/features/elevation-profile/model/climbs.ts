@@ -12,7 +12,25 @@ export interface ClimbThresholds {
   minGradePct: number
 }
 
-const DEFAULT_CLIMB_THRESHOLDS: ClimbThresholds = { minGainM: 30, minGradePct: 3 }
+export const DEFAULT_CLIMB_THRESHOLDS: ClimbThresholds = { minGainM: 30, minGradePct: 3 }
+
+// Race-style categories, hardest first. One scale for every sport: a steep footpath earns one as a pass road does.
+export type ClimbCategory = 'HC' | '1' | '2' | '3' | '4'
+
+// Length in metres times the average gradient in percent.
+const CATEGORY_SCORES: [ClimbCategory, number][] = [
+  ['HC', 80_000],
+  ['1', 64_000],
+  ['2', 32_000],
+  ['3', 16_000],
+  ['4', 8_000],
+]
+
+export function climbCategory({ lengthKm, avgGrade }: Pick<Climb, 'lengthKm' | 'avgGrade'>): ClimbCategory | null {
+  if (!(lengthKm > 0) || !(avgGrade > 0)) return null
+  const score = lengthKm * 1000 * avgGrade
+  return CATEGORY_SCORES.find(([, min]) => score >= min)?.[0] ?? null
+}
 
 // A climb survives a dip of this much (or a tenth of what it has gained so far, if more):
 // a short descent in the middle of a pass doesn't split it in two.

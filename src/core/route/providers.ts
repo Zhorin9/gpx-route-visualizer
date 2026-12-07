@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import type { RouteColoring } from './coloring'
 import type { RouteGeometry } from './geometry'
 import type { CameraView } from './view'
+import type { RouteTransform } from '../../types'
 
 // Features plug in at start-up, so the route never imports them.
 
@@ -11,6 +12,7 @@ let headHook: Hook<number | null> = () => null
 let coloringHook: Hook<RouteColoring | null> = () => null
 let viewHook: Hook<CameraView | null> = () => null
 const decorations: ComponentType<{ geometry: RouteGeometry }>[] = []
+const labelLayers: ComponentType<{ transform: RouteTransform }>[] = []
 
 // Fractional track index the route is drawn up to, or null for the static view.
 export function provideRouteHead(hook: Hook<number | null>) {
@@ -32,7 +34,13 @@ export function addRouteDecoration(component: ComponentType<{ geometry: RouteGeo
   if (!decorations.includes(component)) decorations.push(component)
 }
 
+// Drawn beside the route, outside its group, so text stays upright as the route turns (as place labels are).
+export function addRouteLabels(component: ComponentType<{ transform: RouteTransform }>) {
+  if (!labelLayers.includes(component)) labelLayers.push(component)
+}
+
 export const useRouteHead = () => headHook()
 export const useProvidedColoring = () => coloringHook()
 export const useWorldView = () => viewHook()
 export const routeDecorations = (): readonly ComponentType<{ geometry: RouteGeometry }>[] => decorations
+export const routeLabelLayers = (): readonly ComponentType<{ transform: RouteTransform }>[] => labelLayers

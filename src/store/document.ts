@@ -52,6 +52,7 @@ export const INITIAL_DOCUMENT: DocumentState = {
   mapStickers: [],
   arrows: [],
   chatStickers: [],
+  sections: [],
   layerOrder: [],
 }
 

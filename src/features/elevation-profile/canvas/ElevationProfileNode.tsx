@@ -10,7 +10,8 @@ import { useProfileColors, useProfileData } from '../useProfile'
 import { profileChart } from './chart'
 import { sampleCount } from './chartPainters'
 import { buildOverlays } from './overlays'
-import { paintProfile } from './paintProfile'
+import { paintBands, paintProfile } from './paintProfile'
+import { useProfileBands } from '../bands'
 import PositionMarker from './PositionMarker'
 import SceneItems from './SceneItems'
 
@@ -37,15 +38,19 @@ export default function ElevationProfileNode() {
   const height = profileHeight(settings)
   const data = useProfileData(sampleCount(settings.style, width))
   const colors = useProfileColors(data)
+  const bands = useProfileBands()
   if (!data) return null
 
   const fontStyle = konvaFontStyle(fontFamily)
-  const chart = profileChart({ data, settings, width, height, colors, units, measure: (text, size) => measureTextWidth(text, fontFamily, size, fontStyle) })
+  const chart = profileChart({ data, settings, width, height, colors, units, measure: (text, size) => measureTextWidth(text, fontFamily, size, fontStyle), bands })
   const pos = framePosition(settings, aspectKey, width, height)
 
   return (
     <DraggableElement kind={PROFILE_KIND} width={width} height={height} defaultX={pos.x} defaultY={pos.y}>
-      <Shape sceneFunc={(context) => paintProfile(context._context, chart, settings, colors)} listening={false} perfectDrawEnabled={false} />
+      <Shape sceneFunc={(context) => {
+          paintProfile(context._context, chart, settings, colors)
+          paintBands(context._context, chart)
+        }} listening={false} perfectDrawEnabled={false} />
       <SceneItems items={buildOverlays(chart, settings)} color={textColor} fontFamily={fontFamily} fontStyle={fontStyle} />
       <PositionMarker chart={chart} color={textColor} />
     </DraggableElement>

@@ -5,12 +5,10 @@ import { appliedTemplate } from '../store/slices/templatesSlice'
 import { templateName } from '../utils/templates'
 import { useProfileData } from '../features/elevation-profile/useProfile'
 import { useAnimationHead } from '../features/animation/hooks'
+import { sheetTool } from './sheetTool'
 
 // The strip is drawn at this many columns, whatever its width on screen.
 const STRIP_COLUMNS = 240
-// Height of the elevation strip; the canvas viewport keeps this much room for it.
-export const SHEET_STRIP_HEIGHT = 44
-
 // The work area as a map sheet: a cartouche naming the sheet, a north arrow and the route's elevation along the bottom edge. Decoration only: it
 // never takes clicks and never reaches the export.
 export default function SheetFrame({ strip }: { strip: boolean }) {
@@ -18,21 +16,30 @@ export default function SheetFrame({ strip }: { strip: boolean }) {
   const aspectKey = useAppStore((s) => s.aspectKey)
   const template = useAppStore(appliedTemplate)
   const { w, h } = FORMATS[aspectKey]
+  const tool = sheetTool.useActive()
+  const Tool = sheetTool.Component
 
   return (
-    <div className="sheet-frame" aria-hidden="true">
-      <span className="sheet-cartouche">
-        {t('sheet.cartouche', { format: aspectKey, size: `${w}×${h}` })}
-        {template && <> · {templateName(template)}</>}
-      </span>
-      <svg className="sheet-north" width="22" height="34" viewBox="0 0 22 34">
-        <path d="M11 2 L18 22 L11 18 L4 22 Z" className="sheet-north-arrow" />
-        <text x="11" y="33" textAnchor="middle">
-          N
-        </text>
-      </svg>
-      {strip && <ElevationStrip />}
-    </div>
+    <>
+      <div className="sheet-frame" aria-hidden="true">
+        <span className="sheet-cartouche">
+          {t('sheet.cartouche', { format: aspectKey, size: `${w}×${h}` })}
+          {template && <> · {templateName(template)}</>}
+        </span>
+        <svg className="sheet-north" width="22" height="34" viewBox="0 0 22 34">
+          <path d="M11 2 L18 22 L11 18 L4 22 Z" className="sheet-north-arrow" />
+          <text x="11" y="33" textAnchor="middle">
+            N
+          </text>
+        </svg>
+        {strip && !tool && <ElevationStrip />}
+      </div>
+      {strip && tool && (
+        <div className="sheet-tool" style={{ height: sheetTool.height }}>
+          <Tool />
+        </div>
+      )}
+    </>
   )
 }
 

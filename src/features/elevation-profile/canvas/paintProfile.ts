@@ -42,3 +42,47 @@ export function paintProfile(ctx: CanvasRenderingContext2D, chart: ProfileChart,
   })
   ctx.restore()
 }
+
+const BAND_ALPHA = 0.35
+
+// Each band filled under the line in its colour (or by gradient), its top traced.
+export function paintBands(ctx: CanvasRenderingContext2D, chart: ProfileChart) {
+  if (!chart.bands.length) return
+  const { area, values } = chart
+  const bottom = area.top + area.height
+  const grade = chart.bands.some(({ band }) => band.colorAt) ? sampledSource(chart.data, 'grade') : null
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(area.left - 4, area.top - 4, area.width + 8, area.height + 4)
+  ctx.clip()
+  for (const { band, cols } of chart.bands) {
+    const a = Math.max(0, Math.floor(cols[0]))
+    const b = Math.min(chart.count - 1, Math.ceil(cols[1]))
+    if (b <= a) continue
+    const colour = (i: number) => (band.colorAt && grade ? band.colorAt(grade[i] ?? 0) : band.color)
+    ctx.globalAlpha = BAND_ALPHA
+    for (let i = a; i < b; i++) {
+      if (!Number.isFinite(values[i]) || !Number.isFinite(values[i + 1])) continue
+      ctx.fillStyle = colour(i)
+      ctx.beginPath()
+      ctx.moveTo(chart.x(i), bottom)
+      ctx.lineTo(chart.x(i), chart.y(values[i]))
+      ctx.lineTo(chart.x(i + 1), chart.y(values[i + 1]))
+      ctx.lineTo(chart.x(i + 1), bottom)
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+    ctx.lineWidth = Math.max(2, chart.height * 0.02)
+    ctx.lineCap = 'round'
+    for (let i = a; i < b; i++) {
+      if (!Number.isFinite(values[i]) || !Number.isFinite(values[i + 1])) continue
+      ctx.strokeStyle = colour(i)
+      ctx.beginPath()
+      ctx.moveTo(chart.x(i), chart.y(values[i]))
+      ctx.lineTo(chart.x(i + 1), chart.y(values[i + 1]))
+      ctx.stroke()
+    }
+  }
+  ctx.restore()
+}

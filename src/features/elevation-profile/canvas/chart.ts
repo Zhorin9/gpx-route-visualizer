@@ -3,6 +3,7 @@ import { clamp } from '../../../utils/math'
 import { distanceFraction } from '../model/profile'
 import type { ProfileSettings } from '../types'
 import type { ProfileData } from '../useProfile'
+import type { ProfileBand } from '../bands'
 import { xAt, yAt, type ChartArea } from './chartPainters'
 import { reservesBand } from './overlays'
 
@@ -16,6 +17,7 @@ interface ChartInput {
   colors: string | string[]
   units: Units
   measure: (text: string, size: number) => number
+  bands?: ProfileBand[]
 }
 
 function heightScale({ min, max }: ProfileData['samples'], settings: ProfileSettings) {
@@ -36,7 +38,7 @@ function chartArea(settings: ProfileSettings, width: number, height: number, lab
 
 export type ProfileChart = ReturnType<typeof profileChart>
 
-export function profileChart({ data, settings, width, height, colors, units, measure }: ChartInput) {
+export function profileChart({ data, settings, width, height, colors, units, measure, bands = [] }: ChartInput) {
   const { values } = data.samples
   const { cumKm, range } = data
   const count = values.length
@@ -56,6 +58,12 @@ export function profileChart({ data, settings, width, height, colors, units, mea
     high,
     labelSize,
     totalKm,
+    // Only what lies in the visible range, as columns.
+    bands: bands.flatMap((band) => {
+      const start = Math.max(band.startIdx, range.start)
+      const end = Math.min(band.endIdx, range.end)
+      return end > start ? [{ band, cols: [colAtTrack(start), colAtTrack(end)] as [number, number] }] : []
+    }),
     climbCols: data.climbs.map((c): [number, number] => [Math.round(colAtTrack(c.startIdx)), Math.round(colAtTrack(c.endIdx))]),
     units,
     measure: (text: string, size = labelSize) => measure(text, size),

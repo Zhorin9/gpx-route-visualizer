@@ -6,7 +6,7 @@ import { CHROME_ACCENT } from '../core/canvas/chrome'
 import { SNAP_BOX, SNAP_TARGET, snapDragEnd, snapDragMove } from '../core/canvas/snapDrag'
 import { styleColoring, type RouteColoring } from '../core/route/coloring'
 import { useStickerColor } from '../store/selectors'
-import { routeDecorations, useProvidedColoring, useWorldView } from '../core/route/providers'
+import { routeDecorations, routeLabelLayers, useProvidedColoring, useWorldView } from '../core/route/providers'
 import RoutePainter from '../core/route/RoutePainter'
 import { useRouteGeometry } from '../core/route/useRouteGeometry'
 import { composeView, steadyStyle } from '../core/route/view'
@@ -147,6 +147,10 @@ function RouteGroup() {
           .map((wp) => (
           <WaypointLabel key={wp.id} waypoint={wp} anchor={applyTransform(pointAt(projected, wp.trackPos), transform)} />
         ))}
+
+      {routeLabelLayers().map((Labels, i) => (
+        <Labels key={i} transform={transform} />
+      ))}
 
       <KmMarkers />
       {projected && <SlideDots projected={projected} transform={transform} />}
