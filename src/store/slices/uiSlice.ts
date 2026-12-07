@@ -36,6 +36,7 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
               progress: INITIAL_DOCUMENT.progress,
               routeTransform: INITIAL_DOCUMENT.routeTransform,
               waypoints: [],
+              sections: [],
               collage: s.collage.bgKind === 'map' ? { ...s.collage, bgKind: 'gradient' as const } : s.collage,
             }
           : null

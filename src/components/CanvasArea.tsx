@@ -204,9 +204,10 @@ const FOCUS_FILL = 0.6
 // How close the editor looks at the card: the card grows and the viewport scrolls. Not the map's zoom.
 function ViewZoomControl() {
   const { t } = useTranslation()
-  const zoom = useViewZoom((s) => s.zoom)
-  const scale = useViewZoom((s) => s.shownScale)
   const max = useViewZoom((s) => s.maxZoom)
+  // What the frame shows: the stored zoom may stand above what this viewport allows.
+  const zoom = Math.min(useViewZoom((s) => s.zoom), max)
+  const scale = useViewZoom((s) => s.shownScale)
   const setZoom = useViewZoom((s) => s.setZoom)
   if (scale <= 0) return null
   return (
@@ -296,6 +297,11 @@ export default function CanvasArea() {
   return <FrameArea />
 }
 
+const zoomedIn = () => {
+  const { zoom, maxZoom } = useViewZoom.getState()
+  return Math.min(zoom, maxZoom) > 1
+}
+
 interface ViewNavigationInput {
   previewScale: number
   fitScale: number
@@ -311,6 +317,8 @@ function useViewNavigation({ previewScale, fitScale, maxZoom, cardW, activeSlide
   const innerRef = useRef<HTMLDivElement>(null)
   const lastCard = useRef<DOMRect | null>(null)
   const space = useRef(false)
+  // Space pans only with the pointer over the card's scroller: elsewhere it scrolls and presses as usual.
+  const over = useRef(false)
   const [grabbing, setGrabbing] = useState(false)
   const focus = useViewZoom((s) => s.focus)
   const aspectKey = useAppStore((s) => s.aspectKey)
@@ -369,22 +377,26 @@ function useViewNavigation({ previewScale, fitScale, maxZoom, cardW, activeSlide
       if (!(e.ctrlKey || e.metaKey) || e.defaultPrevented) return
       e.preventDefault()
       const state = useViewZoom.getState()
-      state.setZoom(Math.min(state.zoom * Math.exp(-e.deltaY * WHEEL_VIEW_ZOOM_RATE), state.maxZoom), { x: e.clientX, y: e.clientY })
+      state.setZoom(Math.min(Math.min(state.zoom, state.maxZoom) * Math.exp(-e.deltaY * WHEEL_VIEW_ZOOM_RATE), state.maxZoom), { x: e.clientX, y: e.clientY })
     }
     scroller.addEventListener('wheel', onWheel, { passive: false })
     return () => scroller.removeEventListener('wheel', onWheel)
   }, [])
 
   useEffect(() => {
-    const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName))
+    // Where Space types a character; anywhere else over the card it is the pan key, even with a button focused
+    // (held down, it would press that button again on release).
+    const typing = (t: EventTarget | null) =>
+      t instanceof HTMLElement && (t.isContentEditable || t.tagName === 'TEXTAREA' || (t instanceof HTMLInputElement && !/^(button|checkbox|radio|range|color|file|submit|reset)$/.test(t.type)))
     const down = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || typing(e.target) || useViewZoom.getState().zoom <= 1) return
+      if (e.code !== 'Space' || !over.current || typing(e.target) || !zoomedIn()) return
       e.preventDefault()
       space.current = true
       scrollRef.current?.classList.add('grab')
     }
     const up = (e: KeyboardEvent) => {
-      if (e.code !== 'Space') return
+      if (e.code !== 'Space' || !space.current) return
+      e.preventDefault()
       space.current = false
       scrollRef.current?.classList.remove('grab')
     }
@@ -398,7 +410,7 @@ function useViewNavigation({ previewScale, fitScale, maxZoom, cardW, activeSlide
 
   function startGrab(e: ReactMouseEvent) {
     const scroller = scrollRef.current
-    if (!scroller || useViewZoom.getState().zoom <= 1 || !(e.button === 1 || (e.button === 0 && space.current))) return
+    if (!scroller || !zoomedIn() || !(e.button === 1 || (e.button === 0 && space.current))) return
     // Captured before the card sees it: a pan of the view is not a click on the card.
     e.preventDefault()
     e.stopPropagation()
@@ -417,7 +429,15 @@ function useViewNavigation({ previewScale, fitScale, maxZoom, cardW, activeSlide
     window.addEventListener('mouseup', end)
   }
 
-  return { scrollRef, innerRef, grabbing, remember, startGrab }
+  const hover = (inside: boolean) => () => {
+    over.current = inside
+    if (!inside && space.current) {
+      space.current = false
+      scrollRef.current?.classList.remove('grab')
+    }
+  }
+
+  return { scrollRef, innerRef, grabbing, remember, startGrab, enter: hover(true), leave: hover(false) }
 }
 
 function FrameArea() {
@@ -462,7 +482,7 @@ function FrameArea() {
   const previewScale = fitScale * zoom
   const zoomed = zoom > 1
   const stage = previewScale > 0 && <CanvasStage previewScale={previewScale} />
-  const { scrollRef, innerRef, grabbing, remember, startGrab } = useViewNavigation({ previewScale, fitScale, maxZoom, cardW: w, activeSlide: series ? activeSlide : 0 })
+  const { scrollRef, innerRef, grabbing, remember, startGrab, enter, leave } = useViewNavigation({ previewScale, fitScale, maxZoom, cardW: w, activeSlide: series ? activeSlide : 0 })
 
   function handleDrop(e: DragEvent) {
     e.preventDefault()
@@ -503,6 +523,8 @@ function FrameArea() {
             className={['canvas-scroll', zoomed && 'zoomed', grabbing && 'grabbing'].filter(Boolean).join(' ')}
             style={{ bottom: stripRoom }}
             onScroll={remember}
+            onPointerEnter={enter}
+            onPointerLeave={leave}
             onMouseDownCapture={startGrab}
             onMouseDown={(e) => {
               if (e.target === e.currentTarget || e.target === innerRef.current) select(null)
