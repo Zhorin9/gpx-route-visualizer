@@ -1,7 +1,7 @@
 import { pickDocument } from '../../store/document'
 import { useAppStore } from '../../store/useAppStore'
 import { FORMATS } from '../formats/registry'
-import { UI_ONLY, stageHandle } from '../../utils/exportImage'
+import { IMAGE_ONLY, UI_ONLY, stageHandle } from '../../utils/exportImage'
 import { reflowTo } from '../../utils/reflow'
 import i18n from '../../i18n'
 import { newCanvas } from '../../utils/image'
@@ -52,7 +52,8 @@ const nextPaint = () =>
 
 let runInProgress: Promise<void> = Promise.resolve()
 
-export async function beginStageFrames(): Promise<FrameSource> {
+// `video`: frames of a film, which leave out what belongs in pictures only (the scale bar).
+export async function beginStageFrames({ video = false }: { video?: boolean } = {}): Promise<FrameSource> {
   const previous = runInProgress
   let endRun = () => {}
   runInProgress = new Promise((resolve) => (endRun = resolve))
@@ -81,7 +82,7 @@ export async function beginStageFrames(): Promise<FrameSource> {
       if (!stage) throw new Error(i18n.t('frameSource.noPreview'))
       const { aspectKey, slides } = store.getState()
       const below = await underlay?.(FORMATS[aspectKey].w * slides.length, FORMATS[aspectKey].h, scale)
-      const uiNodes = stage.find(`.${UI_ONLY}`).filter((n) => n.visible())
+      const uiNodes = [...stage.find(`.${UI_ONLY}`), ...(video ? stage.find(`.${IMAGE_ONLY}`) : [])].filter((n) => n.visible())
       uiNodes.forEach((n) => n.hide())
       // The stage is drawn at preview size; pixelRatio scales it back up. The ratio is fractional,
       // so the canvas can come out a pixel short — render a hair larger; callers crop to the exact size.

@@ -2,7 +2,8 @@ import { registerBackgroundKind } from '../../core/background/registry'
 import { addStageUnderlay } from '../../core/canvas/chrome'
 import { registerCanvasElement } from '../../core/canvas/registry'
 import { provideFrameUnderlay } from '../../core/export/frameSource'
-import { IconMapPin } from '../../components/icons'
+import { IconMapPin, IconRoute } from '../../components/icons'
+import { useHasRoute } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { selectSeed } from '../../store/derived'
 import i18n from '../../i18n'
@@ -19,10 +20,17 @@ import { sketchFrame } from './sketch/frame'
 import { MapCreditFields } from './panel/MapPanel'
 import MapPage, { MapSettingsLink } from './panel/MapPage'
 import { registerPanelSection } from '../../core/panel/registry'
-import { MAP_CREDIT_KIND, mapIsSeeThrough } from './types'
+import { MAP_CREDIT_KIND, SCALE_BAR_KIND, mapIsSeeThrough, scaleBarOf } from './types'
+import ScaleBarNode from './scaleBar/ScaleBarNode'
+import ScaleBarFields from './scaleBar/ScaleBarFields'
 import './map.css'
 
 const useMapShown = () => useAppStore((s) => s.collage.bgKind === 'map')
+// Kept when the map goes away, and back with it.
+function useScaleBarShown() {
+  const on = useAppStore((s) => s.collage.bgKind === 'map' && !!s.map.scaleBar?.shown)
+  return useHasRoute() && on
+}
 
 async function renderSketchImage(state: AppState, scene: MapScene, scale: number): Promise<HTMLCanvasElement> {
   await ensureFontLoaded('Caveat')
@@ -45,6 +53,26 @@ export function registerMap() {
     useIsAvailable: useMapShown,
     Node: MapCreditNode,
     Editor: MapCreditFields,
+    tab: 'route',
+    subTab: 'map',
+  })
+  registerCanvasElement({
+    kind: SCALE_BAR_KIND,
+    label: 'map.scaleBar.label',
+    meta: 'map.scaleBar.meta',
+    icon: <IconRoute />,
+    order: 89,
+    useIsAvailable: useScaleBarShown,
+    // Offered with the other elements while there is a map to measure and the bar is off.
+    useShowAgain: () => {
+      const hidden = useAppStore((s) => s.collage.bgKind === 'map' && !s.map.scaleBar?.shown)
+      const hasRoute = useHasRoute()
+      const updateMap = useAppStore((s) => s.updateMap)
+      if (!hidden || !hasRoute) return null
+      return () => updateMap({ scaleBar: { ...scaleBarOf(useAppStore.getState().map), shown: true } })
+    },
+    Node: ScaleBarNode,
+    Editor: ScaleBarFields,
     tab: 'route',
     subTab: 'map',
   })
