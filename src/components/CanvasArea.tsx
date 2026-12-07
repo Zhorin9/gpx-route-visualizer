@@ -30,6 +30,7 @@ import { useSheetStripHeight } from './sheetTool'
 import SheetMap from './SheetMap'
 import { VIEW_ZOOM_STEP, maxViewZoom, useViewZoom } from './viewZoom'
 import RouteOffCard from './RouteOffCard'
+import { pixelSnappedScale } from '../utils/math'
 
 // Room for the sheet's cartouche and north arrow around the card.
 const VIEWPORT_PADDING = 40
@@ -281,7 +282,7 @@ function FramePreview({ width, height }: { width: number; height: number }) {
   const aspectKey = useAppStore((s) => s.aspectKey)
   const slideCount = useAppStore((s) => s.slides.length)
   const { w, h } = FORMATS[aspectKey]
-  return <CanvasStage thumbnail previewScale={Math.min(width / (w * slideCount), height / h)} />
+  return <CanvasStage thumbnail previewScale={pixelSnappedScale(Math.min(width / (w * slideCount), height / h), w, h, window.devicePixelRatio || 1)} />
 }
 
 export default function CanvasArea() {
@@ -479,7 +480,8 @@ function FrameArea() {
   const fitScale = width > 0 && height > 0 ? Math.min((width - padding * 2) / (w * shown), (height - padding * 2 - stripRoom) / h, 1) : 0
   const maxZoom = maxViewZoom(fitScale, w * slideCount, h)
   const zoom = Math.min(useViewZoom((s) => s.zoom), maxZoom)
-  const previewScale = fitScale * zoom
+  // Each slide starts on a whole pixel, so a full-bleed photo leaves no see-through line at its edges.
+  const previewScale = pixelSnappedScale(fitScale * zoom, w, h, window.devicePixelRatio || 1)
   const zoomed = zoom > 1
   const stage = previewScale > 0 && <CanvasStage previewScale={previewScale} />
   const { scrollRef, innerRef, grabbing, remember, startGrab, enter, leave } = useViewNavigation({ previewScale, fitScale, maxZoom, cardW: w, activeSlide: series ? activeSlide : 0 })
