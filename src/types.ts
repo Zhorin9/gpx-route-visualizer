@@ -403,6 +403,18 @@ export interface Photo {
   thumb: string
   // From EXIF; matches the photo to a place on the route.
   geo?: PhotoGeo
+  // The file as it was on disk, before it was scaled down to fit the editor.
+  source?: PhotoSource
+  // Only the thumbnail came back with a saved project: `image` is that thumbnail, until the file is added again.
+  missing?: boolean
+}
+
+export interface PhotoSource {
+  width: number
+  height: number
+  bytes: number
+  // Epoch ms, from the file.
+  modified: number
 }
 
 export interface PhotoGeo {

@@ -23,20 +23,26 @@ function scaledToLongerSide(image: HTMLCanvasElement, side: number): HTMLCanvasE
 }
 
 // So dragging a 48 MP photo doesn't redraw a 200 MB bitmap every frame.
-async function decodeDownsized(file: Blob): Promise<HTMLCanvasElement> {
+async function decodeDownsized(file: Blob): Promise<{ canvas: HTMLCanvasElement; width: number; height: number }> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const { width, height } = bitmap
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
   const { canvas, ctx } = newCanvas(Math.round(bitmap.width * scale), Math.round(bitmap.height * scale))
   if (!ctx) throw new Error(i18n.t('image.noCanvas'))
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
-  return canvas
+  return { canvas, width, height }
 }
 
-export async function loadPhoto(file: Blob): Promise<{ image: HTMLCanvasElement; thumb: string }> {
-  const image = await decodeDownsized(file)
-  return { image, thumb: scaledToLongerSide(image, THUMB_SIDE).toDataURL('image/jpeg', 0.75) }
+export async function loadPhoto(file: Blob): Promise<{ image: HTMLCanvasElement; thumb: string; width: number; height: number }> {
+  const { canvas: image, width, height } = await decodeDownsized(file)
+  return { image, thumb: scaledToLongerSide(image, THUMB_SIDE).toDataURL('image/jpeg', 0.75), width, height }
+}
+
+// A photo kept between sessions, decoded again; it was already scaled and turned upright when first loaded.
+export async function decodePhoto(blob: Blob): Promise<HTMLCanvasElement> {
+  return (await decodeDownsized(blob)).canvas
 }
 
 const blurCache = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>()
