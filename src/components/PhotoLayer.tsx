@@ -33,7 +33,32 @@ interface SlotViewProps {
   dim?: number
 }
 
-function PhotoImage({ photo, assignment, inner, fit, slide, index }: { photo: Photo; assignment: SlotAssignment; inner: Box; fit: 'cover' | 'contain'; slide: number; index: number }) {
+// How far a seamless cell's backing copy reaches past its box, in frame pixels: more than half a screen pixel at any preview scale.
+const BACKING_BLEED = 24
+
+// Clips to the box with its edges moved to the nearest whole device pixel. Two cells that share an edge round it the same way,
+// so neither is drawn half see-through there and the background can't show between them.
+function pixelSnappedClip(box: Box) {
+  return (ctx: Konva.Context) => {
+    const t = ctx._context.getTransform()
+    if (t.b || t.c || !t.a || !t.d) return ctx.rect(box.x, box.y, box.w, box.h)
+    // Settled to a thousandth first: an edge on a half pixel, reached by two cells' own transforms, must round the same way for both.
+    const round = (v: number) => Math.round(Math.round(v * 1000) / 1000)
+    const snapX = (x: number) => (round(t.a * x + t.e) - t.e) / t.a
+    const snapY = (y: number) => (round(t.d * y + t.f) - t.f) / t.d
+    const x0 = snapX(box.x)
+    const y0 = snapY(box.y)
+    ctx.rect(x0, y0, snapX(box.x + box.w) - x0, snapY(box.y + box.h) - y0)
+  }
+}
+
+// A slightly larger copy under the photo: it fills the sliver a snapped clip can add past the photo's own edge.
+function Backing({ image, at }: { image: CanvasImageSource; at: { x: number; y: number; width: number; height: number } }) {
+  const b = BACKING_BLEED
+  return <KonvaImage image={image} x={at.x - b} y={at.y - b} width={at.width + b * 2} height={at.height + b * 2} listening={false} />
+}
+
+function PhotoImage({ photo, assignment, inner, fit, slide, index, seamless }: { photo: Photo; assignment: SlotAssignment; inner: Box; fit: 'cover' | 'contain'; slide: number; index: number; seamless: boolean }) {
   const updateSlot = useAppStore((s) => s.updateSlot)
   const look = useSettled(useAppStore((s) => s.photoLook))
   const seed = useAppStore(selectSeed)
@@ -45,6 +70,7 @@ function PhotoImage({ photo, assignment, inner, fit, slide, index }: { photo: Ph
     const front = containLayout(img.width, img.height, inner.w, inner.h)
     return (
       <>
+        {seamless && <Backing image={blurredBackdrop(img)} at={{ ...back, x: inner.x + back.x, y: inner.y + back.y }} />}
         <KonvaImage image={blurredBackdrop(img)} x={inner.x + back.x} y={inner.y + back.y} width={back.width} height={back.height} listening={false} />
         <KonvaImage image={img} x={inner.x + front.x} y={inner.y + front.y} width={front.width} height={front.height} />
       </>
@@ -53,19 +79,28 @@ function PhotoImage({ photo, assignment, inner, fit, slide, index }: { photo: Ph
 
   if (crop === 'fill') {
     const layout = coverLayout(img.width, img.height, inner.w, inner.h, assignment.zoom, assignment.offsetX, assignment.offsetY)
-    return <KonvaImage image={img} x={inner.x + layout.x} y={inner.y + layout.y} width={layout.width} height={layout.height} />
+    return (
+      <>
+        {seamless && <Backing image={img} at={{ ...layout, x: inner.x + layout.x, y: inner.y + layout.y }} />}
+        <KonvaImage image={img} x={inner.x + layout.x} y={inner.y + layout.y} width={layout.width} height={layout.height} />
+      </>
+    )
   }
 
+  const manual = coverLayout(photo.image.width, photo.image.height, inner.w, inner.h, assignment.zoom, assignment.offsetX, assignment.offsetY)
   return (
-    <PannableCover
-      image={photo.image}
-      box={inner}
-      zoom={assignment.zoom}
-      offsetX={assignment.offsetX}
-      offsetY={assignment.offsetY}
-      onPan={(offsetX, offsetY) => updateSlot(slide, index, { offsetX, offsetY })}
-      onZoom={(zoom) => updateSlot(slide, index, { zoom })}
-    />
+    <>
+      {seamless && <Backing image={img} at={{ ...manual, x: inner.x + manual.x, y: inner.y + manual.y }} />}
+      <PannableCover
+        image={photo.image}
+        box={inner}
+        zoom={assignment.zoom}
+        offsetX={assignment.offsetX}
+        offsetY={assignment.offsetY}
+        onPan={(offsetX, offsetY) => updateSlot(slide, index, { offsetX, offsetY })}
+        onZoom={(zoom) => updateSlot(slide, index, { zoom })}
+      />
+    </>
   )
 }
 
@@ -228,6 +263,10 @@ function SlotView({ slot, slide, frameOffsetX, collage, assignment, photo, selec
     h: slot.h - insets.top - insets.bottom,
   }
   const handleSelect = () => select({ kind: 'slot', slide, index: slot.index })
+  const { w: W, h: H } = FORMATS[useAppStore((s) => s.aspectKey)]
+  // Cells that touch with no gap: their shared edges must meet on a whole pixel.
+  const seamless = !framed && !slot.rotation && collage.gap === 0 && (slot.w < W - 0.5 || slot.h < H - 0.5)
+  const bleed = seamless ? BACKING_BLEED : 0
 
   return (
     <Group
@@ -251,15 +290,18 @@ function SlotView({ slot, slide, frameOffsetX, collage, assignment, photo, selec
           shadowOpacity={0.35}
         />
       )}
-      <Group clipX={inner.x} clipY={inner.y} clipWidth={inner.w} clipHeight={inner.h}>
+      <Group {...(seamless ? { clipFunc: pixelSnappedClip(inner) } : { clipX: inner.x, clipY: inner.y, clipWidth: inner.w, clipHeight: inner.h })}>
         {photo && assignment ? (
-          <PhotoImage photo={photo} assignment={assignment} inner={inner} fit={collage.fit} slide={slide} index={slot.index} />
+          <PhotoImage photo={photo} assignment={assignment} inner={inner} fit={collage.fit} slide={slide} index={slot.index} seamless={seamless} />
         ) : slot.kind === 'backdrop' && !emptyLabel ? (
           <EmptyBackdrop inner={inner} label={t('photoLayer.addBackdropPhoto')} onPick={() => requestPhoto({ slide, index: slot.index })} />
         ) : (
           <EmptySlot inner={inner} label={emptyLabel ?? (slot.kind === 'backdrop' ? t('photoLayer.addBackdropPhoto') : t('photoLayer.addPhoto'))} onPick={() => requestPhoto({ slide, index: slot.index })} />
         )}
-        {dim > 0 && photo && assignment && <Rect x={inner.x} y={inner.y} width={inner.w} height={inner.h} fill="#000000" opacity={dim} listening={false} />}
+        {dim > 0 && photo && assignment && (
+          // Past the box too where the clip may reach a sliver beyond it.
+          <Rect x={inner.x - bleed} y={inner.y - bleed} width={inner.w + bleed * 2} height={inner.h + bleed * 2} fill="#000000" opacity={dim} listening={false} />
+        )}
       </Group>
       {selected && (
         <Rect
