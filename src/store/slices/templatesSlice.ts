@@ -1,6 +1,7 @@
 import { DEFAULT_MAP_STICKER, stickerKind, type MapSticker, type MapStickerLookFields } from '../../features/map-sticker/model'
 import { elementLayer, framedPhotoLayers, stickersUnderPhotos } from '../../core/canvas/layers'
 import { paletteFrom } from '../../features/map/model/styles'
+import { scaleBarOf } from '../../features/map/types'
 import { frameStyleFor } from '../../utils/layouts'
 import { routeFields } from '../../utils/wrappers'
 import { joinTrack } from '../derived'
@@ -68,7 +69,9 @@ export function withTemplate(s: TemplateTarget, template: StyleTemplate, parts: 
     waypoints = waypoints.map((w) => ({ ...w, fontFamily: template.fonts.note }))
   }
   if (parts.colors) {
-    const look = { collage, map: { ...map, labels: true, hillshade: false, ...template.map }, statsStyle, titleStyle, texts, waypoints }
+    // The template picks the scale bar's variant only; whether it is shown stays the person's choice.
+    const { scaleBar: variant = 'segment', ...mapLook } = template.map ?? {}
+    const look = { collage, map: { ...map, labels: true, hillshade: false, ...mapLook, scaleBar: { ...scaleBarOf(map), variant } }, statsStyle, titleStyle, texts, waypoints }
     ;({ collage, map, statsStyle, titleStyle, texts, waypoints } = recolor(look, { ...template.gradient }, template.textColor, template.titleColor))
   }
   if (parts.layout || template.mapStickerUnderPhoto) {

@@ -10,8 +10,9 @@ import { creditFor, MAP_STYLES, mapStyle, OFM_TERMS, paletteFrom, type MapSwatch
 import Segmented from '../../../components/ui/Segmented'
 import { selectTrack } from '../../../store/derived'
 import { seedOf } from '../../../store/derived'
-import { DEFAULT_MAP, type SketchSettings } from '../types'
+import { DEFAULT_MAP, scaleBarOf, type SketchSettings } from '../types'
 import type { TKey } from '../../../i18n'
+import ScaleBarFields from '../scaleBar/ScaleBarFields'
 
 const SKETCH = 'sketch'
 const SKETCH_SWATCH: MapSwatch = { land: '#f3ead6', water: '#dce3dd', road: '#3b342b' }
@@ -79,6 +80,7 @@ export default function MapPanel() {
   const textColor = useAppStore((s) => s.statsStyle.color)
   const updateMap = useAppStore((s) => s.updateMap)
   const sketch = map.kind === 'sketch'
+  const scaleBar = scaleBarOf(map)
   // undefined while fetching, null when the features couldn't be fetched.
   const layers = useAppStore((s) => {
     const points = selectTrack(s)?.points
@@ -144,8 +146,15 @@ export default function MapPanel() {
             <CheckboxField label={t('map.hillshade')} checked={map.hillshade} onChange={(hillshade) => updateMap({ hillshade })} />
           </>
         )}
+        <CheckboxField label={t('map.scaleBar.label')} checked={scaleBar.shown} onChange={(shown) => updateMap({ scaleBar: { ...scaleBar, shown } })} />
+        {scaleBar.shown && <p className="hint">{t('map.scaleBar.panelHint')}</p>}
         <p className="hint">{t('map.hint')}</p>
       </Section>
+      {scaleBar.shown && (
+        <Section title={t('map.scaleBar.label')}>
+          <ScaleBarFields />
+        </Section>
+      )}
       <MoodSection />
       {!sketch && <MapLookSection />}
       <Section title={t('map.credit')}>

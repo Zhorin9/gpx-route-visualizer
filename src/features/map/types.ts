@@ -20,6 +20,24 @@ export interface SketchSettings {
   marks: 'icons' | 'dots'
 }
 
+// Odcinek: one bracket and its length; checker: four fields, 0 · half · whole; ticks: a line cut in quarters.
+export type ScaleBarVariant = 'segment' | 'checker' | 'ticks'
+
+// A scale bar on the card, only over a map and only in images (never in video).
+export interface ScaleBarSettings {
+  shown: boolean
+  variant: ScaleBarVariant
+  // The longest the bar may be, in frame pixels; the round length chosen fills half to all of it.
+  width: number
+  // Label size in frame pixels; the bar's height and stroke follow it.
+  size: number
+  // null: the stats colour.
+  color: string | null
+  shadow: boolean
+}
+
+export const DEFAULT_SCALE_BAR: ScaleBarSettings = { shown: false, variant: 'segment', width: 300, size: 26, color: null, shadow: true }
+
 export interface MapSettings {
   kind: 'tiles' | 'sketch'
   sketch: SketchSettings
@@ -45,6 +63,8 @@ export interface MapSettings {
   // creditColor null: the stats colour.
   creditSize: number
   creditColor: string | null
+  // Absent from documents saved before the scale bar.
+  scaleBar?: ScaleBarSettings
 }
 
 export const DEFAULT_MAP: MapSettings = {
@@ -65,8 +85,12 @@ export const DEFAULT_MAP: MapSettings = {
   // The smallest the slider allows: the credit has to be there, not to be read first.
   creditSize: 6,
   creditColor: null,
+  scaleBar: DEFAULT_SCALE_BAR,
 }
 
 export const mapIsSeeThrough = (map: MapSettings) => map.kind === 'sketch' && !map.sketch.paper
 
+export const scaleBarOf = (map: MapSettings): ScaleBarSettings => ({ ...DEFAULT_SCALE_BAR, ...map.scaleBar })
+
 export const MAP_CREDIT_KIND = 'mapCredit'
+export const SCALE_BAR_KIND = 'scaleBar'

@@ -83,7 +83,7 @@ async function sampleFrames(frames: FrameSource, job: VideoJob, slide: number, t
 
 export async function renderThumbnails(job: VideoJob, count: number, height: number): Promise<string[]> {
   const duration = animationLength()
-  const frames = await beginStageFrames()
+  const frames = await beginStageFrames({ video: true })
   try {
     if (useAppStore.getState().aspectKey !== job.aspect) await frames.useFormat(job.aspect)
     const times = Array.from({ length: count }, (_, i) => (duration * (i + 1)) / count - 0.001)
@@ -107,7 +107,7 @@ export async function renderVideo(
   const total = count * playsInFile(job)
   const scale = outputScale(job)
   const { width, height } = outputSize(job)
-  const frames = await beginStageFrames()
+  const frames = await beginStageFrames({ video: true })
   const sessions: EncodingSession[] = []
   try {
     await frames.useFormat(job.aspect)

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import Button from '../../../components/ui/Button'
 import Section from '../../../components/ui/Section'
 import { useAppStore } from '../../../store/useAppStore'
+import CheckboxField from '../../../components/fields/CheckboxField'
 import MapPanel from './MapPanel'
 
 export default function MapPage() {
@@ -15,6 +16,8 @@ export default function MapPage() {
       <div>
         <Button onClick={showMapBackground}>{t('map.show')}</Button>
       </div>
+      <CheckboxField label={t('map.scaleBar.label')} checked={false} disabled onChange={() => undefined} />
+      <p className="hint">{t('map.scaleBar.needsMap')}</p>
     </Section>
   )
 }

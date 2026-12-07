@@ -7,6 +7,8 @@ import i18n from '../i18n'
 import type { AspectKey, ExportFormat } from '../types'
 
 export const UI_ONLY = 'ui-only'
+// In pictures, left out of video frames (a scale bar would be wrong as the camera moves).
+export const IMAGE_ONLY = 'image-only'
 
 export const stageHandle: { current: Konva.Stage | null } = { current: null }
 

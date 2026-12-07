@@ -288,7 +288,8 @@ export interface StyleTemplate {
   // Absent from templates saved before photos could sit on the route.
   pointStyle?: PointStyle
   // The map's colours come from the template's background and text.
-  map?: { styleId?: string; hillshade?: boolean; labels?: boolean }
+  // scaleBar: the bar's variant only; a template never turns the bar on. Absent: segment.
+  map?: { styleId?: string; hillshade?: boolean; labels?: boolean; scaleBar?: 'segment' | 'checker' | 'ticks' }
   // Applied with the effects part; absent ones clear what an earlier style left.
   titleEffect?: TextEffect
   statsEffect?: TextEffect
