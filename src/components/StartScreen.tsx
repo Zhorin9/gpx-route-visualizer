@@ -10,6 +10,7 @@ import LanguageSwitch from './LanguageSwitch'
 import useMediaQuery from '../hooks/useMediaQuery'
 import type { ProjectMode } from '../types'
 import { ensureFontLoaded } from '../utils/fonts'
+import SavedProjects from '../features/session/SavedProjects'
 import './StartScreen.css'
 
 const TOUCH_QUERY = '(pointer: coarse)'
@@ -150,7 +151,9 @@ export default function StartScreen() {
       </header>
       <div className="start-screen-sheet">
         <StartMapBackdrop />
-        <span className="start-screen-examples">{t('startScreen.examples')}</span>
+        <div className="start-screen-stack">
+        <SavedProjects>
+        <span className="start-stamp start-screen-examples">{t('startScreen.examples')}</span>
         <div className="start-screen-cards">
         <ModeCard
           kicker={t('startScreen.activityKicker')}
@@ -189,6 +192,8 @@ export default function StartScreen() {
           dropLabel={t('startScreen.dropPhotos')}
           onDropFiles={start('collage')}
         />
+        </div>
+        </SavedProjects>
         </div>
       </div>
     </main>

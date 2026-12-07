@@ -6,6 +6,7 @@ import { INK, PAPER, mixHex, toneOf, type Tone } from '../../utils/color'
 import { measureTextWidth } from '../../utils/measureText'
 import { reflowTo, resetToAuto } from '../../utils/reflow'
 import { readExif } from '../../utils/exif'
+import { matchMissing } from '../../features/session/model'
 import { CAROUSEL_SLIDES, DEFAULT_SLOT_CROP, MAX_SLIDES, MIN_CAROUSEL_SLIDES, makeText, nextId } from '../defaults'
 import type { CarouselKind, CollageStyle, Photo, Slide, SlideCollageOverride } from '../../types'
 import type { AppState, MediaSlice, SliceContext } from '../types'
@@ -37,8 +38,8 @@ export async function readPhotoFiles(files: File[]): Promise<{ loaded: LoadedPho
   let failed = false
   for (const file of files) {
     try {
-      const [image, geo] = await Promise.all([loadPhoto(file), readExif(file)])
-      loaded.push({ name: file.name, ...image, geo })
+      const [{ image, thumb, width, height }, geo] = await Promise.all([loadPhoto(file), readExif(file)])
+      loaded.push({ name: file.name, image, thumb, geo, source: { width, height, bytes: file.size, modified: file.lastModified } })
     } catch {
       failed = true
     }
@@ -110,21 +111,36 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
       set({ photoError: failed ? i18n.t('mediaSlice.somePhotosFailed') : '' })
       if (!loaded.length) return
 
+      let relinkedCount = 0
       commit('photos:add', (s) => {
-        const first = takePhotoIds(s.photos, loaded.length)
-        const photos = [...s.photos, ...loaded.map((item, i) => ({ id: first + i, ...item }))]
+        // A file that a saved project is missing takes that photo's place (and id), so its slots fill again.
+        const matched = matchMissing(s.photos, loaded)
+        const relinked = new Map(matched.flatMap((id, i) => (id == null ? [] : [[id, loaded[i]] as const])))
+        relinkedCount = relinked.size
+        const fresh = loaded.filter((_, i) => matched[i] == null)
+        const first = takePhotoIds(s.photos, fresh.length)
+        let n = 0
+        const ids = matched.map((id) => id ?? first + n++)
+        const photos = [
+          ...s.photos.map((p) => {
+            const file = relinked.get(p.id)
+            return file ? { ...file, id: p.id, geo: p.geo } : p
+          }),
+          ...fresh.map((item, i) => ({ id: first + i, ...item })),
+        ]
         let slides = s.slides
-        const queue = loaded.map((_, i) => first + i)
+        const queue = ids.filter((id) => !relinked.has(id))
         if (target && 'waypoint' in target) {
-          const photoId = queue[0]
-          return { photos, waypoints: s.waypoints.map((w) => (w.id === target.waypoint ? { ...w, photoId, photoCrop: undefined } : w)) }
+          const photoId = ids[0]
+          // The same photo brought back keeps its crop.
+          return { photos, waypoints: s.waypoints.map((w) => (w.id === target.waypoint && w.photoId !== photoId ? { ...w, photoId, photoCrop: undefined } : w)) }
         }
         if (target) {
-          const photoId = queue.shift()!
-          slides = withSlide(slides, target.slide, (slide) => ({
-            ...slide,
-            slots: { ...slide.slots, [target.index]: { photoId, ...DEFAULT_SLOT_CROP } },
-          }))
+          const photoId = ids[0]
+          if (queue[0] === photoId) queue.shift()
+          slides = withSlide(slides, target.slide, (slide) =>
+            slide.slots[target.index]?.photoId === photoId ? slide : { ...slide, slots: { ...slide.slots, [target.index]: { photoId, ...DEFAULT_SLOT_CROP } } },
+          )
         }
         // Remaining photos fill empty slots from the first slide on; extras stay in the tape.
         // A panorama has a single slot, so only its photo is placed.
@@ -140,6 +156,7 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
         })
         return { photos, slides }
       })
+      if (relinkedCount) get().showToast(i18n.t('session.relinked', { count: relinkedCount }))
     },
 
     assignPhoto: (slide, index, photoId) =>

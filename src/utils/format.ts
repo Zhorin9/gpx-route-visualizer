@@ -39,3 +39,19 @@ export function slugify(text: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
 }
+
+export function formatDateTime(ms: number): string {
+  return new Intl.DateTimeFormat(currentLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(ms)
+}
+
+// 5,2 MB · 840 kB
+export function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${formatNumber(bytes / (1024 * 1024), 1)} MB`
+  return `${formatNumber(Math.max(1, Math.round(bytes / 1024)))} kB`
+}
+
+// 6000×4000 · 24 MP
+export function formatResolution(width: number, height: number): string {
+  const mp = (width * height) / 1_000_000
+  return `${width}×${height} · ${formatNumber(mp, mp < 10 ? 1 : 0)} MP`
+}

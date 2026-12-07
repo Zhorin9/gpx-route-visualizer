@@ -68,7 +68,7 @@ export default function FloatingBar({ x, top, bottom, className, label, children
     <>
       {marker}
       {createPortal(
-        <div ref={barRef} className={className} style={style} role="toolbar" aria-label={label}>
+        <div ref={barRef} className={className} style={style} role="toolbar" aria-label={label} data-side={above ? 'above' : 'below'}>
           {children}
         </div>,
         place.viewport,

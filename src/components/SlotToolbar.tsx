@@ -1,3 +1,4 @@
+import { useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from './ui/Button'
 import { IconClose, IconMinus, IconPlus, IconReplace, IconTrash, IconType, IconFit } from './icons'
@@ -9,6 +10,9 @@ import { zoomedBy } from '../utils/image'
 import { slideCollage } from '../utils/layouts'
 import FloatingBar from './FloatingBar'
 import LayerButtons from './LayerButtons'
+import SlotPhotoTray from './SlotPhotoTray'
+import useDismiss from '../hooks/useDismiss'
+import { opensLibrary } from '../utils/photoRequest'
 
 
 export default function SlotToolbar({ previewScale }: { previewScale: number }) {
@@ -30,6 +34,14 @@ export default function SlotToolbar({ previewScale }: { previewScale: number }) 
   const slots = useSlideSlots(selection?.kind === 'slot' ? selection.slide : 0)
   const box = useSlideBox(selection?.kind === 'slot' ? selection.slide : 0)
   const { t } = useTranslation()
+  // The library tray: open while this slot's request is one the library answers.
+  const trayOpen = useAppStore((s) => {
+    const r = s.photoRequest
+    return !!r && s.selection?.kind === 'slot' && r.slide === s.selection.slide && r.index === s.selection.index && opensLibrary(s, r)
+  })
+  const trayRef = useRef<HTMLSpanElement>(null)
+  const closeTray = useCallback(() => requestPhoto(null), [requestPhoto])
+  useDismiss(trayOpen, trayRef, closeTray)
 
   if (selection?.kind !== 'slot') return null
   const own = slots[selection.index]
@@ -54,9 +66,12 @@ export default function SlotToolbar({ previewScale }: { previewScale: number }) 
 
   return (
     <FloatingBar x={cx} top={top} bottom={bottom} className="slot-toolbar" label={t('slotToolbar.toolbar')}>
-      <Button size="sm" variant="ghost" icon={<IconReplace />} onClick={() => requestPhoto({ slide, index })}>
-        {assignment ? t('slotToolbar.replace') : t('slotToolbar.addPhoto')}
-      </Button>
+      <span ref={trayRef} className="slot-tray-anchor">
+        <Button size="sm" variant="ghost" icon={<IconReplace />} pressed={trayOpen} aria-expanded={trayOpen} onClick={() => requestPhoto(trayOpen ? null : { slide, index })}>
+          {assignment ? t('slotToolbar.replace') : t('slotToolbar.addPhoto')}
+        </Button>
+        {trayOpen && <SlotPhotoTray slide={slide} index={index} />}
+      </span>
       {assignment && (
         <>
           {canCrop && (

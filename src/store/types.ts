@@ -68,6 +68,13 @@ import type { ProfileSettings } from '../features/elevation-profile/types'
 import type { TravelSlice } from '../features/travel/store'
 import type { StoryTemplateId } from '../utils/storyTemplates'
 
+export interface PhotoRequest {
+  slide: number
+  index: number
+  // Skip the library and open the file dialog.
+  disk?: boolean
+}
+
 // Everything undo/redo covers — the user's composition, not UI chrome.
 export interface DocumentState {
   aspectKey: AspectKey
@@ -158,7 +165,8 @@ export interface UiSlice {
   // Slide that layout picks and new elements go to (clamped on read, since undo can drop slides).
   activeSlide: number
   // Slot waiting for a photo: the canvas asks, a file picker answers.
-  photoRequest: { slide: number; index: number } | null
+  // A slot asking for a photo: from the library first when it has any, or straight from disk.
+  photoRequest: PhotoRequest | null
   toast: Toast | null
   // Bumped whenever a web font finishes loading, so text gets re-measured.
   fontsVersion: number
@@ -178,7 +186,7 @@ export interface UiSlice {
   setWholeCarousel: (value: boolean) => void
   setPreviewLayout: (key: LayoutKey | null) => void
   setActiveSlide: (index: number) => void
-  requestPhoto: (target: { slide: number; index: number } | null) => void
+  requestPhoto: (target: PhotoRequest | null) => void
   showToast: (message: string, action?: ToastAction, error?: boolean) => void
   dismissToast: () => void
   bumpFontsVersion: () => void

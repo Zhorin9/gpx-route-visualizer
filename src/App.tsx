@@ -6,19 +6,22 @@ import TopBar from './components/TopBar'
 import useFontPreload from './hooks/useFontPreload'
 import useKeyboardShortcuts from './hooks/useKeyboardShortcuts'
 import { useAppStore } from './store/useAppStore'
+import { trackProject, useProjectStatus } from './features/session/projects'
+
+trackProject()
 
 export default function App() {
   useFontPreload()
   useKeyboardShortcuts()
   const started = useAppStore((s) => s.mode != null)
-  // The project lives only in this tab: the browser asks before closing it once anything changed.
-  const edited = useAppStore((s) => s.past.length > 0 || s.future.length > 0)
+  // Changes since the last save (or a new project with anything in it) are lost with the tab, so the browser asks first.
+  const { dirty } = useProjectStatus()
   useEffect(() => {
-    if (!edited) return
+    if (!dirty) return
     const warn = (e: BeforeUnloadEvent) => e.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [edited])
+  }, [dirty])
 
   if (!started) return <StartScreen />
   return (

@@ -19,6 +19,8 @@ import type { CollageStyle, Photo, SlotAssignment } from '../types'
 import { clamp } from '../utils/math'
 import type { Box } from '../utils/geometry'
 
+const MISSING = '#b3261e'
+
 interface SlotViewProps {
   slot: SlotRect
   slide: number
@@ -248,6 +250,74 @@ function EmptyBackdrop({ inner, label, onPick }: { inner: Box; label: string; on
   )
 }
 
+// A photo whose file wasn't kept with the saved project: its thumbnail stands in, with a chip that asks for the file.
+function MissingChip({ inner, label, onPick }: { inner: Box; label: string; onPick: () => void }) {
+  const [hover, setHover] = useState(false)
+  // Centred and sized like the empty slot's label, so it reads at the editor's zoom.
+  const h = clamp(Math.min(inner.w, inner.h) * 0.1, 48, 96)
+  const fontSize = h * 0.42
+  const width = Math.min(inner.w - 24, h * 0.8 + label.length * fontSize * 0.6)
+  const x = inner.x + (inner.w - width) / 2
+  const y = inner.y + (inner.h - h) / 2
+
+  function setCursor(e: Konva.KonvaEventObject<MouseEvent>, cursor: string) {
+    e.target.getStage()!.container().style.cursor = cursor
+  }
+
+  return (
+    <>
+      <Rect
+        name={UI_ONLY}
+        x={inner.x + 3}
+        y={inner.y + 3}
+        width={inner.w - 6}
+        height={inner.h - 6}
+        stroke={MISSING}
+        strokeWidth={3}
+        strokeScaleEnabled={false}
+        dash={[12, 8]}
+        listening={false}
+      />
+      <Rect
+        name={UI_ONLY}
+        x={x}
+        y={y}
+        width={width}
+        height={h}
+        cornerRadius={h / 2}
+        fill={hover ? '#8f1d16' : MISSING}
+        onClick={onPick}
+        onTap={onPick}
+        onMouseEnter={(e) => {
+          setHover(true)
+          setCursor(e, 'pointer')
+        }}
+        onMouseLeave={(e) => {
+          setHover(false)
+          setCursor(e, '')
+        }}
+      />
+      <Text
+        name={UI_ONLY}
+        x={x + h * 0.4}
+        y={y}
+        width={width - h * 0.8}
+        height={h}
+        align="center"
+        verticalAlign="middle"
+        text={label}
+        wrap="none"
+        ellipsis
+        fontFamily="Lora"
+        fontStyle="600"
+        fontSize={fontSize}
+        fill="#ffffff"
+        listening={false}
+      />
+    </>
+  )
+}
+
 function SlotView({ slot, slide, frameOffsetX, collage, assignment, photo, selected, emptyLabel, order, count, dim = 0 }: SlotViewProps) {
   const { t } = useTranslation()
   const animation = usePhotoAnimation(order, count)
@@ -303,6 +373,7 @@ function SlotView({ slot, slide, frameOffsetX, collage, assignment, photo, selec
           <Rect x={inner.x - bleed} y={inner.y - bleed} width={inner.w + bleed * 2} height={inner.h + bleed * 2} fill="#000000" opacity={dim} listening={false} />
         )}
       </Group>
+      {photo?.missing && assignment && <MissingChip inner={inner} label={t('photoLayer.missingPhoto')} onPick={() => requestPhoto({ slide, index: slot.index })} />}
       {selected && (
         <Rect
           name={UI_ONLY}
