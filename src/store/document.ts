@@ -5,7 +5,6 @@ import { DEFAULT_MAP } from '../features/map/types'
 import { DEFAULT_DATA_COLOR } from '../features/data-color/types'
 import { DEFAULT_PROFILE } from '../features/elevation-profile/types'
 import { NO_PHOTO_LOOK } from '../utils/photoLook'
-import { DEFAULT_KICKER } from '../features/kicker/model'
 import { DEFAULT_WEATHER } from '../features/weather/model'
 import type { DocumentState } from './types'
 
@@ -48,7 +47,6 @@ export const INITIAL_DOCUMENT: DocumentState = {
   stamp: false,
   stampTime: null,
   weather: DEFAULT_WEATHER,
-  kicker: { shown: false, text: DEFAULT_KICKER },
   mapStickers: [],
   arrows: [],
   chatStickers: [],

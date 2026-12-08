@@ -65,7 +65,8 @@ export function projectRecord(s: Source, id: string, name: string, savedAt: numb
 
 // Fields added since the record was saved take their defaults.
 export function restoredDocument(record: ProjectRecord): DocumentState {
-  return { ...INITIAL_DOCUMENT, ...record.doc }
+  // Only today's keys: a field a removed feature saved (like the old kicker line) is left behind.
+  return pickDocument({ ...INITIAL_DOCUMENT, ...record.doc })
 }
 
 // The name a project goes by before the user gives it one.

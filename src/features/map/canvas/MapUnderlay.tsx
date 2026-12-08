@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
@@ -102,11 +102,14 @@ function SketchMap({ previewScale }: { previewScale: number }) {
     useShallow((s) => ({ routeSource: s.routeSource, trackCache: s.trackCache, aspectKey: s.aspectKey, slides: s.slides, map: s.map, sketchLayers: s.sketchLayers })),
   )
   const loadSketchLayers = useAppStore((s) => s.loadSketchLayers)
-  useAppStore((s) => s.fontsVersion)
+  const fontsVersion = useAppStore((s) => s.fontsVersion)
   const fit = useTrackFit()
   const transform = useViewTransform()
   const ref = useRef<HTMLCanvasElement>(null)
-  const frame = sketchFrame(state, fit, transform)
+  // The view transform is a new object at every render; its numbers say whether the drawing changed.
+  const { x, y, scaleX, scaleY, rotation } = transform
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the transform's numbers, not its identity
+  const frame = useMemo(() => sketchFrame(state, fit, transform), [state, fit, x, y, scaleX, scaleY, rotation])
   const ratio = previewScale * (window.devicePixelRatio || 1)
 
   useLayoutEffect(() => publishMapScene({ settings: state.map, fit, transform }))
@@ -117,13 +120,22 @@ function SketchMap({ previewScale }: { previewScale: number }) {
     ensureFontLoaded('Caveat').then(() => useAppStore.getState().bumpFontsVersion())
   }, [])
 
+  // The whole sketch is painted again only when what it shows changes, at most once a render; resizing the
+  // canvas clears it, so its size is set only when it changes.
   useLayoutEffect(() => {
     const ctx = ref.current?.getContext('2d')
     if (!ctx) return
-    ctx.canvas.width = Math.round(frame.width * ratio)
-    ctx.canvas.height = Math.round(frame.height * ratio)
+    const width = Math.round(frame.width * ratio)
+    const height = Math.round(frame.height * ratio)
+    // A fresh context either way: sizing the canvas clears it, reset() does the same without reallocating it.
+    if (ctx.canvas.width !== width || ctx.canvas.height !== height || typeof ctx.reset !== 'function') {
+      ctx.canvas.width = width
+      ctx.canvas.height = height
+    } else {
+      ctx.reset()
+    }
     drawSketch(ctx, frame, ratio)
-  })
+  }, [frame, ratio, fontsVersion])
 
   return <canvas ref={ref} className="map-underlay" style={{ width: frame.width * previewScale, height: frame.height * previewScale }} aria-hidden="true" />
 }

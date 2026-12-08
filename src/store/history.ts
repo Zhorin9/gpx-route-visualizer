@@ -75,7 +75,6 @@ const STEP_LABELS: Record<string, TKey> = {
   sticker: 'history.sticker',
   photoLook: 'history.photoLook',
   stamp: 'history.stamp',
-  kicker: 'history.kicker',
   mapSticker: 'history.mapSticker',
   wrapper: 'history.wrapper',
   travel: 'history.travel',
@@ -100,6 +99,9 @@ function validSelection(s: AppState, doc: DocumentState): Partial<AppState> {
 export function createHistory(set: SetState, get: GetState) {
   let lastKey: string | null = null
   let lastAt = 0
+  // A live preview (a font under the pointer): changes reach the canvas but not the history
+  // until the user keeps them, as one step from the document the draft started on.
+  let draft: { base: DocumentState; key: string | null } | null = null
 
   // Rapid repeats of the same action (slider drag, typing, arrow nudges)
   // collapse into one undo step; a different action always starts a new one.
@@ -107,6 +109,13 @@ export function createHistory(set: SetState, get: GetState) {
   const commit: Commit = (key, update) => {
     get().keepPreview()
     const s = get()
+    if (draft) {
+      draft.key = key
+      const patch = typeof update === 'function' ? update(s) : update
+      const next = { ...s, ...patch }
+      set({ ...patch, ...validSelection(next, next) })
+      return
+    }
     const now = Date.now()
     const newStep = key !== lastKey || now - lastAt > COALESCE_MS
     lastKey = key
@@ -124,7 +133,21 @@ export function createHistory(set: SetState, get: GetState) {
     lastKey = null
   }
 
+  const endDraft = (keep: boolean) => {
+    if (!draft) return
+    const { base, key } = draft
+    draft = null
+    breakCoalescing()
+    const s = get()
+    const doc = pickDocument(s)
+    const changed = (Object.keys(base) as (keyof DocumentState)[]).some((k) => base[k] !== doc[k])
+    if (!changed) return
+    if (keep) set({ past: [...s.past, { doc: base, label: stepLabel(key ?? '') }].slice(-HISTORY_LIMIT), future: [] })
+    else set({ ...base, ...validSelection(s, base) })
+  }
+
   const resetHistory = () => {
+    draft = null
     breakCoalescing()
     set({ past: [], future: [] })
   }
@@ -132,7 +155,15 @@ export function createHistory(set: SetState, get: GetState) {
   const slice: HistorySlice = {
     past: [],
     future: [],
+    startDraft: () => {
+      if (draft) return
+      get().keepPreview()
+      breakCoalescing()
+      draft = { base: pickDocument(get()), key: null }
+    },
+    endDraft,
     undo: () => {
+      endDraft(true)
       get().endPreview()
       const s = get()
       const prev = s.past[s.past.length - 1]
@@ -147,6 +178,7 @@ export function createHistory(set: SetState, get: GetState) {
       get().showToast(i18n.t('history.undone', { step: i18n.t(prev.label) }), 'redo')
     },
     redo: () => {
+      endDraft(true)
       get().endPreview()
       const s = get()
       const next = s.future[0]

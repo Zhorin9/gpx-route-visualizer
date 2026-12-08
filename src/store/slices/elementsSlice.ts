@@ -161,7 +161,6 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
     updateChatSticker: (id, patch) => commit(`chat:${id}:${Object.keys(patch).join()}`, (s) => ({ chatStickers: s.chatStickers.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
     setLayerOrder: (layerOrder) => commit(`layers:${layerOrder.join(',')}`, { layerOrder }),
     updateMapSticker: (id, patch) => commit(`mapSticker:${id}`, (s) => ({ mapStickers: s.mapStickers.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
-    setKicker: (patch) => commit('kicker', (s) => ({ kicker: { ...s.kicker, ...patch } })),
     setStamp: (stamp) => commit('stamp', { stamp, ...(stamp ? null : { selection: null }) }),
     setStampTime: (stampTime) => commit('stamp', { stampTime }),
     updateWeather: (patch) => commit(`weather:${Object.keys(patch).join()}`, (s) => ({ weather: { ...s.weather, ...patch } })),

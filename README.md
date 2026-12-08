@@ -85,7 +85,7 @@ A project can change kind later. `sample.gpx` in the repository is a short ride 
   photo look). Save your own. New texts, badges and places take the look of the chosen style.
 - Backgrounds: transparent, a colour, a gradient (presets, angle, film grain, smoothing) or a map, with automatic
   text contrast. Frames around the whole design: postcard, stamp, postmark, ticket and album; a date stamp (from the
-  route's time or set by hand) and a kicker line.
+  route's time or set by hand).
 - Elements and framed photos keep a layer order you can change.
 
 ![Style templates: a click previews Navy on the frame](docs/screenshots/templates.jpg)
@@ -144,7 +144,7 @@ are self-hosted (`@fontsource`) and load only when used; the map library and the
   one list of what a document is: history, the export snapshot and the template preview all take their keys from it.
 - `src/store/derived.ts` — memoised calculations (projection, stats, progress split); `selectors.ts` — hooks.
 - `src/features/` — self-contained features (animation, camera, data colouring, elevation profile, map, map
-  sticker, stamp, kicker, stats, travel, video export). Each registers its panel sections, canvas elements and
+  sticker, stamp, stats, travel, video export). Each registers its panel sections, canvas elements and
   store slice through the registries in `src/core/`, so the app does not import them directly.
 - `src/core/` — the shared engine: formats, canvas element registry, route geometry and painting, background
   kinds, the export frame source and the panel registry.

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import ColorField from '../fields/ColorField'
 import IconField from '../fields/IconField'
 import IconFinishField from '../fields/IconFinishField'
+import BadgeField from '../fields/BadgeField'
 import RotationField from '../fields/RotationField'
 import SliderField from '../fields/SliderField'
 import Section from '../ui/Section'
@@ -18,6 +19,10 @@ export default function IconEditor({ node }: { node: TextNode }) {
         <IconField value={node.icon} onChange={(icon) => update({ icon })} />
         <IconFinishField />
         <ColorField label={t('iconEditor.color')} value={node.color} onChange={(color) => update({ color })} />
+      </Section>
+
+      <Section title={t('textEditor.badge')}>
+        <BadgeField label="badgeField.shapeUnderIcon" value={node.badge} onChange={(badge) => update({ badge })} />
       </Section>
 
       <Section title={t('iconEditor.layout')}>

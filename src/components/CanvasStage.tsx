@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from 'react'
+import { memo, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Stage, Layer } from 'react-konva'
 import type Konva from 'konva'
@@ -25,7 +25,8 @@ import type { SlotRect } from '../utils/layouts'
 import { clamp } from '../utils/math'
 
 // thumbnail: the small live preview beside a workspace (the travel map); it only shows the card, so it takes no clicks and has no tools.
-export default function CanvasStage({ previewScale, thumbnail = false }: { previewScale: number; thumbnail?: boolean }) {
+// Memoised: a view zoom re-renders the frame around it every frame while the card itself keeps its drawn scale.
+export default memo(function CanvasStage({ previewScale, thumbnail = false }: { previewScale: number; thumbnail?: boolean }) {
   const { t } = useTranslation()
   const aspectKey = useAppStore((s) => s.aspectKey)
   const allOpaque = useAllSlidesOpaque()
@@ -215,4 +216,4 @@ export default function CanvasStage({ previewScale, thumbnail = false }: { previ
       )}
     </div>
   )
-}
+})

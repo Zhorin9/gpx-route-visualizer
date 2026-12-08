@@ -1,8 +1,15 @@
+.font-field {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
 .font-trigger {
   display: flex;
+  flex: 1;
+  min-width: 0;
   align-items: center;
   gap: var(--space-2);
-  width: 100%;
   min-height: 42px;
   padding: 6px 10px;
   text-align: left;
@@ -22,22 +29,18 @@
   border-color: var(--accent);
 }
 
+.font-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .font-trigger-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   font-size: 19px;
   line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.font-trigger-group {
-  flex: none;
-  max-width: 45%;
-  overflow: hidden;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  font-synthesis: none;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -50,6 +53,60 @@
 
 .font-trigger[aria-expanded='true'] .font-trigger-chevron {
   rotate: 180deg;
+}
+
+.font-step {
+  display: flex;
+  flex: none;
+}
+
+.font-step-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    color var(--transition),
+    border-color var(--transition),
+    background-color var(--transition);
+}
+
+.font-step-btn + .font-step-btn {
+  margin-left: -1px;
+}
+
+.font-step-btn:hover:not(:disabled) {
+  position: relative;
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.font-step-btn:active:not(:disabled) {
+  background: var(--menu-hover);
+}
+
+.font-step-btn:focus-visible {
+  position: relative;
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.font-step-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.font-step-prev {
+  rotate: 90deg;
+}
+
+.font-step-next {
+  rotate: -90deg;
 }
 
 .font-picker {
@@ -130,67 +187,74 @@
   box-shadow: inset 0 -2px 0 var(--accent);
 }
 
+.font-picker-categories {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.font-category {
+  flex: none;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    border-color var(--transition),
+    background-color var(--transition);
+}
+
+.font-category:hover {
+  border-color: var(--text-muted);
+}
+
+.font-category[aria-checked='true'] {
+  color: var(--on-accent-soft);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
 .font-picker-list {
   flex: 1;
   min-height: 0;
   margin: 0;
-  padding: 4px 0 8px;
+  padding: 0 0 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.font-group {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.font-group-toggle {
+.font-group-heading {
   position: sticky;
-  top: -4px;
+  top: 0;
   z-index: 1;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-2);
-  width: 100%;
-  padding: 10px 14px 6px;
-  font: inherit;
+  padding: 12px 14px 5px;
   font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-align: left;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
   background: var(--bg);
-  border: none;
-  cursor: pointer;
-  transition: color var(--transition);
 }
 
-.font-group-toggle:hover:not(:disabled) {
-  color: var(--text);
-}
-
-/* While searching every group is open; the heading is only a label. */
-.font-group-toggle:disabled {
-  cursor: default;
-}
-
-.font-group-toggle:disabled .font-group-chevron {
-  visibility: hidden;
-}
-
-.font-group + .font-group .font-group-toggle {
-  border-top: 1px solid var(--border);
-}
-
-.font-group-chevron {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  rotate: -90deg;
-  transition: rotate var(--transition);
-}
-
-.font-group-toggle[aria-expanded='true'] .font-group-chevron {
-  rotate: 0deg;
-}
-
-.font-group-label {
+.font-group-heading span:first-child {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -204,22 +268,16 @@
   letter-spacing: 0;
 }
 
-.font-group-list {
-  margin: 0;
-  padding: 0 0 4px;
-  list-style: none;
-}
-
 .font-option {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   /* A fixed height: a family loading in swaps the glyphs but never moves the rows below it. */
-  height: 40px;
-  min-height: 40px;
+  height: 46px;
   box-sizing: border-box;
-  padding: 6px 14px;
+  padding: 0 14px;
   cursor: pointer;
+  transition: background-color 80ms linear;
 }
 
 .font-option.is-active {
@@ -231,14 +289,33 @@
   background: var(--accent-soft);
 }
 
-.font-option-name {
+.font-option.is-selected.is-active {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.font-option-face {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 21px;
+  font-size: 22px;
   line-height: 1.2;
+  font-synthesis: none;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.font-option-name {
+  flex: none;
+  max-width: 42%;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.font-option.is-selected .font-option-name {
+  color: inherit;
 }
 
 .font-option-check {
@@ -247,19 +324,41 @@
 }
 
 .font-picker-empty {
+  flex: 1;
   margin: 0;
   padding: var(--space-5) 14px;
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
+.font-picker-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.font-picker-hint {
+  margin: 0;
+  padding: 0 14px;
+  font-size: var(--text-xs);
+  font-style: italic;
+  color: var(--text-muted);
+}
+
 @media (pointer: coarse) {
-  .font-group-toggle {
-    min-height: 44px;
+  .font-step-btn {
+    width: 44px;
+  }
+
+  .font-category {
+    min-height: 36px;
+    padding: 6px 14px;
   }
 
   .font-option {
-    height: 52px;
-    min-height: 52px;
+    height: 54px;
   }
 }

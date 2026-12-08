@@ -907,6 +907,17 @@
   flex: 1;
 }
 
+/* Bold and italic, then the alignment of the lines: two joined groups, the same height and pressed state. */
+.text-format {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: var(--space-2);
+}
+
+.text-format .segment {
+  min-height: 36px;
+}
+
 /* ---------- Fields ---------- */
 
 .field {
@@ -1270,6 +1281,17 @@
   border-left: none;
   outline: 1px solid var(--border);
   outline-offset: -0.5px;
+}
+
+/* A badge shape drawn as the option's own picture. */
+.badge-preview {
+  flex: none;
+  width: 18px;
+  height: 14px;
+  fill: color-mix(in srgb, currentColor 18%, transparent);
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linejoin: round;
 }
 
 .segment.active {

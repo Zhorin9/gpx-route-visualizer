@@ -3,19 +3,29 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import useDismiss from '../../hooks/useDismiss'
 import useMediaQuery, { PHONE_QUERY } from '../../hooks/useMediaQuery'
+import { useAppStore } from '../../store/useAppStore'
 import { FONT_GROUPS, ensureFontLoaded, fontWeight, type FontGroup } from '../../utils/fonts'
 import UserFontsPanel, { useFontChoices } from '../../features/user-fonts/UserFontsPanel'
 import { foldText } from '../../utils/foldText'
 import { IconCheck, IconChevron, IconSearch } from '../icons'
 import './FontField.css'
 
-const PICKER_MIN_WIDTH = 320
-const PICKER_MAX_HEIGHT = 460
-const PICKER_ROOM_BELOW = 300
+const PICKER_MIN_WIDTH = 372
+const PICKER_MAX_HEIGHT = 520
+const PICKER_ROOM_BELOW = 340
 const EDGE = 8
 const GAP = 6
+const SAMPLE_MAX = 32
+
+type Category = FontGroup | 'all'
 
 const fontStyle = (family: string): CSSProperties => ({ fontFamily: `"${family}", var(--font-ui)`, fontWeight: fontWeight(family) })
+
+// The first line of the user's own text, short enough for a row; nothing to show falls back to the family name.
+function sampleLine(text: string | undefined): string {
+  const line = (text ?? '').split('\n').find((l) => l.trim())?.trim() ?? ''
+  return line.length > SAMPLE_MAX ? `${line.slice(0, SAMPLE_MAX - 1).trimEnd()}…` : line
+}
 
 const samePlace = (a: CSSProperties, b: CSSProperties) => a.left === b.left && a.width === b.width && a.top === b.top && a.bottom === b.bottom && a.maxHeight === b.maxHeight
 
@@ -29,7 +39,7 @@ function placeBelowOrAbove(trigger: DOMRect): CSSProperties {
 }
 
 // Memoised with stable handlers: scrolling or moving the pointer re-renders only the rows whose state changed.
-const FontOption = memo(function FontOption({ family, id, index, selected, active, onPick, onPoint }: { family: string; id: string; index: number; selected: boolean; active: boolean; onPick: (family: string) => void; onPoint: (family: string) => void }) {
+const FontOption = memo(function FontOption({ family, sample, id, index, selected, active, onPick, onPoint }: { family: string; sample: string; id: string; index: number; selected: boolean; active: boolean; onPick: (family: string) => void; onPoint: (family: string) => void }) {
   const ref = useRef<HTMLLIElement>(null)
   useEffect(() => {
     const row = ref.current
@@ -44,15 +54,16 @@ const FontOption = memo(function FontOption({ family, id, index, selected, activ
   }, [family])
   return (
     <li ref={ref} id={id} data-index={index} role="option" aria-selected={selected} className={['font-option', selected && 'is-selected', active && 'is-active'].filter(Boolean).join(' ')} onPointerMove={() => onPoint(family)} onClick={() => onPick(family)}>
-      <span className="font-option-name" style={fontStyle(family)}>
-        {family}
+      <span className="font-option-face" style={fontStyle(family)} aria-hidden={sample ? true : undefined}>
+        {sample || family}
       </span>
+      {sample && <span className="font-option-name">{family}</span>}
       {selected && <IconCheck className="font-option-check" />}
     </li>
   )
 })
 
-export default function FontField({ value, onChange }: { value: string; onChange: (font: string) => void }) {
+export default function FontField({ value, onChange, sample }: { value: string; onChange: (font: string) => void; sample?: string }) {
   const { t } = useTranslation()
   const labelId = useId()
   const listId = useId()
@@ -60,9 +71,8 @@ export default function FontField({ value, onChange }: { value: string; onChange
   const touch = useMediaQuery('(pointer: coarse)')
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  // Collapsed groups keep a long list short; a search looks through all of them anyway.
-  const [expanded, setExpanded] = useState<ReadonlySet<FontGroup>>(new Set())
-  // Tracked by family, not index: opening or closing a group shifts the indexes of the rows below it.
+  const [category, setCategory] = useState<Category>('all')
+  // Tracked by family, not index: changing the category shifts the indexes.
   const [activeFamily, setActiveFamily] = useState('')
   // Only keyboard moves, opening and searching bring the active row into view; a row under the
   // pointer is already visible, and scrolling it "into view" fought the user's own scrolling.
@@ -71,6 +81,54 @@ export default function FontField({ value, onChange }: { value: string; onChange
   const triggerRef = useRef<HTMLButtonElement>(null)
   const pickerRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const text = sampleLine(sample)
+
+  // Callers pass a new onChange on every render; the ref keeps the handlers stable so the memoised rows stay put.
+  const onChangeRef = useRef(onChange)
+  useLayoutEffect(() => {
+    onChangeRef.current = onChange
+  })
+
+  // Live preview: the font under the pointer or the keyboard goes onto the design while the picker is
+  // open, inside a history draft. Picking keeps it as one undo step; anything else puts the original back.
+  const original = useRef(value)
+  const [originalFamily, setOriginalFamily] = useState(value)
+  const shownOnDesign = useRef(value)
+  const pending = useRef<string | null>(null)
+  const frame = useRef(0)
+  const kept = useRef(false)
+
+  const show = useCallback((family: string) => {
+    pending.current = family
+    void ensureFontLoaded(family).then(() => {
+      if (pending.current !== family || frame.current) return
+      // One canvas update per frame however fast the pointer sweeps the list.
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0
+        const next = pending.current
+        if (next === null || next === shownOnDesign.current) return
+        shownOnDesign.current = next
+        onChangeRef.current(next)
+      })
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    const { startDraft, endDraft } = useAppStore.getState()
+    kept.current = false
+    startDraft()
+    return () => {
+      cancelAnimationFrame(frame.current)
+      frame.current = 0
+      pending.current = null
+      if (!kept.current && shownOnDesign.current !== original.current) {
+        shownOnDesign.current = original.current
+        onChangeRef.current(original.current)
+      }
+      endDraft(kept.current)
+    }
+  }, [open])
 
   const close = useCallback(() => {
     if (pickerRef.current?.contains(document.activeElement)) triggerRef.current?.focus()
@@ -83,53 +141,66 @@ export default function FontField({ value, onChange }: { value: string; onChange
   }, [value])
 
   const choices = useFontChoices()
-  const groupLabel = useCallback((group: FontGroup) => t(FONT_GROUPS.find((g) => g.key === group)?.label ?? 'fontField.font'), [t])
+  const groupName = useCallback((group: FontGroup) => t(`fontField.groups.${group}`), [t])
+  const presentGroups = useMemo(() => FONT_GROUPS.filter((g) => choices.some((f) => f.group === g.key)), [choices])
 
   const searching = query.trim() !== ''
   const groups = useMemo(() => {
     const wanted = foldText(query.trim())
-    return FONT_GROUPS.map((g) => ({
-      key: g.key,
-      label: t(g.label),
-      fonts: choices.filter((f) => f.group === g.key && (!wanted || foldText(f.family).includes(wanted) || foldText(t(g.label)).includes(wanted))),
-    })).filter((g) => g.fonts.length)
-  }, [choices, query, t])
-  const isOpen = useCallback((group: FontGroup) => searching || expanded.has(group), [searching, expanded])
-  const shown = useMemo(() => groups.flatMap((g) => (isOpen(g.key) ? g.fonts : [])), [groups, isOpen])
+    return presentGroups
+      .filter((g) => searching || category === 'all' || g.key === category)
+      .map((g) => ({
+        key: g.key,
+        label: t(g.label),
+        fonts: choices.filter((f) => f.group === g.key && (!wanted || foldText(f.family).includes(wanted) || foldText(t(g.label)).includes(wanted) || foldText(groupName(g.key)).includes(wanted))),
+      }))
+      .filter((g) => g.fonts.length)
+  }, [choices, presentGroups, query, searching, category, t, groupName])
+  const shown = useMemo(() => groups.flatMap((g) => g.fonts), [groups])
   const found = shown.findIndex((f) => f.family === activeFamily)
   const active = found < 0 ? 0 : found
+  const headed = searching || category === 'all'
 
   const optionId = (index: number) => `${listId}-${index}`
 
   function openPicker() {
-    const group = choices.find((f) => f.family === value)?.group ?? choices[0]?.group
+    original.current = value
+    setOriginalFamily(value)
+    shownOnDesign.current = value
     setQuery('')
-    setExpanded(new Set(group ? [group] : []))
+    setCategory('all')
     setActiveFamily(value)
     revealActive.current = true
     setOpen(true)
   }
 
-  function toggleGroup(group: FontGroup) {
-    setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(group)) next.delete(group)
-      else next.add(group)
-      return next
-    })
-  }
-
-  // Callers pass a new onChange on every render; the ref keeps pick stable so the memoised rows stay put.
-  const onChangeRef = useRef(onChange)
-  useLayoutEffect(() => {
-    onChangeRef.current = onChange
-  })
   const pick = useCallback((family: string) => {
-    onChangeRef.current(family)
+    cancelAnimationFrame(frame.current)
+    frame.current = 0
+    pending.current = null
+    kept.current = true
+    if (family !== shownOnDesign.current) {
+      shownOnDesign.current = family
+      onChangeRef.current(family)
+    }
     triggerRef.current?.focus()
     setOpen(false)
   }, [])
-  const point = useCallback((family: string) => setActiveFamily(family), [])
+  const point = useCallback(
+    (family: string) => {
+      setActiveFamily(family)
+      show(family)
+    },
+    [show],
+  )
+
+  // Stepping straight from the field: every press lands on the design (a quick run of them is one undo step).
+  function step(by: 1 | -1) {
+    const from = choices.findIndex((f) => f.family === value)
+    const next = choices[(from + by + choices.length) % choices.length]
+    if (!next) return
+    void ensureFontLoaded(next.family).then(() => onChangeRef.current(next.family))
+  }
 
   useLayoutEffect(() => {
     if (!open || phone) return
@@ -155,20 +226,21 @@ export default function FontField({ value, onChange }: { value: string; onChange
     listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [open, active, shown])
 
-
+  function moveTo(index: number) {
+    const next = shown[Math.min(Math.max(index, 0), shown.length - 1)]
+    if (!next) return
+    revealActive.current = true
+    setActiveFamily(next.family)
+    show(next.family)
+  }
 
   function onSearchKey(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
-      const step = e.key === 'ArrowDown' ? 1 : -1
-      // Walks every font, not just the open groups, and opens the group it steps into.
-      const all = groups.flatMap((g) => g.fonts)
-      const from = all.findIndex((f) => f.family === shown[active]?.family)
-      const next = all[Math.min(Math.max(from + step, 0), all.length - 1)]
-      if (!next) return
-      if (!isOpen(next.group)) setExpanded((prev) => new Set(prev).add(next.group))
-      revealActive.current = true
-      setActiveFamily(next.family)
+      moveTo(active + (e.key === 'ArrowDown' ? 1 : -1))
+    } else if ((e.key === 'PageDown' || e.key === 'PageUp') && shown.length) {
+      e.preventDefault()
+      moveTo(active + (e.key === 'PageDown' ? 6 : -6))
     } else if (e.key === 'Enter' && shown[active]) {
       e.preventDefault()
       pick(shown[active].family)
@@ -183,6 +255,13 @@ export default function FontField({ value, onChange }: { value: string; onChange
     setActiveFamily('')
   }
 
+  function choose(next: Category) {
+    setCategory(next)
+    setQuery('')
+    revealActive.current = true
+    listRef.current?.scrollTo({ top: 0 })
+  }
+
   const current = choices.find((f) => f.family === value)
 
   return (
@@ -190,23 +269,32 @@ export default function FontField({ value, onChange }: { value: string; onChange
       <span id={labelId} className="field-label">
         {t('fontField.font')}
       </span>
-      <button
-        ref={triggerRef}
-        type="button"
-        className="font-trigger"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-labelledby={labelId}
-        aria-describedby={`${labelId}-value`}
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={() => (open ? setOpen(false) : openPicker())}
-      >
-        <span id={`${labelId}-value`} className="font-trigger-name" style={fontStyle(value)}>
-          {value}
-        </span>
-        {current && <span className="font-trigger-group">{groupLabel(current.group)}</span>}
-        <IconChevron className="font-trigger-chevron" />
-      </button>
+      <div className="font-field">
+        <button
+          ref={triggerRef}
+          type="button"
+          className="font-trigger"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-labelledby={labelId}
+          aria-describedby={`${labelId}-value`}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => (open ? close() : openPicker())}
+        >
+          <span id={`${labelId}-value`} className="font-trigger-name" style={fontStyle(value)}>
+            {value}
+          </span>
+          <IconChevron className="font-trigger-chevron" />
+        </button>
+        <div className="font-step">
+          <button type="button" className="font-step-btn" aria-label={t('fontField.previous')} title={t('fontField.previous')} disabled={open} onClick={() => step(-1)}>
+            <IconChevron className="font-step-prev" />
+          </button>
+          <button type="button" className="font-step-btn" aria-label={t('fontField.next')} title={t('fontField.next')} disabled={open} onClick={() => step(1)}>
+            <IconChevron className="font-step-next" />
+          </button>
+        </div>
+      </div>
       {!current && <p className="hint">{t('userFonts.notHere', { family: value })}</p>}
 
       {open &&
@@ -232,37 +320,48 @@ export default function FontField({ value, onChange }: { value: string; onChange
               />
             </label>
 
-            <UserFontsPanel onAdded={pick} />
+            <div className="font-picker-categories" role="radiogroup" aria-label={t('fontField.category')}>
+              {(['all', ...presentGroups.map((g) => g.key)] as Category[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={!searching && category === key}
+                  tabIndex={-1}
+                  className="font-category"
+                  onClick={() => choose(key)}
+                >
+                  {key === 'all' ? t('fontField.all') : groupName(key)}
+                </button>
+              ))}
+            </div>
 
             {groups.length ? (
-              <div ref={listRef} id={listId} className="font-picker-list" aria-label={t('fontField.fonts')}>
+              <div ref={listRef} id={listId} className="font-picker-list" role="listbox" aria-label={t('fontField.fonts')} onPointerLeave={() => !touch && show(original.current)}>
                 {groups.map((group) => {
-                  const groupOpen = isOpen(group.key)
-                  const groupId = `${listId}-${group.key}`
                   const first = shown.indexOf(group.fonts[0])
                   return (
-                    <section key={group.key} className="font-group">
-                      <button
-                        type="button"
-                        className="font-group-toggle"
-                        aria-expanded={groupOpen}
-                        aria-controls={groupId}
-                        disabled={searching}
-                        tabIndex={-1}
-                        onClick={() => toggleGroup(group.key)}
-                      >
-                        <IconChevron className="font-group-chevron" />
-                        <span className="font-group-label">{group.label}</span>
-                        <span className="font-group-count">{group.fonts.length}</span>
-                      </button>
-                      {groupOpen && (
-                        <ul id={groupId} role="listbox" aria-label={group.label} className="font-group-list">
-                          {group.fonts.map((font, i) => (
-                            <FontOption key={font.family} family={font.family} id={optionId(first + i)} index={first + i} selected={font.family === value} active={first + i === active} onPick={pick} onPoint={point} />
-                          ))}
-                        </ul>
+                    <ul key={group.key} role="group" aria-label={group.label} className="font-group">
+                      {headed && (
+                        <li role="presentation" className="font-group-heading">
+                          <span>{group.label}</span>
+                          <span className="font-group-count">{group.fonts.length}</span>
+                        </li>
                       )}
-                    </section>
+                      {group.fonts.map((font, i) => (
+                        <FontOption
+                          key={font.family}
+                          family={font.family}
+                          sample={text}
+                          id={optionId(first + i)}
+                          index={first + i}
+                          selected={font.family === originalFamily}
+                          active={first + i === active}
+                          onPick={pick}
+                          onPoint={point}
+                        />
+                      ))}
+                    </ul>
                   )
                 })}
               </div>
@@ -271,6 +370,11 @@ export default function FontField({ value, onChange }: { value: string; onChange
                 {t('fontField.noMatch', { query: query.trim() })}
               </p>
             )}
+
+            <footer className="font-picker-foot">
+              {!touch && <p className="font-picker-hint">{t('fontField.liveHint')}</p>}
+              <UserFontsPanel onAdded={pick} manage={category === 'user'} />
+            </footer>
           </div>,
           document.body,
         )}

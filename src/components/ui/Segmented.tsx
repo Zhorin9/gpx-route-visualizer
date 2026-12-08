@@ -10,9 +10,11 @@ export interface SegmentedProps<T extends string> {
   disabled?: boolean
   // Too many options for one row: they wrap in a grid of three.
   wrap?: boolean
+  // Icons stand in for the labels, which stay for screen readers and the tooltip.
+  iconOnly?: boolean
 }
 
-export default function Segmented<T extends string>({ label, value, options, onChange, showLabel = false, disabled, wrap }: SegmentedProps<T>) {
+export default function Segmented<T extends string>({ label, value, options, onChange, showLabel = false, disabled, wrap, iconOnly }: SegmentedProps<T>) {
   return (
     <div className="field">
       {showLabel && <span className="field-label">{label}</span>}
@@ -26,9 +28,10 @@ export default function Segmented<T extends string>({ label, value, options, onC
             className={opt.value === value ? 'segment active' : 'segment'}
             onClick={() => onChange(opt.value)}
             disabled={disabled || opt.disabled}
+            title={iconOnly ? opt.label : undefined}
           >
             {opt.icon}
-            {opt.label}
+            {iconOnly ? <span className="visually-hidden">{opt.label}</span> : opt.label}
           </button>
         ))}
       </div>

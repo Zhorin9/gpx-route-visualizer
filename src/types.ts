@@ -134,7 +134,11 @@ export interface TextNode {
   // 'title': the track name, centred across the frame with the stats header a line below.
   role?: 'title'
   uppercase?: boolean
+  // How the lines of a multi-line text line up with each other; left when unset.
+  align?: TextAlign
 }
+
+export type TextAlign = 'left' | 'center' | 'right'
 
 export interface HardShadow {
   dx: number
@@ -297,9 +301,8 @@ export interface StyleTemplate {
   // Only the sticker styles carry one; any other style turns it off.
   sticker?: StickerSettings
   photoLook?: PhotoLook
-  // The start day and time in a corner, and a line over the title; applied with the effects.
+  // The start day and time in a corner; applied with the effects.
   stamp?: boolean
-  kicker?: boolean
   // The route as a map sticker, in these colours; applied with the route.
   mapSticker?: MapStickerLookFields
   mapStickerUnderPhoto?: boolean

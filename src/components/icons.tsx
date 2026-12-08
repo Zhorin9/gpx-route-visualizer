@@ -426,3 +426,27 @@ export function IconSave(props: SVGProps<SVGSVGElement>) {
     </svg>
   )
 }
+
+// Text alignment: four lines, the shorter ones lined up to the left, the centre or the right.
+function AlignLines({ from, to, ...props }: Omit<SVGProps<SVGSVGElement>, 'from' | 'to'> & { from: number; to: number }) {
+  return (
+    <svg {...common} width="16" height="16" aria-hidden="true" {...props}>
+      <line x1="4" y1="6" x2="20" y2="6" />
+      <line x1={from} y1="10" x2={to} y2="10" />
+      <line x1="4" y1="14" x2="20" y2="14" />
+      <line x1={from} y1="18" x2={to} y2="18" />
+    </svg>
+  )
+}
+
+export function IconAlignLeft(props: SVGProps<SVGSVGElement>) {
+  return <AlignLines {...props} from={4} to={14} />
+}
+
+export function IconAlignCenter(props: SVGProps<SVGSVGElement>) {
+  return <AlignLines {...props} from={7} to={17} />
+}
+
+export function IconAlignRight(props: SVGProps<SVGSVGElement>) {
+  return <AlignLines {...props} from={10} to={20} />
+}
