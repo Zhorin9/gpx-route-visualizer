@@ -128,7 +128,7 @@ export default function PlaceEditor({ id }: { id: number }) {
             <IconFinishField />
           </>
         )}
-        <FontField value={selected.fontFamily} onChange={(fontFamily) => updateWaypoint(selected.id, { fontFamily })} />
+        <FontField value={selected.fontFamily} sample={selected.text} onChange={(fontFamily) => updateWaypoint(selected.id, { fontFamily })} />
         <SliderField
           label={t('placeEditor.textSize')}
           unit="px"

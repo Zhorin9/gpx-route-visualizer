@@ -414,8 +414,6 @@ describe('style templates', () => {
     get().applyTemplate(naklejka, all)
     const textId = get().addText()
     expect(get().texts.find((t) => t.id === textId)).toMatchObject({ fontFamily: naklejka.fonts.title, color: get().titleStyle.color, outlineEnabled: true, hardShadow: naklejka.titleEffect?.hardShadow })
-    const badgeId = get().addText('badge')
-    expect(get().texts.find((t) => t.id === badgeId)?.badge?.color).toBe(get().sticker?.color)
     const placeId = get().addWaypoint(10)
     expect(get().waypoints.find((w) => w.id === placeId)).toMatchObject({ fontFamily: naklejka.fonts.note, color: get().statsStyle.color })
   })
@@ -453,21 +451,19 @@ describe('style templates', () => {
   })
 
   it('leaves the ink outline of a badge, an icon and a bent caption to them when a style changes the texts', () => {
-    get().addText('badge')
-    get().addText('arc')
+    const ink = { outlineEnabled: true, outlineColor: '#111', outlineWidth: 4 }
+    get().updateText(get().addText(), { badge: { shape: 'burst', color: '#f39' }, ...ink })
+    get().updateText(get().addText(), { warp: { kind: 'arc', amount: 40 }, ...ink })
     get().addText('icon')
     const pieces = get().texts.map(({ outlineEnabled, hardShadow, warp }) => ({ outlineEnabled, hardShadow, warp }))
     get().applyTemplate(papier, all)
     expect(get().texts.map(({ outlineEnabled, hardShadow, warp }) => ({ outlineEnabled, hardShadow, warp }))).toEqual(pieces)
   })
 
-  it('shows the kicker and the stamp with their styles, hides them with others, and keeps the kicker words', () => {
+  it('shows the stamp with its styles and hides it with others', () => {
     const byId = (id: string) => BUILT_IN_TEMPLATES.find((t) => t.id === id)!
-    get().applyTemplate(byId('gravel'), all)
-    expect(get().kicker.shown).toBe(true)
-    get().setKicker({ text: 'Nasz weekend' })
     get().applyTemplate(byId('dokument'), all)
-    expect([get().stamp, get().kicker]).toEqual([true, { shown: false, text: 'Nasz weekend' }])
+    expect(get().stamp).toBe(true)
     get().applyTemplate(papier, all)
     expect(get().stamp).toBe(false)
   })
@@ -933,7 +929,8 @@ describe('duplicate text', () => {
   })
 
   it('a sticker copy has its own badge, not a shared one', () => {
-    const id = get().addText('badge')
+    const id = get().addText()
+    get().updateText(id, { badge: { shape: 'star', color: '#f39' } })
     const original = get().texts.find((t) => t.id === id)!
     expect(original.badge).toBeDefined()
     const copyId = get().duplicateText(id)!

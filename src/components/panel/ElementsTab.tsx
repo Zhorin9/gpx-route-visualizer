@@ -209,12 +209,6 @@ export default function ElementsTab() {
         <Button icon={<IconPlus />} onClick={() => addText('icon')}>
           {t('elementsTab.icon')}
         </Button>
-        <Button icon={<IconPlus />} onClick={() => addText('badge')}>
-          {t('elementsTab.badge')}
-        </Button>
-        <Button icon={<IconPlus />} title={t('elementsTab.arcHint')} onClick={() => addText('arc')}>
-          {t('elementsTab.arc')}
-        </Button>
         <Button pressed={adding} icon={<IconPlus />} disabled={!hasRoute} onClick={() => setAddingWaypoint(!adding)}>
           {adding ? t('common.cancel') : t('elementsTab.place')}
         </Button>

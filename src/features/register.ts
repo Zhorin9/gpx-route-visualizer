@@ -4,7 +4,6 @@ import { registerChatSticker } from './chat-sticker'
 import { registerCamera } from './camera'
 import { registerDataColor } from './data-color'
 import { registerElevationProfile } from './elevation-profile'
-import { registerKicker } from './kicker'
 import { registerMap } from './map'
 import { registerMapSticker } from './map-sticker'
 import { registerSections } from './sections'
@@ -24,7 +23,6 @@ export function registerFeatures() {
   registerTravel()
   registerMap()
   registerStamp()
-  registerKicker()
   registerMapSticker()
   registerAnnotationArrow()
   registerChatSticker()

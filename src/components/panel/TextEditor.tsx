@@ -10,9 +10,11 @@ import BadgeField from '../fields/BadgeField'
 import IconEditor from './IconEditor'
 import TextField from '../fields/TextField'
 import Button from '../ui/Button'
+import Segmented from '../ui/Segmented'
+import { IconAlignCenter, IconAlignLeft, IconAlignRight } from '../icons'
 import Section from '../ui/Section'
 import { useAppStore } from '../../store/useAppStore'
-import type { TextNode } from '../../types'
+import type { TextAlign, TextNode } from '../../types'
 
 export default function TextEditor({ id }: { id: number }) {
   const { t } = useTranslation()
@@ -28,22 +30,35 @@ export default function TextEditor({ id }: { id: number }) {
     <>
       <Section title={t('textEditor.content')}>
         <TextField label={t('textEditor.text')} multiline value={selected.text} onChange={(text) => update({ text })} />
-        <FontField value={selected.fontFamily} onChange={(fontFamily) => update({ fontFamily })} />
-        <div className="button-row">
-          <Button pressed={selected.bold} aria-label={t('textEditor.bold')} onClick={() => update({ bold: !selected.bold })}>
-            <strong>B</strong>
-          </Button>
-          <Button pressed={selected.italic} aria-label={t('textEditor.italic')} onClick={() => update({ italic: !selected.italic })}>
-            <em>I</em>
-          </Button>
-        </div>
-        <ColorField label={t('textEditor.color')} value={selected.color} onChange={(color) => update({ color })} />
         <Button size="sm" variant="ghost" onClick={() => addArrowFromText(selected.id)}>
           {t('textEditor.arrowFromText')}
         </Button>
       </Section>
 
-      <Section title={t('textEditor.layout')}>
+      <Section title={t('textEditor.typography')}>
+        <FontField value={selected.fontFamily} sample={selected.text} onChange={(fontFamily) => update({ fontFamily })} />
+        {/* One strip for how the letters look and how the lines sit: the controls people reach for together. */}
+        <div className="text-format">
+          <div className="segmented" role="group" aria-label={t('textEditor.style')}>
+            <button type="button" className={selected.bold ? 'segment active' : 'segment'} aria-pressed={selected.bold} aria-label={t('textEditor.bold')} title={t('textEditor.bold')} onClick={() => update({ bold: !selected.bold })}>
+              <strong>B</strong>
+            </button>
+            <button type="button" className={selected.italic ? 'segment active' : 'segment'} aria-pressed={selected.italic} aria-label={t('textEditor.italic')} title={t('textEditor.italic')} onClick={() => update({ italic: !selected.italic })}>
+              <em>I</em>
+            </button>
+          </div>
+          <Segmented
+            label={t('textEditor.align')}
+            iconOnly
+            value={selected.align ?? 'left'}
+            options={[
+              { value: 'left', label: t('textEditor.alignLeft'), icon: <IconAlignLeft /> },
+              { value: 'center', label: t('textEditor.alignCenter'), icon: <IconAlignCenter /> },
+              { value: 'right', label: t('textEditor.alignRight'), icon: <IconAlignRight /> },
+            ]}
+            onChange={(align: TextAlign) => update({ align })}
+          />
+        </div>
         <SliderField
           label={t('textEditor.size')}
           unit="px"
@@ -62,6 +77,10 @@ export default function TextEditor({ id }: { id: number }) {
           defaultValue={0}
           onChange={(letterSpacing) => update({ letterSpacing })}
         />
+        <ColorField label={t('textEditor.color')} value={selected.color} onChange={(color) => update({ color })} />
+      </Section>
+
+      <Section title={t('textEditor.layout')}>
         <RotationField value={selected.rotation} onChange={(rotation) => update({ rotation })} />
         <SliderField
           label={t('textEditor.opacity')}

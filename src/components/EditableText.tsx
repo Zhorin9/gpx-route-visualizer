@@ -61,6 +61,7 @@ export default function EditableText({ node }: { node: TextNode }) {
     // While typing, a caret stands where the next letter will come.
     text: shown < full.length ? `${full.slice(0, shown)}▍` : full,
     // A title spans the frame (or the side column) and centres itself, whatever its font or length.
+    align: node.align ?? 'left',
     ...(isTitle ? { width: span, align: 'center', wrap: 'none' } : null),
     x: node.x,
     y: node.y + animation.offsetY,

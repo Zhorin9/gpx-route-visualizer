@@ -73,7 +73,8 @@ function CanvasToolbar() {
   const aspectKey = useAppStore((s) => s.aspectKey)
   const routeEditable = useAppStore((s) => s.routeEditable)
   const setRouteEditable = useAppStore((s) => s.setRouteEditable)
-  const transform = useAppStore((s) => s.routeTransform)
+  // Only whether the route was moved: the toolbar has no reason to re-render at every step of a zoom.
+  const isTransformed = useAppStore(({ routeTransform: t }) => t.x !== 0 || t.y !== 0 || t.scaleX !== 1 || t.scaleY !== 1 || t.rotation !== 0)
   const resetRouteTransform = useAppStore((s) => s.resetRouteTransform)
   const adding = useAppStore((s) => s.addingWaypoint)
   const slideCount = useAppStore((s) => s.slides.length)
@@ -85,9 +86,6 @@ function CanvasToolbar() {
   const seriesOfSlides = !useRibbon() && slideCount > 1
   const wholeCarousel = useAppStore((s) => s.wholeCarousel)
   const setWholeCarousel = useAppStore((s) => s.setWholeCarousel)
-
-  const isTransformed =
-    transform.x !== 0 || transform.y !== 0 || transform.scaleX !== 1 || transform.scaleY !== 1 || transform.rotation !== 0
 
   return (
     <div className="canvas-toolbar" role="toolbar" aria-label={t('canvasArea.toolbar')}>
@@ -199,6 +197,8 @@ function SafeZoneToggle() {
 
 const BUTTON_ZOOM_FACTOR = 1.25
 const WHEEL_VIEW_ZOOM_RATE = 0.002
+// How long the wheel rests before the stretched card is drawn again at its new scale.
+const ZOOM_REST_MS = 160
 // A view zoomed to a section leaves this much of the viewport around it.
 const FOCUS_FILL = 0.6
 
@@ -321,6 +321,10 @@ function useViewNavigation({ previewScale, fitScale, maxZoom, cardW, activeSlide
   // Space pans only with the pointer over the card's scroller: elsewhere it scrolls and presses as usual.
   const over = useRef(false)
   const [grabbing, setGrabbing] = useState(false)
+  // While a Ctrl + wheel zoom is under way the card keeps the scale it was drawn at and is stretched by CSS;
+  // it is drawn again at the new scale once the wheel rests. Null when no zoom is under way.
+  const [drawnScale, setDrawnScale] = useState<number | null>(null)
+  const liveScale = useRef(previewScale)
   const focus = useViewZoom((s) => s.focus)
   const aspectKey = useAppStore((s) => s.aspectKey)
 
@@ -332,6 +336,10 @@ function useViewNavigation({ previewScale, fitScale, maxZoom, cardW, activeSlide
   useEffect(() => {
     useViewZoom.getState().publish(previewScale, maxZoom)
   }, [previewScale, maxZoom])
+
+  useLayoutEffect(() => {
+    liveScale.current = previewScale
+  }, [previewScale])
 
   // A new format starts from the whole card.
   useEffect(() => {
@@ -373,15 +381,34 @@ function useViewNavigation({ previewScale, fitScale, maxZoom, cardW, activeSlide
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
+    // A trackpad or a smooth wheel sends several events a frame: their steps are multiplied and applied once a frame.
+    let frame = 0
+    let factor = 1
+    let pivot = { x: 0, y: 0 }
+    let rest = 0
+    const apply = () => {
+      frame = 0
+      const state = useViewZoom.getState()
+      state.setZoom(Math.min(Math.min(state.zoom, state.maxZoom) * factor, state.maxZoom), pivot)
+      factor = 1
+    }
     const onWheel = (e: WheelEvent) => {
       // The map takes Ctrl + wheel over the card; it marks the event when it does.
       if (!(e.ctrlKey || e.metaKey) || e.defaultPrevented) return
       e.preventDefault()
-      const state = useViewZoom.getState()
-      state.setZoom(Math.min(Math.min(state.zoom, state.maxZoom) * Math.exp(-e.deltaY * WHEEL_VIEW_ZOOM_RATE), state.maxZoom), { x: e.clientX, y: e.clientY })
+      factor *= Math.exp(-e.deltaY * WHEEL_VIEW_ZOOM_RATE)
+      pivot = { x: e.clientX, y: e.clientY }
+      if (!frame) frame = requestAnimationFrame(apply)
+      setDrawnScale((drawn) => drawn ?? liveScale.current)
+      clearTimeout(rest)
+      rest = window.setTimeout(() => setDrawnScale(null), ZOOM_REST_MS)
     }
     scroller.addEventListener('wheel', onWheel, { passive: false })
-    return () => scroller.removeEventListener('wheel', onWheel)
+    return () => {
+      scroller.removeEventListener('wheel', onWheel)
+      cancelAnimationFrame(frame)
+      clearTimeout(rest)
+    }
   }, [])
 
   useEffect(() => {
@@ -438,7 +465,66 @@ function useViewNavigation({ previewScale, fitScale, maxZoom, cardW, activeSlide
     }
   }
 
-  return { scrollRef, innerRef, grabbing, remember, startGrab, enter: hover(true), leave: hover(false) }
+  return { scrollRef, innerRef, grabbing, remember, startGrab, enter: hover(true), leave: hover(false), drawnScale: drawnScale ?? previewScale }
+}
+
+// The card drawn at `drawnScale`, stretched to `previewScale`; the box around it takes the stretched size, so the
+// scroller's extent and the zoom's pivot follow the view and not the drawing.
+function StretchedStage({ previewScale, drawnScale, width, height, shiftX = 0 }: { previewScale: number; drawnScale: number; width: number; height: number; shiftX?: number }) {
+  const stretch = previewScale / drawnScale
+  return (
+    <div style={{ width: width * previewScale, height: height * previewScale }}>
+      <div style={{ transform: `translateX(${-shiftX * previewScale}px)${stretch === 1 ? '' : ` scale(${stretch})`}`, transformOrigin: '0 0' }}>
+        <CanvasStage previewScale={drawnScale} />
+      </div>
+    </div>
+  )
+}
+
+interface CardViewportProps {
+  fitScale: number
+  maxZoom: number
+  w: number
+  h: number
+  slideCount: number
+  series: boolean
+  activeSlide: number
+  padding: number
+  bottom: number
+}
+
+// The scroller with the card in it: the one part of the frame that follows the view zoom.
+function CardViewport({ fitScale, maxZoom, w, h, slideCount, series, activeSlide, padding, bottom }: CardViewportProps) {
+  const select = useAppStore((s) => s.select)
+  const zoom = Math.min(useViewZoom((s) => s.zoom), maxZoom)
+  // Each slide starts on a whole pixel, so a full-bleed photo leaves no see-through line at its edges.
+  const previewScale = pixelSnappedScale(fitScale * zoom, w, h, window.devicePixelRatio || 1)
+  const { scrollRef, innerRef, grabbing, remember, startGrab, enter, leave, drawnScale } = useViewNavigation({ previewScale, fitScale, maxZoom, cardW: w, activeSlide: series ? activeSlide : 0 })
+  return (
+    <div
+      ref={scrollRef}
+      className={['canvas-scroll', zoom > 1 && 'zoomed', grabbing && 'grabbing'].filter(Boolean).join(' ')}
+      style={{ bottom }}
+      onScroll={remember}
+      onPointerEnter={enter}
+      onPointerLeave={leave}
+      onMouseDownCapture={startGrab}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget || e.target === innerRef.current) select(null)
+      }}
+    >
+      <div ref={innerRef} className="canvas-scroll-inner" style={{ padding }}>
+        {previewScale > 0 &&
+          (series ? (
+            <div className="slide-window" style={{ width: w * previewScale, height: h * previewScale }}>
+              <StretchedStage previewScale={previewScale} drawnScale={drawnScale} width={w * slideCount} height={h} shiftX={activeSlide * w} />
+            </div>
+          ) : (
+            <StretchedStage previewScale={previewScale} drawnScale={drawnScale} width={w * slideCount} height={h} />
+          ))}
+      </div>
+    </div>
+  )
 }
 
 function FrameArea() {
@@ -479,12 +565,9 @@ function FrameArea() {
   const sheetMap = useAppStore((s) => s.sheetMap)
   const fitScale = width > 0 && height > 0 ? Math.min((width - padding * 2) / (w * shown), (height - padding * 2 - stripRoom) / h, 1) : 0
   const maxZoom = maxViewZoom(fitScale, w * slideCount, h)
-  const zoom = Math.min(useViewZoom((s) => s.zoom), maxZoom)
-  // Each slide starts on a whole pixel, so a full-bleed photo leaves no see-through line at its edges.
-  const previewScale = pixelSnappedScale(fitScale * zoom, w, h, window.devicePixelRatio || 1)
-  const zoomed = zoom > 1
-  const stage = previewScale > 0 && <CanvasStage previewScale={previewScale} />
-  const { scrollRef, innerRef, grabbing, remember, startGrab, enter, leave } = useViewNavigation({ previewScale, fitScale, maxZoom, cardW: w, activeSlide: series ? activeSlide : 0 })
+  // Only whether the view is zoomed in: the zoom itself is read by the card's viewport, so a zoom gesture
+  // re-renders that and not the toolbar, the slide strip and everything else around the card.
+  const zoomed = useViewZoom((s) => Math.min(s.zoom, maxZoom) > 1)
 
   function handleDrop(e: DragEvent) {
     e.preventDefault()
@@ -520,28 +603,7 @@ function FrameArea() {
         >
           {/* The map around the card is fitted to it, so it only shows while the whole card does. */}
           {elevationStrip && sheetMap !== 'off' && !zoomed && <SheetMap mode={sheetMap} />}
-          <div
-            ref={scrollRef}
-            className={['canvas-scroll', zoomed && 'zoomed', grabbing && 'grabbing'].filter(Boolean).join(' ')}
-            style={{ bottom: stripRoom }}
-            onScroll={remember}
-            onPointerEnter={enter}
-            onPointerLeave={leave}
-            onMouseDownCapture={startGrab}
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget || e.target === innerRef.current) select(null)
-            }}
-          >
-            <div ref={innerRef} className="canvas-scroll-inner" style={{ padding }}>
-              {series ? (
-                <div className="slide-window" style={{ width: w * previewScale, height: h * previewScale }}>
-                  <div style={{ transform: `translateX(${-activeSlide * w * previewScale}px)` }}>{stage}</div>
-                </div>
-              ) : (
-                stage
-              )}
-            </div>
-          </div>
+          <CardViewport fitScale={fitScale} maxZoom={maxZoom} w={w} h={h} slideCount={slideCount} series={series} activeSlide={activeSlide} padding={padding} bottom={stripRoom} />
           {!hasRoute && !hasPhotos && cellCount <= 1 && slideCount === 1 && (
             <div className="canvas-overlay">
               {gpxError ? <GpxErrorCard /> : <EmptyState onFiles={importFiles} />}

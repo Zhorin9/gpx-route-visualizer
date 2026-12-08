@@ -18,7 +18,8 @@ export function useFontChoices(): { family: string; group: FontGroup }[] {
   return useMemo(() => [...mine.map((f) => ({ family: f.family, group: 'user' as const })), ...FONT_CHOICES], [mine])
 }
 
-export default function UserFontsPanel({ onAdded }: { onAdded: (family: string) => void }) {
+// `manage` lists the added fonts with their Polish-letter check and a remove button; without it, only the add button.
+export default function UserFontsPanel({ onAdded, manage = true }: { onAdded: (family: string) => void; manage?: boolean }) {
   const { t } = useTranslation()
   const mine = useUserFonts()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -46,7 +47,7 @@ export default function UserFontsPanel({ onAdded }: { onAdded: (family: string) 
         {t('userFonts.add')}
       </Button>
       <input ref={fileRef} type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" hidden onChange={(e) => add(e.target.files?.[0])} />
-      {mine.map((font) => (
+      {manage && mine.map((font) => (
         <div key={font.family} className="user-font">
           <span className="user-font-name" style={{ fontFamily: `"${font.family}"` }}>
             {font.family}
@@ -59,7 +60,7 @@ export default function UserFontsPanel({ onAdded }: { onAdded: (family: string) 
           </Button>
         </div>
       ))}
-      {mine.length > 0 && <p className="hint">{t('userFonts.hint')}</p>}
+      {manage && mine.length > 0 && <p className="hint">{t('userFonts.hint')}</p>}
     </div>
   )
 }

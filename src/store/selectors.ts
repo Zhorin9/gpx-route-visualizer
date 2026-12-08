@@ -1,3 +1,4 @@
+import { useDeferredValue, useMemo } from 'react'
 import { FORMATS, bottomInset } from '../core/formats/registry'
 import { profileBand } from '../features/elevation-profile/types'
 import { headerBottom } from '../features/stats/model/header'
@@ -147,9 +148,11 @@ export function useManualFlags() {
   const aspectKey = useAppStore((s) => s.aspectKey)
   const texts = useAppStore((s) => s.texts)
   const placements = useAppStore((s) => s.placements)
-  const routeTransform = useAppStore((s) => s.routeTransform)
+  // Deferred and memoised: a zoom or a pan changes the transform every frame, and laying the format out
+  // again to compare it is work the toolbar's "moved by hand" tag can do a moment later.
+  const routeTransform = useDeferredValue(useAppStore((s) => s.routeTransform))
   const sourceLayout = useAppStore((s) => s.sourceLayout)
-  return manualFlags({ aspectKey, texts, placements, routeTransform, sourceLayout })
+  return useMemo(() => manualFlags({ aspectKey, texts, placements, routeTransform, sourceLayout }), [aspectKey, texts, placements, routeTransform, sourceLayout])
 }
 
 export function usePanorama() {

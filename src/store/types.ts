@@ -121,7 +121,6 @@ export interface DocumentState {
   // The weather sticker: its look and the values typed by hand; the fetched ones are not here.
   weather: WeatherSettings
   // A short line over the title; its words stay when a style hides it.
-  kicker: { shown: boolean; text: string }
   mapStickers: MapSticker[]
   // Hand-drawn arrows between a caption and what it names; frame coordinates, as texts have.
   arrows: ArrowNode[]
@@ -315,7 +314,6 @@ export interface ElementsSlice {
   duplicateChatSticker: (id: number) => void
   removeChatSticker: (id: number) => void
   updateChatSticker: (id: number, patch: Partial<ChatSticker>) => void
-  setKicker: (patch: Partial<DocumentState['kicker']>) => void
   // Besides a plain text: a loose icon, a badge or a text bent over an icon; all move and turn like a text.
   addText: (kind?: TextKind) => number
   updateText: (id: number, patch: Partial<TextNode>) => void
@@ -375,6 +373,9 @@ interface HistoryEntry {
 export interface HistorySlice {
   past: HistoryEntry[]
   future: HistoryEntry[]
+  // A live preview outside the history: endDraft(true) keeps it as one undo step, endDraft(false) restores the start.
+  startDraft: () => void
+  endDraft: (keep: boolean) => void
   undo: () => void
   redo: () => void
 }

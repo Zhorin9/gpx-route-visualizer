@@ -6,6 +6,25 @@ import { fromBox, type ContentBox } from '../utils/wrappers/box'
 
 const WHEEL_ZOOM_RATE = 0.002
 
+// A trackpad or a smooth wheel sends several events a frame; each would re-render the map, the route and
+// everything that follows them. The steps of one frame are multiplied together and applied once, at the next frame.
+let pendingZoom: { factor: number; at: { x: number; y: number } } | null = null
+
+function zoomNextFrame(factor: number, at: { x: number; y: number }) {
+  if (pendingZoom) {
+    pendingZoom = { factor: pendingZoom.factor * factor, at }
+    return
+  }
+  pendingZoom = { factor, at }
+  requestAnimationFrame(() => {
+    const step = pendingZoom
+    pendingZoom = null
+    if (!step) return
+    const { routeTransform, setRouteTransform } = useAppStore.getState()
+    setRouteTransform(zoomedAround(routeTransform, step.at, step.factor))
+  })
+}
+
 // Browsers report a trackpad pinch as a wheel event with ctrlKey set.
 export const wantsZoom = (e: Pick<WheelEvent, 'ctrlKey' | 'metaKey'>): boolean => e.ctrlKey || e.metaKey
 
@@ -24,8 +43,7 @@ export default function useMapNavigation(previewScale: number, box: ContentBox |
     // A plain wheel is scrolling, not zooming: the map would jump at every brush of the wheel. Ctrl (or Cmd, or a trackpad pinch) zooms.
     if (!navigable || e.evt.defaultPrevented || !pointer || !wantsZoom(e.evt)) return
     e.evt.preventDefault()
-    const at = inRouteSpace(pointer.x / previewScale, pointer.y / previewScale)
-    setRouteTransform(zoomedAround(useAppStore.getState().routeTransform, at, Math.exp(-e.evt.deltaY * WHEEL_ZOOM_RATE)))
+    zoomNextFrame(Math.exp(-e.evt.deltaY * WHEEL_ZOOM_RATE), inRouteSpace(pointer.x / previewScale, pointer.y / previewScale))
   }
 
   function startPan(e: Konva.KonvaEventObject<MouseEvent>) {
