@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FORMATS } from '../core/formats/registry'
 import { chatKind } from '../features/chat-sticker/model'
+import { drawingCentre } from '../features/marker/model'
 import { selectTrack } from '../store/derived'
 import { useDayBreaks } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
@@ -59,9 +60,9 @@ export default function StoryTemplatesDialog({ onClose }: { onClose: () => void 
   const mode = useAppStore((s) => s.mode)
   const aspectKey = useAppStore((s) => s.aspectKey)
   const fw = FORMATS[aspectKey].w
-  // Texts, arrows and conversation stickers that sit on the slides about to be replaced.
+  // Texts, arrows, drawings and conversation stickers that sit on the slides about to be replaced.
   const losing = useAppStore((s) => {
-    const xs = [...s.texts.map((t) => t.x), ...s.arrows.map((a) => a.x1), ...s.chatStickers.map((c) => s.placements[chatKind(c.id)]?.x ?? c.x)]
+    const xs = [...s.texts.map((t) => t.x), ...s.arrows.map((a) => a.x1), ...s.markers.map((d) => drawingCentre(d)?.x ?? 0), ...s.chatStickers.map((c) => s.placements[chatKind(c.id)]?.x ?? c.x)]
     return xs.filter((x) => x >= fw).length
   })
   const applyStoryTemplate = useAppStore((s) => s.applyStoryTemplate)

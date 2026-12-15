@@ -14,6 +14,7 @@ import { clamp } from '../../utils/math'
 import { rotate } from '../../utils/geometry'
 import { asTexts } from '../../features/annotation-arrow/placement'
 import { chatsAsTexts } from '../../features/chat-sticker/placement'
+import { markersAsTexts } from '../../features/marker/placement'
 
 // Texts left beyond the right edge after the ribbon shrinks would be unreachable.
 function keepInside<T extends { x: number }>(texts: T[], width: number): T[] {
@@ -255,6 +256,7 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
         selection: s.selection?.kind === 'slot' ? null : s.selection,
         texts: on ? s.texts : keepInside(s.texts, FORMATS[s.aspectKey].w),
         arrows: on ? s.arrows : asTexts(s.arrows, (items) => keepInside(items, FORMATS[s.aspectKey].w)),
+        markers: on ? s.markers : markersAsTexts(s.markers, (items) => keepInside(items, FORMATS[s.aspectKey].w)),
         ...(on ? null : chatsAsTexts(s, (items) => keepInside(items, FORMATS[s.aspectKey].w))),
       }))
     },
@@ -272,6 +274,7 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
         activeSlide: Math.min(s.activeSlide, next - 1),
         texts: keepInside(s.texts, FORMATS[s.aspectKey].w * next),
         arrows: asTexts(s.arrows, (items) => keepInside(items, FORMATS[s.aspectKey].w * next)),
+        markers: markersAsTexts(s.markers, (items) => keepInside(items, FORMATS[s.aspectKey].w * next)),
         ...chatsAsTexts(s, (items) => keepInside(items, FORMATS[s.aspectKey].w * next)),
       }))
     },

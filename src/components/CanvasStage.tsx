@@ -13,7 +13,7 @@ import { slideNumbers } from '../utils/series'
 import { fromBox, intoBox, slideBox } from '../utils/wrappers'
 import { CommitProbe } from '../core/animation/layers'
 import OrderedLayers from './OrderedLayers'
-import { stageUnderlays } from '../core/canvas/chrome'
+import { stageOverlays, stageUnderlays } from '../core/canvas/chrome'
 import BackgroundLayer from './BackgroundLayer'
 import PhotoLayer from './PhotoLayer'
 import SeriesLayer from './SeriesLayer'
@@ -169,6 +169,10 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
       {/* HTML overlays, so they can never end up in an exported image. */}
       {!thumbnail && <SlotToolbar previewScale={previewScale} />}
       {!thumbnail && <ElementToolbar />}
+      {!thumbnail &&
+        stageOverlays().map((Overlay, i) => (
+          <Overlay key={i} previewScale={previewScale} />
+        ))}
       {dragRect && !thumbnail && (
         <div
           className="drop-slot"

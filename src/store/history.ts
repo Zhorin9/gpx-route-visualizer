@@ -6,7 +6,7 @@ import type { AppState, Commit, DocumentState, GetState, HistorySlice, SetState 
 const COALESCE_MS = 800
 const HISTORY_LIMIT = 100
 
-// What the undo toast calls a step: the whole commit key if listed, else its first segment.
+// What the undo toast calls a step: the whole commit key if listed, else its first two segments, else its first.
 const STEP_LABELS: Record<string, TKey> = {
   'text:add': 'history.textAdd',
   layers: 'history.layers',
@@ -14,6 +14,11 @@ const STEP_LABELS: Record<string, TKey> = {
   'arrow:add': 'history.arrowAdd',
   'arrow:remove': 'history.arrowRemove',
   arrow: 'history.arrow',
+  'marker:stroke': 'history.markerStroke',
+  'marker:add': 'history.markerStroke',
+  'marker:remove': 'history.markerRemove',
+  'marker:font': 'history.markerFont',
+  marker: 'history.marker',
   'chat:add': 'history.chatAdd',
   'chat:remove': 'history.chatRemove',
   chat: 'history.chat',
@@ -83,14 +88,19 @@ const STEP_LABELS: Record<string, TKey> = {
 }
 
 function stepLabel(key: string): TKey {
-  return STEP_LABELS[key] ?? STEP_LABELS[key.split(':')[0]] ?? 'history.change'
+  const parts = key.split(':')
+  return STEP_LABELS[key] ?? STEP_LABELS[parts.slice(0, 2).join(':')] ?? STEP_LABELS[parts[0]] ?? 'history.change'
 }
 
 // Undo/redo restores a snapshot, so a selection may point at something gone.
 function validSelection(s: AppState, doc: DocumentState): Partial<AppState> {
   const sel = s.selection
-  if (!sel) return {}
-  if (sel.kind === 'element') return canvasElement(sel.element)?.exists?.(doc, sel.element) === false ? { selection: null } : {}
+  // A stroke picked within a drawing may be gone too (a copy undone).
+  const stroke = s.markerStroke
+  const strokeGone = stroke != null && !doc.markers.some((d) => d.id === stroke.drawing && d.strokes.some((st) => st.id === stroke.stroke))
+  const strokePatch = strokeGone ? { markerStroke: null } : {}
+  if (!sel) return strokePatch
+  if (sel.kind === 'element') return canvasElement(sel.element)?.exists?.(doc, sel.element) === false ? { selection: null, markerStroke: null } : strokePatch
   if (sel.kind === 'slot') return doc.slides[sel.slide] ? {} : { selection: null }
   const list = sel.kind === 'text' ? doc.texts : doc.waypoints
   return list.some((item) => item.id === sel.id) ? {} : { selection: null }

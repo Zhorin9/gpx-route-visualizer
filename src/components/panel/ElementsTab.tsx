@@ -26,11 +26,13 @@ function ElementLayerRow({ kind, def, onDropLayer }: { kind: string; def: Canvas
   const active = useAppStore((s) => s.selection?.kind === 'element' && s.selection.element === kind)
   const select = useAppStore((s) => s.select)
   const label = instances.length > 1 ? `${t(def.label)} ${instances.indexOf(kind) + 1}` : t(def.label)
+  const meta = def.useMeta?.(kind)
   return (
     <ElementRow
       icon={def.icon}
       label={label}
-      meta={t(def.meta)}
+      meta={meta ?? t(def.meta)}
+      extra={def.RowAction && <def.RowAction instance={kind} />}
       active={active}
       onClick={() => select({ kind: 'element', element: kind })}
       onDelete={def.remove && (() => def.remove?.(kind))}
@@ -100,7 +102,7 @@ function LayerRows() {
   })
 }
 
-function ShowAgainButton({ def, useShowAgain }: { def: CanvasElementDefinition; useShowAgain: () => (() => string | void) | null }) {
+function ShowAgainButton({ def, useShowAgain }: { def: CanvasElementDefinition; useShowAgain: () => (() => string | void | null) | null }) {
   const { t } = useTranslation()
   const show = useShowAgain()
   const select = useAppStore((s) => s.select)
@@ -110,7 +112,7 @@ function ShowAgainButton({ def, useShowAgain }: { def: CanvasElementDefinition; 
       icon={<IconPlus />}
       onClick={() => {
         const shown = show()
-        select({ kind: 'element', element: shown ?? def.kind })
+        if (shown !== null) select({ kind: 'element', element: shown ?? def.kind })
       }}
     >
       {t(def.label)}
@@ -184,7 +186,19 @@ function GlobalFontPicker() {
   )
 }
 
+// An element with a tool in hand (the marker) takes the whole tab while it is used.
+function useTakeover(): CanvasElementDefinition | undefined {
+  // Registered once at start-up, so the same hooks run in the same order on every render (see useLayerOrder).
+  // oxlint-disable-next-line react-hooks/rules-of-hooks
+  return canvasElements().filter((def) => def.useTakesPanel?.()).at(0)
+}
+
 export default function ElementsTab() {
+  const takeover = useTakeover()
+  return takeover ? <takeover.Editor /> : <ElementsList />
+}
+
+function ElementsList() {
   const { t } = useTranslation()
   const hasRoute = useHasRoute()
   const texts = useAppStore((s) => s.texts)

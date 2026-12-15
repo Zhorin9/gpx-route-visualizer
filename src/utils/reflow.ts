@@ -3,6 +3,7 @@ import { FORMATS } from '../core/formats/registry'
 import { DEFAULT_SLOT_CROP } from '../store/defaults'
 import type { DocumentState } from '../store/types'
 import { rescaleArrows } from '../features/annotation-arrow/placement'
+import { rescaleMarkers } from '../features/marker/placement'
 import type { AspectKey, FormatLayout, FormatOverrides, Slide } from '../types'
 
 // The layout authored in this format is the reference; the others are derived from it.
@@ -12,7 +13,7 @@ const TOLERANCE = 1
 
 type LayoutState = Pick<DocumentState, 'texts' | 'placements' | 'routeTransform'>
 type BaseState = LayoutState & Pick<DocumentState, 'aspectKey' | 'sourceLayout'>
-type ReflowState = BaseState & Pick<DocumentState, 'layoutOverrides' | 'slides' | 'parkedSlides' | 'arrows'>
+type ReflowState = BaseState & Pick<DocumentState, 'layoutOverrides' | 'slides' | 'parkedSlides' | 'arrows' | 'markers'>
 
 function readLayout(s: LayoutState): FormatLayout {
   return {
@@ -110,6 +111,7 @@ export function reflowTo(s: ReflowState, key: AspectKey): Partial<DocumentState>
     layoutOverrides,
     // Arrows have two ends and no placement; they scale with the frame instead.
     arrows: rescaleArrows(s.arrows, FORMATS[s.aspectKey], FORMATS[key]),
+    markers: rescaleMarkers(s.markers, FORMATS[s.aspectKey], FORMATS[key]),
     // Crops were framed for the old shape.
     ...carouselSlides(
       s.slides.map((slide) => ({

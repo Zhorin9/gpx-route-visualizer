@@ -3,6 +3,7 @@ import type { TKey } from '../i18n'
 import type { PhotoLook } from '../utils/photoLook'
 import type { MapSticker, MapStickerSettings } from '../features/map-sticker/model'
 import type { ArrowNode } from '../features/annotation-arrow/model'
+import type { MarkerDrawing, MarkerStroke, PenSettings } from '../features/marker/model'
 import type { ChatSticker } from '../features/chat-sticker/model'
 import type { TrackSection } from '../features/sections/model'
 import type { WeatherSettings } from '../features/weather/model'
@@ -124,6 +125,8 @@ export interface DocumentState {
   mapStickers: MapSticker[]
   // Hand-drawn arrows between a caption and what it names; frame coordinates, as texts have.
   arrows: ArrowNode[]
+  // Freehand drawings, at most one per slide; their points are frame coordinates too.
+  markers: MarkerDrawing[]
   chatStickers: ChatSticker[]
   // Stretches picked out on the route (climbs, a gravel road), on whole-track indices.
   sections: TrackSection[]
@@ -155,6 +158,18 @@ export interface UiSlice {
   sheetMap: SheetMapMode
   setSheetMap: (mode: SheetMapMode) => void
   selection: Selection | null
+  // Drawing with the marker on a slide: the pointer draws on the card. Outside the history.
+  // A font picked before the slide has a drawing waits here for the first stroke.
+  markerMode: { slide: number; font?: string } | null
+  // The pen in hand, kept between sessions.
+  pen: PenSettings
+  // The stroke picked within a selected drawing.
+  markerStroke: { drawing: number; stroke: number } | null
+  startMarker: (slide?: number) => void
+  endMarker: () => void
+  setMarkerModeFont: (font: string) => void
+  setPen: (patch: Partial<PenSettings>) => void
+  selectMarkerStroke: (drawing: number, stroke: number | null) => void
   addingWaypoint: boolean
   routeEditable: boolean
   showSafeZones: boolean
@@ -309,6 +324,20 @@ export interface ElementsSlice {
   updateArrow: (id: number, patch: Partial<ArrowNode>) => void
   // An arrow from a caption to the middle of its slide; null if there is no such caption.
   addArrowFromText: (id: number) => string | null
+  // A stroke on the given slide's drawing (made with its first stroke), one undo step; the drawing's id.
+  addMarkerStroke: (slide: number, stroke: Omit<MarkerStroke, 'id' | 'font'>) => number
+  updateMarkerStroke: (drawing: number, stroke: number, patch: Partial<Pick<MarkerStroke, 'pen' | 'color' | 'size'>>) => void
+  moveMarkerStroke: (drawing: number, stroke: number, dx: number, dy: number) => void
+  // Within the drawing only: the drawing is one layer.
+  reorderMarkerStroke: (drawing: number, stroke: number, to: 'front' | 'back') => void
+  // A copy 30 px right and down, selected.
+  duplicateMarkerStroke: (drawing: number, stroke: number) => void
+  // The drawing goes with its last stroke.
+  removeMarkerStroke: (drawing: number, stroke: number) => void
+  // The drawing's font and the handwritten texts of its slide (not the title), in one step.
+  setMarkerFont: (drawing: number, font: string) => void
+  setMarkerLinked: (drawing: number, linked: boolean) => void
+  removeMarker: (drawing: number) => void
   // Starts with a question and two answers, on the slide in view.
   addChatSticker: () => string
   duplicateChatSticker: (id: number) => void

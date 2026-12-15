@@ -16,6 +16,7 @@ const state = (over: Partial<State> = {}): State => ({
   slides: DEFAULT_SLIDES,
   parkedSlides: [],
   arrows: [],
+  markers: [],
   ...over,
 })
 

@@ -49,6 +49,7 @@ export const INITIAL_DOCUMENT: DocumentState = {
   weather: DEFAULT_WEATHER,
   mapStickers: [],
   arrows: [],
+  markers: [],
   chatStickers: [],
   sections: [],
   layerOrder: [],

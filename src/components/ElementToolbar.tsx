@@ -12,8 +12,10 @@ import LayerButtons from './LayerButtons'
 function useTarget(): ElementTarget | null {
   const selection = useAppStore((s) => s.selection)
   const exporting = useAppStore((s) => s.exporting)
+  // A stroke picked within a drawing has a bar of its own.
+  const strokePicked = useAppStore((s) => s.markerStroke != null)
   if (exporting || !selection) return null
-  if (selection.kind === 'element') return selection
+  if (selection.kind === 'element') return strokePicked ? null : selection
   return selection.kind === 'text' ? { kind: 'text', id: selection.id } : null
 }
 

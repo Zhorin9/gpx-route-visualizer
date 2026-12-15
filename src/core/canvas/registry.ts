@@ -13,8 +13,15 @@ export interface CanvasElementDefinition {
   // Drawing order on the overlay layer; lower is drawn first.
   order: number
   useIsAvailable: () => boolean
-  // For an element the user can hide: what puts it back, while it is hidden.
-  useShowAgain?: () => (() => ElementKind | void) | null
+  // For an element the user can hide: what puts it back, while it is hidden. What it returns is selected;
+  // null selects nothing (the element comes later, as a drawing with its first stroke).
+  useShowAgain?: () => (() => ElementKind | void | null) | null
+  // The list row's note for one instance, in place of `meta` ("3 kreski").
+  useMeta?: (instance: ElementKind) => string
+  // A small action at the end of the instance's row ("Dorysuj").
+  RowAction?: ComponentType<{ instance: ElementKind }>
+  // While true, the element's Editor takes the whole of Teksty (a tool in hand, like the marker).
+  useTakesPanel?: () => boolean
   // Wraps itself in a DraggableElement.
   Node: ComponentType<{ instance: ElementKind }>
   Editor: ComponentType
