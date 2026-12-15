@@ -6,6 +6,7 @@ import { registerDataColor } from './data-color'
 import { registerElevationProfile } from './elevation-profile'
 import { registerMap } from './map'
 import { registerMapSticker } from './map-sticker'
+import { registerMarker } from './marker'
 import { registerSections } from './sections'
 import { registerStamp } from './stamp'
 import { registerStats } from './stats'
@@ -25,6 +26,7 @@ export function registerFeatures() {
   registerStamp()
   registerMapSticker()
   registerAnnotationArrow()
+  registerMarker()
   registerChatSticker()
   registerWeather()
   registerSections()

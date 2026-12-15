@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tripcard · Marker (prototyp)</title>
+<link rel="stylesheet" href="/node_modules/@fontsource-variable/archivo/wdth.css" />
+<link rel="stylesheet" href="/node_modules/@fontsource-variable/archivo/wdth-italic.css" />
+<link rel="stylesheet" href="/node_modules/@fontsource/permanent-marker/400.css" />
+<link rel="stylesheet" href="/node_modules/@fontsource/kalam/700.css" />
+<link rel="stylesheet" href="/node_modules/@fontsource/caveat/700.css" />
+<style>
+:root {
+  --bg: #f4f1e6; --panel: #fbfbf8; --surface: #ece7da; --text: #1c1e1c; --muted: #4f5a4b;
+  --line: color-mix(in srgb, #1c1e1c 16%, transparent); --line-strong: color-mix(in srgb, #1c1e1c 35%, transparent);
+  --shell: #1f3a2b; --shell-raised: #2f4a3a; --on-shell: #f4f1e6; --on-shell-muted: #c9d8bd; --shell-line: color-mix(in srgb, #f4f1e6 22%, transparent); --focus-on-shell: #7fb8e0;
+  --toolbar: #e3ebdb; --toolbar-line: #b9c7ad; --accent: #1d6fa5; --accent-soft: #e8f1f8; --accent-text: #0f4f7a;
+  --route: #c8352b; --contour: #9a5b2e; --terrain: #d9e5c9; --water: #c4def0; --danger: #b3261e;
+  --shadow-md: 0 3px 10px color-mix(in srgb, #14201a 18%, transparent); --shadow-lg: 0 12px 30px color-mix(in srgb, #14201a 28%, transparent);
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.5 "Archivo Variable", Archivo, system-ui, sans-serif; color: var(--text); background: var(--bg); font-variant-numeric: tabular-nums; display: grid; grid-template-rows: 52px 48px minmax(0, 1fr); min-width: 1000px; }
+::selection { background: var(--water); color: var(--text); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.label { font-size: 12px; font-weight: 700; font-stretch: 112%; letter-spacing: .14em; text-transform: uppercase; }
+
+.topbar { background: var(--shell); color: var(--on-shell); display: flex; align-items: center; gap: 18px; padding: 0 16px 0 22px; }
+.wordmark { font-size: 15px; font-weight: 800; font-stretch: 125%; letter-spacing: .24em; }
+.topbar .sep { width: 1px; height: 22px; background: var(--shell-line); }
+.project { font-size: 24px; font-weight: 800; font-stretch: 62%; text-transform: uppercase; letter-spacing: .01em; display: flex; align-items: center; gap: 6px; }
+.kind { font-size: 12px; font-weight: 700; font-stretch: 112%; letter-spacing: .14em; border: 1px solid var(--on-shell-muted); color: var(--on-shell); padding: 3px 9px; border-radius: 2px; }
+.topbar .grow { flex: 1; }
+.shell-btn { width: 36px; height: 36px; display: grid; place-items: center; background: none; border: 1px solid transparent; border-radius: 2px; color: var(--on-shell-muted); }
+.shell-btn:hover { color: var(--on-shell); border-color: var(--shell-line); }
+.download { background: var(--route); color: #fff; border: 0; border-radius: 2px; height: 38px; padding: 0 22px; font-weight: 800; font-stretch: 112%; letter-spacing: .14em; font-size: 15px; }
+
+.cbar { background: var(--toolbar); border-bottom: 1px solid var(--toolbar-line); display: flex; align-items: center; gap: 14px; padding: 0 16px; }
+.seg { display: flex; border: 1px solid #9fb092; border-radius: 2px; overflow: hidden; }
+.seg button { border: 0; background: none; padding: 6px 11px; font-size: 13px; font-weight: 600; }
+.seg button + button { border-left: 1px solid #9fb092; }
+.seg button[aria-pressed="true"] { background: var(--shell); color: var(--on-shell); }
+.chips { display: flex; gap: 4px; }
+.chips button { border: 1px solid #9fb092; background: none; border-radius: 2px; padding: 5px 10px; font-size: 13px; font-weight: 700; }
+.chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cbar .proto { margin-left: auto; font-size: 12px; font-style: italic; color: var(--muted); }
+
+.work { display: grid; grid-template-columns: 92px minmax(0, 1fr) 360px; min-height: 0; }
+@media (max-width: 1180px) { .cbar .proto { display: none; } }
+.rail { background: var(--shell); padding: 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+.thumb { width: 68px; aspect-ratio: 4 / 5; border-radius: 2px; outline: 2px solid var(--focus-on-shell); outline-offset: 2px; background: #7d8a83 center / cover; position: relative; overflow: hidden; }
+.thumb canvas { width: 100%; height: 100%; display: block; }
+.rail-name { color: var(--on-shell); font-size: 12px; font-weight: 700; text-align: center; margin-top: -4px; }
+.rail-add { width: 68px; aspect-ratio: 4 / 5; border: 1px dashed var(--on-shell-muted); border-radius: 2px; background: none; color: var(--on-shell-muted); display: grid; place-items: center; }
+
+.stage { position: relative; overflow: hidden; background: var(--bg); }
+.stage > svg.map { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .6; transition: opacity .4s var(--ease); }
+.stage.drawing > svg.map { opacity: .35; }
+.cartouche { position: absolute; top: 16px; left: 20px; background: var(--bg); border: 1px solid var(--line-strong); padding: 4px 10px; font-size: 12px; font-weight: 700; font-stretch: 112%; letter-spacing: .14em; text-transform: uppercase; }
+.north { position: absolute; top: 12px; right: 22px; display: grid; justify-items: center; font-size: 11px; font-weight: 800; }
+.elev { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; }
+.elev span { position: absolute; left: 12px; top: 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.card-wrap { position: absolute; box-shadow: var(--shadow-lg); background: #b7c0bb; }
+#card { display: block; width: 100%; height: 100%; touch-action: none; }
+.stage.drawing #card { cursor: none; }
+.tip { position: absolute; pointer-events: none; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .45); transform: translate(-50%, -50%); display: none; }
+.stage.drawing .tip.on { display: block; }
+.sel { position: absolute; pointer-events: none; border: 1.5px dashed var(--accent); display: none; }
+.sel.on { display: block; }
+.credit { position: absolute; right: 14px; bottom: 8px; font-size: 12px; color: var(--muted); font-style: italic; }
+
+.fbar { position: absolute; display: none; align-items: center; gap: 2px; background: var(--shell); color: var(--on-shell); padding: 4px; border-radius: 2px; box-shadow: var(--shadow-md); transform: translate(-50%, -100%); white-space: nowrap; z-index: 3; }
+.fbar.on { display: flex; animation: rise .32s var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translate(-50%, calc(-100% + 6px)); } }
+.fbar .b { height: 34px; min-width: 32px; display: grid; place-items: center; background: none; border: 1px solid transparent; border-radius: 2px; color: var(--on-shell-muted); padding: 0 8px; }
+.fbar .b:hover { color: var(--on-shell); border-color: var(--shell-line); }
+.fbar .b[aria-pressed="true"] { background: var(--shell-raised); color: var(--on-shell); border-color: var(--focus-on-shell); }
+.fbar .b canvas { width: 30px; height: 16px; display: block; }
+.fbar .dot { width: 18px; height: 18px; border-radius: 2px; border: 1px solid rgb(255 255 255 / .35); }
+.fbar .b[aria-pressed="true"] .dot { outline: 2px solid var(--focus-on-shell); outline-offset: 1px; }
+#penBarPens, #penBarColors, .fbar .sizes { display: flex; gap: 2px; align-items: center; }
+.stage.narrow .fbar .sizes { display: none; }
+.fbar .s { width: 1px; height: 22px; background: var(--shell-line); margin: 0 4px; }
+.fbar .done { background: var(--on-shell); color: var(--shell); font-weight: 700; border: 0; height: 34px; padding: 0 14px; border-radius: 2px; margin-left: 4px; }
+.fbar .size { font-size: 12px; font-weight: 700; color: var(--on-shell); min-width: 38px; text-align: center; }
+.mode-tag { position: absolute; display: none; transform: translateX(-50%); background: var(--toolbar); border: 1px solid var(--toolbar-line); padding: 5px 12px; border-radius: 2px; font-size: 12px; box-shadow: var(--shadow-md); white-space: nowrap; }
+.mode-tag b { font-weight: 700; font-stretch: 112%; letter-spacing: .14em; }
+.mode-tag kbd { font: inherit; font-weight: 700; border: 1px solid var(--toolbar-line); background: var(--panel); padding: 0 5px; border-radius: 2px; }
+.stage.drawing .mode-tag { display: block; }
+
+.panel { background: var(--panel); border-left: 1px solid var(--line); display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.tabs { background: var(--shell); display: grid; grid-template-columns: repeat(5, 1fr); }
+.tabs button { background: none; border: 0; color: var(--on-shell-muted); display: grid; justify-items: center; gap: 3px; padding: 9px 0 8px; font-size: 12px; font-weight: 600; }
+.tabs button[aria-selected="true"] { background: var(--panel); color: var(--text); }
+.pbody { overflow-y: auto; padding: 18px 20px 28px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.sheet-title { font-size: 44px; line-height: .85; font-weight: 800; font-stretch: 62%; text-transform: uppercase; margin: 2px 0 14px; display: flex; align-items: center; gap: 10px; }
+.back { width: 34px; height: 34px; border: 1px solid var(--line); background: none; border-radius: 2px; display: grid; place-items: center; }
+.hint { font-size: 13px; font-style: italic; color: var(--muted); margin: 0 0 18px; }
+.style-box { background: var(--surface); border: 1px solid var(--line); border-radius: 2px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; font-size: 13px; }
+.style-box b { font-weight: 700; }
+.link { color: var(--accent-text); font-weight: 700; background: none; border: 0; padding: 0; }
+.adds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 24px; }
+.add { border: 1px solid var(--line); background: none; border-radius: 2px; min-height: 42px; padding: 8px 12px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.add:hover { border-color: var(--line-strong); background: color-mix(in srgb, var(--surface) 55%, transparent); }
+.add .ico { width: 15px; height: 15px; }
+.sec { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 18px; }
+.sec:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+.sec > .label { display: block; margin-bottom: 10px; }
+.rows { display: grid; gap: 6px; }
+.row { display: grid; grid-template-columns: 22px 1fr auto auto; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 2px; padding: 8px 10px; background: none; text-align: left; }
+.row .meta { font-size: 13px; color: var(--muted); }
+.row .ghost { border: 0; background: none; color: var(--accent-text); font-weight: 700; font-size: 13px; padding: 2px 4px; }
+.row:hover { border-color: var(--line-strong); }
+
+.pens { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pen { border: 1px solid var(--line); background: var(--panel); border-radius: 2px; padding: 8px; text-align: left; display: grid; gap: 6px; }
+.pen canvas { width: 100%; height: 40px; display: block; border-radius: 2px; }
+.pen strong { font-size: 14px; font-weight: 700; }
+.pen small { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.pen[aria-pressed="true"], .pair[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.pairs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pair { border: 1px solid var(--line); background: var(--panel); border-radius: 2px; padding: 8px 6px 7px; display: grid; justify-items: center; gap: 2px; }
+.pair span { font-size: 28px; line-height: 1.1; color: var(--text); }
+.pair canvas { width: 100%; height: 14px; display: block; }
+.pair small { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.3; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sw { width: 32px; height: 32px; border-radius: 2px; border: 1px solid var(--line-strong); padding: 0; }
+.sw[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sw-text { font-size: 12px; color: var(--muted); margin-left: 4px; }
+.range { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+.range output { font-weight: 700; font-size: 13px; min-width: 44px; text-align: right; }
+.range small { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+input[type="range"] { width: 100%; accent-color: var(--shell); }
+.switch { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 6px 0; }
+.switch small { font-size: 12px; color: var(--muted); }
+.switch input { appearance: none; width: 38px; height: 22px; border-radius: 11px; background: var(--line-strong); position: relative; cursor: pointer; grid-row: 1 / span 2; grid-column: 2; transition: background .2s var(--ease); }
+.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s var(--ease); }
+.switch input:checked { background: var(--shell); }
+.switch input:checked::after { transform: translateX(16px); }
+.actions { display: flex; gap: 8px; margin-top: 22px; }
+.btn { height: 40px; border-radius: 2px; padding: 0 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+.btn.primary { background: var(--shell); color: var(--on-shell); border: 0; flex: 1; justify-content: center; }
+.btn.secondary { background: none; border: 1px solid var(--line-strong); }
+.btn.danger { background: none; border: 1px solid var(--danger); color: var(--danger); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-undo" viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><polyline points="15 14 20 9 15 4" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /><path d="M7 3v4a1 1 0 0 0 1 1h7" /></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z" /></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></symbol>
+  <symbol id="i-dup" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /><path d="M15 12.5v5M12.5 15h5" /></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Z" /><path d="M12 21v-5" /><path d="m9 18 3-3 3 3" /></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m3 13 9 5 9-5" /><path d="M12 3v7" /><path d="m9 7 3 3 3-3" /></symbol>
+  <symbol id="i-type" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7" /><line x1="9" y1="20" x2="15" y2="20" /><line x1="12" y1="4" x2="12" y2="20" /></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></symbol>
+  <symbol id="i-marker" viewBox="0 0 24 24"><path d="M14.5 4.5l5 5L10 19l-4.5 1 1-4.5z" /><path d="M12.5 6.5l5 5" /><path d="M3 21h4" /></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16" /></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.7-.8 1.7-1.6 0-.9-.7-1.3-.7-2.1 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.7-4-8.7-9-8.7z" /><circle cx="7.5" cy="11" r="1" /><circle cx="10.5" cy="7" r="1" /><circle cx="15.5" cy="7.5" r="1" /></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="7 4 19 12 7 20 7 4" /></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11z" /><circle cx="12" cy="10" r="2" /></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19C9 9 13 7 19 6" /><path d="M14 4l5 2-2 5" /></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" /></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M3 15h18M3 11v4M9 13v2M15 13v2M21 11v4" /></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></symbol>
+  <symbol id="i-sticker" viewBox="0 0 24 24"><path d="M4 4h16v10l-6 6H4z" /><path d="M14 20v-6h6" /></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9" /></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6" /></symbol>
+</svg>
+
+<header class="topbar">
+  <span class="wordmark">TRIPCARD</span>
+  <span class="sep"></span>
+  <span class="project">Beskid we mgle <svg class="ico" style="width:14px;height:14px"><use href="#i-chev" /></svg></span>
+  <span class="kind">AKTYWNOŚĆ</span>
+  <span class="grow"></span>
+  <button class="shell-btn" id="undoTop" aria-label="Cofnij"><svg class="ico"><use href="#i-undo" /></svg></button>
+  <button class="shell-btn" aria-label="Ponów"><svg class="ico"><use href="#i-redo" /></svg></button>
+  <button class="shell-btn" aria-label="Zapisz projekt"><svg class="ico" style="width:18px;height:18px"><use href="#i-save" /></svg></button>
+  <button class="shell-btn" aria-label="Ustawienia"><svg class="ico" style="width:18px;height:18px"><use href="#i-settings" /></svg></button>
+  <button class="download">POBIERZ</button>
+</header>
+
+<div class="cbar">
+  <div class="seg"><button aria-pressed="true">Jeden obraz</button><button aria-pressed="false">Karuzela</button></div>
+  <div class="chips"><button aria-pressed="true">4:5</button><button aria-pressed="false">9:16</button><button aria-pressed="false">1:1</button><button aria-pressed="false">16:9</button></div>
+  <span class="proto">Prototyp markera: rysowanie, pisaki i kroje działają, reszta paska jest atrapą</span>
+</div>
+
+<div class="work">
+  <nav class="rail" aria-label="Slajdy">
+    <div class="thumb"><canvas id="thumb" width="136" height="170"></canvas></div>
+    <div class="rail-name">Zdjęcie</div>
+    <button class="rail-add" aria-label="Dodaj slajd"><svg class="ico"><use href="#i-plus" /></svg></button>
+  </nav>
+
+  <section class="stage" id="stage" aria-label="Płótno">
+    <svg class="map" id="map" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="cartouche">Arkusz 4:5 · 1080×1350 · Mgła</div>
+    <div class="north" aria-hidden="true"><svg width="14" height="18" viewBox="0 0 14 18"><path d="M7 0l6 16-6-4-6 4z" fill="#1c1e1c" /></svg>N</div>
+    <div class="card-wrap" id="cardWrap"><canvas id="card" width="1080" height="1350" aria-label="Karta posta: zdjęcie turysty z żółtym plecakiem we mgle, z odręcznymi dopiskami"></canvas></div>
+    <div class="tip" id="tip"></div>
+    <div class="sel" id="sel"></div>
+
+    <div class="fbar" id="penBar" role="toolbar" aria-label="Marker">
+      <span id="penBarPens"></span>
+      <span class="s"></span>
+      <span id="penBarColors"></span>
+      <span class="s"></span>
+      <span class="sizes"><button class="b" data-size="-1" aria-label="Cieńsza kreska"><svg class="ico" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12" /></svg></button>
+      <span class="size" id="sizeOut">100%</span>
+      <button class="b" data-size="1" aria-label="Grubsza kreska"><svg class="ico"><use href="#i-plus" /></svg></button>
+      <span class="s"></span></span>
+      <button class="b" id="barUndo" aria-label="Cofnij kreskę (Ctrl+Z)" title="Cofnij kreskę (Ctrl+Z)"><svg class="ico"><use href="#i-undo" /></svg></button>
+      <button class="done" id="barDone">Gotowe</button>
+    </div>
+
+    <div class="fbar" id="elBar" role="toolbar" aria-label="Zaznaczona kreska">
+      <button class="b" id="elDup" aria-label="Duplikuj" title="Duplikuj"><svg class="ico"><use href="#i-dup" /></svg></button>
+      <button class="b" id="elUp" aria-label="Na wierzch" title="Na wierzch"><svg class="ico"><use href="#i-up" /></svg></button>
+      <button class="b" id="elDown" aria-label="Pod spód" title="Pod spód"><svg class="ico"><use href="#i-down" /></svg></button>
+      <span class="s"></span>
+      <button class="b" id="elDel" aria-label="Usuń kreskę (Delete)" title="Usuń kreskę (Delete)"><svg class="ico"><use href="#i-trash" /></svg></button>
+      <button class="b" id="elClose" aria-label="Zamknij pasek (Esc)" title="Zamknij pasek (Esc)"><svg class="ico" style="width:14px;height:14px"><use href="#i-close" /></svg></button>
+    </div>
+
+    <div class="mode-tag" id="modeTag"><b>RYSUJESZ</b> · <kbd>Esc</kbd> kończy · <kbd>Ctrl</kbd>+<kbd>Z</kbd> cofa kreskę</div>
+    <div class="elev" aria-hidden="true"><svg width="100%" height="46" viewBox="0 0 1000 46" preserveAspectRatio="none"><path d="M0 40 C120 38 180 22 260 24 S420 8 520 12 S700 30 780 26 S920 34 1000 36 V46 H0Z" fill="color-mix(in srgb, #9a5b2e 16%, transparent)" stroke="#9a5b2e" stroke-width="1.2" vector-effect="non-scaling-stroke" /></svg><span>640–1118 m</span></div>
+    <div class="credit">Zdjęcie: Thomas Marquize, Unsplash</div>
+  </section>
+
+  <aside class="panel">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="false"><svg class="ico"><use href="#i-route" /></svg>Trasa</button>
+      <button role="tab" aria-selected="false"><svg class="ico"><use href="#i-image" /></svg>Zdjęcia</button>
+      <button role="tab" aria-selected="true"><svg class="ico"><use href="#i-type" /></svg>Teksty</button>
+      <button role="tab" aria-selected="false"><svg class="ico"><use href="#i-palette" /></svg>Styl</button>
+      <button role="tab" aria-selected="false"><svg class="ico"><use href="#i-play" /></svg>Animacja</button>
+    </div>
+    <div class="pbody" id="pbody">
+
+      <div id="viewTexts">
+        <h1 class="sheet-title">Teksty</h1>
+        <div class="style-box"><span><b>Styl:</b> Mgła</span><button class="link">Zmień</button></div>
+        <div class="adds">
+          <button class="add"><svg class="ico"><use href="#i-plus" /></svg>Napis</button>
+          <button class="add"><svg class="ico"><use href="#i-plus" /></svg>Ikona</button>
+          <button class="add"><svg class="ico"><use href="#i-plus" /></svg>Miejscowość</button>
+          <button class="add"><svg class="ico"><use href="#i-plus" /></svg>Naklejka mapy</button>
+          <button class="add"><svg class="ico"><use href="#i-plus" /></svg>Strzałka</button>
+          <button class="add" id="addMarker"><svg class="ico"><use href="#i-marker" /></svg>Marker</button>
+          <button class="add"><svg class="ico"><use href="#i-plus" /></svg>Rozmowa</button>
+          <button class="add"><svg class="ico"><use href="#i-plus" /></svg>Data i godzina</button>
+          <button class="add"><svg class="ico"><use href="#i-plus" /></svg>Pogoda</button>
+          <button class="add"><svg class="ico"><use href="#i-plus" /></svg>Podziałka</button>
+        </div>
+        <section class="sec">
+          <span class="label">Elementy na grafice</span>
+          <p class="hint" style="margin:-4px 0 10px">Od góry: co leży na wierzchu.</p>
+          <div class="rows" id="layerRows"></div>
+        </section>
+      </div>
+
+      <div id="viewMarker" hidden>
+        <h1 class="sheet-title"><button class="back" id="backBtn" aria-label="Wróć do Teksty"><svg class="ico"><use href="#i-back" /></svg></button><span id="markerTitle">Marker</span></h1>
+        <p class="hint" id="markerHint">Rysuj myszą po karcie. Kreski leżą na grafice jak napisy: zostają, gdy wymienisz albo przesuniesz zdjęcie.</p>
+
+        <section class="sec">
+          <span class="label">Pisak</span>
+          <div class="pens" id="pens"></div>
+        </section>
+
+        <section class="sec">
+          <span class="label">Do pary z napisami</span>
+          <div class="pairs" id="pairs"></div>
+          <label class="switch" style="margin-top:8px">Dopasuj pisak do kroju<small>Grubość i końcówki idą za krojem napisów, więc kółko i dopisek wyglądają na jeden flamaster.</small><input type="checkbox" id="linkFont" checked /></label>
+        </section>
+
+        <section class="sec">
+          <span class="label">Kolor</span>
+          <div class="swatches" id="swatches"></div>
+        </section>
+
+        <section class="sec">
+          <span class="label">Grubość</span>
+          <div class="range"><input type="range" id="size" min="40" max="220" step="10" value="100" aria-label="Grubość" /><output id="sizeVal">100%</output><small id="sizeNote">100% to grubość kreski kroju Permanent Marker</small></div>
+        </section>
+
+        <section class="sec">
+          <span class="label">Prowadzenie kreski</span>
+          <label class="switch">Domykaj kółka<small>Kółko narysowane prawie do końca domyka się samo.</small><input type="checkbox" id="closeLoops" checked /></label>
+          <label class="switch">Wygładzaj drżenie ręki<small>Kreska idzie płynniej, ale dalej wygląda na odręczną.</small><input type="checkbox" id="smooth" checked /></label>
+        </section>
+
+        <div class="actions" id="drawActions">
+          <button class="btn secondary" id="panelUndo"><svg class="ico"><use href="#i-undo" /></svg>Cofnij kreskę</button>
+          <button class="btn primary" id="panelDone">Gotowe</button>
+        </div>
+        <div class="actions" id="selActions" hidden>
+          <button class="btn danger" id="panelDel"><svg class="ico"><use href="#i-trash" /></svg>Usuń kreskę</button>
+          <button class="btn primary" id="panelDraw">Rysuj dalej</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { getStroke } from 'https://esm.sh/perfect-freehand@1.2.2'
+
+const W = 1080, H = 1350
+const $ = (id) => document.getElementById(id)
+const stage = $('stage'), wrap = $('cardWrap'), card = $('card'), ctx = card.getContext('2d')
+
+const FONTS = {
+  'Permanent Marker': { css: '"Permanent Marker"', px: 82, base: 20, thinning: .32, taper: .7, note: 'gruby, tępy' },
+  Kalam: { css: '700 "Kalam"', px: 88, base: 13, thinning: .55, taper: 1.6, note: 'średni, miękki' },
+  Caveat: { css: '700 "Caveat"', px: 112, base: 9, thinning: .7, taper: 2.6, note: 'cienki, ostry' },
+}
+const PENS = {
+  felt: { name: 'Flamaster', note: 'pełna kreska, zwęża się na końcach' },
+  fine: { name: 'Cienkopis', note: 'cienka, równa linia do podpisów' },
+  hl: { name: 'Zakreślacz', note: 'szeroki, zdjęcie prześwituje' },
+  crayon: { name: 'Kredka', note: 'ziarnista, jak na papierze' },
+}
+const COLORS = [
+  { hex: '#1c1e1c', name: 'Tusz' }, { hex: '#ffffff', name: 'Biały' }, { hex: '#f5c518', name: 'Żółty' },
+  { hex: '#e2452f', name: 'Czerwony' }, { hex: '#2b6cb0', name: 'Niebieski' },
+]
+
+const st = {
+  mode: 'idle', font: 'Permanent Marker', pen: 'felt', color: '#e2452f', size: 1, link: true, close: true, smooth: true,
+  strokes: [], cur: null, sel: null, history: [], noteColor: '#1c1e1c',
+}
+let nextId = 1
+
+const photo = new Image()
+photo.crossOrigin = 'anonymous'
+photo.src = 'https://images.unsplash.com/photo-1780186481110-c48df04fa14c?w=1400&q=80'
+photo.onload = () => render()
+
+const grain = document.createElement('canvas'); grain.width = W; grain.height = H
+{ const g = grain.getContext('2d'), d = g.createImageData(W, H); for (let i = 3; i < d.data.length; i += 4) d.data[i] = Math.random() < .7 ? 150 + Math.random() * 105 : 0; g.putImageData(d, 0, 0) }
+const off = document.createElement('canvas'); off.width = W; off.height = H
+const oc = off.getContext('2d')
+
+const light = (hex) => { const n = parseInt(hex.slice(1), 16); return (.299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255)) / 255 > .72 }
+function profile(s) {
+  const f = FONTS[s.font], base = f.base * s.size, smooth = s.smooth ? .55 : .25
+  if (s.pen === 'hl') return { size: base * 3.4, thinning: 0, smoothing: .7, streamline: .7, simulatePressure: false, start: { cap: true, taper: 0 }, end: { cap: true, taper: 0 } }
+  if (s.pen === 'fine') return { size: Math.max(3, base * .42), thinning: .2, smoothing: smooth, streamline: smooth, start: { taper: base * .6 }, end: { taper: base } }
+  if (s.pen === 'crayon') return { size: base * 1.3, thinning: .12, smoothing: smooth, streamline: smooth, start: { taper: base * .5 }, end: { taper: base } }
+  return { size: base, thinning: f.thinning, smoothing: smooth, streamline: smooth, simulatePressure: s.sim !== false, start: { taper: base * f.taper }, end: { taper: base * f.taper * 2 } }
+}
+function outline(s) {
+  const pts = getStroke(s.pts, profile(s))
+  const p = new Path2D()
+  if (pts.length < 2) return { p, box: null }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+  p.moveTo(pts[0][0], pts[0][1])
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i]
+    p.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2)
+  }
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
+  p.closePath()
+  return { p, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } }
+}
+function paint(c, s, cache = true) {
+  const o = cache && s._o && s._k === key(s) ? s._o : outline(s)
+  if (cache) { s._o = o; s._k = key(s) }
+  if (s.pen === 'crayon') {
+    oc.globalCompositeOperation = 'source-over'; oc.clearRect(0, 0, W, H); oc.fillStyle = s.color; oc.fill(o.p)
+    oc.globalCompositeOperation = 'destination-in'; oc.drawImage(grain, 0, 0)
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = .95; c.drawImage(off, 0, 0)
+  } else {
+    c.globalCompositeOperation = s.pen === 'hl' && !light(s.color) ? 'multiply' : 'source-over'
+    c.globalAlpha = s.pen === 'hl' ? (light(s.color) ? .38 : .55) : s.pen === 'fine' ? 1 : .9
+    c.fillStyle = s.color; c.fill(o.p)
+  }
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'
+}
+const key = (s) => [s.pen, s.font, s.size, s.smooth, s.pts.length].join('|')
+
+function drawPhoto(c) {
+  if (!photo.complete || !photo.naturalWidth) { c.fillStyle = '#b7c0bb'; c.fillRect(0, 0, W, H); return }
+  const sc = Math.max(W / photo.naturalWidth, H / photo.naturalHeight)
+  const w = photo.naturalWidth * sc, h = photo.naturalHeight * sc
+  c.drawImage(photo, (W - w) / 2, (H - h) / 2 - 60, w, h)
+}
+function drawNotes(c) {
+  const f = FONTS[st.font]
+  c.fillStyle = st.noteColor; c.textBaseline = 'alphabetic'
+  c.save(); c.translate(96, 238); c.rotate(-.035); c.font = `${f.css.includes('700') ? '' : ''}${f.css.startsWith('700') ? f.css.replace('700 ', '700 ' + f.px + 'px ') : f.px + 'px ' + f.css}`; c.fillText('widoki: 0', 0, 0); c.restore()
+  c.save(); c.translate(690, 690); c.rotate(-.07); c.font = c.font = `${f.css.startsWith('700') ? f.css.replace('700 ', '700 ' + Math.round(f.px * .95) + 'px ') : Math.round(f.px * .95) + 'px ' + f.css}`; c.fillText('to ja!', 0, 0); c.restore()
+}
+function render() {
+  ctx.clearRect(0, 0, W, H)
+  drawPhoto(ctx); drawNotes(ctx)
+  for (const s of st.strokes) paint(ctx, s)
+  if (st.cur) paint(ctx, st.cur, false)
+  renderThumb(); placeSelection()
+}
+function renderThumb() {
+  const t = $('thumb').getContext('2d'); t.clearRect(0, 0, 136, 170); t.drawImage(card, 0, 0, 136, 170)
+}
+
+function fit() {
+  const r = stage.getBoundingClientRect()
+  const availH = r.height - 64 - 112, availW = r.width - 120
+  const h = Math.max(320, Math.min(availH, availW * 1.25)), w = h / 1.25
+  wrap.style.width = w + 'px'; wrap.style.height = h + 'px'
+  narrow()
+  wrap.style.left = (r.width - w) / 2 + 'px'; wrap.style.top = 64 + 44 + (availH - h) / 2 + 'px'
+  placeBars()
+}
+const narrow = () => stage.classList.toggle('narrow', stage.getBoundingClientRect().width < 680)
+const scale = () => wrap.getBoundingClientRect().width / W
+function cardRect() { const s = stage.getBoundingClientRect(), c = wrap.getBoundingClientRect(); return { x: c.left - s.left, y: c.top - s.top, w: c.width, h: c.height } }
+function placeBars() {
+  const c = cardRect()
+  const pb = $('penBar'), sw = stage.getBoundingClientRect().width, half = pb.offsetWidth / 2 + 8
+  pb.style.left = Math.min(sw - half, Math.max(half, c.x + c.w / 2)) + 'px'; pb.style.top = c.y - 12 + 'px'
+  const tag = $('modeTag'); tag.style.left = c.x + c.w / 2 + 'px'; tag.style.top = c.y + c.h + 12 + 'px'
+  placeSelection()
+}
+function placeSelection() {
+  const sel = $('sel'), eb = $('elBar')
+  const s = st.strokes.find((x) => x.id === st.sel)
+  if (!s || !s._o?.box || st.mode !== 'selected') { sel.classList.remove('on'); eb.classList.remove('on'); return }
+  const c = cardRect(), k = c.w / W, b = s._o.box, pad = 8
+  const x = c.x + b.x * k - pad, y = c.y + b.y * k - pad, w = b.w * k + pad * 2, h = b.h * k + pad * 2
+  Object.assign(sel.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); sel.classList.add('on')
+  const stw = stage.getBoundingClientRect().width
+  eb.classList.add('on')
+  const half = eb.offsetWidth / 2 + 8
+  eb.style.left = Math.min(stw - half, Math.max(half, x + w / 2)) + 'px'
+  eb.style.top = (y > 60 ? y - 10 : y + h + 10 + eb.offsetHeight) + 'px'
+}
+
+function at(e) {
+  const r = card.getBoundingClientRect()
+  return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height, e.pointerType === 'pen' ? e.pressure : .5]
+}
+function snapshot() { st.history.push(JSON.stringify(st.strokes.map(({ _o, _k, ...s }) => s))); if (st.history.length > 60) st.history.shift() }
+function undo() {
+  const prev = st.history.pop(); if (prev == null) return
+  st.strokes = JSON.parse(prev); if (!st.strokes.some((s) => s.id === st.sel)) { st.sel = null; if (st.mode === 'selected') setMode('idle') }
+  render(); renderLayers()
+}
+function closeLoop(pts) {
+  if (!st.close || pts.length < 14) return pts
+  const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1]
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, len = 0
+  pts.forEach(([x, y], i) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); if (i) len += Math.hypot(x - pts[i - 1][0], y - pts[i - 1][1]) })
+  const diag = Math.hypot(x1 - x0, y1 - y0), gap = Math.hypot(bx - ax, by - ay)
+  if (diag < 40 || gap > diag * .32 || len < diag * 2) return pts
+  const add = []
+  for (let i = 1; i <= 6; i++) add.push([bx + (ax - bx) * i / 6, by + (ay - by) * i / 6, .45])
+  return [...pts, ...add, ...pts.slice(1, Math.min(6, pts.length))]
+}
+
+card.addEventListener('pointerdown', (e) => {
+  if (st.mode === 'drawing') {
+    try { card.setPointerCapture(e.pointerId) } catch {}
+    st.cur = { id: nextId++, pen: st.pen, color: st.color, font: st.font, size: st.size, smooth: st.smooth, sim: e.pointerType !== 'pen', pts: [at(e)] }
+    render(); return
+  }
+  const [x, y] = at(e)
+  for (let i = st.strokes.length - 1; i >= 0; i--) {
+    const s = st.strokes[i]; if (!s._o) continue
+    ctx.lineWidth = 24
+    if (ctx.isPointInPath(s._o.p, x, y) || ctx.isPointInStroke(s._o.p, x, y)) {
+      select(s.id); drag = { s, x, y, moved: false }
+      try { card.setPointerCapture(e.pointerId) } catch {}
+      return
+    }
+  }
+  if (st.mode === 'selected') setMode('idle')
+})
+card.addEventListener('pointermove', (e) => {
+  if (st.mode === 'drawing') {
+    const tip = $('tip'), c = card.getBoundingClientRect(), s = stage.getBoundingClientRect()
+    const d = Math.max(6, profile({ ...st, pts: [] }).size * scale())
+    Object.assign(tip.style, { left: e.clientX - s.left + 'px', top: e.clientY - s.top + 'px', width: d + 'px', height: d + 'px', background: st.color + (st.pen === 'hl' ? '66' : 'cc') })
+    tip.classList.add('on')
+  }
+  if (drag) {
+    const [x, y] = at(e), dx = x - drag.x, dy = y - drag.y
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return
+    if (!drag.moved) { snapshot(); drag.moved = true }
+    drag.s.pts = drag.s.pts.map(([px, py, pp]) => [px + dx, py + dy, pp]); drag.x = x; drag.y = y; drag.s._o = null
+    card.style.cursor = 'grabbing'; render(); return
+  }
+  if (!st.cur) return
+  st.cur.pts.push(at(e)); render()
+})
+card.addEventListener('pointerleave', () => $('tip').classList.remove('on'))
+let drag = null
+const endStroke = () => {
+  if (drag) { drag = null; card.style.cursor = ''; return }
+  if (!st.cur) return
+  if (st.cur.pts.length > 1) { snapshot(); st.cur.pts = st.cur.pen === 'hl' ? st.cur.pts : closeLoop(st.cur.pts); st.strokes.push(st.cur) }
+  st.cur = null; render(); renderLayers()
+}
+card.addEventListener('pointerup', endStroke); card.addEventListener('pointercancel', endStroke)
+
+function setMode(m) {
+  st.mode = m
+  stage.classList.toggle('drawing', m === 'drawing')
+  $('penBar').classList.toggle('on', m === 'drawing')
+  $('viewTexts').hidden = m !== 'idle'
+  $('viewMarker').hidden = m === 'idle'
+  $('drawActions').hidden = m !== 'drawing'
+  $('selActions').hidden = m !== 'selected'
+  $('markerTitle').textContent = m === 'selected' ? 'Kreska' : 'Marker'
+  $('markerHint').textContent = m === 'selected'
+    ? 'Zmiany pisaka, koloru i grubości dotyczą tej kreski. Przeciągnij ją na karcie, żeby przesunąć.'
+    : 'Rysuj myszą po karcie. Kreski leżą na grafice jak napisy: zostają, gdy wymienisz albo przesuniesz zdjęcie.'
+  if (m !== 'selected') st.sel = null
+  if (m !== 'drawing') $('tip').classList.remove('on')
+  syncControls(); placeBars(); render()
+}
+function select(id) {
+  st.sel = id; const s = st.strokes.find((x) => x.id === id)
+  Object.assign(st, { pen: s.pen, color: s.color, size: s.size })
+  setMode('selected')
+}
+function target() { return st.mode === 'selected' ? st.strokes.find((x) => x.id === st.sel) : null }
+function apply(patch) {
+  Object.assign(st, patch)
+  const s = target(); if (s) { snapshot(); Object.assign(s, patch) }
+  syncControls(); render()
+}
+
+function penPreview(cv, pen, color, font, bg = '#c9d0cb', boost = 2) {
+  const c = cv.getContext('2d'), w = cv.width, h = cv.height
+  c.clearRect(0, 0, w, h); if (bg) { c.fillStyle = bg; c.fillRect(0, 0, w, h) }
+  const pts = Array.from({ length: 40 }, (_, i) => [14 + i / 39 * (w - 28), h / 2 + Math.sin(i / 39 * Math.PI * 2) * h * .2, .5])
+  const s = { pen, color, font, size: Math.min(1, st.size) * (pen === 'hl' ? .55 : .8) * boost, smooth: true, pts }
+  const k = w / W
+  const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H * h / w
+  const o = getStroke(pts.map(([x, y, p]) => [x / k, y / k, p]), profile(s))
+  const p = new Path2D(); if (o.length) { p.moveTo(o[0][0], o[0][1]); for (const [x, y] of o) p.lineTo(x, y); p.closePath() }
+  c.save(); c.scale(k, k)
+  if (pen === 'crayon') { c.fillStyle = color; c.globalAlpha = .9; c.fill(p); c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { c.fillRect(Math.random() * W, Math.random() * (h / k), 5, 5) } }
+  else { c.globalCompositeOperation = pen === 'hl' && !light(color) ? 'multiply' : 'source-over'; c.globalAlpha = pen === 'hl' ? .55 : .92; c.fillStyle = color; c.fill(p) }
+  c.restore()
+}
+function buildControls() {
+  $('pens').innerHTML = Object.entries(PENS).map(([id, p]) => `<button class="pen" data-pen="${id}" aria-pressed="false"><canvas width="300" height="80"></canvas><strong>${p.name}</strong><small>${p.note}</small></button>`).join('')
+  $('pairs').innerHTML = Object.entries(FONTS).map(([id, f]) => `<button class="pair" data-font="${id}" aria-pressed="false"><span style="font:${(f.css.startsWith('700') ? '700 28px ' + f.css.slice(4) : '26px ' + f.css).replaceAll('"', "'")}">to ja!</span><canvas width="200" height="28"></canvas><small>${id}<br>${f.note}</small></button>`).join('')
+  $('swatches').innerHTML = COLORS.map((c) => `<button class="sw" data-color="${c.hex}" style="background:${c.hex}" aria-label="${c.name}" aria-pressed="false" title="${c.name}"></button>`).join('') + '<span class="sw-text" id="swName"></span>'
+  $('penBarPens').innerHTML = Object.entries(PENS).map(([id, p]) => `<button class="b" data-pen="${id}" aria-label="${p.name}" title="${p.name}" aria-pressed="false"><canvas width="136" height="72"></canvas></button>`).join('')
+  $('penBarColors').innerHTML = COLORS.map((c) => `<button class="b" data-color="${c.hex}" aria-label="${c.name}" title="${c.name}" aria-pressed="false" style="min-width:28px;padding:0 4px"><span class="dot" style="background:${c.hex}"></span></button>`).join('')
+  document.querySelectorAll('[data-pen]').forEach((b) => b.addEventListener('click', () => apply({ pen: b.dataset.pen })))
+  document.querySelectorAll('[data-color]').forEach((b) => b.addEventListener('click', () => apply({ color: b.dataset.color })))
+  document.querySelectorAll('[data-font]').forEach((b) => b.addEventListener('click', () => {
+    snapshot(); st.font = b.dataset.font
+    if (st.link) for (const s of st.strokes) s.font = st.font
+    syncControls(); render()
+  }))
+}
+function syncControls() {
+  document.querySelectorAll('[data-pen]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.pen === st.pen))
+  document.querySelectorAll('[data-color]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.color === st.color))
+  document.querySelectorAll('[data-font]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.font === st.font))
+  $('swName').textContent = COLORS.find((c) => c.hex === st.color)?.name ?? ''
+  const pct = Math.round(st.size * 100) + '%'
+  $('size').value = Math.round(st.size * 100); $('sizeVal').textContent = pct; $('sizeOut').textContent = pct
+  $('sizeNote').textContent = st.link ? `100% to grubość kreski kroju ${st.font}` : 'Odpięte od kroju: grubość ustawiasz sam'
+  document.querySelectorAll('.pen canvas').forEach((cv) => penPreview(cv, cv.parentElement.dataset.pen, st.color, st.font))
+  document.querySelectorAll('#penBarPens canvas').forEach((cv) => penPreview(cv, cv.parentElement.dataset.pen, '#f4f1e6', st.font, null, 4.5))
+  document.querySelectorAll('.pair canvas').forEach((cv) => penPreview(cv, 'felt', '#1c1e1c', cv.parentElement.dataset.font))
+}
+
+function renderLayers() {
+  const n = st.strokes.length
+  const word = n === 1 ? 'kreska' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'kreski' : 'kresek'
+  $('layerRows').innerHTML = [
+    n ? `<div class="row"><svg class="ico"><use href="#i-marker" /></svg><span>Marker</span><span class="meta">${n} ${word}</span><button class="ghost" id="drawMore">Dorysuj</button></div>` : '',
+    `<div class="row"><svg class="ico"><use href="#i-type" /></svg><span>to ja!</span><span class="meta">napis</span><span></span></div>`,
+    `<div class="row"><svg class="ico"><use href="#i-type" /></svg><span>widoki: 0</span><span class="meta">napis</span><span></span></div>`,
+    `<div class="row"><svg class="ico"><use href="#i-image" /></svg><span>Zdjęcie</span><span class="meta">w slocie</span><span></span></div>`,
+  ].join('')
+  $('drawMore')?.addEventListener('click', () => setMode('drawing'))
+}
+
+$('addMarker').addEventListener('click', () => setMode('drawing'))
+$('barDone').addEventListener('click', () => setMode('idle'))
+$('panelDone').addEventListener('click', () => setMode('idle'))
+$('backBtn').addEventListener('click', () => setMode('idle'))
+$('panelDraw').addEventListener('click', () => setMode('drawing'))
+$('barUndo').addEventListener('click', undo); $('panelUndo').addEventListener('click', undo); $('undoTop').addEventListener('click', undo)
+document.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => apply({ size: Math.min(2.2, Math.max(.4, Math.round((st.size + Number(b.dataset.size) * .2) * 10) / 10)) })))
+$('size').addEventListener('input', (e) => apply({ size: Number(e.target.value) / 100 }))
+$('linkFont').addEventListener('change', (e) => { st.link = e.target.checked; syncControls() })
+$('closeLoops').addEventListener('change', (e) => { st.close = e.target.checked })
+$('smooth').addEventListener('change', (e) => apply({ smooth: e.target.checked }))
+const removeSel = () => { const s = target(); if (!s) return; snapshot(); st.strokes = st.strokes.filter((x) => x !== s); setMode('idle'); renderLayers() }
+$('elDel').addEventListener('click', removeSel); $('panelDel').addEventListener('click', removeSel)
+$('elClose').addEventListener('click', () => setMode('idle'))
+$('elDup').addEventListener('click', () => { const s = target(); if (!s) return; snapshot(); const c = { ...structuredClone({ ...s, _o: undefined }), id: nextId++, pts: s.pts.map(([x, y, p]) => [x + 30, y + 30, p]) }; st.strokes.push(c); render(); select(c.id); renderLayers() })
+$('elUp').addEventListener('click', () => { const s = target(); if (!s) return; snapshot(); st.strokes = [...st.strokes.filter((x) => x !== s), s]; render() })
+$('elDown').addEventListener('click', () => { const s = target(); if (!s) return; snapshot(); st.strokes = [s, ...st.strokes.filter((x) => x !== s)]; render() })
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return }
+  if (e.key === 'Escape' && st.mode !== 'idle') setMode('idle')
+  if ((e.key === 'Delete' || e.key === 'Backspace') && st.mode === 'selected' && !(e.target instanceof HTMLInputElement)) removeSel()
+})
+new ResizeObserver(fit).observe(stage)
+
+function seed() {
+  const ring = (cx, cy, rx, ry, turns = 1.08, from = -2.2) => Array.from({ length: 64 }, (_, i) => { const a = from + i / 63 * Math.PI * 2 * turns; return [cx + Math.cos(a) * rx * (1 + i * .0016), cy + Math.sin(a) * ry * (1 - i * .001), .5] })
+  const line = (pts, n = 30) => { const out = []; for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < n; j++) { const t = j / n; out.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t, .5]) } out.push([...pts[pts.length - 1], .5]); return out }
+  const curve = (a, c, b, n = 34) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1], .5] })
+  const mk = (pen, color, pts, size = 1) => ({ id: nextId++, pen, color, font: st.font, size, smooth: true, sim: true, pts })
+  st.strokes = [
+    mk('hl', '#f5c518', line([[86, 222], [478, 210]], 24), 1),
+    mk('felt', '#e2452f', ring(532, 1092, 150, 176)),
+    mk('felt', '#e2452f', curve([812, 712], [800, 860], [690, 960])),
+    mk('felt', '#e2452f', curve([662, 920], [680, 950], [690, 962], 10).concat(curve([690, 962], [720, 950], [742, 932], 10))),
+  ]
+}
+
+buildControls(); seed(); renderLayers(); setMode('idle'); fit()
+Promise.all(['82px "Permanent Marker"', '700 88px "Kalam"', '700 112px "Caveat"'].map((f) => document.fonts.load(f))).then(() => { syncControls(); render() })
+
+{
+  const svg = $('map'), ns = 'http://www.w3.org/2000/svg'
+  const add = (tag, attrs) => { const el = document.createElementNS(ns, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); svg.appendChild(el); return el }
+  add('rect', { width: 1000, height: 700, fill: '#ebe8db' })
+  add('path', { d: 'M820 600c26-20 80-24 112-6s46 54 14 64-94 4-120-14-26-32-6-44z', fill: '#c4def0', stroke: '#1d6fa5', 'stroke-width': .8 })
+  const hill = (cx, cy, n, r0, step, seedv) => {
+    for (let k = 0; k < n; k++) {
+      const r = r0 + k * step, pts = []
+      for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, wob = 1 + .12 * Math.sin(a * 3 + seedv + k * .4) + .06 * Math.sin(a * 5 - seedv); pts.push([cx + Math.cos(a) * r * wob * 1.25, cy + Math.sin(a) * r * wob * .85]) }
+      add('path', { d: 'M' + pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z', fill: k === 0 ? '#d9e5c9' : 'none', stroke: '#9a5b2e', 'stroke-width': k % 5 === 4 ? 1.1 : .55, opacity: .55 })
+    }
+  }
+  hill(230, 230, 14, 14, 22, 1); hill(790, 170, 11, 12, 24, 2.4); hill(420, 620, 9, 10, 26, 4)
+  add('path', { d: 'M40 660C180 560 260 520 360 470S560 340 700 300 880 220 980 120', fill: 'none', stroke: '#c8352b', 'stroke-width': 3, 'stroke-linecap': 'round', opacity: .7 })
+}
+</script>
+</body>
+</html>

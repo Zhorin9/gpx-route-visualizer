@@ -28,6 +28,17 @@ export function stageUnderlays(): readonly ComponentType<{ previewScale: number 
   return under
 }
 
+// HTML over the stage, sized to the preview (tools of a feature: the marker's pen); never exported.
+const over: ComponentType<{ previewScale: number }>[] = []
+
+export function addStageOverlay(component: ComponentType<{ previewScale: number }>) {
+  if (!over.includes(component)) over.push(component)
+}
+
+export function stageOverlays(): readonly ComponentType<{ previewScale: number }>[] {
+  return over
+}
+
 // Shown instead of the frame (Podróż → a large map); it gets the frame, small, as a live preview.
 export interface Workspace {
   tab: PanelTab

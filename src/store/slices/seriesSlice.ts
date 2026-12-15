@@ -5,18 +5,20 @@ import { dayBreaks, selectRouteDays, selectTrack } from '../derived'
 import { planStory, storyTemplate } from '../../utils/storyTemplates'
 import { asTexts } from '../../features/annotation-arrow/placement'
 import { chatsAsTexts } from '../../features/chat-sticker/placement'
+import { markersAsTexts } from '../../features/marker/placement'
 import { DEFAULT_SLOT_CROP } from '../defaults'
 import { readPhotoFiles, takePhotoIds } from './mediaSlice'
 import type { AppState, SeriesSlice, SliceContext } from '../types'
 import type { Slide } from '../../types'
 
 // A new order of the slides, each position naming the slide that was there (-1 for a new one):
-// texts, arrows and conversation stickers follow their slide, and the selected slide stays selected.
+// texts, arrows, drawings and conversation stickers follow their slide, and the selected slide stays selected.
 function reorder(s: AppState, slides: Slide[], order: number[], active: number): Partial<AppState> {
   return {
     slides,
     texts: followSlides(s.texts, order, FORMATS[s.aspectKey].w, s.slides.length),
     arrows: asTexts(s.arrows, (items) => followSlides(items, order, FORMATS[s.aspectKey].w, s.slides.length)),
+    markers: markersAsTexts(s.markers, (items) => followSlides(items, order, FORMATS[s.aspectKey].w, s.slides.length)),
     ...chatsAsTexts(s, (items) => followSlides(items, order, FORMATS[s.aspectKey].w, s.slides.length)),
     activeSlide: active,
     selection: s.selection?.kind === 'slot' ? null : s.selection,

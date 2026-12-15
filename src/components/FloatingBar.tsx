@@ -26,13 +26,16 @@ interface Props {
   bottom: number
   className: string
   label: string
+  // Below what it belongs to whatever the room above (a note under the card); above when there is room otherwise.
+  side?: 'below'
+  role?: string
   children: ReactNode
 }
 
 // A tool bar over the card that may stand past the card's edges, as far as the editor's viewport reaches. The card
 // clips what is inside it (a series shows one slide of the ribbon), so the bar is drawn in the viewport and placed
 // from where the card lies there. It is plain HTML, never part of an exported file.
-export default function FloatingBar({ x, top, bottom, className, label, children }: Props) {
+export default function FloatingBar({ x, top, bottom, className, label, side, role = 'toolbar', children }: Props) {
   // Sits at the card's corner, to find where the card is (a series slides the ribbon under its window).
   const markerRef = useRef<HTMLSpanElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
@@ -55,7 +58,7 @@ export default function FloatingBar({ x, top, bottom, className, label, children
   const half = barW / 2 + EDGE_PX
   const centre = place.x + x
   const left = half * 2 >= place.w ? place.w / 2 : clamp(centre, half, place.w - half)
-  const above = place.y + top >= ROOM_ABOVE_PX
+  const above = side !== 'below' && place.y + top >= ROOM_ABOVE_PX
   const style = {
     left,
     top: above ? place.y + top - GAP_PX : place.y + bottom + GAP_PX,
@@ -68,7 +71,7 @@ export default function FloatingBar({ x, top, bottom, className, label, children
     <>
       {marker}
       {createPortal(
-        <div ref={barRef} className={className} style={style} role="toolbar" aria-label={label} data-side={above ? 'above' : 'below'}>
+        <div ref={barRef} className={className} style={style} role={role} aria-label={label} data-side={above ? 'above' : 'below'}>
           {children}
         </div>,
         place.viewport,

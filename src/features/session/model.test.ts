@@ -76,6 +76,15 @@ describe('project record', () => {
     const restored = restoredDocument({ ...projectRecord(state(), 'p', 'n', 0), doc: doc as typeof INITIAL_DOCUMENT })
     expect(restored.sections).toEqual([])
   })
+
+  it('opens a project saved before the marker, and keeps a drawing through a save', () => {
+    const doc = { ...INITIAL_DOCUMENT } as Partial<typeof INITIAL_DOCUMENT>
+    delete doc.markers
+    expect(restoredDocument({ ...projectRecord(state(), 'p', 'n', 0), doc: doc as typeof INITIAL_DOCUMENT }).markers).toEqual([])
+    const markers = [{ id: 1, font: 'Kalam', linked: true, strokes: [{ id: 1, pen: 'crayon' as const, color: '#f5c518', size: 1.4, font: 'Kalam', points: [[10.5, 20, 0.5], [30, 40.2, 0.62]] as [number, number, number][] }] }]
+    const record = projectRecord({ ...state(), markers }, 'p', 'n', 0)
+    expect(restoredDocument(JSON.parse(JSON.stringify(record))).markers).toEqual(markers)
+  })
 })
 
 describe('project file', () => {

@@ -542,6 +542,8 @@ function FrameArea() {
   const activeSlide = useActiveSlide()
   const cellCount = useAppStore((s) => layoutDef(s.slides[0].layoutKey).cells.length)
   const select = useAppStore((s) => s.select)
+  // The pen draws on an empty card too: the invitation to add photos steps aside meanwhile.
+  const drawing = useAppStore((s) => s.markerMode != null)
   const { importFiles } = useGpxImport()
   const [dragging, setDragging] = useState(false)
   const phone = useMediaQuery(PHONE_QUERY)
@@ -604,7 +606,7 @@ function FrameArea() {
           {/* The map around the card is fitted to it, so it only shows while the whole card does. */}
           {elevationStrip && sheetMap !== 'off' && !zoomed && <SheetMap mode={sheetMap} />}
           <CardViewport fitScale={fitScale} maxZoom={maxZoom} w={w} h={h} slideCount={slideCount} series={series} activeSlide={activeSlide} padding={padding} bottom={stripRoom} />
-          {!hasRoute && !hasPhotos && cellCount <= 1 && slideCount === 1 && (
+          {!hasRoute && !hasPhotos && !drawing && cellCount <= 1 && slideCount === 1 && (
             <div className="canvas-overlay">
               {gpxError ? <GpxErrorCard /> : <EmptyState onFiles={importFiles} />}
             </div>

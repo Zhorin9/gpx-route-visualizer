@@ -41,6 +41,18 @@ export default function useKeyboardShortcuts(): void {
         s.redo()
         return
       }
+      // A stroke picked within a drawing: Ctrl+D copies it, Delete removes only it.
+      const stroke = s.selection?.kind === 'element' && s.markerStroke && s.selection.element === `marker:${s.markerStroke.drawing}` ? s.markerStroke : null
+      if (stroke && mod && key === 'd') {
+        e.preventDefault()
+        s.duplicateMarkerStroke(stroke.drawing, stroke.stroke)
+        return
+      }
+      if (stroke && (e.key === 'Delete' || e.key === 'Backspace')) {
+        e.preventDefault()
+        s.removeMarkerStroke(stroke.drawing, stroke.stroke)
+        return
+      }
       // A selected text or sticker: Ctrl+D copies it beside itself.
       if (mod && key === 'd' && s.selection?.kind === 'text') {
         e.preventDefault()
@@ -62,14 +74,15 @@ export default function useKeyboardShortcuts(): void {
           s.setActiveSlide(clamp(slide + (e.key === 'ArrowLeft' ? -1 : 1), 0, s.slides.length - 1))
           return
         }
-        if (e.key === 'Delete' && slide > 0) {
+        if (e.key === 'Delete' && slide > 0 && !s.markerMode) {
           e.preventDefault()
           s.removeSlide(slide)
           return
         }
       }
       if (e.key === 'Escape') {
-        if (s.templatePreview) s.endPreview()
+        if (s.markerMode) s.endMarker()
+        else if (s.templatePreview) s.endPreview()
         else if (s.addingWaypoint) s.setAddingWaypoint(false)
         else if (s.routeEditable) s.setRouteEditable(false)
         else s.select(null)

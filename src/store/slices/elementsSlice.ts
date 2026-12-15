@@ -5,6 +5,7 @@ import { DEFAULT_ARROW, arrowKind, type ArrowNode } from '../../features/annotat
 import { arrowFromCaption } from '../../features/annotation-arrow/geometry'
 import { moveArrow } from '../../features/annotation-arrow/placement'
 import { DEFAULT_CHAT, chatKind, type ChatSticker } from '../../features/chat-sticker/model'
+import { defaultFontForSlide, drawingCentre, isHandFont, markerKind, movePoints, type MarkerDrawing } from '../../features/marker/model'
 import i18n from '../../i18n'
 import { makeText, makeWaypoint, nextId } from '../defaults'
 import { TEXT_KINDS } from '../textKinds'
@@ -56,6 +57,27 @@ function slideLeft(s: Pick<AppState, 'activeSlide' | 'slides' | 'aspectKey'>): n
 }
 
 const selected = (kind: string) => ({ selection: { kind: 'element' as const, element: kind } })
+
+const STROKE_SHIFT = 30
+
+// Every drawing gesture is a step of its own, even two quick strokes in a row.
+let gesture = 0
+
+// The slide a drawing sits on: where the middle of its strokes is.
+function drawingSlide(s: Pick<AppState, 'aspectKey' | 'slides'>, drawing: MarkerDrawing): number {
+  const x = drawingCentre(drawing)?.x ?? 0
+  return Math.min(Math.max(Math.floor(x / FORMATS[s.aspectKey].w), 0), s.slides.length - 1)
+}
+
+// The handwritten texts of a slide (not the title, not icons) in the drawing's font: the ring and the note look like one pen.
+function restyledTexts(s: Pick<AppState, 'aspectKey' | 'texts'>, slide: number, font: string): AppState['texts'] {
+  const w = FORMATS[s.aspectKey].w
+  return s.texts.map((t) => (t.role !== 'title' && !t.icon && Math.floor(t.x / w) === slide && isHandFont(t.fontFamily) && t.fontFamily !== font ? { ...t, fontFamily: font } : t))
+}
+
+function withStrokes(markers: MarkerDrawing[], id: number, change: (strokes: MarkerDrawing['strokes']) => MarkerDrawing['strokes']): MarkerDrawing[] {
+  return markers.map((d) => (d.id === id ? { ...d, strokes: change(d.strokes) } : d))
+}
 
 
 // Derived from the list rather than a module counter, so ids stay unique after undo.
@@ -129,6 +151,89 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
     },
     removeArrow: (id) => commit('arrow:remove', (s) => ({ arrows: s.arrows.filter((a) => a.id !== id), ...dropElement(s, arrowKind(id)) })),
     updateArrow: (id, patch) => commit(`arrow:${id}:${Object.keys(patch).join()}`, (s) => ({ arrows: s.arrows.map((a) => (a.id === id ? { ...a, ...patch } : a)) })),
+    addMarkerStroke: (slide, stroke) => {
+      const s = get()
+      const w = FORMATS[s.aspectKey].w
+      const existing = s.markers.find((d) => d.strokes.length && drawingSlide(s, d) === slide)
+      // A font picked before the first stroke goes to the new drawing and its slide's texts.
+      const picked = existing ? undefined : s.markerMode?.font
+      const drawing: MarkerDrawing = existing ?? { id: nextId(s.markers), strokes: [], font: picked ?? defaultFontForSlide(s.texts, slide, w), linked: true }
+      const added = { ...stroke, id: nextId(drawing.strokes), font: drawing.font }
+      const next = { ...drawing, strokes: [...drawing.strokes, added] }
+      commit(`marker:stroke:${++gesture}`, {
+        markers: existing ? s.markers.map((d) => (d.id === drawing.id ? next : d)) : [...s.markers, next],
+        ...(picked ? { texts: restyledTexts(s, slide, picked) } : null),
+      })
+      return drawing.id
+    },
+    updateMarkerStroke: (drawing, stroke, patch) =>
+      commit(`marker:${drawing}:${stroke}:${Object.keys(patch).join()}`, (s) => ({
+        markers: withStrokes(s.markers, drawing, (strokes) => strokes.map((st) => (st.id === stroke ? { ...st, ...patch } : st))),
+      })),
+    moveMarkerStroke: (drawing, stroke, dx, dy) => {
+      const s = get()
+      const target = s.markers.find((d) => d.id === drawing)
+      if (!target || (dx === 0 && dy === 0)) return
+      const moved = (by: number) => ({ ...target, strokes: target.strokes.map((st) => (st.id === stroke ? { ...st, points: movePoints(st.points, by, dy) } : st)) })
+      // The drawing stays on its slide (one per slide): a stroke dragged past the border stops where the middle of
+      // the drawing would cross it.
+      const slide = drawingSlide(s, target)
+      let x = dx
+      if (drawingSlide(s, moved(x)) !== slide) {
+        let lo = 0
+        for (let i = 0; i < 24; i++) {
+          const mid = (lo + x) / 2
+          if (drawingSlide(s, moved(mid)) === slide) lo = mid
+          else x = mid
+        }
+        x = lo
+      }
+      if (x === 0 && dy === 0) return
+      const next = moved(x)
+      commit(`marker:move:${++gesture}`, { markers: s.markers.map((d) => (d.id === drawing ? next : d)) })
+    },
+    reorderMarkerStroke: (drawing, stroke, to) =>
+      commit(`marker:order:${++gesture}`, (s) => ({
+        markers: withStrokes(s.markers, drawing, (strokes) => {
+          const picked = strokes.find((st) => st.id === stroke)
+          if (!picked) return strokes
+          const rest = strokes.filter((st) => st !== picked)
+          return to === 'front' ? [...rest, picked] : [picked, ...rest]
+        }),
+      })),
+    duplicateMarkerStroke: (drawing, stroke) => {
+      const s = get()
+      const source = s.markers.find((d) => d.id === drawing)?.strokes.find((st) => st.id === stroke)
+      if (!source) return
+      const id = nextId(s.markers.find((d) => d.id === drawing)!.strokes)
+      commit(`marker:add:${++gesture}`, {
+        markers: withStrokes(s.markers, drawing, (strokes) => [...strokes, { ...source, id, points: movePoints(source.points, STROKE_SHIFT, STROKE_SHIFT) }]),
+        ...selected(markerKind(drawing)),
+        markerStroke: { drawing, stroke: id },
+      })
+    },
+    removeMarkerStroke: (drawing, stroke) => {
+      // A stroke already gone (an undo took it) leaves no empty step behind.
+      if (!get().markers.some((d) => d.id === drawing && d.strokes.some((st) => st.id === stroke))) return
+      commit('marker:remove', (s) => {
+        const target = s.markers.find((d) => d.id === drawing)
+        if (!target) return {}
+        const strokes = target.strokes.filter((st) => st.id !== stroke)
+        if (strokes.length) return { markers: s.markers.map((d) => (d.id === drawing ? { ...d, strokes } : d)), markerStroke: null }
+        return { markers: s.markers.filter((d) => d.id !== drawing), markerStroke: null, ...dropElement(s, markerKind(drawing)) }
+      })
+    },
+    setMarkerFont: (drawing, font) =>
+      commit(`marker:font:${++gesture}`, (s) => {
+        const target = s.markers.find((d) => d.id === drawing)
+        if (!target) return {}
+        return {
+          markers: s.markers.map((d) => (d.id === drawing ? { ...d, font } : d)),
+          texts: restyledTexts(s, drawingSlide(s, target), font),
+        }
+      }),
+    setMarkerLinked: (drawing, linked) => commit(`marker:linked:${++gesture}`, (s) => ({ markers: s.markers.map((d) => (d.id === drawing ? { ...d, linked } : d)) })),
+    removeMarker: (drawing) => commit('marker:remove', (s) => ({ markers: s.markers.filter((d) => d.id !== drawing), markerStroke: null, ...dropElement(s, markerKind(drawing)) })),
     addChatSticker: () => {
       const s = get()
       const { w, h } = FORMATS[s.aspectKey]

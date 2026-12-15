@@ -4,6 +4,7 @@ import { MODE_LABELS } from '../../utils/modeChange'
 import i18n from '../../i18n'
 import type { SliceContext, UiSlice } from '../types'
 import type { PanelTab, Selection } from '../../types'
+import { markerPenPref, setMarkerPenPref } from '../../features/session/prefs'
 
 let nextToastId = 1
 
@@ -49,6 +50,34 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
     previewBackdrop: 'checkerboard',
     sheetMap: 'dim',
     selection: null,
+    markerMode: null,
+    pen: markerPenPref(),
+    markerStroke: null,
+    // Draws on the slide in view; the pen bar and the panel take over until Esc or Gotowe.
+    startMarker: (slide) => {
+      get().keepPreview()
+      set((s) => ({
+        markerMode: { slide: slide ?? Math.min(s.activeSlide, s.slides.length - 1) },
+        activeSlide: slide ?? s.activeSlide,
+        selection: null,
+        markerStroke: null,
+        addingWaypoint: false,
+        routeEditable: false,
+        activeTab: 'texts',
+      }))
+    },
+    endMarker: () => set({ markerMode: null }),
+    setMarkerModeFont: (font) => set((s) => (s.markerMode ? { markerMode: { ...s.markerMode, font } } : {})),
+    setPen: (patch) =>
+      set((s) => {
+        const pen = { ...s.pen, ...patch }
+        setMarkerPenPref(pen)
+        return { pen }
+      }),
+    selectMarkerStroke: (drawing, stroke) => {
+      get().select({ kind: 'element', element: `marker:${drawing}` })
+      set({ markerStroke: stroke == null ? null : { drawing, stroke } })
+    },
     addingWaypoint: false,
     routeEditable: false,
     showSafeZones: true,
@@ -65,7 +94,7 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
     // Leaving the templates, or reaching for the frame, keeps a previewed template.
     setActiveTab: (tab) => {
       get().keepPreview()
-      set({ activeTab: tab, centerView: 'map' })
+      set({ activeTab: tab, centerView: 'map', markerMode: null })
     },
     setCenterView: (view) => set({ centerView: view }),
     setSubTab: (tab, page) => {
@@ -77,10 +106,12 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
     select: (selection) => {
       get().keepPreview()
       set((s) => {
-        if (!selection) return { selection: null }
+        if (!selection) return { selection: null, markerStroke: null }
         const { tab, page } = settingsTabFor(selection, s.activeTab)
         return {
           selection,
+          markerMode: null,
+          markerStroke: null,
           addingWaypoint: false,
           activeTab: tab,
           ...(page ? { subTabs: { ...s.subTabs, [tab]: page } } : null),

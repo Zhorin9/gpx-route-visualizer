@@ -15,6 +15,7 @@ export default function ElementRow({
   duplicateLabel,
   layer,
   onDropLayer,
+  extra,
 }: {
   icon: ReactNode
   label: string
@@ -27,6 +28,8 @@ export default function ElementRow({
   duplicateLabel?: string
   layer?: string
   onDropLayer?: (dragged: string) => void
+  // A small action of the row's own, beside its note.
+  extra?: ReactNode
 }) {
   const deletable = active && onDelete
   const duplicable = active && onDuplicate
@@ -47,13 +50,14 @@ export default function ElementRow({
         type="button"
         role="option"
         aria-selected={active}
-        className={['item-list-item element-row', active && 'active', deletable && 'has-delete', deletable && duplicable && 'has-two-actions'].filter(Boolean).join(' ')}
+        className={['item-list-item element-row', active && 'active', deletable && 'has-delete', deletable && duplicable && 'has-two-actions', extra && !deletable && !duplicable && 'has-extra'].filter(Boolean).join(' ')}
         onClick={onClick}
       >
         {icon}
         <span className="element-row-label">{label}</span>
         <span className="element-row-meta">{meta}</span>
       </button>
+      {extra && !deletable && !duplicable && <div className="element-row-actions">{extra}</div>}
       {(deletable || duplicable) && (
         <div className="element-row-actions">
           {duplicable && (

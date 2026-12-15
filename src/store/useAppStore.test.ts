@@ -6,6 +6,7 @@ import { selectRouteDays, selectTrack } from './derived'
 import { DOCUMENT_KEYS, pickDocument } from './document'
 import { lookChanged } from './slices/templatesSlice'
 import { useAppStore } from './useAppStore'
+import { FORMATS } from '../core/formats/registry'
 import { makeText } from './defaults'
 import { allSlidesOpaque } from './selectors'
 import { isPanorama, isRibbon, layoutDef, slotCount } from '../utils/layouts'
@@ -1015,6 +1016,122 @@ describe('annotation arrows', () => {
     get().removeArrow(id)
     expect(get().arrows).toHaveLength(0)
     expect(get().selection).toBeNull()
+  })
+})
+
+describe('marker', () => {
+  const line = (x: number, y: number): [number, number, number][] => Array.from({ length: 10 }, (_, i) => [x + i * 10, y, 0.5])
+  const stroke = (x = 100, y = 100) => ({ pen: 'felt' as const, color: '#e2452f', size: 1, points: line(x, y) })
+
+  it('adds strokes to one drawing per slide, each its own undo step', () => {
+    const id = get().addMarkerStroke(0, stroke())
+    get().addMarkerStroke(0, stroke(200, 300))
+    expect(get().markers).toHaveLength(1)
+    expect(get().markers[0]).toMatchObject({ id, font: 'Kalam', linked: true })
+    expect(get().markers[0].strokes.map((s) => s.id)).toEqual([1, 2])
+    get().undo()
+    expect(get().markers[0].strokes).toHaveLength(1)
+    get().undo()
+    expect(get().markers).toHaveLength(0)
+  })
+
+  it("starts a drawing in the slide's handwritten font", () => {
+    useAppStore.setState({ texts: [{ ...makeText(1, 1080, 1350), fontFamily: 'Caveat' }] })
+    get().addMarkerStroke(0, stroke())
+    expect(get().markers[0].font).toBe('Caveat')
+    expect(get().markers[0].strokes[0].font).toBe('Caveat')
+  })
+
+  it('moves, reorders, duplicates and recolours a stroke, one step each', () => {
+    const d = get().addMarkerStroke(0, stroke())
+    get().addMarkerStroke(0, stroke(100, 400))
+    get().moveMarkerStroke(d, 1, 5, 7)
+    expect(get().markers[0].strokes[0].points[0]).toEqual([105, 107, 0.5])
+    get().reorderMarkerStroke(d, 1, 'front')
+    expect(get().markers[0].strokes.map((s) => s.id)).toEqual([2, 1])
+    get().duplicateMarkerStroke(d, 1)
+    expect(get().markers[0].strokes.map((s) => s.id)).toEqual([2, 1, 3])
+    expect(get().markerStroke).toEqual({ drawing: d, stroke: 3 })
+    expect(get().selection).toEqual({ kind: 'element', element: `marker:${d}` })
+    get().updateMarkerStroke(d, 3, { color: '#2b6cb0' })
+    expect(get().markers[0].strokes[2].color).toBe('#2b6cb0')
+    for (let i = 0; i < 4; i++) get().undo()
+    expect(get().markers[0].strokes.map((s) => s.id)).toEqual([1, 2])
+    expect(get().markers[0].strokes[0].points[0]).toEqual([100, 100, 0.5])
+  })
+
+  it('deletes the drawing with its last stroke', () => {
+    const d = get().addMarkerStroke(0, stroke())
+    get().selectMarkerStroke(d, 1)
+    get().removeMarkerStroke(d, 1)
+    expect(get().markers).toHaveLength(0)
+    expect(get().selection).toBeNull()
+    expect(get().markerStroke).toBeNull()
+  })
+
+  it("changes the slide's handwritten texts with the font, not the title, in one step", () => {
+    useAppStore.setState({
+      texts: [
+        { ...makeText(1, 1080, 1350), fontFamily: 'Kalam', role: 'title' },
+        { ...makeText(2, 1080, 1350), fontFamily: 'Kalam' },
+        { ...makeText(3, 1080, 1350), fontFamily: 'Inter' },
+      ],
+    })
+    const d = get().addMarkerStroke(0, stroke())
+    get().setMarkerFont(d, 'Permanent Marker')
+    expect(get().markers[0].font).toBe('Permanent Marker')
+    expect(get().texts.map((t) => t.fontFamily)).toEqual(['Kalam', 'Permanent Marker', 'Inter'])
+    get().undo()
+    expect(get().markers[0].font).toBe('Kalam')
+    expect(get().texts.map((t) => t.fontFamily)).toEqual(['Kalam', 'Kalam', 'Inter'])
+  })
+
+  it('goes with its slide when slides move, and with it when it is removed', () => {
+    get().addSeriesSlide('photos')
+    get().addSeriesSlide('photos')
+    const w = FORMATS[get().aspectKey].w
+    // Crosses the border a little, its middle on slide 1: the whole drawing moves by the same shift.
+    get().addMarkerStroke(1, stroke(2 * w - 60, 200))
+    get().moveSlide(1, 2)
+    const xs = get().markers[0].strokes[0].points.map((p) => p[0])
+    expect(xs[0]).toBe(3 * w - 60)
+    expect(xs[9]).toBe(3 * w + 30)
+    get().removeSlide(2)
+    expect(get().markers).toHaveLength(0)
+  })
+
+  it('forgets a picked stroke an undo took away, and deleting it then leaves no step', () => {
+    const d = get().addMarkerStroke(0, stroke())
+    get().duplicateMarkerStroke(d, 1)
+    expect(get().markerStroke).toEqual({ drawing: d, stroke: 2 })
+    get().undo()
+    expect(get().markerStroke).toBeNull()
+    const steps = get().past.length
+    get().removeMarkerStroke(d, 2)
+    expect(get().past).toHaveLength(steps)
+    expect(get().markers[0].strokes).toHaveLength(1)
+  })
+
+  it('keeps a dragged stroke from carrying its drawing to another slide', () => {
+    get().addSeriesSlide('photos')
+    const w = FORMATS[get().aspectKey].w
+    const d = get().addMarkerStroke(0, stroke(100, 100))
+    get().moveMarkerStroke(d, 1, 5 * w, 40)
+    const xs = get().markers[0].strokes[0].points.map((p) => p[0])
+    const centre = (Math.min(...xs) + Math.max(...xs)) / 2
+    expect(centre).toBeLessThan(w)
+    expect(centre).toBeGreaterThan(w - 2)
+    expect(get().markers[0].strokes[0].points[0][1]).toBe(140)
+  })
+
+  it('enters drawing mode on the slide in view and leaves it on Escape-like end', () => {
+    get().startMarker()
+    expect(get().markerMode).toEqual({ slide: 0 })
+    expect(get().activeTab).toBe('texts')
+    get().setPen({ pen: 'crayon' })
+    expect(get().pen.pen).toBe('crayon')
+    get().endMarker()
+    expect(get().markerMode).toBeNull()
   })
 })
 
