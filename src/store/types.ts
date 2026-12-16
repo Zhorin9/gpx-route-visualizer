@@ -376,6 +376,8 @@ export interface TemplatesSlice {
   favoriteTemplates: string[]
   // Outside the history: a template shown on the frame until applied or dropped.
   templatePreview: TemplatePreview | null
+  // On a collage of photos alone: whether a template brings its layout ('auto': when it holds every photo) and photo look.
+  photoOnlyParts: { layout: boolean | 'auto'; photo: boolean }
   applyTemplate: (template: StyleTemplate, parts: TemplateParts) => void
   previewTemplate: (template: StyleTemplate) => void
   endPreview: () => void

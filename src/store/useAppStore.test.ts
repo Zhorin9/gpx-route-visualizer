@@ -366,6 +366,53 @@ describe('style templates', () => {
     expect(get().templateId).toBeNull()
   })
 
+  describe('on a collage of photos alone', () => {
+    const slot = (photoId: number) => ({ photoId, zoom: 1, offsetX: 0, offsetY: 0 })
+    const neon = BUILT_IN_TEMPLATES.find((t) => t.id === 'neon')!
+    const retro = BUILT_IN_TEMPLATES.find((t) => t.photoLook && t.photoLook.grade !== 'none')!
+    const withPhotos = (n: number) => {
+      get().startProject('collage')
+      const slots = Object.fromEntries(Array.from({ length: n }, (_, i) => [i, slot(i + 1)]))
+      useAppStore.setState({ slides: [{ layoutKey: 'g2h', slots }] })
+    }
+
+    it('brings the template layout when it holds every photo', () => {
+      withPhotos(1)
+      get().previewTemplate(papier)
+      expect(get().slides[0].layoutKey).toBe(papier.layoutKey)
+      get().keepPreview()
+      expect(get().slides[0].layoutKey).toBe(papier.layoutKey)
+    })
+
+    it('keeps the layout when the template one has fewer slots than photos', () => {
+      withPhotos(2)
+      get().previewTemplate(neon)
+      expect(get().slides[0].layoutKey).toBe('g2h')
+    })
+
+    it('brings the photo look', () => {
+      withPhotos(1)
+      get().previewTemplate(retro)
+      expect(get().photoLook).toEqual(retro.photoLook)
+    })
+
+    it('leaves the preference for other projects alone when the parts are changed', () => {
+      withPhotos(1)
+      get().setTemplateParts({ ...get().templateParts, layout: false, photo: false })
+      expect(get().photoOnlyParts).toEqual({ layout: false, photo: false })
+      expect(get().templateParts).toEqual(initial.templateParts)
+      get().previewTemplate(papier)
+      expect(get().slides[0].layoutKey).toBe('g2h')
+    })
+
+    it('restyles as before once the collage has a text', () => {
+      withPhotos(1)
+      useAppStore.setState({ texts: [makeText(1, 1080, 1920)] })
+      get().previewTemplate(papier)
+      expect(get().slides[0].layoutKey).toBe('g2h')
+    })
+  })
+
   it('keeps a previewed template when something else is changed, as its own undo step', () => {
     vi.advanceTimersByTime(1000)
     get().previewTemplate(papier)

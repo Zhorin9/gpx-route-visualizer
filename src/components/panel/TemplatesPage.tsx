@@ -9,7 +9,7 @@ import { isPlainLook, PHOTO_GRADES } from '../../utils/photoLook'
 import { IconMore } from '../icons'
 import useDismiss from '../../hooks/useDismiss'
 import { useAppStore } from '../../store/useAppStore'
-import { lookChanged } from '../../store/slices/templatesSlice'
+import { lookChanged, templatePartsFor } from '../../store/slices/templatesSlice'
 import { BUILT_IN_TEMPLATES, templateName } from '../../utils/templates'
 import type { StyleTemplate, TemplateGroup, TemplateParts } from '../../types'
 import type { TKey } from '../../i18n'
@@ -115,13 +115,19 @@ function SaveTemplate() {
 function useLookChanged(template: StyleTemplate | undefined): boolean {
   const doc = useAppStore(useShallow(pickDocument))
   const activeSlide = useAppStore((s) => s.activeSlide)
-  const parts = useAppStore((s) => s.templateParts)
-  return useMemo(() => !!template && lookChanged({ ...doc, activeSlide }, template, parts), [doc, activeSlide, parts, template])
+  const templateParts = useAppStore((s) => s.templateParts)
+  const photoOnlyParts = useAppStore((s) => s.photoOnlyParts)
+  return useMemo(() => {
+    if (!template) return false
+    const s = { ...doc, activeSlide, templateParts, photoOnlyParts }
+    return lookChanged(s, template, templatePartsFor(s, template))
+  }, [doc, activeSlide, templateParts, photoOnlyParts, template])
 }
 
 function PreviewBar({ template }: { template: StyleTemplate }) {
   const { t } = useTranslation()
-  const parts = useAppStore((s) => s.templateParts)
+  // The preview's base, not the previewed slides, decides whether the layout holds every photo.
+  const parts = useAppStore(useShallow((s) => templatePartsFor({ ...s, ...s.templatePreview?.base }, template)))
   const setParts = useAppStore((s) => s.setTemplateParts)
   const keepPreview = useAppStore((s) => s.keepPreview)
   const endPreview = useAppStore((s) => s.endPreview)
