@@ -2,7 +2,8 @@ import { DEFAULT_MAP_STICKER, stickerKind, type MapSticker, type MapStickerLookF
 import { elementLayer, framedPhotoLayers, stickersUnderPhotos } from '../../core/canvas/layers'
 import { paletteFrom } from '../../features/map/model/styles'
 import { scaleBarOf } from '../../features/map/types'
-import { frameStyleFor } from '../../utils/layouts'
+import { frameStyleFor, layoutDef, layoutFits } from '../../utils/layouts'
+import { FORMATS } from '../../core/formats/registry'
 import { routeFields } from '../../utils/wrappers'
 import { joinTrack } from '../derived'
 import { pickDocument } from '../document'
@@ -144,6 +145,27 @@ export function lookChanged(s: TemplateTarget, template: StyleTemplate, parts: T
 
 const RECENT_LIMIT = 6
 
+// A collage of photos alone has no texts or route for a template to restyle, and its photos cover the background:
+// there the template also brings its photo look and its layout, so picking one changes what the frame shows.
+export const photoOnly = (s: Pick<AppState, 'mode' | 'texts'>) => s.mode === 'collage' && s.texts.length === 0
+
+// The layout goes along by itself only when it is the right way round and has a slot for every photo on the slide.
+function layoutTakesPhotos(s: Pick<AppState, 'aspectKey' | 'slides' | 'activeSlide'>, template: StyleTemplate): boolean {
+  const def = layoutDef(template.layoutKey)
+  const { w, h } = FORMATS[s.aspectKey]
+  const slide = s.slides[Math.min(s.activeSlide, s.slides.length - 1)]
+  return layoutFits(def, w, h) && Object.keys(slide?.slots ?? {}).every((i) => Number(i) < def.cells.length)
+}
+
+type PartsSource = Pick<AppState, 'mode' | 'texts' | 'aspectKey' | 'slides' | 'activeSlide' | 'templateParts' | 'photoOnlyParts'>
+
+// The parts a template gives this project: the preference, with the photo-only choices on a collage of photos alone.
+export function templatePartsFor(s: PartsSource, template: StyleTemplate): TemplateParts {
+  if (!photoOnly(s)) return s.templateParts
+  const { layout, photo } = s.photoOnlyParts
+  return { ...s.templateParts, photo, layout: layout === 'auto' ? layoutTakesPhotos(s, template) : layout }
+}
+
 export function createTemplatesSlice({ set, get, commit }: SliceContext): TemplatesSlice {
   return {
     customTemplates: [],
@@ -153,6 +175,7 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
     recentTemplates: [],
     favoriteTemplates: [],
     templatePreview: null,
+    photoOnlyParts: { layout: 'auto', photo: true },
 
     applyTemplate: (template, parts) => {
       commit(`template:${template.id}`, (s) => ({ ...withTemplate(s, template, parts), templateId: template.id }))
@@ -162,15 +185,17 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
     previewTemplate: (template) => {
       const s = get()
       const base = s.templatePreview?.base ?? pickDocument(s)
-      set({ ...base, ...withTemplate({ ...s, ...base }, template, s.templateParts), templatePreview: { template, base } })
+      const target = { ...s, ...base }
+      set({ ...base, ...withTemplate(target, template, templatePartsFor(target, template)), templatePreview: { template, base } })
     },
 
     keepPreview: () => {
-      const { templatePreview: preview, templateParts } = get()
+      const preview = get().templatePreview
       if (!preview) return
       set({ ...preview.base, templatePreview: null })
+      const parts = templatePartsFor(get(), preview.template)
       // With no part ticked the template gives nothing, so there is nothing to keep.
-      if (Object.values(templateParts).some(Boolean)) get().applyTemplate(preview.template, templateParts)
+      if (Object.values(parts).some(Boolean)) get().applyTemplate(preview.template, parts)
     },
 
     endPreview: () => {
@@ -185,8 +210,13 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
       if (template) commit(`template:${template.id}:everywhere`, (s) => withTemplate(s, template, FONTS_AND_EFFECTS))
     },
 
-    setTemplateParts: (templateParts) => {
-      set({ templateParts })
+    setTemplateParts: (parts) => {
+      // On a collage of photos alone the photo look and the layout are that project's own choice, not the preference.
+      const s = get()
+      if (photoOnly(s)) {
+        const { layout, photo, ...rest } = parts
+        set({ templateParts: { ...s.templateParts, ...rest }, photoOnlyParts: { layout, photo } })
+      } else set({ templateParts: parts })
       const preview = get().templatePreview
       if (preview) get().previewTemplate(preview.template)
     },
