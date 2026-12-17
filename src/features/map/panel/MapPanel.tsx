@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import CheckboxField from '../../../components/fields/CheckboxField'
 import ColorField from '../../../components/fields/ColorField'
@@ -6,13 +7,21 @@ import Section from '../../../components/ui/Section'
 import Button from '../../../components/ui/Button'
 import { useAppStore } from '../../../store/useAppStore'
 import { MOODS, moodOf } from '../model/mood'
-import { creditFor, MAP_STYLES, mapStyle, OFM_TERMS, paletteFrom, type MapSwatch } from '../model/styles'
+import { creditFor, lightGround, MAP_STYLES, mapStyle, OFM_TERMS, paletteFrom, type MapSwatch } from '../model/styles'
 import Segmented from '../../../components/ui/Segmented'
 import { selectTrack } from '../../../store/derived'
 import { seedOf } from '../../../store/derived'
 import { DEFAULT_MAP, scaleBarOf, type SketchSettings } from '../types'
 import type { TKey } from '../../../i18n'
 import ScaleBarFields from '../scaleBar/ScaleBarFields'
+import { bordersOf } from '../../borders/types'
+import BorderSettingsFields from '../../borders/BorderFields'
+import { parkKey } from '../../borders/parks'
+import { useParks, useParksLooked } from '../../borders/scene'
+import { useBorderScene, useMapView, useRouteLonLat } from '../../borders/useBorderScene'
+import { useTrackFit } from '../../../store/selectors'
+import { useViewTransform } from '../../../core/route/view'
+import { FORMATS } from '../../../core/formats/registry'
 
 const SKETCH = 'sketch'
 const SKETCH_SWATCH: MapSwatch = { land: '#f3ead6', water: '#dce3dd', road: '#3b342b' }
@@ -81,6 +90,7 @@ export default function MapPanel() {
   const updateMap = useAppStore((s) => s.updateMap)
   const sketch = map.kind === 'sketch'
   const scaleBar = scaleBarOf(map)
+  const borders = bordersOf(map)
   // undefined while fetching, null when the features couldn't be fetched.
   const layers = useAppStore((s) => {
     const points = selectTrack(s)?.points
@@ -144,12 +154,18 @@ export default function MapPanel() {
           <>
             <CheckboxField label={t('map.labels')} checked={map.labels} onChange={(labels) => updateMap({ labels })} />
             <CheckboxField label={t('map.hillshade')} checked={map.hillshade} onChange={(hillshade) => updateMap({ hillshade })} />
+            <CheckboxField label={t('map.borders.toggle')} checked={borders.shown} onChange={(shown) => updateMap({ borders: { ...borders, shown } })} />
           </>
         )}
         <CheckboxField label={t('map.scaleBar.label')} checked={scaleBar.shown} onChange={(shown) => updateMap({ scaleBar: { ...scaleBar, shown } })} />
         {scaleBar.shown && <p className="hint">{t('map.scaleBar.panelHint')}</p>}
         <p className="hint">{t('map.hint')}</p>
       </Section>
+      {!sketch && borders.shown && (
+        <Section title={t('map.borders.toggle')}>
+          <BorderFields />
+        </Section>
+      )}
       {scaleBar.shown && (
         <Section title={t('map.scaleBar.label')}>
           <ScaleBarFields />
@@ -165,6 +181,26 @@ export default function MapPanel() {
       </Section>
     </>
   )
+}
+
+function BorderFields() {
+  const map = useAppStore((s) => s.map)
+  const aspectKey = useAppStore((s) => s.aspectKey)
+  const slideCount = useAppStore((s) => s.slides.length)
+  const updateMap = useAppStore((s) => s.updateMap)
+  const fit = useTrackFit()
+  const transform = useViewTransform()
+  const { w, h } = FORMATS[aspectKey]
+  const borders = bordersOf(map)
+  const route = useRouteLonLat()
+  const view = useMapView(fit, transform, w * slideCount, h)
+  const scene = useBorderScene(borders, route, view)
+  const parks = useParks(parkKey(route))
+  const looked = useParksLooked(parkKey(route))
+  // Parks are found by the live map: with the map off nothing looks, so nothing is said.
+  const onMap = useAppStore((s) => s.collage.bgKind === 'map')
+  const parkNames = useMemo(() => (!onMap ? undefined : looked ? parks.map((p) => p.name) : null), [onMap, looked, parks])
+  return <BorderSettingsFields borders={borders} onChange={(patch) => updateMap({ borders: { ...borders, ...patch } })} lightGround={lightGround(map)} scene={scene} parks parkNames={parkNames} />
 }
 
 function MoodSection() {

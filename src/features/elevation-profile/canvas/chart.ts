@@ -18,6 +18,14 @@ interface ChartInput {
   units: Units
   measure: (text: string, size: number) => number
   bands?: ProfileBand[]
+  // Where the route crosses a border, by track point.
+  crossings?: ProfileCrossing[]
+}
+
+export interface ProfileCrossing {
+  index: number
+  from: string
+  to: string
 }
 
 function heightScale({ min, max }: ProfileData['samples'], settings: ProfileSettings) {
@@ -38,12 +46,14 @@ function chartArea(settings: ProfileSettings, width: number, height: number, lab
 
 export type ProfileChart = ReturnType<typeof profileChart>
 
-export function profileChart({ data, settings, width, height, colors, units, measure, bands = [] }: ChartInput) {
+export function profileChart({ data, settings, width, height, colors, units, measure, bands = [], crossings = [] }: ChartInput) {
   const { values } = data.samples
   const { cumKm, range } = data
   const count = values.length
   const labelSize = clamp(Math.round(height * 0.1), 16, 28)
-  const area = chartArea(settings, width, height, labelSize)
+  const visibleCrossings = crossings.filter((c) => c.index > range.start && c.index < range.end)
+  // No crossing in view: the borders take no room above the chart.
+  const area = chartArea(visibleCrossings.length ? settings : { ...settings, borders: false }, width, height, labelSize)
   const { low, high } = heightScale(data.samples, settings)
   const totalKm = cumKm[range.end] - cumKm[range.start]
   const colAtTrack = (pos: number) => distanceFraction(cumKm, range.start, range.end, pos) * (count - 1)
@@ -64,6 +74,8 @@ export function profileChart({ data, settings, width, height, colors, units, mea
       const end = Math.min(band.endIdx, range.end)
       return end > start ? [{ band, cols: [colAtTrack(start), colAtTrack(end)] as [number, number] }] : []
     }),
+    // Only the crossings in the visible range, as columns.
+    crossings: visibleCrossings.map((c) => ({ ...c, col: colAtTrack(c.index) })),
     climbCols: data.climbs.map((c): [number, number] => [Math.round(colAtTrack(c.startIdx)), Math.round(colAtTrack(c.endIdx))]),
     units,
     measure: (text: string, size = labelSize) => measure(text, size),

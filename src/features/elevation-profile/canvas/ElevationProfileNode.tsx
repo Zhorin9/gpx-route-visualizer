@@ -14,6 +14,7 @@ import { paintBands, paintProfile } from './paintProfile'
 import { useProfileBands } from '../bands'
 import PositionMarker from './PositionMarker'
 import SceneItems from './SceneItems'
+import { useRouteCrossings } from '../../borders/useRouteCrossings'
 
 function profileWidth(settings: ProfileSettings, aspectKey: AspectKey) {
   const frameWidth = FORMATS[aspectKey].w
@@ -39,10 +40,11 @@ export default function ElevationProfileNode() {
   const data = useProfileData(sampleCount(settings.style, width))
   const colors = useProfileColors(data)
   const bands = useProfileBands()
+  const { crossings } = useRouteCrossings(!!settings.borders)
   if (!data) return null
 
   const fontStyle = konvaFontStyle(fontFamily)
-  const chart = profileChart({ data, settings, width, height, colors, units, measure: (text, size) => measureTextWidth(text, fontFamily, size, fontStyle), bands })
+  const chart = profileChart({ data, settings, width, height, colors, units, measure: (text, size) => measureTextWidth(text, fontFamily, size, fontStyle), bands, crossings })
   const pos = framePosition(settings, aspectKey, width, height)
 
   return (

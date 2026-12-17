@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { applyTransform, pointAt } from '../../utils/geometry'
 import { fitMercator, mercatorX, mercatorY, projectWithFit } from '../../utils/gpx'
 import { mapCamera, type MapCamera } from './model/placement'
-import { buildStyle, paletteFrom, type StyleJson } from './model/styles'
+import { DEFAULT_BORDERS } from '../borders/types'
+import { buildStyle, creditFor, paletteFrom, withBorderScale, type StyleJson } from './model/styles'
 import type { GpxPoint, RouteTransform } from '../../types'
 
 const at = (lat: number, lon: number): GpxPoint => ({ lat, lon, ele: 0, time: null })
@@ -92,6 +93,39 @@ describe('map style', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
     fetch.mockRestore()
   })
+
+  it('draws its own borders in place of the style\'s, under the names, and on the satellite too', async () => {
+    const withBoundary = { ...base, layers: [...base.layers.slice(0, 4), { id: 'boundary_2', type: 'line', 'source-layer': 'boundary', paint: {} }, ...base.layers.slice(4)] }
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify(withBoundary)))
+    const borders = { ...DEFAULT_BORDERS, shown: true, level: 'regions' as const, line: 'dots' as const }
+    const style = await buildStyle({ styleId: 'liberty', palette: null, labels: true, hillshade: false, borders })
+    const ids = style.layers.map((l) => l.id)
+    expect(ids).not.toContain('boundary_2')
+    expect(ids.slice(4, 8)).toEqual(['tc-border-region-casing', 'tc-border-region-line', 'tc-border-country-casing', 'tc-border-country-line'])
+    expect(style.layers[ids.indexOf('tc-border-country-line')].paint?.['line-color']).toBe('#241a26')
+    expect(style.layers[ids.indexOf('tc-border-country-line')].layout?.['line-cap']).toBe('round')
+    // Off, or with nothing to draw: the style keeps its own.
+    const off = await buildStyle({ styleId: 'liberty', palette: null, labels: true, hillshade: false, borders: { ...borders, level: 'none' } })
+    expect(off.layers.map((l) => l.id)).toContain('boundary_2')
+    // The satellite borrows OpenFreeMap's tiles and credits them.
+    const satellite = await buildStyle({ styleId: 'satellite', palette: null, labels: true, hillshade: false, borders: { ...borders, level: 'countries', line: 'dash' } })
+    expect(satellite.sources.openmaptiles).toBeDefined()
+    expect(satellite.layers.map((l) => l.id)).toEqual(['satellite', 'tc-border-country-casing', 'tc-border-country-line'])
+    expect(creditFor({ styleId: 'satellite', hillshade: false, borders })).toContain('OpenFreeMap')
+    expect(creditFor({ styleId: 'satellite', hillshade: false })).not.toContain('OpenFreeMap')
+    // The preview scales the widths by its own scale.
+    const scaled = withBorderScale(satellite, 0.5)
+    expect(scaled.layers[2].paint?.['line-width']).toBe((satellite.layers[2].paint?.['line-width'] as number) / 2)
+    // Parks: the edge as asked, in their own colour.
+    const parkIds = async (parkLook: 'band' | 'line' | 'fill') =>
+      (await buildStyle({ styleId: 'satellite', palette: null, labels: true, hillshade: false, borders: { ...borders, level: 'none', parks: true, parkLook, parkColor: '#aa3300' } }, { parkNames: ['Vashlovani'] })).layers.filter((l) => l.id.startsWith('tc-park'))
+    expect((await parkIds('band')).map((l) => l.id)).toEqual(['tc-park-band', 'tc-park-casing', 'tc-park-line'])
+    expect((await parkIds('line')).map((l) => l.id)).toEqual(['tc-park-casing', 'tc-park-line'])
+    const filled = await parkIds('fill')
+    expect(filled.map((l) => l.id)).toEqual(['tc-park-fill', 'tc-park-casing', 'tc-park-line'])
+    expect(filled[2].paint?.['line-color']).toBe('#aa3300')
+    fetch.mockRestore()
+  })
 })
 
 describe('map background in the document', () => {
@@ -110,5 +144,16 @@ describe('map background in the document', () => {
     expect(get().map.hillshade).toBe(true)
     get().undo()
     expect(get().map.palette).toBeNull()
+  })
+})
+
+describe('map style key', () => {
+  it('stays when only the names change, so the map is not set again', async () => {
+    const { styleKey } = await import('./maplibre')
+    const { DEFAULT_MAP } = await import('./types')
+    const on = { ...DEFAULT_MAP, borders: { ...DEFAULT_BORDERS, shown: true } }
+    const key = styleKey(on)
+    expect(styleKey({ ...on, borders: { ...on.borders, offsets: { x: [4, 4] as [number, number] }, nameLook: { ...DEFAULT_BORDERS.nameLook, size: 180 } } })).toBe(key)
+    expect(styleKey({ ...on, borders: { ...on.borders, parkLook: 'fill' } })).not.toBe(key)
   })
 })

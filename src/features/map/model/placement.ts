@@ -38,3 +38,16 @@ export function mapCamera(fit: MercatorFit | null, transform: RouteTransform, at
     bearing: -transform.rotation,
   }
 }
+
+const mercX = (lon: number) => (lon + 180) / 360
+const mercY = (lat: number) => {
+  const sin = Math.sin((lat * Math.PI) / 180)
+  return 0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)
+}
+
+// Where a place lies on the frame: the inverse of lngLatAt.
+export function frameAt(fit: MercatorFit, t: RouteTransform, [lon, lat]: [number, number]): Point2D {
+  const k = fit.scale * t.scaleX
+  const r = rotate((mercX(lon) - fit.x0) * k, (mercY(lat) - fit.y0) * k, t.rotation)
+  return { x: r.x + t.x, y: r.y + t.y }
+}

@@ -50,7 +50,7 @@ export function regionFromNominatim(answer: NominatimReverse): StoredRegion | nu
 let lastRequest = 0
 let queue: Promise<unknown> = Promise.resolve()
 
-function spaced<T>(task: () => Promise<T>): Promise<T> {
+export function spaced<T>(task: () => Promise<T>): Promise<T> {
   const run = queue.then(async () => {
     const wait = lastRequest + SPACING_MS - Date.now()
     if (wait > 0) await new Promise((r) => setTimeout(r, wait))
