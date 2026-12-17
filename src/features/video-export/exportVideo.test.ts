@@ -12,7 +12,7 @@ const job: VideoJob = { format: 'mp4', aspect: '9:16', fps: 2, repeat: 1, loopFo
 beforeEach(() => {
   useAppStore.setState(initial, true)
   const stageCanvas = document.createElement('canvas')
-  stageHandle.current = { find: () => [], width: () => 1080, toCanvas: () => stageCanvas, batchDraw: () => {} } as unknown as Konva.Stage
+  stageHandle.current = { find: () => [], width: () => 1080, height: () => 1920, toCanvas: () => stageCanvas, batchDraw: () => {} } as unknown as Konva.Stage
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect: () => {}, drawImage: () => {} } as unknown as CanvasRenderingContext2D)
   // No frames are painted in jsdom; waiting for one falls back to a short timeout.
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame'] })

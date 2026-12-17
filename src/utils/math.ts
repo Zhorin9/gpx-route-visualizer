@@ -27,3 +27,13 @@ export function pixelSnappedScale(scale: number, w: number, h: number, ratio = 1
   const units = Math.floor((w * scale * ratio) / step + 1e-6)
   return units > 0 ? (units * step) / (w * ratio) : scale
 }
+
+// The pixel ratio that turns a stage drawn at `from` into a bitmap of exactly `to` (whole pixels). Konva floors the bitmap
+// size, so the plain quotient can land a hair short and lose a pixel; it is raised by the least step that reaches `to`.
+// Never scaled past the exact ratio: a slide's edge then lands mid-pixel and the background shows through as a thin line.
+export function exactPixelRatio(from: { w: number; h: number }, to: { w: number; h: number }): number {
+  let ratio = to.w / from.w
+  // Rounding is off by a few units in the last place at most; a frame of other proportions is not chased.
+  for (let step = 0; step < 8 && (Math.floor(from.w * ratio) < to.w || Math.floor(from.h * ratio) < to.h); step++) ratio += ratio * Number.EPSILON
+  return ratio
+}
