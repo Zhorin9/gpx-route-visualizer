@@ -2,9 +2,9 @@
 
 import type { TKey } from '../../i18n'
 
-export type IconCategory = 'arrows' | 'accents' | 'terrain' | 'weather' | 'food' | 'bike' | 'places' | 'route'
+export type IconCategory = 'arrows' | 'accents' | 'terrain' | 'nature' | 'weather' | 'food' | 'bike' | 'places' | 'transport' | 'route'
 
-export const ICON_CATEGORIES: readonly IconCategory[] = ['arrows', 'accents', 'terrain', 'weather', 'food', 'bike', 'places', 'route']
+export const ICON_CATEGORIES: readonly IconCategory[] = ['arrows', 'accents', 'terrain', 'nature', 'weather', 'food', 'bike', 'places', 'transport', 'route']
 
 export type IconId =
   | 'arrow'
@@ -96,6 +96,29 @@ export type IconId =
   | 'crown'
   | 'medal'
   | 'stopwatch'
+  | 'forestLeafy'
+  | 'forestConifer'
+  | 'range'
+  | 'dam'
+  | 'birds'
+  | 'flower'
+  | 'mushroom'
+  | 'deer'
+  | 'sheep'
+  | 'fish'
+  | 'butterfly'
+  | 'viewpoint'
+  | 'windmill'
+  | 'ruins'
+  | 'beach'
+  | 'cave'
+  | 'cross'
+  | 'camper'
+  | 'bus'
+  | 'cableCar'
+  | 'plane'
+  | 'tunnel'
+  | 'parking'
 
 export interface IconDef {
   id: IconId
@@ -141,18 +164,29 @@ export const ICONS: readonly IconDef[] = [
   { id: 'thought', label: 'icons.thought', category: 'accents', fill: 'M12 30a8 8 0 0 1-2-15 10 10 0 0 1 17-6 9 9 0 0 1 15 7 7 7 0 0 1-3 14zM9 37a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M4 43a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', line: '' },
   { id: 'peak', label: 'icons.peak', category: 'terrain', fill: 'M3 41l15-24 8 10 6-8 13 22z', line: 'M13 25l5-8 5 6M27 27l5-8' },
   { id: 'mountains', label: 'icons.mountains', category: 'terrain', fill: 'M2 41l14-24 8 12 6-8 16 20z', line: 'M11 25l5-8 5 7M27 26l3-5 4 5' },
+  { id: 'range', label: 'icons.range', category: 'terrain', fill: 'M2 41l11-18 5 6 7-15 9 13 4-5 8 19z', line: 'M22 20l2.2 2 2.3-2 2 1.8 1.5-1.6M10 28l2 1.6 2.2-1.6 1.6 1.2 1.6-1.2' },
   { id: 'summitFlag', label: 'icons.summitFlag', category: 'terrain', fill: 'M4 42l20-30 20 30z', line: 'M24 12V2M24 3h10l-3 3.5 3 3.5H24M18 22l6-10 6 10' },
   { id: 'hills', label: 'icons.hills', category: 'terrain', fill: 'M2 40c5-14 15-14 20 0zM16 40c7-20 23-20 30 0z', line: '' },
   { id: 'river', label: 'icons.river', category: 'terrain', fill: 'M11 4c9 8-8 14 4 22s-6 14 6 18h11c-12-4 6-10-6-18s5-14-4-22z', line: 'M17 14h3M20 31h3' },
   { id: 'lake', label: 'icons.lake', category: 'terrain', fill: 'M6 28c0-8 12-12 22-10s16 6 14 12-14 10-24 8S6 34 6 28z', line: 'M15 26h6M26 31h7' },
   { id: 'waves', label: 'icons.waves', category: 'terrain', fill: '', line: 'M4 18c4-4 8-4 12 0s8 4 12 0 8-4 12 0M4 28c4-4 8-4 12 0s8 4 12 0 8-4 12 0M4 38c4-4 8-4 12 0s8 4 12 0 8-4 12 0' },
   { id: 'waterfall', label: 'icons.waterfall', category: 'terrain', fill: 'M4 6h40v8H4zM14 14h20v24H14z', line: 'M20 16v20M24 16v22M28 16v20M8 43c4-3 8-3 12 0s8 3 12 0 8-3 12 0' },
+  { id: 'dam', label: 'icons.dam', category: 'terrain', fill: 'M17 10h11l9 32H17z', line: 'M3 15h14M4 23c2-2 4-2 6 0s4 2 7 0M4 31c2-2 4-2 6 0s4 2 7 0M17 21h13.5M17 31h16.5M2 42h44M39 37c2-2 3-2 5 0' },
   { id: 'tree', label: 'icons.tree', category: 'terrain', fill: 'M24 5c-7 0-11 6-9 11-5 1-7 7-3 11 3 3 8 3 12 1 4 2 9 2 12-1 4-4 2-10-3-11 2-5-2-11-9-11z', line: 'M24 28v15M24 34l-5-4M24 32l5-4' },
   { id: 'pine', label: 'icons.pine', category: 'terrain', fill: 'M24 3l10 14h-5l9 12h-6l8 11H8l8-11h-6l9-12h-5z', line: 'M24 40v6' },
+  { id: 'forestLeafy', label: 'icons.forestLeafy', category: 'terrain', fill: 'M15 16a9 11 0 1 0 18 0a9 11 0 1 0 -18 0M3 27a6 7 0 1 0 12 0a6 7 0 1 0 -12 0M33 27a6 7 0 1 0 12 0a6 7 0 1 0 -12 0', line: 'M24 27v15M24 33l-4-3M9 34v8M39 34v8M3 42h42' },
+  { id: 'forestConifer', label: 'icons.forestConifer', category: 'terrain', fill: 'M24 4l6 9h-2l5 9h-3l5 10H13l5-10h-3l5-9h-2zM6.5 18l3.5 6H8.5l3.5 7H1l3.5-7H3zM41.5 18l3.5 6h-1.5l3.5 7H36l3.5-7H38z', line: 'M24 32v10M6.5 31v11M41.5 31v11M2 42h44' },
   { id: 'rock', label: 'icons.rock', category: 'terrain', fill: 'M5 42l4-16 9-6 4-12 11 4 6 14 4 16z', line: 'M15 29l6 4M27 17l2 8' },
   { id: 'bridge', label: 'icons.bridge', category: 'terrain', fill: '', line: 'M2 26h44M2 34h44M7 26c4-12 30-12 34 0M14 26v8M24 26v8M34 26v8' },
   { id: 'serpentine', label: 'icons.serpentine', category: 'terrain', fill: '', line: 'M32 4C18 4 18 12 30 12s12 8 0 8-12 8 0 8 12 8 0 8-12 8-2 8' },
   { id: 'gravel', label: 'icons.gravel', category: 'terrain', fill: 'M5 36a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M20 38a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M31 34a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M14 26a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M28 24a3 3 0 1 0 6 0a3 3 0 1 0 -6 0', line: 'M2 44h44' },
+  { id: 'birds', label: 'icons.birds', category: 'nature', fill: 'M4 30c6-5 11-4 16 2 5-6 10-7 16-2-5-1-10 1-16 8-6-7-11-9-16-8z', line: 'M28 12c2-3 4-3 6 0 2-3 4-3 6 0M12 16c2-2.5 3.5-2.5 5 0 1.5-2.5 3-2.5 5 0' },
+  { id: 'flower', label: 'icons.flower', category: 'nature', fill: 'M20 18a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M19.5 8.5a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0M28.5 15.1a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0M25.1 25.7a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0M13.9 25.7a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0M10.5 15.1a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0', line: 'M24 31v13M24 40c-7 0-10-3-11-7 6-1 10 2 11 7' },
+  { id: 'mushroom', label: 'icons.mushroom', category: 'nature', fill: 'M6 26a18 15 0 0 1 36 0zM18 26h12l2 16H16z', line: 'M15 19h1M26 14h1M33 21h1M21 20h1' },
+  { id: 'deer', label: 'icons.deer', category: 'nature', fill: 'M18 19h12l-2 13-4 8-4-8zM18 21l-8-3 4 6zM30 21l8-3-4 6z', line: 'M20 18c-4-4-6-8-5-14M15.5 9l-5-2M17 14l-6 1M28 18c4-4 6-8 5-14M32.5 9l5-2M31 14l6 1M21 26h1M26 26h1' },
+  { id: 'sheep', label: 'icons.sheep', category: 'nature', fill: 'M8 32a6 6 0 0 1 0-12 7 7 0 0 1 12-6 7 7 0 0 1 11 4 5 5 0 0 1 0 14zM36 22c0-4 2-6 5-6s5 3 5 6-2 8-5 8-5-4-5-8z', line: 'M12 32v9M18 32v9M25 32v9M30 32v9M41 21h1M37 18l-3-2' },
+  { id: 'fish', label: 'icons.fish', category: 'nature', fill: 'M5 24c8-10 22-10 30 0-8 10-22 10-30 0zM35 24l9-8v16z', line: 'M13 22h1M20 17c2 4 2 10 0 14' },
+  { id: 'butterfly', label: 'icons.butterfly', category: 'nature', fill: 'M23 21C18 8 6 5 6 13s8 10 17 8zM25 21c5-13 17-16 17-8s-8 10-17 8zM23 25c-8 0-13 4-11 10s9 1 11-10zM25 25c8 0 13 4 11 10s-9 1-11-10z', line: 'M24 15v21M24 15l-4-7M24 15l4-7' },
   { id: 'sun', label: 'icons.sun', category: 'weather', fill: 'M15 24a9 9 0 1 0 18 0a9 9 0 1 0 -18 0', line: 'M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4' },
   { id: 'weather', label: 'icons.weather', category: 'weather', fill: 'M15 24a9 9 0 1 0 18 0a9 9 0 1 0 -18 0', line: 'M24 3l3 8h-6zM24 45l3-8h-6zM3 24l8 3v-6zM45 24l-8 3v-6zM9 9l7 4-3 3zM39 39l-7-4 3-3zM39 9l-4 7-3-3zM9 39l4-7 3 3zM20 22h1M27 22h1M20 27c2 3 6 3 8 0' },
   { id: 'cloud', label: 'icons.cloud', category: 'weather', fill: 'M12 36a8 8 0 0 1 1-16 11 11 0 0 1 21 3 7 7 0 0 1-1 13z', line: '' },
@@ -191,8 +225,20 @@ export const ICONS: readonly IconDef[] = [
   { id: 'castle', label: 'icons.castle', category: 'places', fill: 'M6 42V14h6v6h6v-6h12v6h6v-6h6v28z', line: 'M20 42v-8a4 4 0 0 1 8 0v8' },
   { id: 'lighthouse', label: 'icons.lighthouse', category: 'places', fill: 'M18 42l3-28h6l3 28zM18 6h12v8H18z', line: 'M20 23h8M19 33h10M30 9l8-3M30 11l8 3' },
   { id: 'shop', label: 'icons.shop', category: 'places', fill: 'M6 20h36v22H6zM4 10h40l-2 10H6z', line: 'M20 42V30h8v12M14 10v10M24 10v10M34 10v10' },
-  { id: 'train', label: 'icons.train', category: 'places', fill: 'M12 6h24a4 4 0 0 1 4 4v24H8V10a4 4 0 0 1 4-4z', line: 'M8 18h32M16 34l-4 8M32 34l4 8M14 27a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M30 27a2 2 0 1 0 4 0a2 2 0 1 0 -4 0' },
-  { id: 'ferry', label: 'icons.ferry', category: 'places', fill: 'M4 30h40l-6 10H10zM14 30V20h20v10z', line: 'M24 20V10M4 45c4-3 8-3 12 0s8 3 12 0 8-3 12 0' },
+  { id: 'viewpoint', label: 'icons.viewpoint', category: 'places', fill: 'M12 10l12-7 12 7zM16 10h16v6H16z', line: 'M18 16l-6 28M30 16l6 28M16 26h16M14 35h20M17 20l15 15M31 20L16 35' },
+  { id: 'windmill', label: 'icons.windmill', category: 'places', fill: 'M19 42l2-19h6l2 19zM24 18L12 6l-4 4zM24 18L36 6l4 4zM24 18l12 12-4 4z', line: 'M22 42v-6a2 2 0 0 1 4 0v6M2 42h44M24 18L13 29' },
+  { id: 'ruins', label: 'icons.ruins', category: 'places', fill: 'M6 42V19l4-3 2 4 3-2v24zM20 42V27l5 2 3-4 4 3v14zM36 42V12l3 3 3-2 2 4v25z', line: 'M2 42h44M22 35h6M38 23h4M38 31h4M9 42v-6a1.5 1.5 0 0 1 3 0v6' },
+  { id: 'beach', label: 'icons.beach', category: 'places', fill: 'M5 22a19 13 0 0 1 38 0z', line: 'M24 9v32M15 22c0-6 4-11 9-13M33 22c0-6-4-11-9-13M3 43c7-3 14-3 21 0s14 3 21 0M34 36h6' },
+  { id: 'cave', label: 'icons.cave', category: 'places', fill: 'M3 42c2-14 8-28 21-30s19 16 21 30zM33 42c0-10-4-16-9-16s-9 6-9 16z', line: 'M10 27l4 2M35 21l3 3M2 42h44' },
+  { id: 'cross', label: 'icons.cross', category: 'places', fill: 'M21 4h6v8h9v6h-9v19h-6V18h-9v-6h9zM15 37h18l2 6H13z', line: '' },
+  { id: 'train', label: 'icons.train', category: 'transport', fill: 'M12 6h24a4 4 0 0 1 4 4v24H8V10a4 4 0 0 1 4-4z', line: 'M8 18h32M16 34l-4 8M32 34l4 8M14 27a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M30 27a2 2 0 1 0 4 0a2 2 0 1 0 -4 0' },
+  { id: 'ferry', label: 'icons.ferry', category: 'transport', fill: 'M4 30h40l-6 10H10zM14 30V20h20v10z', line: 'M24 20V10M4 45c4-3 8-3 12 0s8 3 12 0 8-3 12 0' },
+  { id: 'camper', label: 'icons.camper', category: 'transport', fill: 'M4 33V15a4 4 0 0 1 4-4h22l8 9h4a2 2 0 0 1 2 2v11z', line: 'M9 35a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M31 35a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M9 17h10v6H9zM30 15l4 5h-4zM2 43h44' },
+  { id: 'bus', label: 'icons.bus', category: 'transport', fill: 'M9 5h30a4 4 0 0 1 4 4v29H5V9a4 4 0 0 1 4-4z', line: 'M5 22h38M10 10h28M24 10v12M10 31h4M34 31h4M11 38v5M37 38v5' },
+  { id: 'cableCar', label: 'icons.cableCar', category: 'transport', fill: 'M12 18h24l-2 20H14z', line: 'M2 10L46 3M24 7v11M13 26h22M24 26v12' },
+  { id: 'plane', label: 'icons.plane', category: 'transport', fill: 'M24 3c2 0 3 3 3 7v8l16 9v4l-16-4v9l5 4v3l-8-2-8 2v-3l5-4v-9L5 31v-4l16-9v-8c0-4 1-7 3-7z', line: '' },
+  { id: 'tunnel', label: 'icons.tunnel', category: 'transport', fill: 'M4 42V20c0-10 9-16 20-16s20 6 20 16v22zM34 42V24c0-6-4-10-10-10s-10 4-10 10v18z', line: 'M8 20h3M37 13l2 2M2 42h44' },
+  { id: 'parking', label: 'icons.parking', category: 'transport', fill: 'M10 4h28a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z', line: 'M18 36V12h8a7 7 0 0 1 0 14h-8' },
   { id: 'pin', label: 'icons.pin', category: 'route', fill: 'M24 44S10 30 10 20a14 14 0 0 1 28 0c0 10-14 24-14 24z', line: 'M19 20a5 5 0 1 0 10 0a5 5 0 1 0 -10 0' },
   { id: 'startFlag', label: 'icons.startFlag', category: 'route', fill: 'M12 7h25v16H12z', line: 'M12 44V5M20 7v16M28 7v16M12 15h25' },
   { id: 'finish', label: 'icons.finish', category: 'route', fill: 'M12 7h25l-5 8 5 8H12z', line: 'M12 44V5M18 7v16M24 7v16M30 7v16' },
