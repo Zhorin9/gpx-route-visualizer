@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import ColorField from '../../components/fields/ColorField'
 import SliderField from '../../components/fields/SliderField'
@@ -8,7 +8,7 @@ import { useRangeStats, useStickerColor } from '../../store/selectors'
 import { selectRouteDays, selectTrack } from '../../store/derived'
 import { archiveBaseName } from '../../utils/exportImage'
 import type { ElementVariant } from '../../utils/exportElement'
-import { DEFAULT_MAP_STICKER, resolvedShape, stickerIdOf, stickerKind, withLook, type MapSticker, type MapStickerEdge, type MapStickerLook, type MapStickerRegionPart, type MapStickerScope, type MapStickerSettings, type MapStickerShadow } from './model'
+import { DEFAULT_MAP_STICKER, resolvedShape, stickerBorders, stickerIdOf, stickerKind, withLook, type MapSticker, type MapStickerEdge, type MapStickerLook, type MapStickerRegionPart, type MapStickerScope, type MapStickerSettings, type MapStickerShape, type MapStickerShadow } from './model'
 import useAreaRings from './useAreaRings'
 import RotationField from '../../components/fields/RotationField'
 import { IconCopy, IconMove, IconReset, IconTrash } from '../../components/icons'
@@ -18,6 +18,9 @@ import { MARGIN_LIMIT } from './layout'
 import Button from '../../components/ui/Button'
 import ElementPngSection from '../../components/panel/ElementPngSection'
 import { useAppStore } from '../../store/useAppStore'
+import BorderSettingsFields from '../borders/BorderFields'
+import { routeView, useBorderScene, useRouteSlice } from '../borders/useBorderScene'
+import { toneOf } from '../../utils/color'
 
 export default function MapStickerFields() {
   const sticker = useAppStore((s) => {
@@ -65,7 +68,6 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
   const range = useAppStore((s) => s.range)
   const region = useAreaRings(trackPoints, Math.floor(range.start), Math.ceil(range.end), shape === 'region' ? 'region' : null, 'whole')
   const regionPart = sticker.regionPart ?? DEFAULT_MAP_STICKER.regionPart
-  const regionBorders = sticker.regionBorders ?? DEFAULT_MAP_STICKER.regionBorders
   const regionParts: MapStickerRegionPart[] = ['island', 'whole']
   const scopeValue = scope.kind === 'day' && scope.day < dayCount ? String(scope.day) : 'all'
   const fileBase = `naklejka-mapa-${archiveBaseName(trackName)}`
@@ -108,9 +110,6 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
           onChange={(part) => update({ regionPart: part })}
         />
       )}
-      {shape === 'region' && (region?.names.length ?? 0) >= 2 && !(region?.island && regionPart === 'island') && (
-        <CheckboxField label={t('mapSticker.regionBorders')} checked={regionBorders} onChange={(on) => update({ regionBorders: on })} />
-      )}
       {shape === 'window' && (
         <Segmented
           label={t('mapSticker.frame')}
@@ -120,6 +119,9 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
           onChange={(frame) => update({ frame })}
         />
       )}
+      {/* Up front: with it off the route leaves the card, and that is the first thing anyone looks for. */}
+      <CheckboxField label={t('mapSticker.routeOutside')} checked={sticker.routeOutside ?? false} onChange={(routeOutside) => update({ routeOutside })} />
+      {!(sticker.routeOutside ?? false) && <p className="hint">{t('mapSticker.routeOnlyHere')}</p>}
       <Segmented
         label={t('mapSticker.look')}
         showLabel
@@ -141,6 +143,7 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
         <CheckboxField label={t('mapSticker.onlyThisDay')} checked={scope.only} onChange={(only) => update({ scope: { ...scope, only } })} />
       )}
       <CheckboxField label={t('mapSticker.labels')} checked={sticker.labels ?? false} onChange={(labels) => update({ labels })} />
+      <StickerBorderFields sticker={sticker} shape={shape} update={update} from={scope.kind === 'day' && scope.day < dayCount ? null : range} day={scope.kind === 'day' ? scope.day : null} />
       <Segmented
         label={t('mapSticker.edge')}
         showLabel
@@ -190,7 +193,6 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
       <ColorField label={t('mapSticker.route')} value={sticker.route} onChange={(route) => update({ route })} />
       <ColorField label={t('mapSticker.start')} value={sticker.start} onChange={(start) => update({ start })} />
       {sticker.labels && <ColorField label={t('mapSticker.labelColor')} value={sticker.labelColor} onChange={(labelColor) => update({ labelColor })} />}
-      <CheckboxField label={t('mapSticker.routeOutside')} checked={sticker.routeOutside ?? false} onChange={(routeOutside) => update({ routeOutside })} />
       <p className="hint">{t('mapSticker.hint')}</p>
       <div className="button-row">
         <Button icon={<IconCopy />} onClick={() => duplicate(sticker.id)}>
@@ -211,6 +213,37 @@ function StickerFields({ sticker }: { sticker: MapSticker }) {
           )
         }
       />
+    </>
+  )
+}
+
+interface StickerBorderFieldsProps {
+  sticker: MapSticker
+  shape: MapStickerShape
+  update: (patch: Partial<MapStickerSettings>) => void
+  // The range shown, or null with the sticker on one day.
+  from: { start: number; end: number } | null
+  day: number | null
+}
+
+function StickerBorderFields({ sticker, shape, update, from, day }: StickerBorderFieldsProps) {
+  const { t } = useTranslation()
+  const borders = stickerBorders(sticker, shape)
+  const dayStart = useAppStore((s) => (day == null ? undefined : selectRouteDays(s)[day]?.startIdx))
+  const dayEnd = useAppStore((s) => (day == null ? undefined : selectRouteDays(s)[day]?.endIdx))
+  // The same stretch as the sticker draws, so the chips say what it dims.
+  const onDay = dayStart != null && dayEnd != null
+  const start = onDay ? dayStart : Math.floor(from?.start ?? 0)
+  const end = onDay ? dayEnd : Math.ceil(from?.end ?? Infinity)
+  const route = useRouteSlice(start, end)
+  const view = useMemo(() => routeView(route), [route])
+  const scene = useBorderScene(borders, route, view)
+  // Writing `borders` retires the old region lines for good.
+  const change = (patch: Partial<typeof borders>) => update({ borders: { ...borders, ...patch }, regionBorders: false })
+  return (
+    <>
+      <CheckboxField label={t('map.borders.label')} checked={borders.shown} onChange={(shown) => change({ shown })} />
+      {borders.shown && <BorderSettingsFields borders={borders} onChange={change} lightGround={toneOf(sticker.palette.land) === 'light'} scene={scene} names={false} />}
     </>
   )
 }

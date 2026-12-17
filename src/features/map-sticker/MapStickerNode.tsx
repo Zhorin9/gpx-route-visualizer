@@ -8,9 +8,15 @@ import { IDENTITY_TRANSFORM } from '../../store/defaults'
 import { useAppStore } from '../../store/useAppStore'
 import useSettled from '../../hooks/useSettled'
 import { renderMapImage } from '../map/maplibre'
+import { drawMapBorderMarks, mapBorderMarks } from '../map/borderMarks'
+import { currentCountries, useCountries } from '../borders/countries'
+import { borderScene, viewOf } from '../borders/scene'
+import { dimmedCodes, useBorderScene, useRouteSlice } from '../borders/useBorderScene'
+import type { LonLat } from '../borders/geo'
+import type { MapSettings } from '../map/types'
 import { provideSharpener } from '../../utils/exportElement'
 import { DEFAULT_MAP } from '../map/types'
-import { DEFAULT_MAP_STICKER, LOOK_DRAWING, STICKER_INK, resolvedShape, stickerKind, type MapSticker } from './model'
+import { DEFAULT_MAP_STICKER, LOOK_DRAWING, STICKER_INK, resolvedShape, stickerBorders, stickerKind, type MapSticker } from './model'
 import { BORDER, WINDOW_PAN_LIMIT, stickerLayout } from './layout'
 import { stageHandle } from '../../utils/exportImage'
 import type { MercatorFit } from '../../utils/gpx'
@@ -40,6 +46,34 @@ interface RenderedMap {
   fit: MercatorFit
 }
 
+// The sticker draws crossings alone, no text.
+const NO_FONTS = { data: '', title: '' }
+
+interface StickerMapWant {
+  layout: { fit: MercatorFit; H: number }
+  W: number
+  styleId: string
+  palette: MapSettings['palette']
+  bordersKey: string
+  dimmedKey: string
+  route: LonLat[]
+}
+
+// The sticker's ground: the tiles in its colours, with its borders, dimmed countries, names and crossings.
+async function renderStickerMap(want: StickerMapWant, scale: number): Promise<HTMLCanvasElement> {
+  const settings: MapSettings = { ...DEFAULT_MAP, styleId: want.styleId, palette: want.palette, labels: false, borders: { ...JSON.parse(want.bordersKey), names: false, parks: false } }
+  const fit = want.layout.fit
+  const canvas = await renderMapImage({ settings, fit, transform: IDENTITY_TRANSFORM, dimmed: JSON.parse(want.dimmedKey) }, want.W, want.layout.H, scale)
+  if (!settings.borders?.shown) return canvas
+  const view = viewOf(fit, IDENTITY_TRANSFORM, want.W, want.layout.H)
+  const { route } = want
+  const scene = borderScene(route, currentCountries().countries, view)
+  const marks = mapBorderMarks({ settings, fit, transform: IDENTITY_TRANSFORM, scene, route, parks: [], width: want.W, height: want.layout.H, unit: want.W * 1.5 })
+  const ctx = canvas.getContext('2d')
+  if (ctx) drawMapBorderMarks(ctx, marks, settings, NO_FONTS, scale)
+  return canvas
+}
+
 export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
   const kind = stickerKind(sticker.id)
   const updateMapSticker = useAppStore((s) => s.updateMapSticker)
@@ -62,10 +96,11 @@ export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
   const distanceKm = useRangeStats()?.distanceKm ?? 0
   const shape = resolvedShape(sticker.shape ?? DEFAULT_MAP_STICKER.shape, distanceKm)
   const regionPart = sticker.regionPart ?? DEFAULT_MAP_STICKER.regionPart
-  const regionBorders = sticker.regionBorders ?? DEFAULT_MAP_STICKER.regionBorders
+  const borders = stickerBorders(sticker, shape)
+  // The sticker's own stretch: its day, or the range; what it visits decides what is dimmed and crossed.
+  const route = useRouteSlice(day ? day.startIdx : lo, day ? day.endIdx : hi)
   const area = useAreaRings(track?.points, lo, hi, shape === 'country' || shape === 'region' ? shape : null, regionPart)
   const areaRings = area?.rings ?? null
-  const innerBorders = area?.innerBorders ?? null
 
   const zoom = sticker.zoom ?? 1
   const panning = usePanningSticker((p) => p.id === sticker.id)
@@ -73,21 +108,28 @@ export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
   const pan = panDraft ?? sticker.pan ?? DEFAULT_MAP_STICKER.pan
   const frame = shape === 'window' ? (sticker.frame ?? DEFAULT_MAP_STICKER.frame) : null
   const layout = useMemo(
-    () => (track ? stickerLayout({ points: track.points, lo, hi, day, parts, W, margin, areaRings, innerBorders, zoom, window: frame && { frame, pan: { x: pan.x, y: pan.y } } }) : null),
-    [track, lo, hi, W, margin, day, parts, areaRings, innerBorders, zoom, frame, pan.x, pan.y],
+    () => (track ? stickerLayout({ points: track.points, lo, hi, day, parts, W, margin, areaRings, zoom, window: frame && { frame, pan: { x: pan.x, y: pan.y } } }) : null),
+    [track, lo, hi, W, margin, day, parts, areaRings, zoom, frame, pan.x, pan.y],
   )
 
   const [map, setMap] = useState<RenderedMap | null>(null)
   const sharpShown = useRef(false)
   const { styleId, palette } = sticker
-  const current = useMemo(() => layout && { layout, W, styleId, palette }, [layout, W, styleId, palette])
+  const view = useMemo(() => (layout ? viewOf(layout.fit, IDENTITY_TRANSFORM, W, layout.H) : null), [layout, W])
+  const borderData = useBorderScene(borders, route, view)
+  const dimmedKey = JSON.stringify(dimmedCodes(borders, borderData))
+  const bordersKey = JSON.stringify(borders)
+  const countriesVersion = useCountries().version
+  const current = useMemo(
+    () => layout && { layout, W, styleId, palette, bordersKey, dimmedKey, countriesVersion, route },
+    [layout, W, styleId, palette, bordersKey, dimmedKey, countriesVersion, route],
+  )
   const wanted = useSettled(current)
   useEffect(() => {
     if (!wanted) return
     let live = true
-    const settings = { ...DEFAULT_MAP, styleId: wanted.styleId, palette: wanted.palette, labels: false }
     // Offline the sticker keeps its land colour; the route still shows.
-    renderMapImage({ settings, fit: wanted.layout.fit, transform: IDENTITY_TRANSFORM }, wanted.W, wanted.layout.H, MAP_SCALE)
+    renderStickerMap(wanted, MAP_SCALE)
       .then((canvas) => live && !sharpShown.current && setMap({ canvas, fit: wanted.layout.fit }))
       .catch(() => live && !sharpShown.current && setMap(null))
     return () => {
@@ -102,9 +144,8 @@ export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
       provideSharpener({ kind: 'element', element: kind }, async (filePxPerFramePx) => {
         const want = latest.current
         if (!want) return () => {}
-        const settings = { ...DEFAULT_MAP, styleId: want.styleId, palette: want.palette, labels: false }
         const scale = Math.min(Math.max(filePxPerFramePx, MAP_SCALE), MAX_MAP_SIDE_PX / Math.max(want.W, want.layout.H))
-        const sharp = await renderMapImage({ settings, fit: want.layout.fit, transform: IDENTITY_TRANSFORM }, want.W, want.layout.H, scale).catch(() => null)
+        const sharp = await renderStickerMap(want, scale).catch(() => null)
         if (!sharp) return () => {}
         const shown = { canvas: sharp, fit: want.layout.fit }
         let preview: RenderedMap | null = null
@@ -232,10 +273,6 @@ export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
         </Group>
       )}
       <Group listening={false} {...{ none: null, box: { clipX: 0, clipY: 0, clipWidth: W, clipHeight: H }, outline: { clipFunc: clip } }[layout.clip]}>
-      {regionBorders &&
-        layout.innerBorders.map((line, i) => (
-          <Line key={`border-${i}`} points={line} stroke={drawing.contourShare > 0 ? STICKER_INK : sticker.palette.label} strokeWidth={Math.max(W * drawing.contourShare * 0.5, W * 0.0025)} dash={[W * 0.012, W * 0.008]} lineCap="round" lineJoin="round" listening={false} perfectDrawEnabled={false} />
-        ))}
       {drawing.routeHalo &&
         legs.filter((leg) => leg.inFocus).map((leg) => (
           <Line key={`halo-${leg.id}`} points={leg.points} stroke={drawing.routeHalo ?? undefined} strokeWidth={routeWidth * 2.25} lineJoin="round" lineCap="round" listening={false} perfectDrawEnabled={false} />

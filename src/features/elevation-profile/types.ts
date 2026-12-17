@@ -24,6 +24,8 @@ export interface ProfileSettings {
   fillOpacity: number
   peak: boolean
   startFinish: boolean
+  // A dashed line where the route crosses a border, the countries' names beside it.
+  borders?: boolean
   kmTicks: boolean
   // Stretches steeper than steepGrade (percent) marked on the chart.
   steep: boolean

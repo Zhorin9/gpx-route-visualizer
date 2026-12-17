@@ -9,9 +9,11 @@ export interface ColorFieldProps {
   label: string
   value: string
   onChange: (value: string) => void
+  // A way back to the automatic colour, beside the label; shown only while the colour is the user's own.
+  reset?: { label: string; onReset: () => void } | null
 }
 
-export default function ColorField({ label, value, onChange }: ColorFieldProps) {
+export default function ColorField({ label, value, onChange, reset }: ColorFieldProps) {
   const [open, setOpen] = useState(false)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const swatchRef = useRef<HTMLButtonElement>(null)
@@ -49,7 +51,16 @@ export default function ColorField({ label, value, onChange }: ColorFieldProps) 
 
   return (
     <div className="field color-field" ref={wrapperRef}>
-      <span className="field-label">{label}</span>
+      {reset ? (
+        <div className="field-head">
+          <span className="field-label">{label}</span>
+          <button type="button" className="field-reset" onClick={reset.onReset}>
+            {reset.label}
+          </button>
+        </div>
+      ) : (
+        <span className="field-label">{label}</span>
+      )}
       <div className="color-row">
         <button
           ref={swatchRef}

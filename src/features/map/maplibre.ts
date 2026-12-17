@@ -2,7 +2,9 @@ import type { Map as MapLibreMap, MapOptions } from 'maplibre-gl'
 // Built by Vite with its imports: MapLibre would look for its worker next to its own (bundled) file.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { mapCamera } from './model/placement'
-import { buildStyle, mapFilter, type StyleJson } from './model/styles'
+import { buildStyle, mapFilter, type StyleExtras, type StyleJson } from './model/styles'
+import { currentCountries } from '../borders/countries'
+import { bordersOf, styleBorders } from '../borders/types'
 import type { MercatorFit } from '../../utils/gpx'
 import type { RouteTransform } from '../../types'
 import type { MapSettings } from './types'
@@ -23,6 +25,9 @@ export interface MapScene {
   fit: MercatorFit | null
   // Composed with the camera, so the map lies under the route as drawn.
   transform: RouteTransform
+  // ISO codes of the dimmed countries and names of the parks on the route; their shapes come from the borders' stores.
+  dimmed?: string[]
+  parkNames?: string[]
 }
 
 let scene: MapScene | null = null
@@ -72,7 +77,12 @@ async function hiddenMap(scale: number) {
   return hidden
 }
 
-export const styleKey = (s: MapSettings) => JSON.stringify([s.styleId, s.palette, s.labels, s.hillshade])
+export const styleKey = (s: MapSettings, dimmed: string[] = [], parkNames: string[] = []) => JSON.stringify([s.styleId, s.palette, s.labels, s.hillshade, styleBorders(bordersOf(s)), dimmed, parkNames])
+
+export const styleExtras = (dimmed: string[] = [], parkNames: string[] = []): StyleExtras => {
+  const all = currentCountries().countries
+  return { dimmed: all.filter((c) => dimmed.includes(c.code)), parkNames }
+}
 
 // One hidden map serves every render (the background in a file, a map sticker), so they take turns.
 let turn: Promise<unknown> = Promise.resolve()
@@ -85,9 +95,9 @@ export function renderMapImage(scene: MapScene, width: number, height: number, s
 
 async function drawMap(scene: MapScene, width: number, height: number, scale: number): Promise<HTMLCanvasElement> {
   const h = await hiddenMap(scale)
-  const key = styleKey(scene.settings)
+  const key = styleKey(scene.settings, scene.dimmed, scene.parkNames)
   if (h.styleKey !== key) {
-    h.map.setStyle(asStyle(await buildStyle(scene.settings)))
+    h.map.setStyle(asStyle(await buildStyle(scene.settings, styleExtras(scene.dimmed, scene.parkNames))))
     h.styleKey = key
   }
   const out = document.createElement('canvas')

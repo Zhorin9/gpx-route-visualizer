@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ColorField from '../fields/ColorField'
 import Button from '../ui/Button'
+import { useShallow } from 'zustand/react/shallow'
 import FileButton from '../ui/FileButton'
 import Section from '../ui/Section'
 import Segmented from '../ui/Segmented'
@@ -81,6 +82,28 @@ function GpxFileButton() {
   )
 }
 
+// A map sticker can take the route off the card (it draws its own); here, where the missing route is looked for,
+// it says so and brings it back in one step.
+function RouteHiddenNote() {
+  const { t } = useTranslation()
+  const hiding = useAppStore(useShallow((s) => s.mapStickers.filter((m) => !m.routeOutside).map((m) => m.id)))
+  if (!hiding.length) return null
+  const show = () => {
+    const s = useAppStore.getState()
+    s.startDraft()
+    for (const id of hiding) s.updateMapSticker(id, { routeOutside: true })
+    s.endDraft(true)
+  }
+  return (
+    <div className="route-hidden-note" role="status">
+      <p className="hint">{t('routeTab.hiddenBySticker', { count: hiding.length })}</p>
+      <Button size="sm" onClick={show}>
+        {t('routeTab.showOnCard')}
+      </Button>
+    </div>
+  )
+}
+
 function RoutesSection() {
   const { t } = useTranslation()
   const track = useAppStore(selectTrack)
@@ -105,6 +128,7 @@ function RoutesSection() {
   return (
     <Section title={t('routeTab.routes')}>
       {multi && <p className="hint">{t('routeTab.total', { km: formatDistance(total, 'metric', 1) })}</p>}
+      <RouteHiddenNote />
       <div className="item-list" role="listbox" aria-label={t('routeTab.routes')}>
         {rows.map((row, i) => (
           <div key={row.id} className={multi && row.id === selected?.id ? 'day-row active' : 'day-row'}>

@@ -937,6 +937,30 @@
   color: var(--text-muted);
 }
 
+/* A label with a quiet way back to the automatic value at its end. */
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.field-reset {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.field-reset:hover {
+  color: var(--text);
+}
+
 .field-row {
   display: flex;
   align-items: center;
@@ -2651,10 +2675,24 @@
   border-color: var(--text-muted);
 }
 
+.filter-chip[aria-pressed='true'],
 .filter-chip[aria-checked='true'] {
   color: var(--on-accent-soft);
   background: var(--accent-soft);
   border-color: var(--accent);
+}
+
+.filter-chip.dim-preset {
+  border-style: dashed;
+}
+
+.chip-route-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  border-radius: 50%;
 }
 
 @media (pointer: coarse) {
@@ -3211,4 +3249,12 @@
   background: none;
   border: 0;
   cursor: pointer;
+}
+
+/* In Trasa: the route is off the card because a map sticker draws it alone. */
+.route-hidden-note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
 }

@@ -1,3 +1,4 @@
+import { DEFAULT_BORDERS, type BorderSettings } from '../borders/types'
 export interface MapPalette {
   land: string
   water: string
@@ -65,6 +66,8 @@ export interface MapSettings {
   creditColor: string | null
   // Absent from documents saved before the scale bar.
   scaleBar?: ScaleBarSettings
+  // Absent from documents saved before the borders.
+  borders?: BorderSettings
 }
 
 export const DEFAULT_MAP: MapSettings = {
@@ -86,6 +89,7 @@ export const DEFAULT_MAP: MapSettings = {
   creditSize: 6,
   creditColor: null,
   scaleBar: DEFAULT_SCALE_BAR,
+  borders: DEFAULT_BORDERS,
 }
 
 export const mapIsSeeThrough = (map: MapSettings) => map.kind === 'sketch' && !map.sketch.paper

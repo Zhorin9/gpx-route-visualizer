@@ -1,3 +1,4 @@
+import { bordersOf, DEFAULT_BORDERS, type BorderSettings } from '../borders/types'
 import type { MapPalette } from '../map/types'
 import type { WindowFrame } from './shape'
 
@@ -20,8 +21,10 @@ export interface MapStickerSettings {
   pan: { x: number; y: number }
   shape: MapStickerShape
   regionPart: MapStickerRegionPart
-  // Shape 'region' with two or more regions: a dashed line between them.
+  // Shape 'region' with two or more regions: a dashed line between them. Kept for documents from before
+  // `borders`, which replaces it.
   regionBorders: boolean
+  borders?: BorderSettings
   frame: WindowFrame
   look: MapStickerLook
   edge: MapStickerEdge
@@ -44,6 +47,14 @@ export type MapStickerLookFields = Omit<MapStickerSettings, 'size' | 'margin' | 
 
 export const stickerKind = (id: number) => `${MAP_STICKER_KIND}:${id}`
 export const stickerIdOf = (kind: string): number | null => (kind.startsWith(`${MAP_STICKER_KIND}:`) ? Number(kind.slice(MAP_STICKER_KIND.length + 1)) : null)
+
+// The sticker's borders. A document from before them keeps its region lines, and only those: the lines
+// between regions on a region-shaped sticker, no names, no crossings.
+// The sticker has lines, crossings and dimming; no names and no parks.
+export function stickerBorders(s: Pick<MapStickerSettings, 'borders' | 'regionBorders'>, shape: MapStickerShape): BorderSettings {
+  if (s.borders) return { ...bordersOf(s), names: false, parks: false }
+  return s.regionBorders && shape === 'region' ? { ...DEFAULT_BORDERS, shown: true, level: 'regions', names: false, crossings: false } : DEFAULT_BORDERS
+}
 
 export const STICKER_INK = '#241a26'
 const COUNTRY_FROM_KM = 150

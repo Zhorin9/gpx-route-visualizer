@@ -63,7 +63,8 @@ const FontOption = memo(function FontOption({ family, sample, id, index, selecte
   )
 })
 
-export default function FontField({ value, onChange, sample }: { value: string; onChange: (font: string) => void; sample?: string }) {
+// `reset`: a way back to the font the field follows (the card style's), beside the label.
+export default function FontField({ value, onChange, sample, reset }: { value: string; onChange: (font: string) => void; sample?: string; reset?: { label: string; onReset: () => void } | null }) {
   const { t } = useTranslation()
   const labelId = useId()
   const listId = useId()
@@ -266,9 +267,16 @@ export default function FontField({ value, onChange, sample }: { value: string; 
 
   return (
     <div className="field">
-      <span id={labelId} className="field-label">
-        {t('fontField.font')}
-      </span>
+      <div className="field-head">
+        <span id={labelId} className="field-label">
+          {t('fontField.font')}
+        </span>
+        {reset && (
+          <button type="button" className="field-reset" onClick={reset.onReset}>
+            {reset.label}
+          </button>
+        )}
+      </div>
       <div className="font-field">
         <button
           ref={triggerRef}

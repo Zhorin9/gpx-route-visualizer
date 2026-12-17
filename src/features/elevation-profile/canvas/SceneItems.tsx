@@ -10,7 +10,7 @@ interface SceneItemsProps {
 }
 
 function SceneNode({ item, color, fontFamily, fontStyle }: Omit<SceneItemsProps, 'items'> & { item: SceneItem }) {
-  if (item.kind === 'line') return <Line points={item.points} stroke={color} strokeWidth={item.width} opacity={item.opacity} listening={false} />
+  if (item.kind === 'line') return <Line points={item.points} stroke={color} strokeWidth={item.width} opacity={item.opacity} dash={item.dash} listening={false} />
   if (item.kind === 'dot') return <Circle x={item.x} y={item.y} radius={item.radius} fill={item.fill} stroke={color} strokeWidth={3} listening={false} {...SOFT_SHADOW} />
   return (
     <Text

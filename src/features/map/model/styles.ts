@@ -1,7 +1,11 @@
+import type { Map as MapLibreMap } from 'maplibre-gl'
 import { mixHex, toneOf, type Tone } from '../../../utils/color'
 import type { GradientStyle } from '../../../types'
 import type { MapPalette, MapSettings } from '../types'
 import i18n, { type TKey } from '../../../i18n'
+import { borderColors, bordersOf, drawsBorders, drawsParks, parkColors, type BorderSettings } from '../../borders/types'
+import type { Country } from '../../borders/geo'
+import { parkNameFields } from '../../borders/parks'
 
 export interface MapStyleDef {
   id: string
@@ -146,7 +150,114 @@ function inPolish(layer: LayerJson): LayerJson {
   return { ...layer, layout: { ...layer.layout, 'text-field': POLISH_NAME } }
 }
 
-export async function buildStyle(settings: Pick<MapSettings, 'styleId' | 'palette' | 'labels' | 'hillshade'>): Promise<StyleJson> {
+// OpenFreeMap's vector tiles: the styles above use them, the satellite gets them for its borders and parks.
+const OFM_SOURCE = 'openmaptiles'
+const OFM_TILES = { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }
+const DIM_SOURCE = 'tc-dim'
+
+// In frame pixels; the preview scales them with setBorderScale so the lines keep their share of the card.
+const LINE_WIDTH: Record<string, number> = {
+  'tc-border-country-casing': 9,
+  'tc-border-country-line': 4,
+  'tc-border-region-casing': 4.5,
+  'tc-border-region-line': 2,
+  'tc-park-band': 14,
+  'tc-park-casing': 5,
+  'tc-park-line': 2,
+}
+// The band lies inside the park: half its width in from the outline.
+const PARK_BAND_OFFSET = 7
+const DASH: Record<BorderSettings['line'], number[] | null> = { dash: [3.5, 2.3], dots: [0, 2], solid: null }
+
+type BorderRank = 'country' | 'region'
+const BORDER_FILTER: Record<BorderRank, unknown> = {
+  country: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
+  region: ['all', ['==', ['get', 'admin_level'], 4], ['!=', ['get', 'maritime'], 1]],
+}
+const PARK_CLASSES = ['national_park', 'protected_area', 'nature_reserve']
+
+// Whether the borders are drawn on light ground: light maps and photos of the ground take dark ink.
+export function lightGround(settings: Pick<MapSettings, 'styleId' | 'palette'>): boolean {
+  const style = mapStyle(settings.styleId)
+  if (typeof style.url !== 'string') return true
+  return (settings.palette ? toneOf(settings.palette.land) : style.tone) === 'light'
+}
+
+function borderLayers(borders: BorderSettings, colors: { line: string; casing: string }): LayerJson[] {
+  const ranks: BorderRank[] = borders.level === 'regions' ? ['region', 'country'] : ['country']
+  const dash = DASH[borders.line]
+  return ranks.flatMap((rank) => {
+    const opacity = rank === 'region' ? 0.6 : 1
+    const common = { type: 'line', source: OFM_SOURCE, 'source-layer': 'boundary', filter: BORDER_FILTER[rank] }
+    const casing = `tc-border-${rank}-casing`
+    const line = `tc-border-${rank}-line`
+    return [
+      { ...common, id: casing, layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': colors.casing, 'line-width': LINE_WIDTH[casing], 'line-opacity': opacity * 0.75 } },
+      {
+        ...common,
+        id: line,
+        layout: { 'line-join': 'round', 'line-cap': borders.line === 'dots' ? 'round' : 'butt' },
+        paint: { 'line-color': colors.line, 'line-width': LINE_WIDTH[line], 'line-opacity': opacity, ...(dash ? { 'line-dasharray': dash } : {}) },
+      },
+    ] as LayerJson[]
+  })
+}
+
+// Only the parks the route passes through; with none found yet, an invisible layer so their tiles load.
+function parkLayers(names: string[], b: BorderSettings, light: boolean): LayerJson[] {
+  const { line: green, casing } = parkColors(b, light)
+  const common = { type: 'line', source: OFM_SOURCE, 'source-layer': 'park', layout: { 'line-join': 'round' } }
+  if (!names.length) return [{ ...common, id: 'tc-park-probe', filter: ['match', ['get', 'class'], PARK_CLASSES, true, false], paint: { 'line-opacity': 0 } }]
+  const filter = ['all', ['match', ['get', 'class'], PARK_CLASSES, true, false], ['in', ['coalesce', ...parkNameFields().map((k) => ['get', k])], ['literal', names]]]
+  const inner =
+    b.parkLook === 'band'
+      ? [{ ...common, id: 'tc-park-band', filter, paint: { 'line-color': green, 'line-width': LINE_WIDTH['tc-park-band'], 'line-offset': PARK_BAND_OFFSET, 'line-opacity': 0.2 } }]
+      : b.parkLook === 'fill'
+        ? [{ type: 'fill', source: OFM_SOURCE, 'source-layer': 'park', id: 'tc-park-fill', filter, paint: { 'fill-color': green, 'fill-opacity': 0.18 } }]
+        : []
+  return [
+    ...inner,
+    { ...common, id: 'tc-park-casing', filter, paint: { 'line-color': casing, 'line-width': LINE_WIDTH['tc-park-casing'], 'line-opacity': 0.75 } },
+    { ...common, id: 'tc-park-line', filter, paint: { 'line-color': green, 'line-width': LINE_WIDTH['tc-park-line'] } },
+  ] as LayerJson[]
+}
+
+// A paper veil over the dimmed countries: the ground stays itself, only quieter.
+function dimLayer(countries: Country[], light: boolean): { source: unknown; layer: LayerJson } {
+  const features = countries.map((c) => ({ type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: c.rings.map((r) => [r]) } }))
+  return {
+    source: { type: 'geojson', data: { type: 'FeatureCollection', features } },
+    layer: { id: 'tc-dim', type: 'fill', source: DIM_SOURCE, paint: { 'fill-color': light ? '#e9e4d6' : '#1c1c1e', 'fill-opacity': 0.5, 'fill-antialias': false } },
+  }
+}
+
+// The preview draws the map smaller than the card; widths follow so the lines look as they will in the file.
+export function setBorderScale(map: Pick<MapLibreMap, 'getLayer' | 'setPaintProperty'>, scale: number) {
+  for (const [id, width] of Object.entries(LINE_WIDTH)) if (map.getLayer(id)) map.setPaintProperty(id, 'line-width', width * scale)
+  if (map.getLayer('tc-park-band')) map.setPaintProperty('tc-park-band', 'line-offset', PARK_BAND_OFFSET * scale)
+}
+
+// The same, on a style before it is set.
+export function withBorderScale(style: StyleJson, scale: number): StyleJson {
+  if (scale === 1) return style
+  return {
+    ...style,
+    layers: style.layers.map((l) => {
+      if (!(l.id in LINE_WIDTH)) return l
+      const paint: Record<string, unknown> = { ...l.paint, 'line-width': LINE_WIDTH[l.id] * scale }
+      if (l.id === 'tc-park-band') paint['line-offset'] = PARK_BAND_OFFSET * scale
+      return { ...l, paint }
+    }),
+  }
+}
+
+// What the style takes beyond the settings: the dimmed countries' shapes and the parks on the route.
+export interface StyleExtras {
+  dimmed?: Country[]
+  parkNames?: string[]
+}
+
+export async function buildStyle(settings: Pick<MapSettings, 'styleId' | 'palette' | 'labels' | 'hillshade'> & Partial<Pick<MapSettings, 'borders'>>, extras: StyleExtras = {}): Promise<StyleJson> {
   const { url } = mapStyle(settings.styleId)
   const base = typeof url === 'string' ? await fetchStyle(url) : url
   // A photo of the ground has no layers to repaint.
@@ -171,13 +282,35 @@ export async function buildStyle(settings: Pick<MapSettings, 'styleId' | 'palett
     }
     layers = at < 0 ? [...layers, shade] : [...layers.slice(0, at), shade, ...layers.slice(at)]
   }
+  const borders = bordersOf(settings)
+  if (borders.shown) {
+    const light = lightGround(settings)
+    const added: LayerJson[] = []
+    if (extras.dimmed?.length) {
+      const dim = dimLayer(extras.dimmed, light)
+      sources[DIM_SOURCE] = dim.source
+      added.push(dim.layer)
+    }
+    if (drawsParks(borders)) added.push(...parkLayers(extras.parkNames ?? [], borders, light))
+    if (borders.level !== 'none') {
+      // Ours replace the style's own, so there are never two lines.
+      layers = layers.filter((l) => l['source-layer'] !== 'boundary')
+      if (drawsBorders(borders)) added.push(...borderLayers(borders, borderColors(borders, light)))
+    }
+    if (added.some((l) => l.source === OFM_SOURCE)) sources[OFM_SOURCE] ??= OFM_TILES
+    // Over the ground, roads and water; under the names.
+    const at = layers.findIndex((l) => l.type === 'symbol')
+    layers = at < 0 ? [...layers, ...added] : [...layers.slice(0, at), ...added, ...layers.slice(at)]
+  }
   return { ...base, sources, layers }
 }
 
-export function creditFor(settings: Pick<MapSettings, 'styleId' | 'hillshade'> & Partial<Pick<MapSettings, 'kind'>>): string {
+export function creditFor(settings: Pick<MapSettings, 'styleId' | 'hillshade'> & Partial<Pick<MapSettings, 'kind' | 'borders'>>): string {
   // The sketch is drawn from OpenFreeMap's tiles too.
   if (settings.kind === 'sketch') return OFM_CREDIT
-  const credit = mapStyle(settings.styleId).credit
+  const style = mapStyle(settings.styleId)
+  // The satellite's borders come from OpenFreeMap's tiles.
+  const credit = typeof style.url !== 'string' && (drawsBorders(bordersOf(settings)) || drawsParks(bordersOf(settings))) ? `${style.credit}, ${OFM_CREDIT}` : style.credit
   return settings.hillshade ? `${credit}, ${HILLSHADE_CREDIT}` : credit
 }
 

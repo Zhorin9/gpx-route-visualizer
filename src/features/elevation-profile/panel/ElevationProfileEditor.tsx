@@ -1,3 +1,4 @@
+import { useRouteCrossings } from '../../borders/useRouteCrossings'
 import { useTranslation } from 'react-i18next'
 import CheckboxField from '../../../components/fields/CheckboxField'
 import ColorField from '../../../components/fields/ColorField'
@@ -119,6 +120,7 @@ function ElevationProfileSettings() {
       <h6 className="subhead">{t('elevationProfile.markings')}</h6>
       <CheckboxField label={t('elevationProfile.peak')} checked={settings.peak} onChange={(peak) => updateProfile({ peak })} />
       <CheckboxField label={t('elevationProfile.startFinish')} checked={settings.startFinish} onChange={(startFinish) => updateProfile({ startFinish })} />
+      <ProfileBordersField on={!!settings.borders} onChange={(borders) => updateProfile({ borders })} />
       <CheckboxField label={t('elevationProfile.ticks', { unit: distanceUnit(units) })} checked={settings.kmTicks} onChange={(kmTicks) => updateProfile({ kmTicks })} />
       <CheckboxField label={t('elevationProfile.steep')} checked={settings.steep} onChange={(steep) => updateProfile({ steep })} />
       {settings.steep && (
@@ -221,6 +223,19 @@ export default function ElevationProfileEditor() {
         </button>
       </Section>
       <ElevationProfileAdvanced />
+    </>
+  )
+}
+
+function ProfileBordersField({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useTranslation()
+  const { crossings, status } = useRouteCrossings(on)
+  return (
+    <>
+      <CheckboxField label={t('elevationProfile.borders')} checked={on} onChange={onChange} />
+      {on && status === 'loading' && <p className="hint">{t('map.borders.loading')}</p>}
+      {on && status === 'error' && <p className="hint">{t('map.borders.failed')}</p>}
+      {on && status === 'ready' && !crossings.length && <p className="hint">{t('elevationProfile.noCrossings')}</p>}
     </>
   )
 }

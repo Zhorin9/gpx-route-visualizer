@@ -8,14 +8,19 @@ import { useTrackFit } from '../../../store/selectors'
 import { selectSeed } from '../../../store/derived'
 import { useAppStore } from '../../../store/useAppStore'
 import { ensureFontLoaded } from '../../../utils/fonts'
-import { asStyle, loadMapLibre, publishMapScene, styleKey } from '../maplibre'
+import { asStyle, loadMapLibre, publishMapScene, styleExtras, styleKey } from '../maplibre'
 import { mapCamera } from '../model/placement'
 import { grainCss, vignetteCss } from '../model/mood'
-import { buildStyle, mapFilter } from '../model/styles'
+import { buildStyle, mapFilter, setBorderScale, withBorderScale } from '../model/styles'
 import { drawSketch } from '../sketch/draw'
 import { sketchFrame } from '../sketch/frame'
 import { drawnTone } from '../store'
 import { mapIsSeeThrough } from '../types'
+import BorderOverlay from './BorderOverlay'
+import { parkKey, parksOnRoute } from '../../borders/parks'
+import { addParks, useParks } from '../../borders/scene'
+import { dimmedCodes, useBorderScene, useMapView, useRouteLonLat } from '../../borders/useBorderScene'
+import { bordersOf, drawsParks } from '../../borders/types'
 
 function LiveMap({ previewScale }: { previewScale: number }) {
   const { t } = useTranslation()
@@ -32,7 +37,18 @@ function LiveMap({ previewScale }: { previewScale: number }) {
   const { w, h } = FORMATS[aspectKey]
   const width = w * slideCount
 
-  useLayoutEffect(() => publishMapScene({ settings, fit, transform }))
+  const borders = bordersOf(settings)
+  const route = useRouteLonLat()
+  const view = useMapView(fit, transform, width, h)
+  const scene = useBorderScene(borders, route, view)
+  const dimmedKey = JSON.stringify(dimmedCodes(borders, scene))
+  const dimmed = useMemo(() => JSON.parse(dimmedKey) as string[], [dimmedKey])
+  const rk = parkKey(route)
+  const parks = useParks(rk)
+  const parkNamesKey = JSON.stringify(parks.map((p) => p.name))
+  const parkNames = useMemo(() => JSON.parse(parkNamesKey) as string[], [parkNamesKey])
+
+  useLayoutEffect(() => publishMapScene({ settings, fit, transform, dimmed, parkNames }))
   useEffect(() => () => publishMapScene(null), [])
 
   useEffect(() => {
@@ -54,27 +70,53 @@ function LiveMap({ previewScale }: { previewScale: number }) {
 
   // The style depends on these settings only; dimming and blur are CSS.
   const { styleId, palette, labels, hillshade } = settings
-  const key = styleKey(settings)
+  const key = styleKey(settings, dimmed, parkNames)
+  const scaleRef = useRef(previewScale)
+  useLayoutEffect(() => {
+    scaleRef.current = previewScale
+  })
   useEffect(() => {
     if (!map) return
     let stale = false
-    buildStyle({ styleId, palette, labels, hillshade }).then(
+    buildStyle({ styleId, palette, labels, hillshade, borders: settings.borders }, styleExtras(dimmed, parkNames)).then(
       (style) => {
         if (stale) return
-        map.setStyle(asStyle(style))
-        map.once('idle', () => setShown(key))
+        map.setStyle(asStyle(withBorderScale(style, scaleRef.current)))
+        map.once('idle', () => {
+          // The preview may have been resized while the style loaded, when setBorderScale could not reach it.
+          setBorderScale(map, scaleRef.current)
+          setShown(key)
+        })
       },
       () => !stale && setFailed(key),
     )
     return () => {
       stale = true
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the key holds the borders, the dimmed countries and the parks
   }, [map, key, styleId, palette, labels, hillshade])
+
+  // Which parks the route passes through, read from the tiles once they are drawn.
+  const findsParks = drawsParks(borders)
+  useEffect(() => {
+    if (!map || !findsParks || !route.length) return
+    const find = () => {
+      if (!map.getSource('openmaptiles')) return
+      addParks(rk, parksOnRoute(map.querySourceFeatures('openmaptiles', { sourceLayer: 'park' }) as never, route))
+    }
+    map.on('idle', find)
+    return () => {
+      map.off('idle', find)
+    }
+  }, [map, findsParks, route, rk])
 
   // Resizing rebuilds the map's canvas, so only when the frame's size changes; moving it is cheap.
   useEffect(() => {
     map?.resize()
   }, [map, width, h, previewScale])
+  useEffect(() => {
+    if (map?.isStyleLoaded()) setBorderScale(map, previewScale)
+  }, [map, previewScale])
   const { center, zoom, bearing } = mapCamera(fit, transform, { x: width / 2, y: h / 2 }, previewScale)
   const [lon, lat] = center
   useEffect(() => {
@@ -158,6 +200,7 @@ export default function MapUnderlay({ previewScale }: { previewScale: number }) 
       </div>
       {vignette && <div className="map-mood" style={vignette} />}
       {grain && <div className="map-mood" style={grain} />}
+      <BorderOverlay previewScale={previewScale} />
     </div>
   )
 }
