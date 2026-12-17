@@ -5,6 +5,7 @@ import { IMAGE_ONLY, UI_ONLY, stageHandle } from '../../utils/exportImage'
 import { reflowTo } from '../../utils/reflow'
 import i18n from '../../i18n'
 import { newCanvas } from '../../utils/image'
+import { exactPixelRatio } from '../../utils/math'
 import { slideBox } from '../../utils/wrappers'
 import type { AspectKey } from '../../types'
 
@@ -84,9 +85,12 @@ export async function beginStageFrames({ video = false }: { video?: boolean } = 
       const below = await underlay?.(FORMATS[aspectKey].w * slides.length, FORMATS[aspectKey].h, scale)
       const uiNodes = [...stage.find(`.${UI_ONLY}`), ...(video ? stage.find(`.${IMAGE_ONLY}`) : [])].filter((n) => n.visible())
       uiNodes.forEach((n) => n.hide())
-      // The stage is drawn at preview size; pixelRatio scales it back up. The ratio is fractional,
-      // so the canvas can come out a pixel short — render a hair larger; callers crop to the exact size.
-      const pixelRatio = ((FORMATS[aspectKey].w * scale * slides.length) / stage.width()) * 1.0001
+      // The stage is drawn at preview size; pixelRatio scales it back up to exactly the ribbon's pixels, so every
+      // slide starts on a whole pixel and callers crop it cleanly.
+      const pixelRatio = exactPixelRatio(
+        { w: stage.width(), h: stage.height() },
+        { w: Math.round(FORMATS[aspectKey].w * scale * slides.length), h: Math.round(FORMATS[aspectKey].h * scale) },
+      )
       const canvas = stage.toCanvas({ pixelRatio })
       uiNodes.forEach((n) => n.show())
       if (!below) return canvas
