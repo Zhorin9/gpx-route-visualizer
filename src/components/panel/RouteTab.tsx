@@ -1,3 +1,5 @@
+import PinPhotosButton from '../place/PinPhotosButton'
+import SpreadPhotosButton from '../place/SpreadPhotosButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ColorField from '../fields/ColorField'
@@ -239,6 +241,8 @@ function PoiSection() {
           {t('placeEditor.scatter')}
         </Button>
       )}
+      <PinPhotosButton />
+      <SpreadPhotosButton block />
     </Section>
   )
 }

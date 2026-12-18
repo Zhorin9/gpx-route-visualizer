@@ -53,6 +53,7 @@ export const INITIAL_DOCUMENT: DocumentState = {
   chatStickers: [],
   sections: [],
   layerOrder: [],
+  cameraClocks: {},
 }
 
 export const DOCUMENT_KEYS = Object.keys(INITIAL_DOCUMENT) as (keyof DocumentState)[]

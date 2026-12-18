@@ -1,5 +1,7 @@
 import type { PhotoGeo } from '../types'
 
+const MAKE = 0x010f
+const MODEL = 0x0110
 const EXIF_IFD = 0x8769
 const GPS_IFD = 0x8825
 const DATE_TIME_ORIGINAL = 0x9003
@@ -55,6 +57,14 @@ export function parseExifDate(value: string, offset?: string): number | undefine
   return Number.isFinite(t) ? t : undefined
 }
 
+// "FUJIFILM X-T30", "Canon EOS R6" (not "Canon Canon EOS R6"): the photos of one camera share one clock.
+export function cameraName(make: string | undefined, model: string | undefined): string | undefined {
+  const m = make?.trim() ?? ''
+  const n = model?.trim() ?? ''
+  if (!n) return m || undefined
+  return m && !n.toLowerCase().startsWith(m.toLowerCase().split(/\s+/)[0]) ? `${m} ${n}` : n
+}
+
 export function parseExif(buffer: ArrayBuffer): PhotoGeo {
   const view = new DataView(buffer)
   if (view.byteLength < 4 || view.getUint16(0) !== 0xffd8) return {}
@@ -74,6 +84,8 @@ function parseTiff(view: DataView, tiff: number): PhotoGeo {
   const little = view.getUint16(tiff) === 0x4949
   const ifd0 = readIfd(view, tiff, view.getUint32(tiff + 4, little), little)
   const out: PhotoGeo = {}
+  const camera = cameraName(ascii(view, ifd0.get(MAKE)), ascii(view, ifd0.get(MODEL)))
+  if (camera) out.camera = camera
 
   const exifAt = pointer(view, ifd0.get(EXIF_IFD), little)
   if (exifAt !== undefined) {

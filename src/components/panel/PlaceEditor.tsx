@@ -1,6 +1,6 @@
+import SpreadPhotosButton from '../place/SpreadPhotosButton'
 import { useTranslation } from 'react-i18next'
 import SliderField from '../fields/SliderField'
-import SelectField from '../fields/SelectField'
 import ColorField from '../fields/ColorField'
 import CheckboxField from '../fields/CheckboxField'
 import TextField from '../fields/TextField'
@@ -48,14 +48,43 @@ function PointPhoto({ waypoint }: { waypoint: Waypoint }) {
   const scatterPointTilts = useAppStore((s) => s.scatterPointTilts)
   const anyOwnLook = useAppStore((s) => s.waypoints.some((w) => w.look))
   const loadPhotoFiles = useAppStore((s) => s.loadPhotoFiles)
-  const options: SelectOption[] = [{ value: '', label: t('placeEditor.noPhoto') }, ...photos.map((p) => ({ value: String(p.id), label: p.name }))]
   const has = photos.some((p) => p.id === waypoint.photoId)
   const crop = waypoint.photoCrop ?? DEFAULT_SLOT_CROP
   const look = pointLook(waypoint, pointStyle)
   return (
     <>
       {photos.length > 0 && (
-        <SelectField label={t('placeEditor.photo')} value={has ? String(waypoint.photoId) : ''} options={options} onChange={(v) => updateWaypoint(waypoint.id, { photoId: v ? Number(v) : undefined, photoCrop: undefined })} />
+        <div className="field">
+          <span className="field-label" id={`place-photo-${waypoint.id}`}>
+            {t('placeEditor.photo')}
+          </span>
+          {/* Thumbnails, not file names: IMG_4821.jpg says nothing about what is on it. */}
+          <div className="place-photo-picker" role="radiogroup" aria-labelledby={`place-photo-${waypoint.id}`}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!has}
+              className="place-photo-none"
+              onClick={() => updateWaypoint(waypoint.id, { photoId: undefined, photoCrop: undefined })}
+            >
+              {t('placeEditor.noPhoto')}
+            </button>
+            {photos.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={p.id === waypoint.photoId}
+                aria-label={p.name}
+                title={p.name}
+                onClick={() => p.id !== waypoint.photoId && updateWaypoint(waypoint.id, { photoId: p.id, photoCrop: undefined })}
+              >
+                <img src={p.thumb} alt="" draggable={false} />
+              </button>
+            ))}
+          </div>
+          <p className="hint">{t('placeEditor.dragHint')}</p>
+        </div>
       )}
       <FileButton accept="image/*" icon={<IconImage />} onFiles={(files) => files?.length && void loadPhotoFiles([files[0]], { waypoint: waypoint.id })}>
         {has ? t('placeEditor.changePhoto') : t('placeEditor.addPhoto')}
@@ -215,6 +244,7 @@ export default function PlaceEditor({ id }: { id: number }) {
       </Section>
       <Section title={t('placeEditor.photoSection')}>
         <PointPhoto waypoint={selected} />
+        <SpreadPhotosButton block />
       </Section>
     </>
   )

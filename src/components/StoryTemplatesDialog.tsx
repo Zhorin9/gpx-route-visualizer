@@ -68,13 +68,14 @@ export default function StoryTemplatesDialog({ onClose }: { onClose: () => void 
   const applyStoryTemplate = useAppStore((s) => s.applyStoryTemplate)
   const showToast = useAppStore((s) => s.showToast)
   const breaks = useDayBreaks()
+  const clocks = useAppStore((s) => s.cameraClocks)
   const route = seriesRoute(useAppStore((s) => selectTrack(s)?.points ?? null), breaks)
   const [picked, setPicked] = useState<StoryTemplateId>('activity')
   const { t } = useTranslation()
 
   // A format without a carousel switches to the feed's 4:5 on apply, so the preview already shows it.
   const { w, h } = FORMATS[FORMATS[aspectKey].carousel ? aspectKey : '4:5']
-  const plans = new Map(STORY_TEMPLATES.map((tpl) => [tpl.id, planStory(tpl, { photos, frame: slides[0], mode, route, dayBreaks: breaks, w, h })]))
+  const plans = new Map(STORY_TEMPLATES.map((tpl) => [tpl.id, planStory(tpl, { photos, frame: slides[0], mode, route, dayBreaks: breaks, clocks, w, h })]))
   const replacing = slides.length > 1
 
   return (

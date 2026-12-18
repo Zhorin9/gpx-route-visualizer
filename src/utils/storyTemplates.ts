@@ -1,6 +1,7 @@
 import i18n, { type TKey } from '../i18n'
 import { layoutDef, layoutFits } from './layouts'
 import { clamp } from './math'
+import { NO_CLOCKS, type CameraClocks } from './photoClock'
 import { DEFAULT_FIGURES, MAX_EXPORT_SLIDES, kindBlocker, matchGeo, newSlide, type SeriesRoute } from './series'
 import type { LayoutKey, Photo, ProjectMode, Slide, SlideKind, SummaryFigure, SummaryStyle } from '../types'
 
@@ -126,12 +127,12 @@ function localDay(time: number): string {
 
 // A day is a part of the route (one GPX file) where the photo was taken; without parts, its date.
 // Photos with neither join the day before them.
-export function groupByDay(photos: readonly Photo[], route: SeriesRoute | null, dayBreaks: readonly number[]): Photo[][] {
+export function groupByDay(photos: readonly Photo[], route: SeriesRoute | null, dayBreaks: readonly number[], clocks: CameraClocks = NO_CLOCKS): Photo[][] {
   const groups: { key: string; photos: Photo[] }[] = []
   for (const photo of photos) {
     let key: string | null = null
     if (route && dayBreaks.length) {
-      const place = matchGeo(route.points, photo.geo)
+      const place = matchGeo(route.points, photo.geo, clocks)
       if (place) key = `part:${dayBreaks.filter((b) => b <= place.index).length}`
     }
     if (key === null && photo.geo?.time !== undefined) key = `date:${localDay(photo.geo.time)}`
@@ -152,7 +153,7 @@ function chronologicalRuns(beat: StoryBeat, photos: Photo[], room: number, input
   const { min, max } = beat.repeat ?? { min: 1, max: 1 }
   const limit = Math.min(max, room)
   if (beat.byDay) {
-    const days = groupByDay(photos, input.route, input.dayBreaks)
+    const days = groupByDay(photos, input.route, input.dayBreaks, input.clocks)
     const counts = days.map((day) => slidesFor(day.length, 1, MAX_DAY_SLIDES))
     if (days.length > 1 && counts.reduce((a, b) => a + b, 0) <= limit) return days.flatMap((day, i) => splitEven(day, counts[i]))
   }
@@ -166,6 +167,8 @@ export interface StoryInput {
   mode: ProjectMode | null
   route: SeriesRoute | null
   dayBreaks: readonly number[]
+  // The cameras' clocks set right; unset: as the files say.
+  clocks?: CameraClocks
   w: number
   h: number
 }

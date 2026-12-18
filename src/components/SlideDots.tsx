@@ -13,11 +13,12 @@ export default function SlideDots({ projected, transform }: { projected: ArrayLi
   const slides = useAppStore((s) => s.slides)
   const photos = useAppStore((s) => s.photos)
   const points = useAppStore((s) => selectTrack(s)?.points ?? null)
+  const clocks = useAppStore((s) => s.cameraClocks)
   const color = useAppStore((s) => s.routeStyle.color)
   const font = useAppStore((s) => s.statsStyle.fontFamily)
   useAppStore((s) => s.fontsVersion)
   if (slides.length < 2) return null
-  const dots = mapDots(slides, new Map(photos.map((p) => [p.id, p])), points)
+  const dots = mapDots(slides, new Map(photos.map((p) => [p.id, p])), points, clocks)
 
   return (
     <Group listening={false}>

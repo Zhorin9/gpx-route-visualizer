@@ -59,6 +59,19 @@ export function placeLayout(waypoint: Waypoint, photo: Photo | undefined, style:
   return waypoint.leaderEnabled === false ? { ...layout, leader: null } : layout
 }
 
+// What the label covers, around its own origin (the dot plus dx/dy): the photo and the name beside it.
+export function labelBox(layout: PlaceLayout, waypoint: Waypoint): Box | null {
+  const parts: Box[] = []
+  if (layout.marker) parts.push(layout.leader?.box ?? { x: 0, y: layout.marker.top, ...layout.marker.Marker.size(layout.marker.width) })
+  if (!layout.nameOnMarker && (iconLabel(waypoint) || isNamed(waypoint))) parts.push(layout.name)
+  if (!parts.length) return null
+  const minX = Math.min(...parts.map((b) => b.x))
+  const minY = Math.min(...parts.map((b) => b.y))
+  const maxX = Math.max(...parts.map((b) => b.x + b.w))
+  const maxY = Math.max(...parts.map((b) => b.y + b.h))
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY }
+}
+
 function layoutParts(waypoint: Waypoint, photo: Photo | undefined, style: PointStyle): PlaceLayout {
   if (iconLabel(waypoint)) {
     const size = waypoint.iconSize ?? DEFAULT_ICON_SIZE

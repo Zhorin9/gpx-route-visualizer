@@ -8,6 +8,7 @@ import { styleColoring, type RouteColoring } from '../core/route/coloring'
 import { useStickerColor } from '../store/selectors'
 import { routeDecorations, routeLabelLayers, useProvidedColoring, useWorldView } from '../core/route/providers'
 import RoutePainter from '../core/route/RoutePainter'
+import { routeScene } from '../core/route/scene'
 import { useRouteGeometry } from '../core/route/useRouteGeometry'
 import { composeView, steadyStyle } from '../core/route/view'
 import { useProjectedTrack } from '../store/selectors'
@@ -100,6 +101,16 @@ function RouteGroup() {
 
   const groupRef = useRef<Konva.Group>(null)
   const transformerRef = useRef<Konva.Transformer>(null)
+
+  // Drops from the photo pool and "spread the photos" read the route as drawn.
+  useEffect(() => {
+    if (!projected) return
+    const scene = { projected, transform, range }
+    routeScene.current = scene
+    return () => {
+      if (routeScene.current === scene) routeScene.current = null
+    }
+  }, [projected, transform, range])
 
   function handleHitClick(e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
     if (!adding || !projected || !groupRef.current) return

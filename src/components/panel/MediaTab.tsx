@@ -1,3 +1,4 @@
+import CameraClockSection from './CameraClockSection'
 import { useState } from 'react'
 import SliderField from '../fields/SliderField'
 import ColorField from '../fields/ColorField'
@@ -156,6 +157,7 @@ export default function MediaTab() {
     <>
       {seriesSlide}
       <PhotoPool />
+      {!collageMode && <CameraClockSection />}
       {!collageMode && carouselSection}
 
       {!panorama && (

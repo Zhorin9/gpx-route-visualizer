@@ -162,8 +162,9 @@ function ImageExport() {
   const proofsDone = FORMAT_ORDER.filter((f) => proofs[f]).length
   const proofing = exporting && !downloading && proofsDone < FORMAT_ORDER.length
   const waypoints = useAppStore((s) => s.waypoints)
+  const clocks = useAppStore((s) => s.cameraClocks)
   const missing = missingInUse(photos, slides, waypoints).length
-  const warnings = [...(missing ? [t('session.exportMissing', { count: missing })] : []), ...seriesWarnings(slides, new Map(photos.map((p) => [p.id, p])), points)]
+  const warnings = [...(missing ? [t('session.exportMissing', { count: missing })] : []), ...seriesWarnings(slides, new Map(photos.map((p) => [p.id, p])), points, clocks)]
   const zipped = fileNames.length > 1
   const summary = !hasContent
     ? t('exportTab.noContent')
