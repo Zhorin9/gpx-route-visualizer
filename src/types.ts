@@ -216,6 +216,9 @@ export interface Waypoint {
   iconAsLabel?: boolean
   // Unset: DEFAULT_ICON_SIZE.
   iconSize?: number
+  // Put on the route by "pin photos to the route": by the photo's time (moves when the camera's clock is set) or its GPS.
+  // Moving the dot or swapping the photo by hand takes it off.
+  pinnedBy?: 'time' | 'gps'
 }
 
 // 'label': no photo, the name alone over a rule.
@@ -425,6 +428,8 @@ export interface PhotoGeo {
   lon?: number
   // Epoch ms. EXIF keeps the camera's wall clock; without an offset tag it is read as local time.
   time?: number
+  // Make and model from EXIF ("FUJIFILM X-T30"): the project's clock offsets are kept per camera. Unset: unknown camera.
+  camera?: string
 }
 
 // fill: covers the slot, centred; fit: the whole photo over a blurred copy; manual: covers it,

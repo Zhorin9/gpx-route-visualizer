@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { Group, Layer, Shape } from 'react-konva'
 import useSlideScene from '../hooks/useSlideScene'
+import { useAppStore } from '../store/useAppStore'
 import { useRibbon } from '../store/selectors'
 import { drawDataSlide, drawOverlays } from '../utils/drawSlide'
 import { slideKind, slidePlace } from '../utils/series'
@@ -21,13 +22,14 @@ function SlideShape({ index, x, draw }: { index: number; x: number; draw: (ctx: 
 function SeriesLayer() {
   const panorama = useRibbon()
   const { projectLook: look, ...scene } = useSlideScene()
+  const clocks = useAppStore((s) => s.cameraClocks)
   if (panorama || scene.slides.length < 2) return null
   const points = scene.route?.points ?? null
 
   const drawn = (slide: Slide, i: number) => {
     const full = { ...scene, look: slide.ownLook ?? look }
     if (slideKind(slide) !== 'photos') return <SlideShape key={i} index={i} x={i * scene.w} draw={(ctx) => drawDataSlide(ctx, slide, full)} />
-    const place = slide.overlays ? slidePlace(slide, scene.photos, points) : null
+    const place = slide.overlays ? slidePlace(slide, scene.photos, points, clocks) : null
     if (!place || (!slide.overlays?.marker && slide.overlays?.miniMap === 'off')) return null
     return <SlideShape key={i} index={i} x={i * scene.w} draw={(ctx) => drawOverlays(ctx, slide, full, place.index)} />
   }

@@ -68,6 +68,7 @@ import type { ProfileSlice } from '../features/elevation-profile/store'
 import type { ProfileSettings } from '../features/elevation-profile/types'
 import type { TravelSlice } from '../features/travel/store'
 import type { StoryTemplateId } from '../utils/storyTemplates'
+import type { CameraClocks } from '../utils/photoClock'
 
 export interface PhotoRequest {
   slide: number
@@ -77,6 +78,12 @@ export interface PhotoRequest {
 }
 
 // Everything undo/redo covers — the user's composition, not UI chrome.
+export interface PhotoPin {
+  photoId: number
+  trackPos: number
+  pinnedBy: 'time' | 'gps'
+}
+
 export interface DocumentState {
   aspectKey: AspectKey
   routeStyle: RouteStyle
@@ -131,6 +138,8 @@ export interface DocumentState {
   // Stretches picked out on the route (climbs, a gravel road), on whole-track indices.
   sections: TrackSection[]
   layerOrder: string[]
+  // Per camera, ms added to its photos' EXIF time (time zone, a clock running late).
+  cameraClocks: CameraClocks
 }
 
 // undo and redo are the history's own; anything else brings its handler.
@@ -356,6 +365,10 @@ export interface ElementsSlice {
   addRouteCaptions: () => void
   // New label offsets from a layout of the places (labels moved apart), in one undo step.
   spreadWaypointLabels: (layout: (waypoints: Waypoint[]) => Map<number, { dx: number; dy: number }>) => void
+  // New places for photos matched to the route, then the labels laid out by `layout`, all in one undo step.
+  pinPhotoWaypoints: (pins: PhotoPin[], layout?: (waypoints: Waypoint[]) => Map<number, { dx: number; dy: number }>) => void
+  // Sets a camera's clock (ms added to its EXIF times; 0 clears it); places pinned by time follow.
+  setCameraClock: (camera: string, offset: number) => void
   updateWaypoint: (id: number, patch: Partial<Waypoint>) => void
   updatePointStyle: (patch: Partial<PointStyle>) => void
   deleteWaypoint: (id: number) => void

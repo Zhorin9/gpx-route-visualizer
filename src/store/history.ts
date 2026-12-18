@@ -33,6 +33,8 @@ const STEP_LABELS: Record<string, TKey> = {
   'waypoint:captions': 'history.waypointCaptions',
   'waypoint:addPhoto': 'history.waypointAddPhoto',
   'waypoint:spread': 'history.waypointSpread',
+  'waypoint:pinPhotos': 'history.waypointPinPhotos',
+  'camera:clock': 'history.cameraClock',
   'dataColor:palette': 'history.dataColorPalette',
   'route:load': 'history.routeLoad',
   mode: 'history.mode',

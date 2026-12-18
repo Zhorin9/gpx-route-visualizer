@@ -1,3 +1,4 @@
+import PinPhotosButton from '../place/PinPhotosButton'
 import SpreadPhotosButton from '../place/SpreadPhotosButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -233,6 +234,7 @@ function PoiSection() {
       <Button pressed={adding} icon={<IconPlus />} block onClick={() => setAddingWaypoint(!adding)}>
         {adding ? t('common.cancel') : t('routeTab.addPoint')}
       </Button>
+      <PinPhotosButton />
       <SpreadPhotosButton block />
     </Section>
   )

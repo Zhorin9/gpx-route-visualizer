@@ -140,7 +140,7 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
         if (target && 'waypoint' in target) {
           const photoId = ids[0]
           // The same photo brought back keeps its crop.
-          return { photos, waypoints: s.waypoints.map((w) => (w.id === target.waypoint && w.photoId !== photoId ? { ...w, photoId, photoCrop: undefined } : w)) }
+          return { photos, waypoints: s.waypoints.map((w) => (w.id === target.waypoint && w.photoId !== photoId ? { ...w, photoId, photoCrop: undefined, pinnedBy: undefined } : w)) }
         }
         if (target) {
           const photoId = ids[0]

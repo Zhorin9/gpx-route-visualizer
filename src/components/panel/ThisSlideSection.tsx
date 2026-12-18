@@ -88,8 +88,9 @@ function PhotoSlideFields({ slide, index }: { slide: Slide; index: number }) {
   const { t } = useTranslation()
   const updateSlide = useAppStore((s) => s.updateSlide)
   const { route, photos, units } = useSlideScene()
+  const clocks = useAppStore((s) => s.cameraClocks)
   const [applying, setApplying] = useState(false)
-  const place = slidePlace(slide, photos, route?.points ?? null)
+  const place = slidePlace(slide, photos, route?.points ?? null, clocks)
   const overlays = slide.overlays ?? DEFAULT_OVERLAYS
   const photo = photos.get(slide.slots[0]?.photoId ?? -1)
   const crop = slide.slots[0]?.crop ?? 'fill'

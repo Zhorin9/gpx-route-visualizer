@@ -19,6 +19,7 @@ import PhotoLayer from './PhotoLayer'
 import SeriesLayer from './SeriesLayer'
 import { PHOTO_DRAG_TYPE } from './panel/PhotoPool'
 import MapDropHint from './place/MapDropHint'
+import { offerClockSync } from './place/clockSync'
 import { dropOnMap, sameTarget, type MapDropTarget } from './place/mapDrop'
 import SlotToolbar from './SlotToolbar'
 import ElementToolbar from './ElementToolbar'
@@ -166,8 +167,10 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
       if (photoId) updateWaypoint(onMap.id, { photoId: Number(photoId), photoCrop: undefined })
       else void loadPhotoFiles([images[0]], { waypoint: onMap.id })
       select({ kind: 'waypoint', id: onMap.id })
-    } else if (photoId) addPhotoWaypoint(onMap.pos, Number(photoId))
-    else void loadPhotoFiles([images[0]], { trackPos: onMap.pos })
+    } else if (photoId) {
+      addPhotoWaypoint(onMap.pos, Number(photoId))
+      offerClockSync(Number(photoId), onMap.pos)
+    } else void loadPhotoFiles([images[0]], { trackPos: onMap.pos })
   }
 
   const dragRect = dragSlot ? slotOnRibbon(slotsBySlide[dragSlot.slide][dragSlot.index], dragSlot.slide) : null
