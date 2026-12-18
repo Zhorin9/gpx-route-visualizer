@@ -85,6 +85,15 @@ describe('project record', () => {
     const record = projectRecord({ ...state(), markers }, 'p', 'n', 0)
     expect(restoredDocument(JSON.parse(JSON.stringify(record))).markers).toEqual(markers)
   })
+
+  it("keeps a place's own look and lean through a save, and opens an older place without one", () => {
+    const own = { ...place(1, 'Rysy', 7), look: { marker: 'polaroid' as const, size: 'L' as const, tilt: 8 } }
+    const record = projectRecord({ ...state(), waypoints: [own, place(2, 'Hala')], pointStyle: { marker: 'circle', size: 'S', tilt: -4 } }, 'p', 'n', 0)
+    const restored = restoredDocument(JSON.parse(JSON.stringify(record)))
+    expect(restored.waypoints[0].look).toEqual({ marker: 'polaroid', size: 'L', tilt: 8 })
+    expect(restored.waypoints[1].look).toBeUndefined()
+    expect(restored.pointStyle).toEqual({ marker: 'circle', size: 'S', tilt: -4 })
+  })
 })
 
 describe('project file', () => {
