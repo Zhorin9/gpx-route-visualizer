@@ -1,3 +1,4 @@
+import SpreadPhotosButton from '../place/SpreadPhotosButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import TextField from '../fields/TextField'
@@ -229,9 +230,12 @@ function ElementsList() {
         {canvasElements().map((def) => def.useShowAgain && <ShowAgainButton key={def.kind} def={def} useShowAgain={def.useShowAgain} />)}
       </div>
       {hasRoute && (
-        <Button size="sm" variant="ghost" icon={<IconPlus />} onClick={addRouteCaptions}>
-          {t('elementsTab.routeCaptions')}
-        </Button>
+        <div className="button-row">
+          <Button size="sm" variant="ghost" icon={<IconPlus />} onClick={addRouteCaptions}>
+            {t('elementsTab.routeCaptions')}
+          </Button>
+          <SpreadPhotosButton />
+        </div>
       )}
       {adding && <p className="hint">{t('elementsTab.addingHint')}</p>}
 

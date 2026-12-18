@@ -85,6 +85,28 @@ describe('project record', () => {
     const record = projectRecord({ ...state(), markers }, 'p', 'n', 0)
     expect(restoredDocument(JSON.parse(JSON.stringify(record))).markers).toEqual(markers)
   })
+
+  it("keeps a place's own look and lean through a save, and opens an older place without one", () => {
+    const own = { ...place(1, 'Rysy', 7), look: { marker: 'polaroid' as const, size: 'L' as const, tilt: 8 } }
+    const record = projectRecord({ ...state(), waypoints: [own, place(2, 'Hala')], pointStyle: { marker: 'circle', size: 'S', tilt: -4 } }, 'p', 'n', 0)
+    const restored = restoredDocument(JSON.parse(JSON.stringify(record)))
+    expect(restored.waypoints[0].look).toEqual({ marker: 'polaroid', size: 'L', tilt: 8 })
+    expect(restored.waypoints[1].look).toBeUndefined()
+    expect(restored.pointStyle).toEqual({ marker: 'circle', size: 'S', tilt: -4 })
+  })
+
+  it('keeps camera clocks, cameras and pinned places through a save, and opens older projects without them', () => {
+    const waypoints = [{ ...place(1, '', 7), pinnedBy: 'time' as const }]
+    const photos = [photo(7, 'x.jpg', { geo: { time: 1, camera: 'FUJIFILM X-T30' } })]
+    const record = JSON.parse(JSON.stringify(projectRecord({ ...state(), photos, waypoints, cameraClocks: { 'FUJIFILM X-T30': 10_680_000 } }, 'p', 'n', 0)))
+    const restored = restoredDocument(record)
+    expect(restored.cameraClocks).toEqual({ 'FUJIFILM X-T30': 10_680_000 })
+    expect(restored.waypoints[0].pinnedBy).toBe('time')
+    expect(record.photos[0].geo.camera).toBe('FUJIFILM X-T30')
+    const old = { ...INITIAL_DOCUMENT } as Partial<typeof INITIAL_DOCUMENT>
+    delete old.cameraClocks
+    expect(restoredDocument({ ...projectRecord(state(), 'p', 'n', 0), doc: old as typeof INITIAL_DOCUMENT }).cameraClocks).toEqual({})
+  })
 })
 
 describe('project file', () => {

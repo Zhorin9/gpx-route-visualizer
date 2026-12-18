@@ -4,6 +4,7 @@ import { INK, PAPER, contrastRatio, toneOf } from './color'
 import { cumulativeDistanceKm, kmBetween, nearestIndex } from './gpx'
 import { layoutDef } from './layouts'
 import { memoOne } from './memo'
+import { NO_CLOCKS, clockOffset, nearestTimeIndex, photoTime, type CameraClocks } from './photoClock'
 import type { CollageStyle, GpxPoint, Photo, PhotoGeo, ProjectMode, RouteStyle, Slide, SlideBackground, SlideKind, SlideLook, SlideOverlays, StatKey, StatsStyle, SummaryFigure, TitleStyle } from '../types'
 import { clamp } from './math'
 import i18n, { type TKey } from '../i18n'
@@ -138,7 +139,7 @@ export const seriesRoute = memoOne((points: GpxPoint[] | null, breaks: readonly 
 // A photo further than this from the route wasn't taken on it.
 const MAX_GPS_KM = 2
 // A clock this far outside the recording doesn't belong to it.
-const TIME_SLACK_MS = 15 * 60_000
+export const TIME_SLACK_MS = 15 * 60_000
 
 export type PlaceSource = 'gps' | 'time' | 'manual'
 
@@ -147,49 +148,51 @@ export interface SlidePlace {
   source: PlaceSource
 }
 
-// The place first, then the time.
-export function matchGeo(points: GpxPoint[] | null, geo: PhotoGeo | undefined): SlidePlace | null {
+// The place first, then the time, by the camera's clock set right (clocks).
+export function matchGeo(points: GpxPoint[] | null, geo: PhotoGeo | undefined, clocks: CameraClocks = NO_CLOCKS): SlidePlace | null {
   if (!points?.length || !geo) return null
   if (geo.lat !== undefined && geo.lon !== undefined) {
     const at = { lat: geo.lat, lon: geo.lon }
     const index = nearestIndex(points, (p) => kmBetween(p, at), MAX_GPS_KM)
     if (index !== null) return { index, source: 'gps' }
   }
-  if (geo.time !== undefined) {
-    const time = geo.time
-    const index = nearestIndex(points, (p) => (p.time == null ? Infinity : Math.abs(p.time - time)), TIME_SLACK_MS)
+  const time = photoTime(geo, clocks)
+  if (time !== undefined) {
+    const index = nearestTimeIndex(points, time, TIME_SLACK_MS)
     if (index !== null) return { index, source: 'time' }
   }
   return null
 }
 
-const matches = new WeakMap<PhotoGeo, { points: GpxPoint[]; place: SlidePlace | null }>()
+// The clock offset is part of the key: once a camera's clock is set, its photos move to their new places.
+const matches = new WeakMap<PhotoGeo, { points: GpxPoint[]; offset: number; place: SlidePlace | null }>()
 
-// Matching walks the whole track, so results are kept until the route changes.
-function photoPlace(points: GpxPoint[], geo: PhotoGeo | undefined): SlidePlace | null {
+// Matching walks the whole track, so results are kept until the route or the camera's clock changes.
+export function photoPlace(points: GpxPoint[], geo: PhotoGeo | undefined, clocks: CameraClocks = NO_CLOCKS): SlidePlace | null {
   if (!geo) return null
+  const offset = clockOffset(geo, clocks)
   const cached = matches.get(geo)
-  if (cached?.points === points) return cached.place
-  const place = matchGeo(points, geo)
-  matches.set(geo, { points, place })
+  if (cached?.points === points && cached.offset === offset) return cached.place
+  const place = matchGeo(points, geo, clocks)
+  matches.set(geo, { points, offset, place })
   return place
 }
 
-export function slidePlace(slide: Slide, photos: Map<number, Photo>, points: GpxPoint[] | null): SlidePlace | null {
+export function slidePlace(slide: Slide, photos: Map<number, Photo>, points: GpxPoint[] | null, clocks: CameraClocks = NO_CLOCKS): SlidePlace | null {
   if (!points?.length || slideKind(slide) !== 'photos') return null
   if (slide.place != null) return { index: Math.min(slide.place, points.length - 1), source: 'manual' }
   for (const assignment of Object.values(slide.slots)) {
-    const place = photoPlace(points, photos.get(assignment.photoId)?.geo)
+    const place = photoPlace(points, photos.get(assignment.photoId)?.geo, clocks)
     if (place) return place
   }
   return null
 }
 
-export function mapDots(slides: Slide[], photos: Map<number, Photo>, points: GpxPoint[] | null): { index: number; n: number }[] {
+export function mapDots(slides: Slide[], photos: Map<number, Photo>, points: GpxPoint[] | null, clocks: CameraClocks = NO_CLOCKS): { index: number; n: number }[] {
   const numbers = slideNumbers(slides)
   return slides.flatMap((slide, i) => {
     const n = numbers[i]
-    const place = i > 0 && n != null ? slidePlace(slide, photos, points) : null
+    const place = i > 0 && n != null ? slidePlace(slide, photos, points, clocks) : null
     return place && n != null ? [{ index: place.index, n }] : []
   })
 }
@@ -202,7 +205,7 @@ export function projectLook(s: { collage: CollageStyle; titleStyle: TitleStyle; 
   return { paper, ink, accent: s.routeStyle.color, font: s.titleStyle.fontFamily }
 }
 
-export function seriesWarnings(slides: Slide[], photos: Map<number, Photo>, points: GpxPoint[] | null): string[] {
+export function seriesWarnings(slides: Slide[], photos: Map<number, Photo>, points: GpxPoint[] | null, clocks: CameraClocks = NO_CLOCKS): string[] {
   const numbers = slideNumbers(slides)
   return slides.flatMap((slide, i) => {
     const n = numbers[i]
@@ -212,7 +215,7 @@ export function seriesWarnings(slides: Slide[], photos: Map<number, Photo>, poin
     const out: string[] = []
     if (Object.keys(slide.slots).length < layoutDef(slide.layoutKey).cells.length) out.push(i18n.t('series.emptySlot', { n }))
     const overlays = slide.overlays ?? DEFAULT_OVERLAYS
-    if ((overlays.marker || overlays.miniMap !== 'off') && !slidePlace(slide, photos, points)) out.push(i18n.t('series.overlayNoPlace', { n }))
+    if ((overlays.marker || overlays.miniMap !== 'off') && !slidePlace(slide, photos, points, clocks)) out.push(i18n.t('series.overlayNoPlace', { n }))
     return out
   })
 }

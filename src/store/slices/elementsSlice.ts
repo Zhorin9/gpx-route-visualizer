@@ -10,8 +10,13 @@ import i18n from '../../i18n'
 import { makeText, makeWaypoint, nextId } from '../defaults'
 import { TEXT_KINDS } from '../textKinds'
 import { styledText, styledWaypoint } from '../newElementLook'
+import { canTilt, pointLook, scatterTilts, withLook } from '../../components/place/placeLayout'
 import { dayBreaks, selectRouteDays, selectTrack, trackCumKm } from '../derived'
 import { routeCaptions } from '../../utils/routeCaptions'
+import { distanceAt, posAtDistance } from '../../utils/geometry'
+import { clamp } from '../../utils/math'
+import { matchGeo } from '../../utils/series'
+import { cameraKey } from '../../utils/photoClock'
 import { textBox } from '../../utils/title'
 
 // Large, as on the board, the distance larger still; each stands off its point to its own side.
@@ -321,6 +326,16 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
       })
       return node.id
     },
+    addPhotoWaypoint: (trackPos, photoId) => {
+      const s = get()
+      const node = { ...styledWaypoint(s, makeWaypoint(nextId(s.waypoints), trackPos)), photoId }
+      commit('waypoint:addPhoto', {
+        waypoints: [...s.waypoints, node],
+        selection: { kind: 'waypoint', id: node.id },
+        addingWaypoint: false,
+      })
+      return node.id
+    },
     addRouteCaptions: () => {
       const s = get()
       const track = selectTrack(s)
@@ -335,11 +350,89 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
       }))
       commit('waypoint:captions', { waypoints: [...s.waypoints, ...added] })
     },
+    spreadWaypointLabels: (layout) =>
+      commit('waypoint:spread', (s) => {
+        const offsets = layout(s.waypoints)
+        return { waypoints: s.waypoints.map((w) => (offsets.has(w.id) ? { ...w, ...offsets.get(w.id) } : w)) }
+      }),
+    pinPhotoWaypoints: (pins, layout) => {
+      if (!pins.length) return
+      commit('waypoint:pinPhotos', (s) => {
+        const first = nextId(s.waypoints)
+        const added = pins.map((pin, i) => ({ ...styledWaypoint(s, makeWaypoint(first + i, pin.trackPos)), text: '', photoId: pin.photoId, pinnedBy: pin.pinnedBy }))
+        const waypoints = [...s.waypoints, ...added]
+        const offsets = layout?.(waypoints)
+        return { waypoints: offsets ? waypoints.map((w) => (offsets.has(w.id) ? { ...w, ...offsets.get(w.id) } : w)) : waypoints }
+      })
+    },
+    setCameraClock: (camera, offset) =>
+      commit(`camera:clock:${camera}`, (s) => {
+        const { [camera]: _old, ...rest } = s.cameraClocks
+        const cameraClocks = Math.round(offset / 60_000) ? { ...rest, [camera]: offset } : rest
+        const points = selectTrack(s)?.points ?? null
+        // Places put on the route by their photo's time move with the camera's clock; GPS and hand-placed ones stay.
+        const waypoints = s.waypoints.map((w) => {
+          if (w.pinnedBy !== 'time') return w
+          const geo = s.photos.find((p) => p.id === w.photoId)?.geo
+          if (cameraKey(geo) !== camera) return w
+          const place = matchGeo(points, geo, cameraClocks)
+          return place?.source === 'time' && place.index !== w.trackPos ? { ...w, trackPos: place.index } : w
+        })
+        return { cameraClocks, waypoints: waypoints.some((w, i) => w !== s.waypoints[i]) ? waypoints : s.waypoints }
+      }),
     updateWaypoint: (id, patch) =>
-      commit(`waypoint:${id}:${Object.keys(patch).join()}`, (s) => ({
-        waypoints: s.waypoints.map((w) => (w.id === id ? { ...w, ...patch } : w)),
-      })),
+      commit(`waypoint:${id}:${Object.keys(patch).join()}`, (s) => {
+        // A photo swapped or a dot moved by hand is no longer where the pinning put it.
+        const unpin = ('photoId' in patch || 'trackPos' in patch) && !('pinnedBy' in patch)
+        return { waypoints: s.waypoints.map((w) => (w.id === id ? { ...w, ...patch, ...(unpin && w.pinnedBy ? { pinnedBy: undefined } : null) } : w)) }
+      }),
+    moveWaypoint: (id, trackPos) => {
+      const s = get()
+      const w = s.waypoints.find((wp) => wp.id === id)
+      if (!w) return
+      const pos = clamp(trackPos, s.range.start, s.range.end)
+      if (pos === w.trackPos) return
+      const unpinned = w.stopId != null
+      // Same key while it moves, so a run of arrow presses is one undo step.
+      commit(`waypoint:move:${id}`, {
+        waypoints: s.waypoints.map((wp) => (wp.id === id ? { ...wp, trackPos: pos, ...(unpinned ? { stopId: undefined } : null), ...(wp.pinnedBy ? { pinnedBy: undefined } : null) } : wp)),
+      })
+      if (unpinned) get().showToast(i18n.t('elementsSlice.waypointUnpinned'))
+    },
+    stepWaypoint: (id, deltaKm) => {
+      const s = get()
+      const w = s.waypoints.find((wp) => wp.id === id)
+      const cum = trackCumKm(selectTrack(s), dayBreaks(selectRouteDays(s)))
+      if (!w || !cum) return
+      slice.moveWaypoint(id, posAtDistance(cum, Math.floor(s.range.start), Math.ceil(s.range.end), distanceAt(cum, w.trackPos) + deltaKm))
+    },
     updatePointStyle: (patch) => commit(`waypoint:style:${Object.keys(patch).join()}`, (s) => ({ pointStyle: { ...s.pointStyle, ...patch } })),
+    updatePointLook: (id, patch) =>
+      commit(`waypoint:look:${id}:${Object.keys(patch).join()}`, (s) => ({
+        waypoints: s.waypoints.map((w) => (w.id === id ? withLook(w, patch, s.pointStyle) : w)),
+      })),
+    setSharedPointLook: (id) => {
+      const s = get()
+      const place = s.waypoints.find((w) => w.id === id)
+      if (!place) return
+      commit('waypoint:look:shared', {
+        pointStyle: pointLook(place, s.pointStyle),
+        waypoints: s.waypoints.map((w) => withLook(w, { marker: undefined, size: undefined, tilt: undefined }, s.pointStyle)),
+      })
+    },
+    resetPointLook: (id) =>
+      commit('waypoint:look:reset', (s) => ({
+        waypoints: s.waypoints.map((w) => (w.id === id ? withLook(w, { marker: undefined, size: undefined, tilt: undefined }, s.pointStyle) : w)),
+      })),
+    scatterPointTilts: () => {
+      const s = get()
+      const leaning = s.waypoints.filter((w) => s.photos.some((p) => p.id === w.photoId) && canTilt(pointLook(w, s.pointStyle).marker))
+      const tilts = scatterTilts(leaning, Math.floor(Math.random() * 2 ** 31))
+      if (!tilts.size) return
+      commit('waypoint:look:scatter', {
+        waypoints: s.waypoints.map((w) => (tilts.has(w.id) ? withLook(w, { tilt: tilts.get(w.id) }, s.pointStyle) : w)),
+      })
+    },
     deleteWaypoint: (id) => {
       commit('waypoint:delete', (s) => ({
         waypoints: s.waypoints.filter((w) => w.id !== id),

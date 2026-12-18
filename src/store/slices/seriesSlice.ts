@@ -136,7 +136,7 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
         let made: Slide[] = photos.map((p) => ({ ...newSlide('photos'), slots: { 0: { photoId: p.id, ...DEFAULT_SLOT_CROP } } }))
         // Along the route by default: the place's kilometre, photos without one keep their order at the end.
         if (byRoute) {
-          const at = (slide: Slide) => slidePlace(slide, byId, points)?.index ?? Infinity
+          const at = (slide: Slide) => slidePlace(slide, byId, points, s.cameraClocks)?.index ?? Infinity
           made = made.map((slide, i) => ({ slide, i, at: at(slide) })).sort((a, b) => a.at - b.at || a.i - b.i).map((x) => x.slide)
         }
         // Past the limit the slides are made skipped, so nothing is lost.
@@ -168,6 +168,7 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
           mode: st.mode,
           route: seriesRoute(selectTrack(st)?.points ?? null, breaks),
           dayBreaks: breaks,
+          clocks: st.cameraClocks,
           w,
           h,
         })

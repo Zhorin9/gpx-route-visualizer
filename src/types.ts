@@ -216,6 +216,11 @@ export interface Waypoint {
   iconAsLabel?: boolean
   // Unset: DEFAULT_ICON_SIZE.
   iconSize?: number
+  // This place's own photo marker: only the fields that differ from the shared pointStyle. Unset: as all the others.
+  look?: Partial<PointStyle>
+  // Put on the route by "pin photos to the route": by the photo's time (moves when the camera's clock is set) or its GPS.
+  // Moving the dot or swapping the photo by hand takes it off.
+  pinnedBy?: 'time' | 'gps'
 }
 
 // 'label': no photo, the name alone over a rule.
@@ -224,6 +229,8 @@ export type PhotoMarker = 'polaroid' | 'circle' | 'square' | 'film' | 'label'
 export interface PointStyle {
   marker: PhotoMarker
   size: 'S' | 'M' | 'L'
+  // Degrees. Unset: the marker's own (a polaroid leans -3°, a frame and a film stand straight).
+  tilt?: number
 }
 
 export type RouteShape = 'natural' | 'schematic'
@@ -425,6 +432,8 @@ export interface PhotoGeo {
   lon?: number
   // Epoch ms. EXIF keeps the camera's wall clock; without an offset tag it is read as local time.
   time?: number
+  // Make and model from EXIF ("FUJIFILM X-T30"): the project's clock offsets are kept per camera. Unset: unknown camera.
+  camera?: string
 }
 
 // fill: covers the slot, centred; fit: the whole photo over a blurred copy; manual: covers it,

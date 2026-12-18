@@ -1,3 +1,5 @@
+import PinPhotosButton from '../place/PinPhotosButton'
+import SpreadPhotosButton from '../place/SpreadPhotosButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ColorField from '../fields/ColorField'
@@ -208,6 +210,8 @@ function PoiSection() {
   const select = useAppStore((s) => s.select)
   const setAddingWaypoint = useAppStore((s) => s.setAddingWaypoint)
   const deleteWaypoint = useAppStore((s) => s.deleteWaypoint)
+  const scatterPointTilts = useAppStore((s) => s.scatterPointTilts)
+  const withPhoto = useAppStore((s) => s.waypoints.filter((w) => s.photos.some((p) => p.id === w.photoId)).length)
   const cum = useTrackCumKm()
   const selected = selection?.kind === 'waypoint' ? waypoints.find((w) => w.id === selection.id) : undefined
 
@@ -232,6 +236,13 @@ function PoiSection() {
       <Button pressed={adding} icon={<IconPlus />} block onClick={() => setAddingWaypoint(!adding)}>
         {adding ? t('common.cancel') : t('routeTab.addPoint')}
       </Button>
+      {withPhoto > 1 && (
+        <Button size="sm" variant="ghost" title={t('placeEditor.scatterHint')} onClick={scatterPointTilts}>
+          {t('placeEditor.scatter')}
+        </Button>
+      )}
+      <PinPhotosButton />
+      <SpreadPhotosButton block />
     </Section>
   )
 }

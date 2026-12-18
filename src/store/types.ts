@@ -68,6 +68,7 @@ import type { ProfileSlice } from '../features/elevation-profile/store'
 import type { ProfileSettings } from '../features/elevation-profile/types'
 import type { TravelSlice } from '../features/travel/store'
 import type { StoryTemplateId } from '../utils/storyTemplates'
+import type { CameraClocks } from '../utils/photoClock'
 
 export interface PhotoRequest {
   slide: number
@@ -77,6 +78,12 @@ export interface PhotoRequest {
 }
 
 // Everything undo/redo covers — the user's composition, not UI chrome.
+export interface PhotoPin {
+  photoId: number
+  trackPos: number
+  pinnedBy: 'time' | 'gps'
+}
+
 export interface DocumentState {
   aspectKey: AspectKey
   routeStyle: RouteStyle
@@ -131,6 +138,8 @@ export interface DocumentState {
   // Stretches picked out on the route (climbs, a gravel road), on whole-track indices.
   sections: TrackSection[]
   layerOrder: string[]
+  // Per camera, ms added to its photos' EXIF time (time zone, a clock running late).
+  cameraClocks: CameraClocks
 }
 
 // undo and redo are the history's own; anything else brings its handler.
@@ -224,7 +233,7 @@ export interface MediaSlice {
   resetFormatLayout: () => void
   // Adds photos to the library; with a target they replace that slot, otherwise they fill empty slots in order.
   // A slot gets the first photo, a place (waypoint id) gets it pinned instead of filling slots.
-  loadPhotoFiles: (files: File[], target?: { slide: number; index: number } | { waypoint: number }) => Promise<void>
+  loadPhotoFiles: (files: File[], target?: { slide: number; index: number } | { waypoint: number } | { trackPos: number }) => Promise<void>
   assignPhoto: (slide: number, index: number, photoId: number) => void
   // Puts a library photo in the selected slot, else the first empty one.
   placePhoto: (photoId: number) => void
@@ -350,10 +359,30 @@ export interface ElementsSlice {
   // A copy 24 px right and down on the same slide, selected; a title's copy is a plain text. Null if there is no such text.
   duplicateText: (id: number) => number | null
   addWaypoint: (trackPos: number) => number
+  // A place at that point of the track showing the photo, selected; one undo step.
+  addPhotoWaypoint: (trackPos: number, photoId: number) => number
   // Start, finish and the halfway distance as places, in one step.
   addRouteCaptions: () => void
+  // New label offsets from a layout of the places (labels moved apart), in one undo step.
+  spreadWaypointLabels: (layout: (waypoints: Waypoint[]) => Map<number, { dx: number; dy: number }>) => void
+  // New places for photos matched to the route, then the labels laid out by `layout`, all in one undo step.
+  pinPhotoWaypoints: (pins: PhotoPin[], layout?: (waypoints: Waypoint[]) => Map<number, { dx: number; dy: number }>) => void
+  // Sets a camera's clock (ms added to its EXIF times; 0 clears it); places pinned by time follow.
+  setCameraClock: (camera: string, offset: number) => void
   updateWaypoint: (id: number, patch: Partial<Waypoint>) => void
+  // Along the route, kept to the visible range; a place moved by hand lets go of its planner stop.
+  moveWaypoint: (id: number, trackPos: number) => void
+  // By a distance along the route (km, negative backwards).
+  stepWaypoint: (id: number, deltaKm: number) => void
   updatePointStyle: (patch: Partial<PointStyle>) => void
+  // This place's own look; a field equal to the shared one is dropped (see withLook).
+  updatePointLook: (id: number, patch: Partial<PointStyle>) => void
+  // This place's look becomes the shared one and every place's exception goes, in one step.
+  setSharedPointLook: (id: number) => void
+  // "As the others": the place's exception goes.
+  resetPointLook: (id: number) => void
+  // A different lean for each place with a photo, as if tossed on a table; each click a new toss.
+  scatterPointTilts: () => void
   deleteWaypoint: (id: number) => void
   applyGlobalFont: (family: string) => void
   setPlacement: (kind: ElementKind, placement: ElementPlacement) => void

@@ -7,7 +7,8 @@ import { measureTextWidth } from '../../utils/measureText'
 import { reflowTo, resetToAuto } from '../../utils/reflow'
 import { readExif } from '../../utils/exif'
 import { matchMissing } from '../../features/session/model'
-import { CAROUSEL_SLIDES, DEFAULT_SLOT_CROP, MAX_SLIDES, MIN_CAROUSEL_SLIDES, makeText, nextId } from '../defaults'
+import { CAROUSEL_SLIDES, DEFAULT_SLOT_CROP, MAX_SLIDES, MIN_CAROUSEL_SLIDES, makeText, makeWaypoint, nextId } from '../defaults'
+import { styledWaypoint } from '../newElementLook'
 import type { CarouselKind, CollageStyle, Photo, Slide, SlideCollageOverride } from '../../types'
 import type { AppState, MediaSlice, SliceContext } from '../types'
 import { clamp } from '../../utils/math'
@@ -131,10 +132,15 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
         ]
         let slides = s.slides
         const queue = ids.filter((id) => !relinked.has(id))
+        if (target && 'trackPos' in target) {
+          // A file dropped on the route: a new place shows it, and nothing else moves into the slots.
+          const node = { ...styledWaypoint(s, makeWaypoint(nextId(s.waypoints), target.trackPos)), photoId: ids[0] }
+          return { photos, waypoints: [...s.waypoints, node], selection: { kind: 'waypoint' as const, id: node.id } }
+        }
         if (target && 'waypoint' in target) {
           const photoId = ids[0]
           // The same photo brought back keeps its crop.
-          return { photos, waypoints: s.waypoints.map((w) => (w.id === target.waypoint && w.photoId !== photoId ? { ...w, photoId, photoCrop: undefined } : w)) }
+          return { photos, waypoints: s.waypoints.map((w) => (w.id === target.waypoint && w.photoId !== photoId ? { ...w, photoId, photoCrop: undefined, pinnedBy: undefined } : w)) }
         }
         if (target) {
           const photoId = ids[0]

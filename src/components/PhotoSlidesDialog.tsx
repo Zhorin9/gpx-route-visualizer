@@ -12,12 +12,13 @@ export default function PhotoSlidesDialog() {
   const confirm = useAppStore((s) => s.confirmPhotoSlides)
   const cancel = useAppStore((s) => s.cancelPhotoSlides)
   const units = useAppStore((s) => s.statsContent.units)
+  const clocks = useAppStore((s) => s.cameraClocks)
   const route = seriesRoute(useAppStore((s) => selectTrack(s)?.points ?? null), useDayBreaks())
   const { t } = useTranslation()
 
   if (!loaded) return null
   const places = loaded.flatMap((p) => {
-    const place = route ? matchGeo(route.points, p.geo) : null
+    const place = route ? matchGeo(route.points, p.geo, clocks) : null
     return place ? [route!.cumKm[place.index]] : []
   })
   const missing = loaded.length - places.length

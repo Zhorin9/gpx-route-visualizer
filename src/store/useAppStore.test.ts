@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerMapSticker } from '../features/map-sticker'
 import { BUILT_IN_TEMPLATES } from '../utils/templates'
-import { selectRouteDays, selectTrack } from './derived'
+import { selectRouteDays, selectTrack, trackCumKm } from './derived'
 import { DOCUMENT_KEYS, pickDocument } from './document'
 import { lookChanged } from './slices/templatesSlice'
 import { useAppStore } from './useAppStore'
@@ -658,6 +658,34 @@ describe('multi-day routes', () => {
     expect(get().waypoints[1].trackPos).toBe(4.5)
   })
 
+  it('moves a place along the route in one undo step and lets go of its planner stop', async () => {
+    vi.useRealTimers()
+    await get().loadGpxFile(gpx(50, 'A'))
+    const id = get().addWaypoint(0)
+    get().updateWaypoint(id, { stopId: 7, dx: 30, dy: -20 })
+    const steps = get().past.length
+    get().moveWaypoint(id, 0.8)
+    get().moveWaypoint(id, 1.5)
+    expect(get().waypoints[0]).toMatchObject({ trackPos: 1.5, stopId: undefined, dx: 30, dy: -20 })
+    expect(get().past.length).toBe(steps + 1)
+    // Kept to the visible range.
+    get().moveWaypoint(id, 9)
+    expect(get().waypoints[0].trackPos).toBe(2)
+    get().undo()
+    expect(get().waypoints[0]).toMatchObject({ trackPos: 0, stopId: 7 })
+  })
+
+  it('steps a place by a distance along the route', async () => {
+    vi.useRealTimers()
+    await get().loadGpxFile(gpx(50, 'A'))
+    const id = get().addWaypoint(0)
+    const cum = trackCumKm(selectTrack(get()), [])!
+    get().stepWaypoint(id, cum[1] / 2)
+    expect(get().waypoints[0].trackPos).toBeCloseTo(0.5)
+    get().stepWaypoint(id, -10)
+    expect(get().waypoints[0].trackPos).toBe(0)
+  })
+
   it('undoes appending a day: the track and its range go back together', async () => {
     vi.useRealTimers()
     await get().loadGpxFile(gpx(50, 'A'))
@@ -1233,5 +1261,171 @@ describe('story templates', () => {
     get().undo()
     expect(get().slides).toBe(before)
     expect(get().texts.map((t) => t.id)).toEqual([1, 2])
+  })
+})
+
+describe('place look', () => {
+  const three = () => {
+    useAppStore.setState({ photos: [fakePhoto(1), fakePhoto(2), fakePhoto(3)] })
+    const ids = [10, 40, 70].map((pos) => get().addWaypoint(pos))
+    ids.forEach((id, i) => get().updateWaypoint(id, { photoId: i + 1 }))
+    vi.advanceTimersByTime(1000)
+    return ids
+  }
+  const place = (id: number) => get().waypoints.find((w) => w.id === id)!
+
+  it('changes one place only, and undo takes the exception back', () => {
+    const [a, b] = three()
+    get().updatePointLook(a, { marker: 'circle', size: 'S' })
+    expect(place(a).look).toEqual({ marker: 'circle', size: 'S' })
+    expect(place(b).look).toBeUndefined()
+    expect(get().pointStyle).toEqual(initial.pointStyle)
+    get().undo()
+    expect(place(a).look).toBeUndefined()
+  })
+
+  it('a change of the shared look leaves an exception alone', () => {
+    const [a] = three()
+    get().updatePointLook(a, { size: 'L' })
+    get().updatePointStyle({ marker: 'square' })
+    expect(place(a).look).toEqual({ size: 'L' })
+  })
+
+  it('"set for all places" makes this look shared and clears every exception in one step', () => {
+    const [a, b, c] = three()
+    get().updatePointLook(a, { marker: 'polaroid', size: 'L', tilt: 8 })
+    vi.advanceTimersByTime(1000)
+    get().updatePointLook(b, { marker: 'film' })
+    vi.advanceTimersByTime(1000)
+    const steps = get().past.length
+    get().setSharedPointLook(a)
+    expect(get().pointStyle).toEqual({ marker: 'polaroid', size: 'L', tilt: 8 })
+    expect([a, b, c].map((id) => place(id).look)).toEqual([undefined, undefined, undefined])
+    expect(get().past).toHaveLength(steps + 1)
+    get().undo()
+    expect(place(b).look).toEqual({ marker: 'film' })
+    expect(get().pointStyle).toEqual(initial.pointStyle)
+  })
+
+  it('"as the others" drops the exception', () => {
+    const [a] = three()
+    get().updatePointLook(a, { marker: 'film', tilt: 5 })
+    get().resetPointLook(a)
+    expect(place(a).look).toBeUndefined()
+  })
+
+  it('a template changes the shared look and keeps the exceptions, as a slide keeps its own style', () => {
+    const [a] = three()
+    get().updatePointLook(a, { marker: 'film' })
+    const square = BUILT_IN_TEMPLATES.find((t) => t.pointStyle?.marker === 'square')!
+    get().applyTemplate(square, { fonts: false, route: false, frame: false, colors: false, layout: false, points: true, effects: false, photo: false })
+    expect(get().pointStyle.marker).toBe('square')
+    expect(place(a).look).toEqual({ marker: 'film' })
+  })
+
+  it('scatters the leans of the places with a photo in one undo step', () => {
+    const ids = three()
+    const bare = get().addWaypoint(90)
+    vi.advanceTimersByTime(1000)
+    const steps = get().past.length
+    get().scatterPointTilts()
+    expect(get().past).toHaveLength(steps + 1)
+    const leans = ids.map((id) => pointLookTilt(place(id)))
+    for (const lean of leans) expect(Math.abs(lean)).toBeGreaterThanOrEqual(2)
+    expect(Math.sign(leans[0])).toBe(-Math.sign(leans[1]))
+    expect(Math.sign(leans[1])).toBe(-Math.sign(leans[2]))
+    expect(place(bare).look).toBeUndefined()
+    get().undo()
+    expect(ids.map((id) => place(id).look)).toEqual([undefined, undefined, undefined])
+  })
+
+  // An unset lean is the polaroid's own -3°.
+  const pointLookTilt = (w: { look?: { tilt?: number } }) => w.look?.tilt ?? -3
+
+  it('a new place takes the shared look', () => {
+    const [a] = three()
+    get().updatePointLook(a, { marker: 'circle' })
+    expect(place(get().addWaypoint(95)).look).toBeUndefined()
+  })
+})
+
+describe('photos on the map', () => {
+  it('adds a place with a photo, selected, in one undo step', () => {
+    useAppStore.setState({ photos: [fakePhoto(3)] })
+    const past = get().past.length
+    const id = get().addPhotoWaypoint(12.5, 3)
+    expect(get().waypoints.find((w) => w.id === id)).toMatchObject({ trackPos: 12.5, photoId: 3 })
+    expect(get().selection).toEqual({ kind: 'waypoint', id })
+    expect(get().past).toHaveLength(past + 1)
+    get().undo()
+    expect(get().waypoints).toHaveLength(0)
+  })
+
+  it('moves the labels of a spread in one undo step and leaves the dots where they are', () => {
+    get().addWaypoint(1)
+    get().addWaypoint(2)
+    const before = get().waypoints
+    const past = get().past.length
+    get().spreadWaypointLabels((wps) => new Map(wps.map((w, i) => [w.id, { dx: i * 100, dy: -50 }])))
+    expect(get().waypoints.map((w) => [w.trackPos, w.dx, w.dy])).toEqual([[1, 0, -50], [2, 100, -50]])
+    expect(get().past).toHaveLength(past + 1)
+    get().undo()
+    expect(get().waypoints).toBe(before)
+  })
+})
+
+describe('camera clocks and pinned photos', () => {
+  // A point a minute from 08:00 UTC.
+  const timedGpx = () =>
+    new File(
+      [
+        `<gpx><trk><name>Gruzja</name><trkseg>${Array.from({ length: 60 }, (_, i) => `<trkpt lat="${42 + i * 0.001}" lon="44"><ele>10</ele><time>2026-05-03T08:${String(i).padStart(2, '0')}:00Z</time></trkpt>`).join('')}</trkseg></trk></gpx>`,
+      ],
+      'gruzja.gpx',
+    )
+  const at = (minute: number) => Date.UTC(2026, 4, 3, 8, minute)
+  const H = 3_600_000
+
+  it('moves places pinned by time with the camera clock, in one undo step, and leaves the others', async () => {
+    vi.useRealTimers()
+    await get().loadGpxFile(timedGpx())
+    // The camera wrote Polish time: two hours behind.
+    useAppStore.setState({ photos: [{ ...fakePhoto(1), geo: { camera: 'X-T30', time: at(10) - 2 * H } }, { ...fakePhoto(2), geo: { camera: 'iPhone', time: at(30) } }] })
+    get().pinPhotoWaypoints([
+      { photoId: 1, trackPos: 20, pinnedBy: 'time' },
+      { photoId: 2, trackPos: 30, pinnedBy: 'time' },
+    ])
+    expect(get().waypoints.map((w) => [w.photoId, w.pinnedBy])).toEqual([[1, 'time'], [2, 'time']])
+    const past = get().past.length
+    get().setCameraClock('X-T30', 2 * H)
+    expect(get().cameraClocks).toEqual({ 'X-T30': 2 * H })
+    expect(get().waypoints.map((w) => w.trackPos)).toEqual([10, 30])
+    expect(get().past).toHaveLength(past + 1)
+    get().undo()
+    expect(get().cameraClocks).toEqual({})
+    expect(get().waypoints[0].trackPos).toBe(20)
+  })
+
+  it('takes the pin off a place moved or given another photo by hand', () => {
+    useAppStore.setState({ photos: [fakePhoto(1), fakePhoto(2)] })
+    get().pinPhotoWaypoints([{ photoId: 1, trackPos: 5, pinnedBy: 'gps' }, { photoId: 2, trackPos: 6, pinnedBy: 'time' }])
+    const [a, b] = get().waypoints
+    get().updateWaypoint(a.id, { trackPos: 7 })
+    get().updateWaypoint(b.id, { photoId: 1 })
+    expect(get().waypoints.map((w) => w.pinnedBy)).toEqual([undefined, undefined])
+  })
+
+  it('pins and lays out the photos in a single step', () => {
+    useAppStore.setState({ photos: [fakePhoto(1), fakePhoto(2)] })
+    const past = get().past.length
+    get().pinPhotoWaypoints([{ photoId: 1, trackPos: 5, pinnedBy: 'gps' }, { photoId: 2, trackPos: 6, pinnedBy: 'gps' }], (wps) => new Map(wps.map((w, i) => [w.id, { dx: i * 300, dy: -40 }])))
+    expect(get().waypoints.map((w) => [w.dx, w.dy])).toEqual([[0, -40], [300, -40]])
+    expect(get().past).toHaveLength(past + 1)
+  })
+
+  it('saves the clocks with the project and restores old projects without them', () => {
+    get().setCameraClock('X-T30', 2 * H)
+    const doc = pickDocument(get())
+    expect(doc.cameraClocks).toEqual({ 'X-T30': 2 * H })
   })
 })
