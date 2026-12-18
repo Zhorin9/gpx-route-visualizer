@@ -133,6 +133,38 @@ describe('photo layouts', () => {
     expect(get().slides[0].slots[0]?.photoId).toBe(1)
   })
 
+  it('moves photos between slots when the backdrop is switched, and returns the backdrop photo to the pool', () => {
+    useAppStore.setState({ photos: [fakePhoto(1), fakePhoto(2), fakePhoto(3)] })
+    get().setLayout(0, 'c4')
+    get().assignPhoto(0, 0, 1)
+    get().assignPhoto(0, 1, 2)
+    get().setSlideBackdrop(0, true)
+    expect(get().slides[0].layoutKey).toBe('c4b')
+    expect(get().slides[0].slots[0]).toBeUndefined()
+    expect(get().slides[0].slots[1]?.photoId).toBe(1)
+    expect(get().slides[0].slots[2]?.photoId).toBe(2)
+    get().assignPhoto(0, 0, 3)
+    get().setSlideBackdrop(0, false)
+    expect(get().slides[0].layoutKey).toBe('c4')
+    expect(get().slides[0].slots[0]?.photoId).toBe(1)
+    expect(get().slides[0].slots[1]?.photoId).toBe(2)
+    expect(Object.keys(get().slides[0].slots)).toHaveLength(2)
+    // Back in the pool: still in the project, in no slot.
+    expect(get().photos.map((p) => p.id)).toContain(3)
+    expect(Object.values(get().slides[0].slots).map((a) => a?.photoId)).not.toContain(3)
+    get().undo()
+    expect(get().slides[0].layoutKey).toBe('c4b')
+    expect(get().slides[0].slots[0]?.photoId).toBe(3)
+  })
+
+  it('adds no undo step when the backdrop is already switched that way', () => {
+    get().setLayout(0, 'c4')
+    const steps = get().past.length
+    get().setSlideBackdrop(0, false)
+    expect(get().past.length).toBe(steps)
+    expect(get().slides[0].layoutKey).toBe('c4')
+  })
+
   it('adds a caption text under a framed slot', () => {
     useAppStore.setState({ photos: [fakePhoto(1)] })
     get().setLayout(0, 'c1')

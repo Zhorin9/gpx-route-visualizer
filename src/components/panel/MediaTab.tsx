@@ -8,7 +8,7 @@ import { useActiveSlide, useHasPhotos, usePanorama, useRibbon } from '../../stor
 import { useAppStore } from '../../store/useAppStore'
 import { DEFAULT_COLLAGE } from '../../store/defaults'
 import { FORMATS } from '../../core/formats/registry'
-import { LAYOUTS, NO_PHOTO_LAYOUT, layoutDef, layoutFits, takesOverride, type LayoutDef } from '../../utils/layouts'
+import { LAYOUTS, NO_PHOTO_LAYOUT, hasBackdrop, layoutDef, layoutFits, takesOverride, type LayoutDef } from '../../utils/layouts'
 import { slideKind } from '../../utils/series'
 import ThisSlideSection from './ThisSlideSection'
 import { CROP_OPTIONS } from './cropOptions'
@@ -127,6 +127,18 @@ export default function MediaTab() {
   const thumbW = Math.min(THUMB_W, Math.round((THUMB_H * format.w) / format.h))
   const thumbSize = { w: thumbW, h: Math.round((thumbW * format.h) / format.w) }
   const isCreative = currentDef.group === 'creative'
+  // The backdrop switch follows the applied creative layout; on a grid layout it only picks which creative list to show.
+  const setSlideBackdrop = useAppStore((s) => s.setSlideBackdrop)
+  // Starts as the other slides have it: a carousel of backdrop layouts opens its list on the backdrop variants.
+  const [bgPicked, setBgPicked] = useState(() => slides.some((sl) => hasBackdrop(layoutDef(sl.layoutKey))))
+  const bgOn = isCreative ? hasBackdrop(currentDef) : bgPicked
+  const toggleBackdrop = (on: boolean) => {
+    setBgPicked(on)
+    if (isCreative) {
+      setPreviewLayout(null)
+      setSlideBackdrop(activeSlide, on)
+    }
+  }
   const showFrameControls = isCreative || frame.enabled
 
   function apply(key: LayoutKey) {
@@ -161,8 +173,15 @@ export default function MediaTab() {
       {!panorama && (
         <Section collapseId="layout" title={`${collageMode ? t('mediaTab.frameSplit') : t('mediaTab.layout')}${slides.length > 1 ? t('mediaTab.slideSuffix', { n: activeSlide + 1 }) : ''}`}>
           <Segmented label={t('mediaTab.layoutGroup')} value={group} options={GROUP_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={setGroup} />
+          {/* Also in a ribbon: the list is filtered by the switch, so without it the backdrop layouts could not be picked. */}
+          {group === 'creative' && (
+            <>
+              <CheckboxField label={t('mediaTab.backdropPhoto')} checked={bgOn} onChange={toggleBackdrop} />
+              <p className="hint">{t(bgOn ? 'mediaTab.backdropPhotoHintOn' : 'mediaTab.backdropPhotoHintOff')}</p>
+            </>
+          )}
           <div className="layout-grid" role="group" aria-label={t('mediaTab.photoLayouts')}>
-            {LAYOUTS.filter((l) => (l.group === group || l.key === NO_PHOTO_LAYOUT) && (layoutFits(l, format.w, format.h) || l.key === slide.layoutKey)).map((def) => (
+            {LAYOUTS.filter((l) => (l.key === NO_PHOTO_LAYOUT || (l.group === group && (group !== 'creative' || hasBackdrop(l) === bgOn))) && (layoutFits(l, format.w, format.h) || l.key === slide.layoutKey)).map((def) => (
               <LayoutThumb
                 key={def.key}
                 def={def}

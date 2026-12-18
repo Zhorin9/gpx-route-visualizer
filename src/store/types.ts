@@ -236,6 +236,8 @@ export interface MediaSlice {
   // How one slot's photo is cropped, or with no target every placed photo's.
   setCrop: (crop: SlotCrop, target: { slide: number; index: number } | null) => void
   setLayout: (slide: number, key: LayoutKey) => void
+  // Same frames with or without the backdrop under them; photos keep their frames.
+  setSlideBackdrop: (slide: number, on: boolean) => void
   setCarousel: (on: boolean) => void
   setCarouselKind: (kind: CarouselKind) => void
   setSlideCount: (count: number) => void

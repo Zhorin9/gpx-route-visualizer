@@ -20,6 +20,8 @@ export interface LayoutDef {
   group: LayoutGroup
   cells: LayoutCell[]
   orientation?: 'portrait' | 'landscape'
+  // The same frames with (or without) the backdrop: the panel's "photo in background" switch moves between the two.
+  backdropPair?: LayoutKey
 }
 
 const T = 1 / 3
@@ -31,7 +33,8 @@ const BACKDROP: LayoutCell = { x: 0, y: 0, w: 1, h: 1, kind: 'backdrop' }
 
 const grid = (key: LayoutKey, label: TKey, cells: LayoutCell[], orientation?: LayoutDef['orientation']): LayoutDef =>
   ({ key, label, group: 'grid', cells, ...(orientation && { orientation }) })
-const creative = (key: LayoutKey, label: TKey, cells: LayoutCell[]): LayoutDef => ({ key, label, group: 'creative', cells })
+const creative = (key: LayoutKey, label: TKey, cells: LayoutCell[], backdropPair?: LayoutKey): LayoutDef =>
+  ({ key, label, group: 'creative', cells, ...(backdropPair && { backdropPair }) })
 
 export const LAYOUTS: LayoutDef[] = [
   // No photo: the slide shows its own background (a map, a colour), the route and the texts.
@@ -52,17 +55,42 @@ export const LAYOUTS: LayoutDef[] = [
   grid('w1b2s', 'layouts.w1b2s', [cell(0, 0, 2 * T, 1), cell(2 * T, 0, T, 0.5), cell(2 * T, 0.5, T, 0.5)], 'landscape'),
   // Leaves the side column of the landscape layout to the title and stats.
   grid('w1p', 'layouts.w1p', [cell(0, 0, 0.6, 1)], 'landscape'),
-  creative('c11', 'layouts.c11', [framed(0.18, 0.26, 0.64, 0.48)]),
-  creative('c1', 'layouts.c1', [BACKDROP, framed(0.18, 0.26, 0.64, 0.48)]),
-  creative('c2', 'layouts.c2', [BACKDROP, framed(0.5, 0.55, 0.42, 0.36)]),
-  creative('c3', 'layouts.c3', [BACKDROP, framed(0.08, 0.36, 0.84, 0.56)]),
-  creative('c4', 'layouts.c4', [framed(0.08, 0.06, 0.56, 0.46, -2), framed(0.4, 0.3, 0.52, 0.4, 2.5), framed(0.14, 0.58, 0.58, 0.36, -1.5)]),
-  creative('c5', 'layouts.c5', [framed(0.05, 0.42, 0.42, 0.4, -10), framed(0.53, 0.42, 0.42, 0.4, 10), framed(0.29, 0.34, 0.42, 0.44, 0)]),
-  creative('c6', 'layouts.c6', [framed(0.1, 0.12, 0.52, 0.42, -8), framed(0.4, 0.2, 0.5, 0.4, 5), framed(0.14, 0.46, 0.5, 0.4, -3), framed(0.3, 0.3, 0.54, 0.44, 2)]),
-  creative('c7', 'layouts.c7', [framed(0.06, 0.05, 0.4, 0.3, -3), framed(0.22, 0.26, 0.4, 0.3, 3), framed(0.38, 0.47, 0.4, 0.3, -3), framed(0.54, 0.66, 0.4, 0.3, 3)]),
-  creative('c8', 'layouts.c8', [BACKDROP, framed(0.4, 0.5, 0.34, 0.3, -6), framed(0.58, 0.62, 0.34, 0.3, 4)]),
-  creative('c10', 'layouts.c10', [framed(0.14, 0.5, 0.72, 0.42, -3)]),
-  creative('c9', 'layouts.c9', [framed(0.14, 0.16, 0.72, 0.62, -1), framed(0.04, 0.06, 0.32, 0.26, -8), framed(0.6, 0.66, 0.34, 0.28, 7)]),
+  creative('c11', 'layouts.c11', [framed(0.18, 0.26, 0.64, 0.48)], 'c1'),
+  creative('c1', 'layouts.c1', [BACKDROP, framed(0.18, 0.26, 0.64, 0.48)], 'c11'),
+  creative('c2', 'layouts.c2', [BACKDROP, ...[framed(0.5, 0.55, 0.42, 0.36)]], 'c2n'),
+  creative('c2n', 'layouts.c2', [framed(0.5, 0.55, 0.42, 0.36)], 'c2'),
+  creative('c3', 'layouts.c3', [BACKDROP, ...[framed(0.08, 0.36, 0.84, 0.56)]], 'c3n'),
+  creative('c3n', 'layouts.c3', [framed(0.08, 0.36, 0.84, 0.56)], 'c3'),
+  creative('c8', 'layouts.c8', [BACKDROP, ...[framed(0.4, 0.5, 0.34, 0.3, -6), framed(0.58, 0.62, 0.34, 0.3, 4)]], 'c8n'),
+  creative('c8n', 'layouts.c8', [framed(0.4, 0.5, 0.34, 0.3, -6), framed(0.58, 0.62, 0.34, 0.3, 4)], 'c8'),
+  creative('c4', 'layouts.c4', [framed(0.08, 0.06, 0.56, 0.46, -2), framed(0.4, 0.3, 0.52, 0.4, 2.5), framed(0.14, 0.58, 0.58, 0.36, -1.5)], 'c4b'),
+  creative('c4b', 'layouts.c4', [BACKDROP, ...[framed(0.06, 0.4, 0.46, 0.3, -3), framed(0.48, 0.46, 0.46, 0.3, 3), framed(0.2, 0.66, 0.5, 0.28, -1.5)]], 'c4'),
+  creative('c5', 'layouts.c5', [framed(0.05, 0.42, 0.42, 0.4, -10), framed(0.53, 0.42, 0.42, 0.4, 10), framed(0.29, 0.34, 0.42, 0.44, 0)], 'c5b'),
+  creative('c5b', 'layouts.c5', [BACKDROP, ...[framed(0.06, 0.56, 0.36, 0.32, -10), framed(0.58, 0.56, 0.36, 0.32, 10), framed(0.32, 0.5, 0.36, 0.36, 0)]], 'c5'),
+  creative('c6', 'layouts.c6', [framed(0.1, 0.12, 0.52, 0.42, -8), framed(0.4, 0.2, 0.5, 0.4, 5), framed(0.14, 0.46, 0.5, 0.4, -3), framed(0.3, 0.3, 0.54, 0.44, 2)], 'c6b'),
+  creative('c6b', 'layouts.c6', [BACKDROP, ...[framed(0.36, 0.46, 0.42, 0.32, -8), framed(0.52, 0.5, 0.4, 0.3, 5), framed(0.4, 0.58, 0.4, 0.3, -3), framed(0.46, 0.54, 0.44, 0.34, 2)]], 'c6'),
+  creative('c7', 'layouts.c7', [framed(0.06, 0.05, 0.4, 0.3, -3), framed(0.22, 0.26, 0.4, 0.3, 3), framed(0.38, 0.47, 0.4, 0.3, -3), framed(0.54, 0.66, 0.4, 0.3, 3)], 'c7b'),
+  creative('c7b', 'layouts.c7', [BACKDROP, ...[framed(0.06, 0.34, 0.32, 0.22, -3), framed(0.24, 0.46, 0.32, 0.22, 3), framed(0.42, 0.58, 0.32, 0.22, -3), framed(0.6, 0.7, 0.32, 0.22, 3)]], 'c7'),
+  creative('c9', 'layouts.c9', [framed(0.14, 0.16, 0.72, 0.62, -1), framed(0.04, 0.06, 0.32, 0.26, -8), framed(0.6, 0.66, 0.34, 0.28, 7)], 'c9b'),
+  creative('c9b', 'layouts.c9', [BACKDROP, ...[framed(0.2, 0.3, 0.6, 0.46, -1), framed(0.08, 0.22, 0.28, 0.22, -8), framed(0.62, 0.66, 0.3, 0.24, 7)]], 'c9'),
+  creative('c10', 'layouts.c10', [framed(0.14, 0.5, 0.72, 0.42, -3)], 'c10b'),
+  creative('c10b', 'layouts.c10', [BACKDROP, ...[framed(0.14, 0.56, 0.72, 0.36, -3)]], 'c10'),
+  creative('n1', 'layouts.n1', [framed(0.06, 0.62, 0.3, 0.24, -4), framed(0.35, 0.5, 0.3, 0.24, -4), framed(0.64, 0.38, 0.3, 0.24, -4)], 'n1b'),
+  creative('n1b', 'layouts.n1', [BACKDROP, ...[framed(0.06, 0.62, 0.3, 0.24, -4), framed(0.35, 0.5, 0.3, 0.24, -4), framed(0.64, 0.38, 0.3, 0.24, -4)]], 'n1'),
+  creative('n2', 'layouts.n2', [framed(0.08, 0.44, 0.26, 0.44, -5), framed(0.37, 0.4, 0.26, 0.44, 2), framed(0.66, 0.46, 0.26, 0.44, 6)], 'n2b'),
+  creative('n2b', 'layouts.n2', [BACKDROP, ...[framed(0.08, 0.44, 0.26, 0.44, -5), framed(0.37, 0.4, 0.26, 0.44, 2), framed(0.66, 0.46, 0.26, 0.44, 6)]], 'n2'),
+  creative('n3', 'layouts.n3', [framed(0.1, 0.3, 0.8, 0.5, 0), framed(0.64, 0.2, 0.26, 0.2, 8)], 'n3b'),
+  creative('n3b', 'layouts.n3', [BACKDROP, ...[framed(0.1, 0.3, 0.8, 0.5, 0), framed(0.64, 0.2, 0.26, 0.2, 8)]], 'n3'),
+  creative('n4', 'layouts.n4', [framed(0.04, 0.08, 0.34, 0.26, -9), framed(0.6, 0.06, 0.34, 0.26, 7), framed(0.32, 0.38, 0.36, 0.28, -2), framed(0.04, 0.68, 0.34, 0.26, 6), framed(0.6, 0.66, 0.34, 0.26, -7)], 'n4b'),
+  creative('n4b', 'layouts.n4', [BACKDROP, ...[framed(0.04, 0.08, 0.34, 0.26, -9), framed(0.6, 0.06, 0.34, 0.26, 7), framed(0.32, 0.38, 0.36, 0.28, -2), framed(0.04, 0.68, 0.34, 0.26, 6), framed(0.6, 0.66, 0.34, 0.26, -7)]], 'n4'),
+  creative('n5', 'layouts.n5', [framed(0.06, 0.06, 0.58, 0.5, -2), framed(0.56, 0.5, 0.36, 0.24, 5), framed(0.3, 0.7, 0.36, 0.24, -4)], 'n5b'),
+  creative('n5b', 'layouts.n5', [BACKDROP, ...[framed(0.06, 0.06, 0.58, 0.5, -2), framed(0.56, 0.5, 0.36, 0.24, 5), framed(0.3, 0.7, 0.36, 0.24, -4)]], 'n5'),
+  creative('n6', 'layouts.n6', [framed(0.04, 0.52, 0.48, 0.34, -5), framed(0.48, 0.5, 0.48, 0.34, 4)], 'n6b'),
+  creative('n6b', 'layouts.n6', [BACKDROP, ...[framed(0.04, 0.52, 0.48, 0.34, -5), framed(0.48, 0.5, 0.48, 0.34, 4)]], 'n6'),
+  creative('n7', 'layouts.n7', [framed(0.04, 0.72, 0.22, 0.2, 0), framed(0.275, 0.72, 0.22, 0.2, 0), framed(0.51, 0.72, 0.22, 0.2, 0), framed(0.745, 0.72, 0.22, 0.2, 0)], 'n7b'),
+  creative('n7b', 'layouts.n7', [BACKDROP, ...[framed(0.04, 0.72, 0.22, 0.2, 0), framed(0.275, 0.72, 0.22, 0.2, 0), framed(0.51, 0.72, 0.22, 0.2, 0), framed(0.745, 0.72, 0.22, 0.2, 0)]], 'n7'),
+  creative('n8', 'layouts.n8', [framed(0.56, 0.05, 0.38, 0.27, 3), framed(0.56, 0.37, 0.38, 0.27, -3), framed(0.56, 0.68, 0.38, 0.27, 3)], 'n8b'),
+  creative('n8b', 'layouts.n8', [BACKDROP, ...[framed(0.56, 0.05, 0.38, 0.27, 3), framed(0.56, 0.37, 0.38, 0.27, -3), framed(0.56, 0.68, 0.38, 0.27, 3)]], 'n8'),
 ]
 
 const LAYOUT_BY_KEY = new Map(LAYOUTS.map((l) => [l.key, l]))
@@ -72,6 +100,11 @@ export const DEFAULT_LAYOUT: LayoutKey = 'g1'
 export function layoutFits(def: LayoutDef, w: number, h: number): boolean {
   return !def.orientation || (def.orientation === 'landscape') === w > h
 }
+
+export const hasBackdrop = (def: LayoutDef) => def.cells[0]?.kind === 'backdrop'
+
+// The twin with the backdrop switched the other way; the layout itself when it has none (grid layouts).
+export const backdropPairOf = (key: LayoutKey): LayoutKey => LAYOUT_BY_KEY.get(key)?.backdropPair ?? key
 
 export function layoutDef(key: LayoutKey): LayoutDef {
   // An unknown key keeps its photos on one full slide, never the empty layout.
