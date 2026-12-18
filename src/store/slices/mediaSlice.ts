@@ -1,7 +1,7 @@
 import { FORMATS } from '../../core/formats/registry'
 import i18n from '../../i18n'
 import { loadPhoto } from '../../utils/image'
-import { RIBBON_LAYOUT, frameInsets, frameStyleFor, hasVisiblePhotos, isPanorama, slideCollage, slideSlots, slotCount, takesOverride } from '../../utils/layouts'
+import { RIBBON_LAYOUT, backdropPairOf, frameInsets, frameStyleFor, hasBackdrop, hasVisiblePhotos, isPanorama, layoutDef, slideCollage, slideSlots, slotCount, takesOverride } from '../../utils/layouts'
 import { INK, PAPER, mixHex, toneOf, type Tone } from '../../utils/color'
 import { measureTextWidth } from '../../utils/measureText'
 import { reflowTo, resetToAuto } from '../../utils/reflow'
@@ -249,6 +249,37 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
           collage: ownFrame ? s.collage : { ...s.collage, frame: { ...s.collage.frame, style } },
         }
       }),
+
+    // Switches a layout to its twin with (or without) the backdrop. The backdrop is slot 0, so the frames' photos move by one slot;
+    // switching it off sends the backdrop photo back to the pool (it stays in the project).
+    setSlideBackdrop: (slide, on) => {
+      // Nothing to switch: no undo step either.
+      const current = get().slides[slide]
+      if (!current) return
+      const key = backdropPairOf(current.layoutKey)
+      if (key === current.layoutKey || hasBackdrop(layoutDef(key)) !== on) return
+      commit('layout:backdrop', (s) => {
+        const sl = s.slides[slide]
+        const shift = on ? 1 : -1
+        const slots = Object.fromEntries(
+          Object.entries(sl.slots)
+            .filter(([index]) => on || Number(index) > 0)
+            .map(([index, a]) => [Number(index) + shift, a]),
+        )
+        const ownFrame = takesOverride(s, slide) ? sl.collageOverride?.frame : undefined
+        const style = frameStyleFor(key)
+        return {
+          slides: withSlide(s.slides, slide, (x) => ({
+            ...x,
+            layoutKey: key,
+            slots,
+            ...(ownFrame && { collageOverride: { ...x.collageOverride, frame: { ...ownFrame, style } } }),
+          })),
+          collage: ownFrame ? s.collage : { ...s.collage, frame: { ...s.collage.frame, style } },
+          selection: s.selection?.kind === 'slot' && s.selection.slide === slide ? null : s.selection,
+        }
+      })
+    },
 
     setCarousel: (on) => {
       const count = get().slides.length

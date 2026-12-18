@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LAYOUTS, computeSlots, frameInsets, layoutDef, layoutFits, photoCoversFrame, slideCollage, slideSlots, slotAt } from './layouts'
+import { LAYOUTS, backdropPairOf, computeSlots, hasBackdrop, frameInsets, layoutDef, layoutFits, photoCoversFrame, slideCollage, slideSlots, slotAt } from './layouts'
 import { rotate } from './geometry'
 import { DEFAULT_COLLAGE } from '../store/defaults'
 import type { LayoutKey, Slide } from '../types'
@@ -44,6 +44,24 @@ describe('computeSlots', () => {
     expect(offered(1920, 1080)).not.toContain('g3h')
     expect(offered(1080, 1350)).not.toContain('w1b2s')
     expect(offered(1080, 1080)).toContain('g23')
+  })
+})
+
+describe('backdrop pairs', () => {
+  it('pairs every creative layout with a twin that differs only by the backdrop', () => {
+    for (const def of LAYOUTS.filter((l) => l.group === 'creative')) {
+      const twin = layoutDef(def.backdropPair!)
+      expect(twin.backdropPair, def.key).toBe(def.key)
+      expect(hasBackdrop(twin), def.key).toBe(!hasBackdrop(def))
+      const [withBg, without] = hasBackdrop(def) ? [def, twin] : [twin, def]
+      expect(withBg.cells[0].kind).toBe('backdrop')
+      expect(withBg.cells.slice(1).length).toBe(without.cells.length)
+    }
+  })
+
+  it('leaves grid layouts without a twin', () => {
+    expect(backdropPairOf('g2h')).toBe('g2h')
+    expect(backdropPairOf('c11')).toBe('c1')
   })
 })
 
