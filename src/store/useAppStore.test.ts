@@ -1247,4 +1247,16 @@ describe('photos on the map', () => {
     get().undo()
     expect(get().waypoints).toHaveLength(0)
   })
+
+  it('moves the labels of a spread in one undo step and leaves the dots where they are', () => {
+    get().addWaypoint(1)
+    get().addWaypoint(2)
+    const before = get().waypoints
+    const past = get().past.length
+    get().spreadWaypointLabels((wps) => new Map(wps.map((w, i) => [w.id, { dx: i * 100, dy: -50 }])))
+    expect(get().waypoints.map((w) => [w.trackPos, w.dx, w.dy])).toEqual([[1, 0, -50], [2, 100, -50]])
+    expect(get().past).toHaveLength(past + 1)
+    get().undo()
+    expect(get().waypoints).toBe(before)
+  })
 })

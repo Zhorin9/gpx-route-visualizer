@@ -1,3 +1,4 @@
+import SpreadPhotosButton from '../place/SpreadPhotosButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ColorField from '../fields/ColorField'
@@ -232,6 +233,7 @@ function PoiSection() {
       <Button pressed={adding} icon={<IconPlus />} block onClick={() => setAddingWaypoint(!adding)}>
         {adding ? t('common.cancel') : t('routeTab.addPoint')}
       </Button>
+      <SpreadPhotosButton block />
     </Section>
   )
 }

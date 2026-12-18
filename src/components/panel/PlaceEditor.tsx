@@ -1,3 +1,4 @@
+import SpreadPhotosButton from '../place/SpreadPhotosButton'
 import { useTranslation } from 'react-i18next'
 import SliderField from '../fields/SliderField'
 import ColorField from '../fields/ColorField'
@@ -172,6 +173,7 @@ export default function PlaceEditor({ id }: { id: number }) {
       </Section>
       <Section title={t('placeEditor.photoSection')}>
         <PointPhoto waypoint={selected} />
+        <SpreadPhotosButton block />
       </Section>
     </>
   )

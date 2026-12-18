@@ -354,6 +354,8 @@ export interface ElementsSlice {
   addPhotoWaypoint: (trackPos: number, photoId: number) => number
   // Start, finish and the halfway distance as places, in one step.
   addRouteCaptions: () => void
+  // New label offsets from a layout of the places (labels moved apart), in one undo step.
+  spreadWaypointLabels: (layout: (waypoints: Waypoint[]) => Map<number, { dx: number; dy: number }>) => void
   updateWaypoint: (id: number, patch: Partial<Waypoint>) => void
   updatePointStyle: (patch: Partial<PointStyle>) => void
   deleteWaypoint: (id: number) => void

@@ -90,6 +90,8 @@ const en: typeof pl = {
     waypointAdd: 'adding a place',
     waypointDelete: 'deleting a place',
     waypointCaptions: 'adding route captions',
+    waypointAddPhoto: 'adding a place with a photo',
+    waypointSpread: 'spreading the photos',
     dataColorPalette: 'palette change',
     routeLoad: 'loading the route',
     mode: 'project type change',
@@ -2379,6 +2381,16 @@ const en: typeof pl = {
     exportMissing_few: '{{count}} photo files are missing: the export shows blurry thumbnails.',
     exportMissing_many: '{{count}} photo files are missing: the export shows blurry thumbnails.',
     exportMissing_other: '{{count}} photo files are missing: the export shows blurry thumbnails.',
+  },
+  photosOnMap: {
+    spread: 'Spread the photos',
+    spreadHint: 'Lays out the places’ photos and names so they overlap neither each other nor the route.',
+    spreadDone_one: 'Moved {{count}} photo apart',
+    spreadDone_few: 'Moved {{count}} photos apart',
+    spreadDone_many: 'Moved {{count}} photos apart',
+    spreadDone_other: 'Moved {{count}} photos apart',
+    spreadNothing: 'The photos no longer overlap',
+    spreadCrowded: 'Some photos still overlap — make them smaller or move them to another slide',
   },
 }
 

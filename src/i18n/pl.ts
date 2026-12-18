@@ -88,6 +88,8 @@ const pl = {
     waypointAdd: 'dodanie miejscowości',
     waypointDelete: 'usunięcie miejscowości',
     waypointCaptions: 'dodanie podpisów trasy',
+    waypointAddPhoto: 'dodanie miejsca ze zdjęciem',
+    waypointSpread: 'rozsunięcie zdjęć',
     dataColorPalette: 'zmiana palety',
     routeLoad: 'wczytanie trasy',
     mode: 'zmiana typu projektu',
@@ -2377,6 +2379,16 @@ const pl = {
     exportMissing_few: 'Brakuje plików {{count}} zdjęć: w eksporcie będą rozmyte miniatury.',
     exportMissing_many: 'Brakuje plików {{count}} zdjęć: w eksporcie będą rozmyte miniatury.',
     exportMissing_other: 'Brakuje plików {{count}} zdjęcia: w eksporcie będą rozmyte miniatury.',
+  },
+  photosOnMap: {
+    spread: 'Rozsuń zdjęcia',
+    spreadHint: 'Rozkłada zdjęcia i podpisy miejsc tak, żeby nie zachodziły na siebie ani na trasę.',
+    spreadDone_one: 'Rozsunięto {{count}} zdjęcie',
+    spreadDone_few: 'Rozsunięto {{count}} zdjęcia',
+    spreadDone_many: 'Rozsunięto {{count}} zdjęć',
+    spreadDone_other: 'Rozsunięto {{count}} zdjęcia',
+    spreadNothing: 'Zdjęcia już się nie nakładają',
+    spreadCrowded: 'Część zdjęć dalej się nakłada — zmniejsz rozmiar albo przenieś je na inny slajd',
   },
 }
 

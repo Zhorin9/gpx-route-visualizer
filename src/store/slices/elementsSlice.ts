@@ -345,6 +345,11 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
       }))
       commit('waypoint:captions', { waypoints: [...s.waypoints, ...added] })
     },
+    spreadWaypointLabels: (layout) =>
+      commit('waypoint:spread', (s) => {
+        const offsets = layout(s.waypoints)
+        return { waypoints: s.waypoints.map((w) => (offsets.has(w.id) ? { ...w, ...offsets.get(w.id) } : w)) }
+      }),
     updateWaypoint: (id, patch) =>
       commit(`waypoint:${id}:${Object.keys(patch).join()}`, (s) => ({
         waypoints: s.waypoints.map((w) => (w.id === id ? { ...w, ...patch } : w)),
