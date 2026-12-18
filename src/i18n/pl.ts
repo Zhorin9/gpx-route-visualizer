@@ -443,6 +443,8 @@ const pl = {
   },
   canvasStage: {
     dropToAdd: 'Upuść, aby dodać',
+    dropNewPlace: 'Nowe miejsce z tym zdjęciem',
+    dropSwapPhoto: 'Podmień zdjęcie',
     skippedSlide: 'Pominięty slajd',
     slide: 'Slajd {{n}}',
     layoutPreview: 'Podgląd: {{layout}} — kliknij, aby zastosować',
@@ -1115,6 +1117,7 @@ const pl = {
     markerLabel: 'Etykieta',
     noPhoto: 'Bez zdjęcia',
     photo: 'Zdjęcie',
+    dragHint: 'Możesz też przeciągnąć zdjęcie z puli prosto na trasę albo na zdjęcie miejsca.',
     changePhoto: 'Zmień zdjęcie z dysku',
     addPhoto: 'Dodaj zdjęcie z dysku',
     shape: 'Kształt',

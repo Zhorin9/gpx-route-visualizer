@@ -1,4 +1,4 @@
-import { memo, useState, type DragEvent } from 'react'
+import { memo, useEffect, useRef, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Stage, Layer } from 'react-konva'
 import type Konva from 'konva'
@@ -18,6 +18,8 @@ import BackgroundLayer from './BackgroundLayer'
 import PhotoLayer from './PhotoLayer'
 import SeriesLayer from './SeriesLayer'
 import { PHOTO_DRAG_TYPE } from './panel/PhotoPool'
+import MapDropHint from './place/MapDropHint'
+import { dropOnMap, sameTarget, type MapDropTarget } from './place/mapDrop'
 import SlotToolbar from './SlotToolbar'
 import ElementToolbar from './ElementToolbar'
 import WrapperLayer from './WrapperLayer'
@@ -44,9 +46,16 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
   const previewLayoutKey = useAppStore((s) => s.previewLayoutKey)
   const currentLayoutKey = slides[activeSlide].layoutKey
   const assignPhoto = useAppStore((s) => s.assignPhoto)
+  const updateWaypoint = useAppStore((s) => s.updateWaypoint)
+  const addPhotoWaypoint = useAppStore((s) => s.addPhotoWaypoint)
+  const loadPhotoFiles = useAppStore((s) => s.loadPhotoFiles)
   const setActiveSlide = useAppStore((s) => s.setActiveSlide)
   const { importFiles } = useGpxImport()
   const [dragSlot, setDragSlot] = useState<{ slide: number; index: number } | null>(null)
+  const [mapTarget, setMapTarget] = useState<MapDropTarget | null>(null)
+  const pendingDrag = useRef<{ x: number; y: number; slot: { slide: number; index: number } | null } | null>(null)
+  const dragFrame = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(dragFrame.current), [])
 
   const { w, h, safeZone } = FORMATS[aspectKey]
   const slideCount = slides.length
@@ -70,10 +79,19 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
     if (x != null && !panorama && slideCount > 1) setActiveSlide(Math.min(slideCount - 1, Math.floor(x / previewScale / w)))
   }
 
-  function slotUnderPointer(e: DragEvent<HTMLDivElement>) {
+  function stagePoint(e: DragEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect()
-    const x = (e.clientX - rect.left) / previewScale
-    const y = (e.clientY - rect.top) / previewScale
+    return { x: (e.clientX - rect.left) / previewScale, y: (e.clientY - rect.top) / previewScale }
+  }
+
+  // A place's photo or the route under the pointer; the first slide's content holds both.
+  function mapTargetAt(at: { x: number; y: number }) {
+    if (mode === 'collage' || thumbnail) return null
+    return dropOnMap(useAppStore.getState(), at, first, w, h, previewScale)
+  }
+
+  function slotUnderPointer(e: DragEvent<HTMLDivElement>) {
+    const { x, y } = stagePoint(e)
     const slide = panorama ? 0 : clamp(Math.floor(x / w), 0, slideCount - 1)
     const box = boxes[slide]
     const at = box ? fromBox(box, w, h, x - slide * w, y) : { x: panorama ? x : x - slide * w, y }
@@ -89,24 +107,67 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
     return { x: slide * w + c.x - (slot.w * scale) / 2, y: c.y - (slot.h * scale) / 2, w: slot.w * scale, h: slot.h * scale, rotation: (slot.rotation ?? 0) + box.rotation }
   }
 
+  function endDrag() {
+    setDragSlot(null)
+    setMapTarget(null)
+    pendingDrag.current = null
+    cancelAnimationFrame(dragFrame.current)
+    dragFrame.current = 0
+  }
+
+  // On the route's own slide the photo frame is the background under the whole map: a place or the
+  // route under the pointer comes first there, the frame takes what is left. Elsewhere frames come first.
+  const mapFirst = (slot: ReturnType<typeof slotUnderPointer>) => mode === 'map' && (!slot || slot.slide === 0)
+
   function handleDragOver(e: DragEvent<HTMLDivElement>) {
     const slot = slotUnderPointer(e)
-    setDragSlot(slot ? { slide: slot.slide, index: slot.slot.index } : null)
+    const slotHint = slot ? { slide: slot.slide, index: slot.slot.index } : null
     if (slot) e.preventDefault()
+    const types = e.dataTransfer.types
+    if (!mapFirst(slot) || (!types.includes(PHOTO_DRAG_TYPE) && !types.includes('Files'))) {
+      setDragSlot(slotHint)
+      pendingDrag.current = null
+      setMapTarget(null)
+      return
+    }
+    // dragover fires every few dozen ms: places and the route are looked up at most once a frame.
+    pendingDrag.current = { ...stagePoint(e), slot: slotHint }
+    if (!dragFrame.current) {
+      dragFrame.current = requestAnimationFrame(() => {
+        dragFrame.current = 0
+        const pending = pendingDrag.current
+        if (!pending) return
+        const next = mapTargetAt(pending)
+        setMapTarget((prev) => (sameTarget(prev, next) ? prev : next))
+        setDragSlot(next ? null : pending.slot)
+      })
+    }
   }
 
   function handleDrop(e: DragEvent<HTMLDivElement>) {
-    setDragSlot(null)
-    const target = slotUnderPointer(e)
-    if (!target) return
+    endDrag()
     const photoId = e.dataTransfer.getData(PHOTO_DRAG_TYPE)
     const images = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/'))
     if (!photoId && !images.length) return
+    const target = slotUnderPointer(e)
+    const onMap = mapFirst(target) ? mapTargetAt(stagePoint(e)) : null
+    if (target && !onMap) {
+      e.preventDefault()
+      e.stopPropagation()
+      const place = { slide: target.slide, index: target.slot.index }
+      if (photoId) assignPhoto(place.slide, place.index, Number(photoId))
+      else importFiles(images, place)
+      return
+    }
+    if (!onMap) return
     e.preventDefault()
     e.stopPropagation()
-    const place = { slide: target.slide, index: target.slot.index }
-    if (photoId) assignPhoto(place.slide, place.index, Number(photoId))
-    else importFiles(images, place)
+    if (onMap.kind === 'place') {
+      if (photoId) updateWaypoint(onMap.id, { photoId: Number(photoId), photoCrop: undefined })
+      else void loadPhotoFiles([images[0]], { waypoint: onMap.id })
+      select({ kind: 'waypoint', id: onMap.id })
+    } else if (photoId) addPhotoWaypoint(onMap.pos, Number(photoId))
+    else void loadPhotoFiles([images[0]], { trackPos: onMap.pos })
   }
 
   const dragRect = dragSlot ? slotOnRibbon(slotsBySlide[dragSlot.slide][dragSlot.index], dragSlot.slide) : null
@@ -115,7 +176,9 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
     <div
       className={classes}
       onDragOver={handleDragOver}
-      onDragLeave={() => setDragSlot(null)}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) endDrag()
+      }}
       onDrop={handleDrop}
       style={{
         width: w * slideCount * previewScale,
@@ -187,6 +250,7 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
           {t('canvasStage.dropToAdd')}
         </div>
       )}
+      {mapTarget && !thumbnail && <MapDropHint target={mapTarget} box={first} w={w} h={h} previewScale={previewScale} />}
       {slideCount > 1 && !thumbnail && (
         <div className="slide-dividers" aria-hidden="true">
           {slides.map((_, i) => (

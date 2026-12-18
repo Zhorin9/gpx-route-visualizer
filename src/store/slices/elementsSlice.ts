@@ -321,6 +321,16 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
       })
       return node.id
     },
+    addPhotoWaypoint: (trackPos, photoId) => {
+      const s = get()
+      const node = { ...styledWaypoint(s, makeWaypoint(nextId(s.waypoints), trackPos)), photoId }
+      commit('waypoint:addPhoto', {
+        waypoints: [...s.waypoints, node],
+        selection: { kind: 'waypoint', id: node.id },
+        addingWaypoint: false,
+      })
+      return node.id
+    },
     addRouteCaptions: () => {
       const s = get()
       const track = selectTrack(s)

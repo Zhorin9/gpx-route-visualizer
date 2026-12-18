@@ -224,7 +224,7 @@ export interface MediaSlice {
   resetFormatLayout: () => void
   // Adds photos to the library; with a target they replace that slot, otherwise they fill empty slots in order.
   // A slot gets the first photo, a place (waypoint id) gets it pinned instead of filling slots.
-  loadPhotoFiles: (files: File[], target?: { slide: number; index: number } | { waypoint: number }) => Promise<void>
+  loadPhotoFiles: (files: File[], target?: { slide: number; index: number } | { waypoint: number } | { trackPos: number }) => Promise<void>
   assignPhoto: (slide: number, index: number, photoId: number) => void
   // Puts a library photo in the selected slot, else the first empty one.
   placePhoto: (photoId: number) => void
@@ -350,6 +350,8 @@ export interface ElementsSlice {
   // A copy 24 px right and down on the same slide, selected; a title's copy is a plain text. Null if there is no such text.
   duplicateText: (id: number) => number | null
   addWaypoint: (trackPos: number) => number
+  // A place at that point of the track showing the photo, selected; one undo step.
+  addPhotoWaypoint: (trackPos: number, photoId: number) => number
   // Start, finish and the halfway distance as places, in one step.
   addRouteCaptions: () => void
   updateWaypoint: (id: number, patch: Partial<Waypoint>) => void

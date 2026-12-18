@@ -445,6 +445,8 @@ const en: typeof pl = {
   },
   canvasStage: {
     dropToAdd: 'Drop to add',
+    dropNewPlace: 'New place with this photo',
+    dropSwapPhoto: 'Swap the photo',
     skippedSlide: 'Skipped slide',
     slide: 'Slide {{n}}',
     layoutPreview: 'Preview: {{layout}} — click to apply',
@@ -1117,6 +1119,7 @@ const en: typeof pl = {
     markerLabel: 'Label',
     noPhoto: 'No photo',
     photo: 'Photo',
+    dragHint: 'You can also drag a photo from the pool straight onto the route or onto a place’s photo.',
     changePhoto: 'Change photo from disk',
     addPhoto: 'Add photo from disk',
     shape: 'Shape',

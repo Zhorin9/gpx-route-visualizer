@@ -1235,3 +1235,16 @@ describe('story templates', () => {
     expect(get().texts.map((t) => t.id)).toEqual([1, 2])
   })
 })
+
+describe('photos on the map', () => {
+  it('adds a place with a photo, selected, in one undo step', () => {
+    useAppStore.setState({ photos: [fakePhoto(3)] })
+    const past = get().past.length
+    const id = get().addPhotoWaypoint(12.5, 3)
+    expect(get().waypoints.find((w) => w.id === id)).toMatchObject({ trackPos: 12.5, photoId: 3 })
+    expect(get().selection).toEqual({ kind: 'waypoint', id })
+    expect(get().past).toHaveLength(past + 1)
+    get().undo()
+    expect(get().waypoints).toHaveLength(0)
+  })
+})

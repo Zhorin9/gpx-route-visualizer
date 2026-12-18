@@ -3258,3 +3258,72 @@
   align-items: flex-start;
   gap: var(--space-2);
 }
+
+/* A photo dragged from the pool over the map: the place whose photo it swaps, or where a new place goes. */
+.map-drop-place {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  line-height: 1.1;
+  text-align: center;
+}
+
+.map-drop-dot {
+  position: absolute;
+  z-index: 9;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.map-drop-dot span {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  padding: 2px 6px;
+  color: var(--accent-text-strong);
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  transform: translateX(-50%);
+}
+
+/* The place's photo, picked by its thumbnail. */
+.place-photo-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: var(--space-1);
+  max-height: 168px;
+  overflow-y: auto;
+}
+
+.place-photo-picker button {
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--placeholder);
+  border: 1px solid var(--border);
+}
+
+.place-photo-picker button[aria-checked='true'] {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.place-photo-picker img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.place-photo-none {
+  font-size: var(--text-xs);
+  line-height: 1.1;
+}
