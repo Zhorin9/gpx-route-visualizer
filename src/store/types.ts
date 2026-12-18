@@ -354,6 +354,14 @@ export interface ElementsSlice {
   addRouteCaptions: () => void
   updateWaypoint: (id: number, patch: Partial<Waypoint>) => void
   updatePointStyle: (patch: Partial<PointStyle>) => void
+  // This place's own look; a field equal to the shared one is dropped (see withLook).
+  updatePointLook: (id: number, patch: Partial<PointStyle>) => void
+  // This place's look becomes the shared one and every place's exception goes, in one step.
+  setSharedPointLook: (id: number) => void
+  // "As the others": the place's exception goes.
+  resetPointLook: (id: number) => void
+  // A different lean for each place with a photo, as if tossed on a table; each click a new toss.
+  scatterPointTilts: () => void
   deleteWaypoint: (id: number) => void
   applyGlobalFont: (family: string) => void
   setPlacement: (kind: ElementKind, placement: ElementPlacement) => void

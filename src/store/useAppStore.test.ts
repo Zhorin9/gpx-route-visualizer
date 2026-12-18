@@ -1235,3 +1235,88 @@ describe('story templates', () => {
     expect(get().texts.map((t) => t.id)).toEqual([1, 2])
   })
 })
+
+describe('place look', () => {
+  const three = () => {
+    useAppStore.setState({ photos: [fakePhoto(1), fakePhoto(2), fakePhoto(3)] })
+    const ids = [10, 40, 70].map((pos) => get().addWaypoint(pos))
+    ids.forEach((id, i) => get().updateWaypoint(id, { photoId: i + 1 }))
+    vi.advanceTimersByTime(1000)
+    return ids
+  }
+  const place = (id: number) => get().waypoints.find((w) => w.id === id)!
+
+  it('changes one place only, and undo takes the exception back', () => {
+    const [a, b] = three()
+    get().updatePointLook(a, { marker: 'circle', size: 'S' })
+    expect(place(a).look).toEqual({ marker: 'circle', size: 'S' })
+    expect(place(b).look).toBeUndefined()
+    expect(get().pointStyle).toEqual(initial.pointStyle)
+    get().undo()
+    expect(place(a).look).toBeUndefined()
+  })
+
+  it('a change of the shared look leaves an exception alone', () => {
+    const [a] = three()
+    get().updatePointLook(a, { size: 'L' })
+    get().updatePointStyle({ marker: 'square' })
+    expect(place(a).look).toEqual({ size: 'L' })
+  })
+
+  it('"set for all places" makes this look shared and clears every exception in one step', () => {
+    const [a, b, c] = three()
+    get().updatePointLook(a, { marker: 'polaroid', size: 'L', tilt: 8 })
+    vi.advanceTimersByTime(1000)
+    get().updatePointLook(b, { marker: 'film' })
+    vi.advanceTimersByTime(1000)
+    const steps = get().past.length
+    get().setSharedPointLook(a)
+    expect(get().pointStyle).toEqual({ marker: 'polaroid', size: 'L', tilt: 8 })
+    expect([a, b, c].map((id) => place(id).look)).toEqual([undefined, undefined, undefined])
+    expect(get().past).toHaveLength(steps + 1)
+    get().undo()
+    expect(place(b).look).toEqual({ marker: 'film' })
+    expect(get().pointStyle).toEqual(initial.pointStyle)
+  })
+
+  it('"as the others" drops the exception', () => {
+    const [a] = three()
+    get().updatePointLook(a, { marker: 'film', tilt: 5 })
+    get().resetPointLook(a)
+    expect(place(a).look).toBeUndefined()
+  })
+
+  it('a template changes the shared look and keeps the exceptions, as a slide keeps its own style', () => {
+    const [a] = three()
+    get().updatePointLook(a, { marker: 'film' })
+    const square = BUILT_IN_TEMPLATES.find((t) => t.pointStyle?.marker === 'square')!
+    get().applyTemplate(square, { fonts: false, route: false, frame: false, colors: false, layout: false, points: true, effects: false, photo: false })
+    expect(get().pointStyle.marker).toBe('square')
+    expect(place(a).look).toEqual({ marker: 'film' })
+  })
+
+  it('scatters the leans of the places with a photo in one undo step', () => {
+    const ids = three()
+    const bare = get().addWaypoint(90)
+    vi.advanceTimersByTime(1000)
+    const steps = get().past.length
+    get().scatterPointTilts()
+    expect(get().past).toHaveLength(steps + 1)
+    const leans = ids.map((id) => pointLookTilt(place(id)))
+    for (const lean of leans) expect(Math.abs(lean)).toBeGreaterThanOrEqual(2)
+    expect(Math.sign(leans[0])).toBe(-Math.sign(leans[1]))
+    expect(Math.sign(leans[1])).toBe(-Math.sign(leans[2]))
+    expect(place(bare).look).toBeUndefined()
+    get().undo()
+    expect(ids.map((id) => place(id).look)).toEqual([undefined, undefined, undefined])
+  })
+
+  // An unset lean is the polaroid's own -3°.
+  const pointLookTilt = (w: { look?: { tilt?: number } }) => w.look?.tilt ?? -3
+
+  it('a new place takes the shared look', () => {
+    const [a] = three()
+    get().updatePointLook(a, { marker: 'circle' })
+    expect(place(get().addWaypoint(95)).look).toBeUndefined()
+  })
+})

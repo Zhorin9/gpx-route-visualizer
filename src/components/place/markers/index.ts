@@ -13,6 +13,8 @@ export interface MarkerProps {
   color: string
   crop: PhotoCrop
   onCrop: (crop: PhotoCrop) => void
+  // Degrees; ignored by a marker that cannot lean.
+  tilt: number
 }
 
 export interface Size {
@@ -28,7 +30,9 @@ export interface NameArea extends Size {
 
 export type Marker = ((props: MarkerProps) => ReactElement) & {
   size: (width: number) => Size
-  nameArea?: (width: number) => NameArea
+  nameArea?: (width: number, tilt: number) => NameArea
+  // Unset: the marker cannot lean (a circle).
+  defaultTilt?: number
 }
 
 export const MARKER_WIDTHS: Record<PointStyle['size'], number> = { S: 120, M: 180, L: 260 }

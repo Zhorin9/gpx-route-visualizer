@@ -10,6 +10,7 @@ import i18n from '../../i18n'
 import { makeText, makeWaypoint, nextId } from '../defaults'
 import { TEXT_KINDS } from '../textKinds'
 import { styledText, styledWaypoint } from '../newElementLook'
+import { canTilt, pointLook, scatterTilts, withLook } from '../../components/place/placeLayout'
 import { dayBreaks, selectRouteDays, selectTrack, trackCumKm } from '../derived'
 import { routeCaptions } from '../../utils/routeCaptions'
 import { textBox } from '../../utils/title'
@@ -340,6 +341,32 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
         waypoints: s.waypoints.map((w) => (w.id === id ? { ...w, ...patch } : w)),
       })),
     updatePointStyle: (patch) => commit(`waypoint:style:${Object.keys(patch).join()}`, (s) => ({ pointStyle: { ...s.pointStyle, ...patch } })),
+    updatePointLook: (id, patch) =>
+      commit(`waypoint:look:${id}:${Object.keys(patch).join()}`, (s) => ({
+        waypoints: s.waypoints.map((w) => (w.id === id ? withLook(w, patch, s.pointStyle) : w)),
+      })),
+    setSharedPointLook: (id) => {
+      const s = get()
+      const place = s.waypoints.find((w) => w.id === id)
+      if (!place) return
+      commit('waypoint:look:shared', {
+        pointStyle: pointLook(place, s.pointStyle),
+        waypoints: s.waypoints.map((w) => withLook(w, { marker: undefined, size: undefined, tilt: undefined }, s.pointStyle)),
+      })
+    },
+    resetPointLook: (id) =>
+      commit('waypoint:look:reset', (s) => ({
+        waypoints: s.waypoints.map((w) => (w.id === id ? withLook(w, { marker: undefined, size: undefined, tilt: undefined }, s.pointStyle) : w)),
+      })),
+    scatterPointTilts: () => {
+      const s = get()
+      const leaning = s.waypoints.filter((w) => s.photos.some((p) => p.id === w.photoId) && canTilt(pointLook(w, s.pointStyle).marker))
+      const tilts = scatterTilts(leaning, Math.floor(Math.random() * 2 ** 31))
+      if (!tilts.size) return
+      commit('waypoint:look:scatter', {
+        waypoints: s.waypoints.map((w) => (tilts.has(w.id) ? withLook(w, { tilt: tilts.get(w.id) }, s.pointStyle) : w)),
+      })
+    },
     deleteWaypoint: (id) => {
       commit('waypoint:delete', (s) => ({
         waypoints: s.waypoints.filter((w) => w.id !== id),
