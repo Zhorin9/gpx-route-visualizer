@@ -1,6 +1,7 @@
 import { Group, Rect } from 'react-konva'
 import { CAST_SHADOW } from '../../../core/canvas/shadows'
 import CoverPicture from './CoverPicture'
+import { tiltPlacement } from './tilt'
 import type { MarkerProps } from '.'
 
 const FILM = '#0a0a09'
@@ -10,11 +11,11 @@ const HOLE_SPACING = 14
 const BORDER = 18
 const SIDE = 6
 
-export default function Film({ photo, width, color, crop, onCrop }: MarkerProps) {
+export default function Film({ photo, width, color, crop, onCrop, tilt }: MarkerProps) {
   const { w, h } = Film.size(width)
   const holes = Math.floor(w / HOLE_SPACING)
   return (
-    <Group>
+    <Group {...tiltPlacement({ w, h }, tilt, 0)}>
       <Rect width={w} height={h} fill={FILM} {...CAST_SHADOW} />
       {Array.from({ length: holes }, (_, i) => (
         <Group key={i} x={(w / holes) * (i + 0.5) - HOLE / 2} listening={false}>
@@ -28,3 +29,5 @@ export default function Film({ photo, width, color, crop, onCrop }: MarkerProps)
 }
 
 Film.size = (w: number) => ({ w, h: w * 0.7 })
+
+Film.defaultTilt = 0

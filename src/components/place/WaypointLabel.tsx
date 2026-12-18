@@ -11,7 +11,7 @@ import AnchorSymbol from './AnchorSymbol'
 import LeaderLine from './LeaderLine'
 import PinnedPhoto from './PinnedPhoto'
 import PlaceName from './PlaceName'
-import { iconLabel, placeLayout } from './placeLayout'
+import { iconLabel, placeLayout, pointLook } from './placeLayout'
 import LabelIcon from './LabelIcon'
 
 export interface WaypointLabelProps {
@@ -56,7 +56,7 @@ export default function WaypointLabel({ waypoint, projected, transform, range }:
   const trackPos = moving ?? waypoint.trackPos
   const anchor = applyTransform(pointAt(projected, trackPos), transform)
 
-  const layout = placeLayout(waypoint, photo, pointStyle)
+  const layout = placeLayout(waypoint, photo, pointLook(waypoint, pointStyle))
   const labelIcon = iconLabel(waypoint)
   const offset = dragged ?? { x: waypoint.dx, y: waypoint.dy }
   const selectThis = () => select({ kind: 'waypoint', id: waypoint.id })

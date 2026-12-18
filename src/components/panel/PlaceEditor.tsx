@@ -12,7 +12,7 @@ import { IconFit, IconImage } from '../icons'
 import FontField from '../fields/FontField'
 import KindIcon from '../place/KindIcon'
 import IconField from '../fields/IconField'
-import { DEFAULT_ICON_SIZE } from '../place/placeLayout'
+import { DEFAULT_ICON_SIZE, canTilt, markerTilt, pointLook } from '../place/placeLayout'
 import IconFinishField from '../fields/IconFinishField'
 import { POINT_KIND_ORDER, POINT_KINDS } from '../place/pointKinds'
 import { DEFAULT_SLOT_CROP } from '../../store/defaults'
@@ -42,11 +42,16 @@ function PointPhoto({ waypoint }: { waypoint: Waypoint }) {
   const photos = useAppStore((s) => s.photos)
   const pointStyle = useAppStore((s) => s.pointStyle)
   const updateWaypoint = useAppStore((s) => s.updateWaypoint)
-  const updatePointStyle = useAppStore((s) => s.updatePointStyle)
+  const updatePointLook = useAppStore((s) => s.updatePointLook)
+  const setSharedPointLook = useAppStore((s) => s.setSharedPointLook)
+  const resetPointLook = useAppStore((s) => s.resetPointLook)
+  const scatterPointTilts = useAppStore((s) => s.scatterPointTilts)
+  const anyOwnLook = useAppStore((s) => s.waypoints.some((w) => w.look))
   const loadPhotoFiles = useAppStore((s) => s.loadPhotoFiles)
   const options: SelectOption[] = [{ value: '', label: t('placeEditor.noPhoto') }, ...photos.map((p) => ({ value: String(p.id), label: p.name }))]
   const has = photos.some((p) => p.id === waypoint.photoId)
   const crop = waypoint.photoCrop ?? DEFAULT_SLOT_CROP
+  const look = pointLook(waypoint, pointStyle)
   return (
     <>
       {photos.length > 0 && (
@@ -60,13 +65,47 @@ function PointPhoto({ waypoint }: { waypoint: Waypoint }) {
           <Segmented
             label={t('placeEditor.shape')}
             showLabel
-            value={pointStyle.marker}
+            value={look.marker}
             options={MARKER_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
-            onChange={(marker) => updatePointStyle({ marker })}
+            onChange={(marker) => updatePointLook(waypoint.id, { marker })}
           />
-          {pointStyle.marker !== 'label' && (
+          {look.marker !== 'label' && (
+            <Segmented label={t('placeEditor.photoSize')} showLabel value={look.size} options={SIZE_OPTIONS} onChange={(size) => updatePointLook(waypoint.id, { size })} />
+          )}
+          {canTilt(look.marker) && (
             <>
-              <Segmented label={t('placeEditor.photoSize')} showLabel value={pointStyle.size} options={SIZE_OPTIONS} onChange={(size) => updatePointStyle({ size })} />
+              <SliderField
+                label={t('placeEditor.tilt')}
+                unit="°"
+                min={-15}
+                max={15}
+                value={markerTilt(look)}
+                defaultValue={markerTilt({ ...look, tilt: undefined })}
+                onChange={(tilt) => updatePointLook(waypoint.id, { tilt })}
+              />
+              <Button size="sm" variant="ghost" onClick={scatterPointTilts}>
+                {t('placeEditor.scatter')}
+              </Button>
+              <p className="hint">{t('placeEditor.scatterHint')}</p>
+            </>
+          )}
+          {waypoint.look ? (
+            <div className="button-row">
+              <span className="tag tag-outline" title={t('placeEditor.ownLookHint')}>
+                {t('placeEditor.ownLook')}
+              </span>
+              <Button size="sm" variant="ghost" onClick={() => resetPointLook(waypoint.id)}>
+                {t('placeEditor.asOthers')}
+              </Button>
+            </div>
+          ) : (
+            <p className="hint">{t('placeEditor.sharedLookHint')}</p>
+          )}
+          <Button size="sm" disabled={!anyOwnLook} onClick={() => setSharedPointLook(waypoint.id)}>
+            {t('placeEditor.setForAll')}
+          </Button>
+          {look.marker !== 'label' && (
+            <>
               <SliderField
                 label={t('placeEditor.cropZoom')}
                 unit="%"

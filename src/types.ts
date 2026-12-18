@@ -216,6 +216,8 @@ export interface Waypoint {
   iconAsLabel?: boolean
   // Unset: DEFAULT_ICON_SIZE.
   iconSize?: number
+  // This place's own photo marker: only the fields that differ from the shared pointStyle. Unset: as all the others.
+  look?: Partial<PointStyle>
 }
 
 // 'label': no photo, the name alone over a rule.
@@ -224,6 +226,8 @@ export type PhotoMarker = 'polaroid' | 'circle' | 'square' | 'film' | 'label'
 export interface PointStyle {
   marker: PhotoMarker
   size: 'S' | 'M' | 'L'
+  // Degrees. Unset: the marker's own (a polaroid leans -3°, a frame and a film stand straight).
+  tilt?: number
 }
 
 export type RouteShape = 'natural' | 'schematic'

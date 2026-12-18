@@ -1,6 +1,7 @@
 import { Group, Rect } from 'react-konva'
 import { CAST_SHADOW } from '../../../core/canvas/shadows'
 import CoverPicture from './CoverPicture'
+import { inCornerFrame, tiltPlacement } from './tilt'
 import type { MarkerProps } from '.'
 
 const PRINT = '#fbf8f1'
@@ -10,9 +11,9 @@ const margin = (w: number) => w * 0.05
 const pictureHeight = (w: number) => ((w - margin(w) * 2) * 3) / 4
 const stripHeight = (w: number) => w * 0.15
 
-export default function Polaroid({ photo, width: w, crop, onCrop }: MarkerProps) {
+export default function Polaroid({ photo, width: w, crop, onCrop, tilt }: MarkerProps) {
   return (
-    <Group rotation={TILT}>
+    <Group {...tiltPlacement(Polaroid.size(w), tilt, TILT)}>
       <Rect width={w} height={Polaroid.size(w).h} fill={PRINT} {...CAST_SHADOW} />
       <CoverPicture photo={photo} crop={crop} onCrop={onCrop} x={margin(w)} y={margin(w)} w={w - margin(w) * 2} h={pictureHeight(w)} />
     </Group>
@@ -21,4 +22,10 @@ export default function Polaroid({ photo, width: w, crop, onCrop }: MarkerProps)
 
 Polaroid.size = (w: number) => ({ w, h: margin(w) + pictureHeight(w) + stripHeight(w) })
 
-Polaroid.nameArea = (w: number) => ({ x: margin(w), y: margin(w) + pictureHeight(w), w: w - margin(w) * 2, h: stripHeight(w), rotation: TILT })
+Polaroid.defaultTilt = TILT
+
+// The name is written on the strip, turned with the print.
+Polaroid.nameArea = (w: number, tilt: number) => {
+  const corner = inCornerFrame({ x: margin(w), y: margin(w) + pictureHeight(w) }, Polaroid.size(w), tilt, TILT)
+  return { ...corner, w: w - margin(w) * 2, h: stripHeight(w), rotation: tilt }
+}
