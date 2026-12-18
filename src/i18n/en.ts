@@ -90,6 +90,7 @@ const en: typeof pl = {
     waypointAdd: 'adding a place',
     waypointDelete: 'deleting a place',
     waypointCaptions: 'adding route captions',
+    waypointMove: 'moving a place',
     dataColorPalette: 'palette change',
     routeLoad: 'loading the route',
     mode: 'project type change',
@@ -161,6 +162,7 @@ const en: typeof pl = {
   elementsSlice: {
     textDeleted: 'Text deleted',
     waypointDeleted: 'Place deleted',
+    waypointUnpinned: 'Place unpinned from its stop — it no longer follows changes to the trip',
     fontChanged: 'Font changed everywhere',
   },
   mediaSlice: {
@@ -1110,6 +1112,8 @@ const en: typeof pl = {
     computing: 'Reading colors from photos…',
   },
   placeEditor: {
+    position: 'Position on the route',
+    positionHint: 'You can also drag the dot along the route or use ←/→ (Shift for a bigger step, Alt to move the label).',
     markerPolaroid: 'Polaroid',
     markerCircle: 'Circle',
     markerFrame: 'Frame',

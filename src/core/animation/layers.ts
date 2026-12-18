@@ -21,6 +21,8 @@ interface AnimationHooks {
   // How many of a typed text's characters show; all of them outside a video.
   typed: (length: number, cps: number) => number
   reportCommit: () => void
+  // The animation plays on the frame: editing by hand waits.
+  playing: () => boolean
 }
 
 let hooks: AnimationHooks = {
@@ -31,6 +33,7 @@ let hooks: AnimationHooks = {
   ghost: () => false,
   typed: (length) => length,
   reportCommit: () => {},
+  playing: () => false,
 }
 
 export function provideAnimation(value: AnimationHooks) {
@@ -42,6 +45,7 @@ export const usePointAnimation = (trackPos: number) => hooks.point(trackPos)
 export const usePhotoAnimation = (order: number, count: number) => hooks.photo(order, count)
 export const useCountHead = () => hooks.countHead()
 export const useForcedGhost = () => hooks.ghost()
+export const useAnimationPlaying = () => hooks.playing()
 export const useTypedCount = (length: number, cps: number) => hooks.typed(length, cps)
 
 export function CommitProbe() {

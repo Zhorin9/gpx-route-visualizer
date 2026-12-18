@@ -47,6 +47,52 @@ export function nearestPointOnPolyline(
   return best
 }
 
+export interface SearchRange {
+  start: number
+  end: number
+}
+
+// The nearest point searched first around `around` (a fractional index), widening the window while
+// the pointer is farther than `maxDist` from what it found: a dot dragged along a loop or an out-and-back
+// stays on its own strand instead of jumping to one running beside it.
+export function nearestPointNear(
+  flat: ArrayLike<number>,
+  x: number,
+  y: number,
+  around: number,
+  maxDist: number,
+  range: SearchRange,
+  minWindow = 200,
+): NearestHit | null {
+  const from = Math.max(0, Math.floor(range.start))
+  const to = Math.min(flat.length / 2 - 1, Math.ceil(range.end))
+  if (to <= from) return null
+  let half = Math.max(minWindow, Math.ceil((flat.length / 2) * 0.03))
+  const maxDistSq = maxDist * maxDist
+  for (;;) {
+    const lo = Math.max(from, Math.floor(around) - half)
+    const hi = Math.min(to, Math.ceil(around) + half)
+    const hit = nearestPointOnPolyline(flat, x, y, lo, hi)
+    const whole = lo === from && hi === to
+    if (whole || (hit && (hit.x - x) ** 2 + (hit.y - y) ** 2 <= maxDistSq)) return hit && clampHit(hit, range)
+    half *= 2
+  }
+}
+
+function clampHit(hit: NearestHit, range: SearchRange): NearestHit {
+  return hit.pos < range.start || hit.pos > range.end ? { ...hit, pos: Math.min(Math.max(hit.pos, range.start), range.end) } : hit
+}
+
+// The distance at a fractional index, interpolated between points.
+export function distanceAt(cum: ArrayLike<number>, pos: number): number {
+  const last = cum.length - 1
+  if (last < 0) return 0
+  const clamped = clamp(pos, 0, last)
+  const i = Math.min(Math.floor(clamped), Math.max(0, last - 1))
+  const t = clamped - i
+  return i + 1 > last ? cum[i] : cum[i] + (cum[i + 1] - cum[i]) * t
+}
+
 export function pointAt(flat: ArrayLike<number>, pos: number): Point2D {
   const count = flat.length / 2
   const clamped = clamp(pos, 0, count - 1)
@@ -109,6 +155,12 @@ export function posAtDistance(cum: ArrayLike<number>, fromIdx: number, toIdx: nu
 export function applyTransform(p: Point2D, t: RouteTransform): Point2D {
   const r = rotate(p.x * t.scaleX, p.y * t.scaleY, t.rotation)
   return { x: t.x + r.x, y: t.y + r.y }
+}
+
+// From the route group's parent back into the route's own coordinates.
+export function invertTransform(p: Point2D, t: RouteTransform): Point2D {
+  const r = rotate(p.x - t.x, p.y - t.y, -t.rotation)
+  return { x: r.x / (t.scaleX || 1), y: r.y / (t.scaleY || 1) }
 }
 
 export function rotate(x: number, y: number, deg: number): Point2D {

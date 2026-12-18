@@ -353,6 +353,10 @@ export interface ElementsSlice {
   // Start, finish and the halfway distance as places, in one step.
   addRouteCaptions: () => void
   updateWaypoint: (id: number, patch: Partial<Waypoint>) => void
+  // Along the route, kept to the visible range; a place moved by hand lets go of its planner stop.
+  moveWaypoint: (id: number, trackPos: number) => void
+  // By a distance along the route (km, negative backwards).
+  stepWaypoint: (id: number, deltaKm: number) => void
   updatePointStyle: (patch: Partial<PointStyle>) => void
   deleteWaypoint: (id: number) => void
   applyGlobalFont: (family: string) => void

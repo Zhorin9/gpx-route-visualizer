@@ -88,6 +88,7 @@ const pl = {
     waypointAdd: 'dodanie miejscowości',
     waypointDelete: 'usunięcie miejscowości',
     waypointCaptions: 'dodanie podpisów trasy',
+    waypointMove: 'przesunięcie miejsca',
     dataColorPalette: 'zmiana palety',
     routeLoad: 'wczytanie trasy',
     mode: 'zmiana typu projektu',
@@ -159,6 +160,7 @@ const pl = {
   elementsSlice: {
     textDeleted: 'Usunięto tekst',
     waypointDeleted: 'Usunięto miejscowość',
+    waypointUnpinned: 'Miejsce odpięte od przystanku — nie pójdzie już za zmianami trasy',
     fontChanged: 'Zmieniono czcionkę wszędzie',
   },
   mediaSlice: {
@@ -1108,6 +1110,8 @@ const pl = {
     computing: 'Liczę kolory ze zdjęć…',
   },
   placeEditor: {
+    position: 'Położenie na trasie',
+    positionHint: 'Możesz też przeciągnąć kropkę po trasie albo użyć strzałek ←/→ (z Shiftem większy krok, z Altem przesuwasz napis).',
     markerPolaroid: 'Polaroid',
     markerCircle: 'Kółko',
     markerFrame: 'Ramka',

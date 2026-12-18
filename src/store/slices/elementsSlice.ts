@@ -12,6 +12,8 @@ import { TEXT_KINDS } from '../textKinds'
 import { styledText, styledWaypoint } from '../newElementLook'
 import { dayBreaks, selectRouteDays, selectTrack, trackCumKm } from '../derived'
 import { routeCaptions } from '../../utils/routeCaptions'
+import { distanceAt, posAtDistance } from '../../utils/geometry'
+import { clamp } from '../../utils/math'
 import { textBox } from '../../utils/title'
 
 // Large, as on the board, the distance larger still; each stands off its point to its own side.
@@ -339,6 +341,26 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
       commit(`waypoint:${id}:${Object.keys(patch).join()}`, (s) => ({
         waypoints: s.waypoints.map((w) => (w.id === id ? { ...w, ...patch } : w)),
       })),
+    moveWaypoint: (id, trackPos) => {
+      const s = get()
+      const w = s.waypoints.find((wp) => wp.id === id)
+      if (!w) return
+      const pos = clamp(trackPos, s.range.start, s.range.end)
+      if (pos === w.trackPos) return
+      const unpinned = w.stopId != null
+      // Same key while it moves, so a run of arrow presses is one undo step.
+      commit(`waypoint:move:${id}`, {
+        waypoints: s.waypoints.map((wp) => (wp.id === id ? { ...wp, trackPos: pos, ...(unpinned ? { stopId: undefined } : null) } : wp)),
+      })
+      if (unpinned) get().showToast(i18n.t('elementsSlice.waypointUnpinned'))
+    },
+    stepWaypoint: (id, deltaKm) => {
+      const s = get()
+      const w = s.waypoints.find((wp) => wp.id === id)
+      const cum = trackCumKm(selectTrack(s), dayBreaks(selectRouteDays(s)))
+      if (!w || !cum) return
+      slice.moveWaypoint(id, posAtDistance(cum, Math.floor(s.range.start), Math.ceil(s.range.end), distanceAt(cum, w.trackPos) + deltaKm))
+    },
     updatePointStyle: (patch) => commit(`waypoint:style:${Object.keys(patch).join()}`, (s) => ({ pointStyle: { ...s.pointStyle, ...patch } })),
     deleteWaypoint: (id) => {
       commit('waypoint:delete', (s) => ({

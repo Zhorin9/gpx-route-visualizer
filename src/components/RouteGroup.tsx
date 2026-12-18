@@ -13,7 +13,7 @@ import { composeView, steadyStyle } from '../core/route/view'
 import { useProjectedTrack } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { UI_ONLY } from '../utils/exportImage'
-import { applyTransform, nearestPointOnPolyline, pointAt } from '../utils/geometry'
+import { nearestPointOnPolyline } from '../utils/geometry'
 import { flatBounds } from '../utils/gpx'
 import KmMarkers from './KmMarkers'
 import SlideDots from './SlideDots'
@@ -145,7 +145,7 @@ function RouteGroup() {
         waypoints
           .filter((wp) => wp.trackPos >= range.start && wp.trackPos <= range.end)
           .map((wp) => (
-          <WaypointLabel key={wp.id} waypoint={wp} anchor={applyTransform(pointAt(projected, wp.trackPos), transform)} />
+          <WaypointLabel key={wp.id} waypoint={wp} projected={projected} transform={transform} range={range} />
         ))}
 
       {routeLabelLayers().map((Labels, i) => (
