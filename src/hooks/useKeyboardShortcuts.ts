@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { clamp } from '../utils/math'
+import { distanceToKm } from '../core/units'
 import { moveSelectedLayer } from '../core/canvas/moveLayer'
 
 function isEditingField(target: EventTarget | null): boolean {
@@ -94,6 +95,12 @@ export default function useKeyboardShortcuts(): void {
         return
       }
       const arrow = ARROWS[e.key]
+      // A selected place: ←/→ move it along the route (0.1, with Shift 1 of the project's unit); with Alt they move its label.
+      if (arrow && arrow[0] && !e.altKey && s.selection?.kind === 'waypoint') {
+        e.preventDefault()
+        s.stepWaypoint(s.selection.id, arrow[0] * distanceToKm(e.shiftKey ? 1 : 0.1, s.statsContent.units))
+        return
+      }
       if (arrow && s.selection) {
         e.preventDefault()
         const step = e.shiftKey ? 10 : 1

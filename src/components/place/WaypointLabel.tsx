@@ -1,11 +1,12 @@
-import { useState } from 'react'
-import { Group } from 'react-konva'
-import { usePointAnimation } from '../../core/animation/layers'
+import { useRef, useState } from 'react'
+import { Circle, Group } from 'react-konva'
+import type Konva from 'konva'
+import { useAnimationPlaying, usePointAnimation } from '../../core/animation/layers'
 import { useAppStore } from '../../store/useAppStore'
 import { useStickerColor } from '../../store/selectors'
 import { STICKER_INK } from '../../utils/sticker'
-import type { Point2D } from '../../utils/geometry'
-import type { Waypoint } from '../../types'
+import { applyTransform, invertTransform, nearestPointNear, pointAt } from '../../utils/geometry'
+import type { RouteRange, RouteTransform, Waypoint } from '../../types'
 import AnchorSymbol from './AnchorSymbol'
 import LeaderLine from './LeaderLine'
 import PinnedPhoto from './PinnedPhoto'
@@ -15,11 +16,24 @@ import LabelIcon from './LabelIcon'
 
 export interface WaypointLabelProps {
   waypoint: Waypoint
-  anchor: Point2D
+  // The projected track, in the route group's coordinates, and how that group sits on the frame.
+  projected: ArrayLike<number>
+  transform: RouteTransform
+  range: RouteRange
+}
+
+// Stage pixels: a grip wider than the dot itself.
+const GRIP_RADIUS = 28
+// How far the pointer may stray from the route (stage pixels) before the search leaves the dot's own stretch.
+const STRAY = 40
+
+function setCursor(e: Konva.KonvaEventObject<Event>, cursor: string) {
+  const stage = e.target.getStage()
+  if (stage) stage.container().style.cursor = cursor
 }
 
 // Outside the route group, so the label moves with the route but its text stays upright.
-export default function WaypointLabel({ waypoint, anchor }: WaypointLabelProps) {
+export default function WaypointLabel({ waypoint, projected, transform, range }: WaypointLabelProps) {
   const photo = useAppStore((s) => s.photos.find((p) => p.id === waypoint.photoId))
   const pointStyle = useAppStore((s) => s.pointStyle)
   const selected = useAppStore((s) => s.selection?.kind === 'waypoint' && s.selection.id === waypoint.id)
@@ -28,16 +42,67 @@ export default function WaypointLabel({ waypoint, anchor }: WaypointLabelProps) 
   const animation = usePointAnimation(waypoint.trackPos)
   const sticker = useStickerColor(0)
   const [dragged, setDragged] = useState<{ x: number; y: number } | null>(null)
+  // Where the dot is while it is dragged; the store hears of it once, when it is let go.
+  const [moving, setMoving] = useState<number | null>(null)
+  const moveWaypoint = useAppStore((s) => s.moveWaypoint)
+  const adding = useAppStore((s) => s.addingWaypoint)
+  const routeEditable = useAppStore((s) => s.routeEditable)
+  const playing = useAnimationPlaying()
+  const movable = !adding && !routeEditable && !playing
+  const groupRef = useRef<Konva.Group>(null)
+  // Konva's events can outrun React's render: the latest position, read without waiting for one.
+  const movingRef = useRef<number | null>(null)
+
+  const trackPos = moving ?? waypoint.trackPos
+  const anchor = applyTransform(pointAt(projected, trackPos), transform)
 
   const layout = placeLayout(waypoint, photo, pointStyle)
   const labelIcon = iconLabel(waypoint)
   const offset = dragged ?? { x: waypoint.dx, y: waypoint.dy }
   const selectThis = () => select({ kind: 'waypoint', id: waypoint.id })
 
+  function followPointer(e: Konva.KonvaEventObject<DragEvent>) {
+    e.cancelBubble = true
+    // Konva only follows the pointer; the dot itself stays on the route.
+    e.target.position({ x: 0, y: 0 })
+    const pointer = groupRef.current?.getParent()?.getRelativePointerPosition()
+    if (!pointer) return
+    const p = invertTransform(pointer, transform)
+    const around = movingRef.current ?? waypoint.trackPos
+    const hit = nearestPointNear(projected, p.x, p.y, around, STRAY / Math.abs(transform.scaleX || 1), range)
+    if (!hit || hit.pos === around) return
+    movingRef.current = hit.pos
+    setMoving(hit.pos)
+  }
+
   return (
-    <Group x={anchor.x} y={anchor.y + animation.offsetY} opacity={animation.opacity}>
+    <Group ref={groupRef} x={anchor.x} y={anchor.y + animation.offsetY} opacity={animation.opacity}>
       <LeaderLine element={layout.leader} offset={offset} color={sticker ? STICKER_INK : waypoint.color} shadow={waypoint.shadowEnabled ?? true} />
-      <AnchorSymbol kind={labelIcon ? 'point' : waypoint.kind} color={sticker ?? waypoint.color} icon={waypoint.icon} iconSize={waypoint.iconSize} />
+      <Group
+        listening={movable}
+        draggable={movable}
+        onMouseDown={selectThis}
+        onTouchStart={selectThis}
+        onMouseEnter={(e) => setCursor(e, 'grab')}
+        onMouseLeave={(e) => setCursor(e, '')}
+        onDragStart={(e) => {
+          e.cancelBubble = true
+          setCursor(e, 'grabbing')
+        }}
+        onDragMove={followPointer}
+        onDragEnd={(e) => {
+          e.cancelBubble = true
+          e.target.position({ x: 0, y: 0 })
+          setCursor(e, 'grab')
+          const pos = movingRef.current
+          movingRef.current = null
+          if (pos != null) moveWaypoint(waypoint.id, pos)
+          setMoving(null)
+        }}
+      >
+        <Circle radius={GRIP_RADIUS} fill="#000000" opacity={0} />
+        <AnchorSymbol kind={labelIcon ? 'point' : waypoint.kind} color={sticker ?? waypoint.color} icon={waypoint.icon} iconSize={waypoint.iconSize} />
+      </Group>
       <Group
         x={offset.x}
         y={offset.y}

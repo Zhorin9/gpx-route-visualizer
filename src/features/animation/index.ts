@@ -12,9 +12,11 @@ import MarkerSection from './panel/MarkerSection'
 import { usePlayback } from './playback'
 import PlaybackBar from './ui/PlaybackBar'
 
+const usePlaying = () => usePlayback((s) => s.playing)
+
 export function registerAnimation() {
   provideRouteHead(useAnimationHead)
-  provideAnimation({ layer: useAnimatedLayer, point: useAnimatedPoint, photo: useAnimatedPhoto, countHead: useCountingHead, ghost: useAnimationGhost, typed: useTypedText, reportCommit: useReportCommit })
+  provideAnimation({ layer: useAnimatedLayer, point: useAnimatedPoint, photo: useAnimatedPhoto, countHead: useCountingHead, ghost: useAnimationGhost, typed: useTypedText, reportCommit: useReportCommit, playing: usePlaying })
   addRouteDecoration(RouteHeadMarker)
   addCanvasControls(PlaybackBar)
   registerPanelSection({ id: 'animation', label: 'animation.timeline.title', tab: 'animation', order: 10, Component: AnimationTimingSection })

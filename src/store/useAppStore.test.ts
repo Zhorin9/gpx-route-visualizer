@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerMapSticker } from '../features/map-sticker'
 import { BUILT_IN_TEMPLATES } from '../utils/templates'
-import { selectRouteDays, selectTrack } from './derived'
+import { selectRouteDays, selectTrack, trackCumKm } from './derived'
 import { DOCUMENT_KEYS, pickDocument } from './document'
 import { lookChanged } from './slices/templatesSlice'
 import { useAppStore } from './useAppStore'
@@ -656,6 +656,34 @@ describe('multi-day routes', () => {
     get().removePart(selectRouteDays(get())[1].id)
     expect(get().waypoints.map((w) => selectTrack(get())!.points[Math.floor(w.trackPos)].lat)).toEqual(before)
     expect(get().waypoints[1].trackPos).toBe(4.5)
+  })
+
+  it('moves a place along the route in one undo step and lets go of its planner stop', async () => {
+    vi.useRealTimers()
+    await get().loadGpxFile(gpx(50, 'A'))
+    const id = get().addWaypoint(0)
+    get().updateWaypoint(id, { stopId: 7, dx: 30, dy: -20 })
+    const steps = get().past.length
+    get().moveWaypoint(id, 0.8)
+    get().moveWaypoint(id, 1.5)
+    expect(get().waypoints[0]).toMatchObject({ trackPos: 1.5, stopId: undefined, dx: 30, dy: -20 })
+    expect(get().past.length).toBe(steps + 1)
+    // Kept to the visible range.
+    get().moveWaypoint(id, 9)
+    expect(get().waypoints[0].trackPos).toBe(2)
+    get().undo()
+    expect(get().waypoints[0]).toMatchObject({ trackPos: 0, stopId: 7 })
+  })
+
+  it('steps a place by a distance along the route', async () => {
+    vi.useRealTimers()
+    await get().loadGpxFile(gpx(50, 'A'))
+    const id = get().addWaypoint(0)
+    const cum = trackCumKm(selectTrack(get()), [])!
+    get().stepWaypoint(id, cum[1] / 2)
+    expect(get().waypoints[0].trackPos).toBeCloseTo(0.5)
+    get().stepWaypoint(id, -10)
+    expect(get().waypoints[0].trackPos).toBe(0)
   })
 
   it('undoes appending a day: the track and its range go back together', async () => {

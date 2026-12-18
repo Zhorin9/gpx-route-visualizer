@@ -17,6 +17,9 @@ import IconFinishField from '../fields/IconFinishField'
 import { POINT_KIND_ORDER, POINT_KINDS } from '../place/pointKinds'
 import { DEFAULT_SLOT_CROP } from '../../store/defaults'
 import { useAppStore } from '../../store/useAppStore'
+import { useTrackCumKm } from '../../store/selectors'
+import { distanceIn, distanceToKm, distanceUnit } from '../../core/units'
+import { distanceAt, posAtDistance } from '../../utils/geometry'
 import type { PhotoMarker, PointStyle, SelectOption, Waypoint, WaypointKind } from '../../types'
 import type { TKey } from '../../i18n'
 
@@ -86,6 +89,34 @@ function PointPhoto({ waypoint }: { waypoint: Waypoint }) {
   )
 }
 
+// Where along the route the place sits, in the project's distance unit, counted like the km markers.
+function PlacePosition({ waypoint }: { waypoint: Waypoint }) {
+  const { t } = useTranslation()
+  const cum = useTrackCumKm()
+  const range = useAppStore((s) => s.range)
+  const units = useAppStore((s) => s.statsContent.units)
+  const moveWaypoint = useAppStore((s) => s.moveWaypoint)
+  if (!cum || range.end <= range.start) return null
+  const start = Math.floor(range.start)
+  const end = Math.ceil(range.end)
+  const min = Math.floor(distanceIn(distanceAt(cum, range.start), units) * 10) / 10
+  const max = Math.ceil(distanceIn(distanceAt(cum, range.end), units) * 10) / 10
+  return (
+    <>
+      <SliderField
+        label={t('placeEditor.position')}
+        unit={distanceUnit(units)}
+        min={min}
+        max={max}
+        step={0.1}
+        value={distanceIn(distanceAt(cum, waypoint.trackPos), units)}
+        onChange={(v) => moveWaypoint(waypoint.id, posAtDistance(cum, start, end, distanceToKm(v, units)))}
+      />
+      <p className="hint">{t('placeEditor.positionHint')}</p>
+    </>
+  )
+}
+
 export default function PlaceEditor({ id }: { id: number }) {
   const { t } = useTranslation()
   const selected = useAppStore((s) => s.waypoints.find((w) => w.id === id))
@@ -99,6 +130,7 @@ export default function PlaceEditor({ id }: { id: number }) {
     <>
       <Section title={t('placeEditor.labelSection')}>
         <TextField label={t('placeEditor.name')} value={selected.text} onChange={(text) => updateWaypoint(selected.id, { text })} />
+        <PlacePosition waypoint={selected} />
         <Segmented
           label={t('placeEditor.kind')}
           showLabel
