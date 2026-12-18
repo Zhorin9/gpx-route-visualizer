@@ -13,6 +13,7 @@ import PinnedPhoto from './PinnedPhoto'
 import PlaceName from './PlaceName'
 import { iconLabel, placeLayout, pointLook } from './placeLayout'
 import LabelIcon from './LabelIcon'
+import { offerClockSync } from './clockSync'
 
 export interface WaypointLabelProps {
   waypoint: Waypoint
@@ -96,7 +97,11 @@ export default function WaypointLabel({ waypoint, projected, transform, range }:
           setCursor(e, 'grab')
           const pos = movingRef.current
           movingRef.current = null
-          if (pos != null) moveWaypoint(waypoint.id, pos)
+          if (pos != null) {
+            moveWaypoint(waypoint.id, pos)
+            // A photo set down by hand where it was taken can tell how wrong its camera's clock is.
+            if (waypoint.photoId !== undefined) offerClockSync(waypoint.photoId, pos)
+          }
           setMoving(null)
         }}
       >

@@ -59,10 +59,19 @@ export function placeLayout(waypoint: Waypoint, photo: Photo | undefined, style:
   return waypoint.leaderEnabled === false ? { ...layout, leader: null } : layout
 }
 
+// A box turned by `deg` around its centre, as the markers lean: the upright box around it.
+function tilted(box: Box, deg: number): Box {
+  if (!deg) return box
+  const rad = (Math.abs(deg) * Math.PI) / 180
+  const w = box.w * Math.cos(rad) + box.h * Math.sin(rad)
+  const h = box.w * Math.sin(rad) + box.h * Math.cos(rad)
+  return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h }
+}
+
 // What the label covers, around its own origin (the dot plus dx/dy): the photo and the name beside it.
 export function labelBox(layout: PlaceLayout, waypoint: Waypoint): Box | null {
   const parts: Box[] = []
-  if (layout.marker) parts.push(layout.leader?.box ?? { x: 0, y: layout.marker.top, ...layout.marker.Marker.size(layout.marker.width) })
+  if (layout.marker) parts.push(tilted(layout.leader?.box ?? { x: 0, y: layout.marker.top, ...layout.marker.Marker.size(layout.marker.width) }, layout.marker.tilt))
   if (!layout.nameOnMarker && (iconLabel(waypoint) || isNamed(waypoint))) parts.push(layout.name)
   if (!parts.length) return null
   const minX = Math.min(...parts.map((b) => b.x))

@@ -4,7 +4,7 @@ import { fromBox } from '../../utils/wrappers'
 import type { ContentBox } from '../../utils/wrappers/box'
 import type { Box, Point2D } from '../../utils/geometry'
 import type { Photo, PointStyle, Waypoint } from '../../types'
-import { labelBox, placeLayout } from './placeLayout'
+import { labelBox, placeLayout, pointLook } from './placeLayout'
 
 // Screen pixels: how near the route a photo must be let go of, and the slack around a place's photo.
 export const ROUTE_DROP_RADIUS = 24
@@ -24,7 +24,7 @@ export function sameTarget(a: MapDropTarget | null, b: MapDropTarget | null): bo
 
 // The label's box on the first slide's content: the dot plus dx/dy plus the photo and name.
 export function placeBox(waypoint: Waypoint, anchor: Point2D, photo: Photo | undefined, style: PointStyle): Box {
-  const box = labelBox(placeLayout(waypoint, photo, style), waypoint)
+  const box = labelBox(placeLayout(waypoint, photo, pointLook(waypoint, style)), waypoint)
   if (!box) return { x: anchor.x - DOT_RADIUS, y: anchor.y - DOT_RADIUS, w: DOT_RADIUS * 2, h: DOT_RADIUS * 2 }
   return { x: anchor.x + waypoint.dx + box.x, y: anchor.y + waypoint.dy + box.y, w: box.w, h: box.h }
 }

@@ -25,10 +25,7 @@ export function clockGap(photoId: number, trackPos: number): { camera: string; d
 // A photo with a time put by hand on a point of a route with times tells how wrong its camera's clock
 // is (a time zone, a clock running late): offered in a toast, set for all that camera's photos at once.
 //
-// Called after a photo from the pool is dropped on the route. HOOK for moving a place's dot by hand
-// (PLAN-przesuwanie-miejsc): once the dot of a place with a photo is let go at a new trackPos, call
-// offerClockSync(waypoint.photoId, newTrackPos). updateWaypoint({ trackPos }) already takes the
-// place's pinnedBy off.
+// Called after a photo from the pool is dropped on the route, and after the dot of a place with a photo is dragged along it.
 export function offerClockSync(photoId: number, trackPos: number) {
   const gap = clockGap(photoId, trackPos)
   if (!gap) return
