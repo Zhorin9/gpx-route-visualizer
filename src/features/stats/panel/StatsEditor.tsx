@@ -7,7 +7,6 @@ import TextField from '../../../components/fields/TextField'
 import Button from '../../../components/ui/Button'
 import CheckboxField from '../../../components/fields/CheckboxField'
 import Section from '../../../components/ui/Section'
-import StatConfigItem from './StatConfigItem'
 import { DEFAULT_STATS_STYLE } from '../../../store/defaults'
 import { useRangeStats } from '../../../store/selectors'
 import { useAppStore } from '../../../store/useAppStore'
@@ -69,7 +68,9 @@ function unavailableReason(def: StatDefinition, stats: RangeStats | null): TKey 
   return undefined
 }
 
-function StatsList() {
+// The stats as tiles showing their own figures: a lit tile is on the card. Drag a tile, or Alt+arrow on it, to
+// change the order; typed values and the day text wait in their own fold below.
+function StatTiles() {
   const content = useAppStore((s) => s.statsContent)
   const setStatVisible = useAppStore((s) => s.setStatVisible)
   const moveStat = useAppStore((s) => s.moveStat)
@@ -80,52 +81,78 @@ function StatsList() {
   const { order } = content
 
   return (
-    <div className="stat-list" role="list" aria-label={t('stats.section')}>
+    <div className="stat-tiles" role="group" aria-label={t('stats.section')}>
       {order.map((key, index) => {
         const def = statDefinition(key)
         if (!def) return null
-        const Settings = STAT_SETTINGS[key]
         const reason = unavailableReason(def, stats)
+        const on = content.visible[key] && !reason
+        const figure = stats ? def.chip({ stats, content })?.text : undefined
         return (
-          <div role="listitem" key={key}>
-            <StatConfigItem
-              label={t(def.label)}
-              checked={content.visible[key]}
-              onToggle={(v) => setStatVisible(key, v)}
-              unavailable={reason && t(reason)}
-              onMove={(step) => moveStat(key, index + step)}
-              isFirst={index === 0}
-              isLast={index === order.length - 1}
-              dropTarget={overKey === key && dragKey !== key}
-              dragProps={{
-                draggable: true,
-                onDragStart: (e) => {
-                  e.dataTransfer.effectAllowed = 'move'
-                  setDragKey(key)
-                },
-                onDragOver: (e) => {
-                  if (!dragKey) return
-                  e.preventDefault()
-                  setOverKey(key)
-                },
-                onDrop: (e) => {
-                  e.preventDefault()
-                  if (dragKey) moveStat(dragKey, index)
-                  setDragKey(null)
-                  setOverKey(null)
-                },
-                onDragEnd: () => {
-                  setDragKey(null)
-                  setOverKey(null)
-                },
-              }}
-            >
-              <Settings />
-            </StatConfigItem>
-          </div>
+          <button
+            key={key}
+            type="button"
+            className={['stat-tile', on && 'active', overKey === key && dragKey !== key && 'is-drop'].filter(Boolean).join(' ')}
+            data-family="data"
+            aria-pressed={on}
+            disabled={!!reason}
+            title={reason ? t(reason) : t('stats.panel.tileHint')}
+            onClick={() => setStatVisible(key, !content.visible[key])}
+            onKeyDown={(e) => {
+              if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+              e.preventDefault()
+              moveStat(key, index + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1))
+            }}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = 'move'
+              setDragKey(key)
+            }}
+            onDragOver={(e) => {
+              if (!dragKey) return
+              e.preventDefault()
+              setOverKey(key)
+            }}
+            onDrop={(e) => {
+              e.preventDefault()
+              if (dragKey) moveStat(dragKey, index)
+              setDragKey(null)
+              setOverKey(null)
+            }}
+            onDragEnd={() => {
+              setDragKey(null)
+              setOverKey(null)
+            }}
+          >
+            <span className="stat-tile-label">{t(def.label)}</span>
+            <span className="stat-tile-figure">{reason ? t('stats.panel.noData') : figure || '—'}</span>
+          </button>
         )
       })}
     </div>
+  )
+}
+
+// What is typed in place of the file's figures, for the stats on the card.
+function OverridesFold() {
+  const content = useAppStore((s) => s.statsContent)
+  const { t } = useTranslation()
+  const shown = content.order.filter((key) => content.visible[key])
+  const typed = Object.values(content.overrides).filter(Boolean).length
+  if (!shown.length) return null
+  return (
+    <Section title={t('stats.panel.ownValues')} collapseId="stats-own-values" startCollapsed summary={typed ? t('stats.panel.typedCount', { count: typed }) : t('stats.panel.fromFile')}>
+      {shown.map((key) => {
+        const def = statDefinition(key)
+        const Settings = STAT_SETTINGS[key]
+        return def ? (
+          <div key={key} className="stat-own">
+            <h3 className="stat-own-name">{t(def.label)}</h3>
+            <Settings />
+          </div>
+        ) : null
+      })}
+    </Section>
   )
 }
 
@@ -161,13 +188,18 @@ export default function StatsEditor() {
       </p>
 
       <Section title={t('stats.section')}>
-        <StatsList />
+        <StatTiles />
         <p className="hint">{t('stats.panel.orderHint')}</p>
         <EstimatedNote />
       </Section>
 
+      <OverridesFold />
+
       <Section
         title={t('stats.panel.look')}
+        collapseId="stats-look"
+        startCollapsed
+        summary={t(STATS_ARRANGEMENTS.find((a) => a.id === style.arrangement)?.label ?? 'stats.panel.look')}
         actions={
           isLayoutCustom && (
             <Button size="sm" variant="ghost" onClick={resetStatsLayout}>

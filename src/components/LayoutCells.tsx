@@ -8,16 +8,15 @@ interface Props {
   width: number
   height: number
   margin: number
-  outlineFramed?: boolean
 }
 
-export default function LayoutCells({ def, slide, photos, width, height, margin, outlineFramed }: Props) {
+export default function LayoutCells({ def, slide, photos, width, height, margin }: Props) {
   return computeSlots(def, width, height, 2, margin).map((cell) => {
     const photo = photos.get(slide.slots[cell.index]?.photoId ?? -1)
     return (
       <span
         key={cell.index}
-        className={outlineFramed && cell.kind === 'framed' ? 'layout-thumb-cell framed' : 'layout-thumb-cell'}
+        className="layout-thumb-cell"
         style={{
           left: cell.x,
           top: cell.y,

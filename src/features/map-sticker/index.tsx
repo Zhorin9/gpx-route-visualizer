@@ -34,7 +34,9 @@ function MapStickerInstance({ instance }: { instance: string }) {
 export function registerMapSticker() {
   registerCanvasElement({
     kind: MAP_STICKER_KIND,
+    family: 'map',
     label: 'mapSticker.label',
+    addLabel: 'mapSticker.addLabel',
     meta: 'mapSticker.meta',
     icon: <IconRoute />,
     order: 20,

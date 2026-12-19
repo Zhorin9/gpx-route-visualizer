@@ -16,7 +16,9 @@ function useShowStampAgain() {
 export function registerStamp() {
   registerCanvasElement({
     kind: STAMP_KIND,
+    family: 'data',
     label: 'stamp.label',
+    addLabel: 'stamp.addLabel',
     meta: 'stamp.meta',
     icon: <IconInfo />,
     order: 80,

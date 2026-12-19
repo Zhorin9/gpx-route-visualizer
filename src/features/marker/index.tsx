@@ -57,6 +57,7 @@ function DrawMore({ instance }: { instance: string }) {
 export function registerMarker() {
   registerCanvasElement({
     kind: MARKER_KIND,
+    family: 'route',
     label: 'marker.label',
     meta: 'marker.label',
     icon: <IconMarker />,

@@ -9,6 +9,7 @@ import StatsEditor from './panel/StatsEditor'
 export function registerStats() {
   registerCanvasElement({
     kind: STATS_KIND,
+    family: 'data',
     label: 'stats.label',
     meta: 'stats.meta',
     icon: <IconBarChart />,

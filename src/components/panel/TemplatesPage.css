@@ -278,3 +278,49 @@
   flex: 1;
   min-width: 0;
 }
+
+/* ---------- Desktop panel: a denser grid, filters in one row, styles in named groups ---------- */
+
+.templates-page.is-grouped .template-filters {
+  flex-wrap: nowrap;
+  margin: 0 calc(var(--space-4) * -1);
+  padding: 2px var(--space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, transparent, var(--text) var(--space-4), var(--text) calc(100% - var(--space-5)), transparent);
+}
+
+.templates-page.is-grouped .template-filter {
+  flex: none;
+}
+
+.templates-page.is-grouped .template-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2) 6px;
+}
+
+.templates-page.is-grouped .template-thumb-type {
+  top: 4px;
+  right: 4px;
+  left: 4px;
+}
+
+.templates-page.is-grouped .template-thumb-text {
+  display: none;
+}
+
+.template-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.template-group-name {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: var(--tracking-caps);
+  color: var(--text-muted);
+  text-transform: uppercase;
+}

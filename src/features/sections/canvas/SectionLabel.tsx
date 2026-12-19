@@ -10,7 +10,7 @@ import { applyTransform, posAtDistance, type Point2D } from '../../../utils/geom
 import { measureTextWidth } from '../../../utils/measureText'
 import type { RouteTransform } from '../../../types'
 import { climbCategory } from '../../elevation-profile/model/climbs'
-import { sectionStatsOf, useSectionData, useSectionsUi, SECTIONS_PAGE, type SectionData } from '../data'
+import { sectionStatsOf, useSectionData, useSectionsUi, SECTIONS_HOST_PAGE, type SectionData } from '../data'
 import { labelFigures, sectionName } from '../format'
 import { clipToRange, GRADE_COLORS, type TrackSection } from '../model'
 import { flatBounds } from '../../../utils/gpx'
@@ -238,7 +238,7 @@ function SectionLabel({ section, index, data, transform }: LabelProps) {
     useSectionsUi.getState().setOpenId(section.id)
     const app = useAppStore.getState()
     app.setActiveTab('route')
-    app.setSubTab('route', SECTIONS_PAGE)
+    app.setSubTab('route', SECTIONS_HOST_PAGE)
   }
 
   return (

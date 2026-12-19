@@ -55,6 +55,7 @@ export function registerMap() {
   addStageOverlay(BorderLabelHandles)
   registerCanvasElement({
     kind: MAP_CREDIT_KIND,
+    family: 'map',
     label: 'map.credit',
     meta: 'map.creditMeta',
     icon: <IconMapPin />,
@@ -67,6 +68,7 @@ export function registerMap() {
   })
   registerCanvasElement({
     kind: SCALE_BAR_KIND,
+    family: 'map',
     label: 'map.scaleBar.label',
     meta: 'map.scaleBar.meta',
     icon: <IconRoute />,
@@ -79,6 +81,11 @@ export function registerMap() {
       const updateMap = useAppStore((s) => s.updateMap)
       if (!hidden || !hasRoute) return null
       return () => updateMap({ scaleBar: { ...scaleBarOf(useAppStore.getState().map), shown: true } })
+    },
+    // Hides the bar and keeps its settings: the add key above brings it back as it was.
+    remove: () => {
+      const { map, updateMap } = useAppStore.getState()
+      updateMap({ scaleBar: { ...scaleBarOf(map), shown: false } })
     },
     Node: ScaleBarNode,
     Editor: ScaleBarFields,

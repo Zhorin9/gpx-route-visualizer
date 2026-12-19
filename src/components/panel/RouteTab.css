@@ -47,3 +47,187 @@
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- The route at the head of the tab ---------- */
+
+.route-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.route-specimen {
+  position: relative;
+  height: 104px;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.route-specimen .specimen-contours {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.route-specimen-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3.5;
+}
+
+/* A paper halo under the line, so a pale route still reads over the contours. */
+.route-specimen-line .route-specimen-under {
+  stroke: var(--bg);
+  stroke-width: 7;
+}
+
+.route-specimen-start {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.route-specimen-end {
+  fill: var(--text);
+  stroke: none;
+}
+
+.route-specimen-file,
+.route-specimen-plan {
+  position: absolute;
+  bottom: 5px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.route-specimen-file {
+  left: 8px;
+}
+
+.route-specimen-file .link-btn,
+.route-specimen-plan {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.route-specimen-plan {
+  right: 8px;
+}
+
+.route-specimen-file .link-btn:hover,
+.route-specimen-plan:hover {
+  color: var(--text);
+}
+
+.route-head-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.route-head-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  line-height: 1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.route-head-figures {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* ---------- Pages: four pills, each with its kind's colour ---------- */
+
+
+/* ---------- Line looks: small drawings in the route's colour ---------- */
+
+.line-looks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.line-look {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 2px 5px;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition);
+}
+
+.line-look:hover {
+  border-color: var(--border-strong);
+}
+
+.line-look.is-dark {
+  color: var(--on-shell);
+  background: var(--shell);
+}
+
+.line-look.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.line-look-drawing {
+  width: 56px;
+  height: 26px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line-look-drawing .look-ink {
+  stroke: var(--text);
+}
+
+.line-look-label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  font-stretch: var(--stretch-condensed);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Folded sections: the settings inside lose their own rules ---------- */
+
+.fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fold-body > .section {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.fold-body > .section h2 {
+  color: var(--text-muted);
+}

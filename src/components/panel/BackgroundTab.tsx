@@ -27,6 +27,24 @@ const PATTERN_OPTIONS: { value: BackgroundPattern; label: TKey }[] = [
   { value: 'contours', label: 'backgroundTab.patternContours' },
 ]
 
+// Each kind drawn in the colours it would use now: the checks of "nothing", the colour, the gradient, a scrap of map.
+function KindSwatch({ kind }: { kind: BackgroundKind }) {
+  const collage = useAppStore((s) => s.collage)
+  // The map's land: its palette's when it has one, else the style's own ground.
+  const ground = useAppStore((s) => s.map.palette?.land ?? s.collage.gradient.from)
+  if (kind === 'map')
+    return (
+      <svg className="bg-kind-swatch" viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden="true">
+        <rect width="60" height="40" style={{ fill: ground }} />
+        <path className="glyph-sky" d="M38 40 C40 30 50 26 60 27 V40 Z" />
+        <path className="glyph-hill-far" d="M0 0 H20 C18 8 9 12 0 11 Z" />
+        <path className="bg-kind-road" d="M0 26 L60 18 M26 0 L32 40" />
+      </svg>
+    )
+  const paint = kind === 'color' ? collage.bgColor : kind === 'gradient' ? `linear-gradient(${collage.gradient.angle}deg, ${collage.gradient.from}, ${collage.gradient.to})` : undefined
+  return <span className={kind === 'transparent' ? 'bg-kind-swatch is-empty' : 'bg-kind-swatch'} style={paint ? { background: paint } : undefined} />
+}
+
 export default function BackgroundTab() {
   const { t } = useTranslation()
   const collage = useAppStore((s) => s.collage)
@@ -60,7 +78,21 @@ export default function BackgroundTab() {
       {ownBackgrounds > 0 && <p className="hint">{t('backgroundTab.ownBackgrounds', { count: ownBackgrounds })}</p>}
 
       <Section title={t('backgroundTab.kind')}>
-        <Segmented label={t('backgroundTab.kind')} value={bgKind} options={kindOptions} onChange={(kind) => (backgroundKind(kind)?.select ?? (() => updateBackground({ bgKind: kind })))()} />
+        <div className="bg-kinds" role="radiogroup" aria-label={t('backgroundTab.kind')}>
+          {kindOptions.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={value === bgKind}
+              className={value === bgKind ? 'bg-kind active' : 'bg-kind'}
+              onClick={() => (backgroundKind(value)?.select ?? (() => updateBackground({ bgKind: value })))()}
+            >
+              <KindSwatch kind={value} />
+              {label}
+            </button>
+          ))}
+        </div>
         {bgKind === 'color' && (
           <>
             <ColorField label={t('backgroundTab.bgColor')} value={collage.bgColor} onChange={(bgColor) => updateBackground({ bgColor })} />

@@ -19,6 +19,7 @@ function useIsAvailable() {
 export function registerElevationProfile() {
   registerCanvasElement({
     kind: PROFILE_KIND,
+    family: 'map',
     label: 'elevationProfile.label',
     meta: 'elevationProfile.meta',
     icon: <IconMountain />,

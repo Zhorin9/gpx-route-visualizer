@@ -82,6 +82,8 @@ export const useSectionsUi = create<SectionsUi>((set) => ({
 }))
 
 export const SECTIONS_PAGE = 'sections'
+// Odcinki sit on Trasa's "Na trasie" page, with the places and the km markers.
+export const SECTIONS_HOST_PAGE = 'onRoute'
 
-// The cross-section under the sheet grows into a tool while the Odcinki page is open.
-export const useSectionsPageOpen = () => useAppStore((s) => s.activeTab === 'route' && s.subTabs.route === SECTIONS_PAGE)
+// The cross-section under the sheet grows into a tool while the page holding Odcinki is open.
+export const useSectionsPageOpen = () => useAppStore((s) => s.activeTab === 'route' && s.subTabs.route === SECTIONS_HOST_PAGE)

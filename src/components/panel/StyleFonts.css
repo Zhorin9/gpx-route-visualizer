@@ -51,3 +51,73 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* Folded to one line by default: the button is the whole box until it is opened. */
+.style-fonts.style-in-use {
+  gap: 0;
+  padding: 0;
+}
+
+.style-fonts-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+
+.style-fonts-summary:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.style-fonts-tag {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--text-muted);
+}
+
+.style-fonts-current {
+  flex-shrink: 0;
+  font-size: var(--text-md);
+}
+
+.style-fonts-pair {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.style-fonts-summary .chevron {
+  flex-shrink: 0;
+  transition: transform 0.15s;
+}
+
+.style-fonts-summary .chevron.collapsed {
+  transform: rotate(-90deg);
+}
+
+.style-fonts-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3) var(--space-3);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}

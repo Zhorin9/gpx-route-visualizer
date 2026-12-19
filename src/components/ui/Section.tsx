@@ -10,9 +10,11 @@ export interface SectionProps {
   // Makes the heading a button that folds the content away.
   collapseId?: string
   startCollapsed?: boolean
+  // One line beside a folding heading saying what is set inside ("kontur · poświata"), so it can stay folded.
+  summary?: string
 }
 
-export default function Section({ title, children, actions, collapseId, startCollapsed = false }: SectionProps) {
+export default function Section({ title, children, actions, collapseId, startCollapsed = false, summary }: SectionProps) {
   const [collapsed, setCollapsed] = useState(() => (collapseId ? (foldedWhileOpen.get(collapseId) ?? startCollapsed) : false))
 
   function toggle() {
@@ -28,6 +30,7 @@ export default function Section({ title, children, actions, collapseId, startCol
           {title && collapseId ? (
             <button type="button" className="section-toggle" aria-expanded={!collapsed} onClick={toggle}>
               <h2>{title}</h2>
+              {summary && <span className="section-summary">{summary}</span>}
               <IconChevron className={collapsed ? 'chevron collapsed' : 'chevron'} />
             </button>
           ) : (

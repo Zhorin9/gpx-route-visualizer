@@ -1,0 +1,315 @@
+/* Zdjęcia: three pages (photos, layout, finish), the layout picked from the one in use and a few that fit the
+   library, and one photo's frame in focus. */
+
+.media-pages {
+  margin: calc(var(--space-1) * -1) 0 0;
+}
+
+.section-count {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* ---------- Layout ---------- */
+
+.layout-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.layout-now {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.layout-now-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.layout-now-name {
+  font-size: 26px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  line-height: 0.92;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.layout-now-where {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.layout-suggest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.layout-suggest-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+}
+
+.layout-suggest-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.layout-suggest-grid .layout-thumb {
+  border-color: var(--border);
+  background: var(--panel-bg);
+}
+
+.layout-suggest-grid .layout-thumb:hover {
+  border-color: var(--border-strong);
+}
+
+/* The layout list is drawn in symbols, so four fit in a row. */
+.layout-all-list .layout-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+/* ---------- Layout glyphs ---------- */
+
+.layout-glyph {
+  display: block;
+  overflow: visible;
+}
+
+.layout-glyph-sheet {
+  fill: var(--bg);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.glyph-sky {
+  fill: var(--glyph-sky);
+}
+
+.glyph-sun {
+  fill: var(--glyph-sun);
+}
+
+.glyph-hill-far {
+  fill: var(--glyph-hill-far);
+}
+
+.glyph-hill-near {
+  fill: var(--glyph-hill-near);
+}
+
+/* The photo under the prints, faded so the prints lie clearly on top of it. */
+.layout-glyph-backdrop {
+  opacity: 0.5;
+}
+
+.layout-glyph-print {
+  fill: var(--glyph-print);
+}
+
+.layout-glyph-shadow {
+  fill: var(--text);
+  opacity: 0.22;
+}
+
+.layout-glyph-none {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.layout-thumb .layout-glyph {
+  transition: transform var(--transition);
+}
+
+.layout-thumb:hover .layout-glyph {
+  transform: translateY(-1px);
+}
+
+/* The applied layout: its sheet outlined in water blue. */
+.layout-thumb.active .layout-glyph-sheet,
+.layout-now-glyph .layout-glyph-sheet {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout-thumb:hover .layout-glyph {
+    transform: none;
+  }
+}
+
+.layout-now-glyph {
+  flex-shrink: 0;
+}
+
+.layout-all {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.layout-all-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 10px 2px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.layout-all-toggle:hover .layout-all-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.layout-all-name {
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.layout-all-count {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.layout-all-toggle .chevron {
+  flex-shrink: 0;
+  align-self: center;
+  transition: transform 0.15s;
+}
+
+.layout-all-toggle .chevron.collapsed {
+  transform: rotate(-90deg);
+}
+
+.layout-all-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-1) 0 var(--space-4);
+}
+
+/* ---------- One frame in focus ---------- */
+
+.specimen.is-photo {
+  justify-content: center;
+  height: 152px;
+}
+
+.slot-specimen {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--surface-2);
+  box-shadow: var(--shadow-md);
+}
+
+.slot-specimen img {
+  position: absolute;
+  max-width: none;
+}
+
+.slot-specimen.is-empty {
+  display: grid;
+  place-items: center;
+  background: var(--panel-bg);
+  border: 1px dashed var(--border-strong);
+  box-shadow: none;
+}
+
+.slot-specimen-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.slot-specimen-empty svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* The frame's size in the export, in the swatch's corner like a sheet's scale note. */
+.specimen-tag {
+  position: absolute;
+  bottom: 5px;
+  left: 8px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.slot-library {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot-library-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition);
+}
+
+.slot-library-photo:hover {
+  border-color: var(--border-strong);
+}
+
+.slot-library-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.slot-library-photo.here {
+  cursor: default;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.slot-library-used {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  padding: 0 3px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--on-shell);
+  background: var(--shell);
+  border-radius: var(--radius-sm);
+}

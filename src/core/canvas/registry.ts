@@ -4,12 +4,19 @@ import type { ElementKind, PanelTab } from '../../types'
 import type { TKey } from '../../i18n'
 import type { DocumentState } from '../../store/types'
 
+// The colour its key takes in Teksty, as a map legend colours a kind: on the route (brown), the map (green),
+// data on the card (ochre). Text and photos have their own.
+export type KeyFamily = 'text' | 'route' | 'map' | 'data' | 'photo'
+
 export interface CanvasElementDefinition {
   kind: ElementKind
   // Shown in the "Elementy na grafice" list and the per-format layout summary.
   label: TKey
+  // A shorter name for the add key in Teksty, where the label does not fit ("Data" for "Data i godzina").
+  addLabel?: TKey
   meta: TKey
   icon: ReactNode
+  family: KeyFamily
   // Drawing order on the overlay layer; lower is drawn first.
   order: number
   useIsAvailable: () => boolean

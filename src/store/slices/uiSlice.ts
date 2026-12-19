@@ -10,7 +10,8 @@ let nextToastId = 1
 
 function settingsTabFor(selection: Selection, openTab: PanelTab): { tab: PanelTab; page?: string } {
   const listedInTexts = selection.kind === 'waypoint' || selection.kind === 'element'
-  if (selection.kind === 'slot') return { tab: openTab }
+  // A photo's frame has its own view in Zdjęcia, as a text has in Teksty.
+  if (selection.kind === 'slot') return { tab: 'media' }
   if (listedInTexts && openTab === 'texts') return { tab: 'texts' }
   if (selection.kind === 'waypoint') return { tab: 'route', page: 'onRoute' }
   if (selection.kind === 'element') {

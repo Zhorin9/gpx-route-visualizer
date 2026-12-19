@@ -309,6 +309,15 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
         }
       }),
 
+    setTextColor: (color) =>
+      commit('textColor', (s) => ({
+        statsStyle: { ...s.statsStyle, color },
+        titleStyle: { ...s.titleStyle, color },
+        texts: s.texts.map((t) => ({ ...t, color })),
+        waypoints: s.waypoints.map((w) => ({ ...w, color })),
+        map: s.map.palette ? { ...s.map, palette: { ...paletteFrom(s.collage.gradient, color), water: s.map.palette.water } } : s.map,
+      })),
+
     setWrapper: (id) =>
       commit('wrapper:id', (s) => {
         const joined = joinTrack(s.routeSource, s.trackCache)

@@ -139,9 +139,13 @@ export default function PhotoPool() {
 
   const usage = photoUsage(slides, waypoints)
   const missing = photos.filter((p) => p.missing).length
+  const inUse = photos.filter((p) => usage.has(p.id)).length
 
   return (
-    <Section title={t('photoPool.photos')}>
+    <Section
+      title={t('photoPool.library')}
+      actions={photos.length > 0 && <span className="section-count">{t('photoPool.count', { count: photos.length })} · {t('photoPool.inUse', { count: inUse })}</span>}
+    >
       {photos.length > 0 && (
         <div className="photo-pool">
           {photos.map((photo) => (

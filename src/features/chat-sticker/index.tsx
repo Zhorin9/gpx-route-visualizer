@@ -13,7 +13,9 @@ function useChatKinds() {
 export function registerChatSticker() {
   registerCanvasElement({
     kind: CHAT_KIND,
+    family: 'data',
     label: 'chat.label',
+    addLabel: 'chat.addLabel',
     meta: 'chat.meta',
     icon: <IconChat />,
     order: 24,

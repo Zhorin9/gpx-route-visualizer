@@ -424,6 +424,8 @@ export interface TemplatesSlice {
   toggleFavoriteTemplate: (id: string) => void
   // The colours proposed from the photos, as one undo step; afterwards they are plain style values.
   applyPhotoTheme: (theme: PhotoTheme) => void
+  /** Every text on the card in one colour: headings, notes, places and the stats; a palette map follows it. */
+  setTextColor: (color: string) => void
   // Empty fields are filled from the route.
   setWrapper: (id: WrapperId) => void
   updateWrapper: (patch: { fields?: Partial<Wrapper['fields']>; postmark?: Partial<Wrapper['postmark']> }) => void

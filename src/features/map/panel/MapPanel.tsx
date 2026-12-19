@@ -162,18 +162,18 @@ export default function MapPanel() {
         <p className="hint">{t('map.hint')}</p>
       </Section>
       {!sketch && borders.shown && (
-        <Section title={t('map.borders.toggle')}>
+        <Section title={t('map.borders.toggle')} collapseId="map-borders" startCollapsed>
           <BorderFields />
         </Section>
       )}
       {scaleBar.shown && (
-        <Section title={t('map.scaleBar.label')}>
+        <Section title={t('map.scaleBar.label')} collapseId="map-scale-bar" startCollapsed>
           <ScaleBarFields />
         </Section>
       )}
       <MoodSection />
       {!sketch && <MapLookSection />}
-      <Section title={t('map.credit')}>
+      <Section title={t('map.credit')} collapseId="map-credit" startCollapsed summary={creditFor(map)}>
         <p className="hint">
           {t('map.creditHint', { credit: creditFor(map) })} {t(sketch ? OFM_TERMS : mapStyle(map.styleId).terms)}
         </p>
@@ -208,8 +208,9 @@ function MoodSection() {
   const map = useAppStore((s) => s.map)
   const updateMap = useAppStore((s) => s.updateMap)
   const current = moodOf(map)
+  const named = MOODS.find((m) => m.id === current)
   return (
-    <Section title={t('map.mood')}>
+    <Section title={t('map.mood')} collapseId="map-mood" startCollapsed summary={named ? t(named.label) : t('map.ownMood')}>
       <Segmented
         label={t('map.mood')}
         value={current ?? ''}
@@ -233,8 +234,9 @@ function MapLookSection() {
   const { t } = useTranslation()
   const map = useAppStore((s) => s.map)
   const updateMap = useAppStore((s) => s.updateMap)
+  const changed = map.dim !== 0 || map.saturation !== 1 || map.blur !== DEFAULT_MAP.blur
   return (
-      <Section title={t('map.look')}>
+      <Section title={t('map.look')} collapseId="map-look" startCollapsed summary={changed ? t('map.lookChanged') : t('map.lookAsIs')}>
         <SliderField label={t('map.dim')} unit="%" min={-80} max={80} value={Math.round(map.dim * 100)} defaultValue={0} onChange={(v) => updateMap({ dim: v / 100 })} />
         <SliderField label={t('map.saturation')} unit="%" min={0} max={200} value={Math.round(map.saturation * 100)} defaultValue={100} onChange={(v) => updateMap({ saturation: v / 100 })} />
         <SliderField label={t('map.blur')} unit="px" min={0} max={12} value={map.blur} defaultValue={DEFAULT_MAP.blur} onChange={(blur) => updateMap({ blur })} />

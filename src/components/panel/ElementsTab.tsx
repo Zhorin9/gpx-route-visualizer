@@ -1,125 +1,207 @@
 import SpreadPhotosButton from '../place/SpreadPhotosButton'
 import { useTranslation } from 'react-i18next'
+import type { ReactNode } from 'react'
 import TextField from '../fields/TextField'
 import Button from '../ui/Button'
 import Section from '../ui/Section'
-import { IconImage, IconMapPin, IconPlus, IconType } from '../icons'
-import TextEditor from './TextEditor'
+import { IconImage, IconMapPin, IconPlus, IconStar, IconType } from '../icons'
+import TextEditor, { TextSpecimen } from './TextEditor'
 import PlaceEditor from './PlaceEditor'
+import { FocusBar, FocusHead } from './Focus'
 import ElementRow from './ElementRow'
 import IconSvg from '../place/IconSvg'
 import { iconById } from '../place/icons'
-import { canvasElement, canvasElements, type CanvasElementDefinition } from '../../core/canvas/registry'
+import { canvasElement, canvasElements, type CanvasElementDefinition, type KeyFamily } from '../../core/canvas/registry'
 import { useHasRoute } from '../../store/selectors'
 import useLayerOrder from '../../hooks/useLayerOrder'
-import { elementLayer, placedAt, slotLayer, textLayer } from '../../core/canvas/layers'
+import { ROUTE_LAYER, elementLayer, placedAt, slotLayer, textLayer, type LayerKey } from '../../core/canvas/layers'
 import { useAppStore } from '../../store/useAppStore'
 import StyleFonts from './StyleFonts'
 import { FIELD_LABELS, wrapperFieldsOf } from '../../utils/wrappers'
+import { fontWeight } from '../../utils/fonts'
+import { textLevel } from '../../utils/fontPairs'
+import type { Selection, TextNode } from '../../types'
+import type { TKey } from '../../i18n'
 
-function ElementLayerRow({ kind, def, onDropLayer }: { kind: string; def: CanvasElementDefinition; onDropLayer: (dragged: string) => void }) {
+// The layer's place in the stack as the legend numbers it: 01 at the bottom.
+const layerNo = (keys: LayerKey[], key: LayerKey) => String(keys.indexOf(key) + 1).padStart(2, '0')
+
+// A text's key in the legend: the letter T set in the text's own font.
+function TextKey({ node }: { node: TextNode }) {
+  if (node.icon) return <IconSvg icon={node.icon} />
+  return (
+    <span className="legend-letter" style={{ fontFamily: `"${node.fontFamily}", var(--font-ui)`, fontWeight: fontWeight(node.fontFamily, node.bold), fontStyle: node.italic ? 'italic' : undefined }}>
+      T
+    </span>
+  )
+}
+
+function textKind(node: TextNode): TKey {
+  if (node.icon) return 'elementsTab.kindIcon'
+  if (node.role === 'title') return 'elementsTab.kindTitle'
+  return textLevel(node) === 'text' ? 'elementsTab.kindText' : 'elementsTab.kindHeading'
+}
+
+function ElementLayerRow({ kind, def, no, onDropLayer }: { kind: string; def: CanvasElementDefinition; no: string; onDropLayer: (dragged: string) => void }) {
   const { t } = useTranslation()
   const instances = def.useInstances?.() ?? []
   const active = useAppStore((s) => s.selection?.kind === 'element' && s.selection.element === kind)
   const select = useAppStore((s) => s.select)
-  const label = instances.length > 1 ? `${t(def.label)} ${instances.indexOf(kind) + 1}` : t(def.label)
+  const name = instances.length > 1 ? `${t(def.label)} ${instances.indexOf(kind) + 1}` : t(def.label)
   const meta = def.useMeta?.(kind)
   return (
     <ElementRow
       icon={def.icon}
-      label={label}
-      meta={meta ?? t(def.meta)}
+      family={def.family}
+      // A note of the instance's own ("3 kreski") stays in sight; the kind is what the key already says.
+      label={meta ? `${name} · ${meta}` : name}
+      meta={t(def.meta)}
       extra={def.RowAction && <def.RowAction instance={kind} />}
       active={active}
       onClick={() => select({ kind: 'element', element: kind })}
-      onDelete={def.remove && (() => def.remove?.(kind))}
-      deleteLabel={t('elementsTab.deleteElement')}
       layer={elementLayer(kind)}
       onDropLayer={onDropLayer}
+      legend={no}
     />
   )
 }
 
-function TextLayerRow({ id, onDropLayer }: { id: number; onDropLayer: (dragged: string) => void }) {
+function TextLayerRow({ id, no, onDropLayer }: { id: number; no: string; onDropLayer: (dragged: string) => void }) {
   const { t } = useTranslation()
   const text = useAppStore((s) => s.texts.find((n) => n.id === id))
   const active = useAppStore((s) => s.selection?.kind === 'text' && s.selection.id === id)
   const select = useAppStore((s) => s.select)
-  const deleteText = useAppStore((s) => s.deleteText)
-  const duplicateText = useAppStore((s) => s.duplicateText)
   if (!text) return null
   return (
     <ElementRow
-      icon={text.icon ? <IconSvg icon={text.icon} /> : <IconType />}
+      icon={<TextKey node={text} />}
+      family="text"
       label={text.icon ? t(iconById(text.icon)?.label ?? 'elementsTab.icon') : text.text || t('elementsTab.emptyText')}
-      meta={text.icon ? t('elementsTab.iconMeta') : text.badge ? t('elementsTab.badgeMeta') : t('elementsTab.textMeta')}
+      meta={t(textKind(text))}
       active={active}
       onClick={() => select({ kind: 'text', id })}
-      onDelete={() => deleteText(id)}
-      deleteLabel={text.icon ? t('iconEditor.delete') : t('textEditor.delete')}
-      onDuplicate={() => duplicateText(id)}
-      duplicateLabel={t('elementExport.duplicate')}
       layer={textLayer(id)}
       onDropLayer={onDropLayer}
+      legend={no}
     />
   )
 }
 
-function SlotLayerRow({ slide, index, onDropLayer }: { slide: number; index: number; onDropLayer: (dragged: string) => void }) {
+function SlotLayerRow({ slide, index, no, onDropLayer }: { slide: number; index: number; no: string; onDropLayer: (dragged: string) => void }) {
   const { t } = useTranslation()
   const active = useAppStore((s) => s.selection?.kind === 'slot' && s.selection.slide === slide && s.selection.index === index)
   const select = useAppStore((s) => s.select)
   return (
     <ElementRow
       icon={<IconImage />}
+      family="photo"
       label={t('layers.framedPhoto')}
       meta={t('layers.framedPhotoMeta')}
       active={active}
       onClick={() => select({ kind: 'slot', slide, index })}
       layer={slotLayer(slide, index)}
       onDropLayer={onDropLayer}
+      legend={no}
     />
   )
 }
 
-function LayerRows() {
-  const keys = useLayerOrder()
+// The route as a map legend draws it: a red line. Its settings live in Trasa.
+function RouteLayerRow({ no, onDropLayer }: { no: string; onDropLayer: (dragged: string) => void }) {
+  const { t } = useTranslation()
+  const setActiveTab = useAppStore((s) => s.setActiveTab)
+  return (
+    <ElementRow
+      icon={<span className="legend-route" />}
+      label={t('controlPanel.routeGroup')}
+      meta={t('elementsTab.routeMeta')}
+      active={false}
+      onClick={() => setActiveTab('route')}
+      layer={ROUTE_LAYER}
+      onDropLayer={onDropLayer}
+      legend={no}
+    />
+  )
+}
+
+function LayerRows({ keys }: { keys: LayerKey[] }) {
   const setLayerOrder = useAppStore((s) => s.setLayerOrder)
   return [...keys].reverse().map((key) => {
+    const no = layerNo(keys, key)
     const onDropLayer = (dragged: string) => {
       const next = placedAt(keys, dragged, key)
       if (next !== keys) setLayerOrder(next)
     }
+    if (key === ROUTE_LAYER) return <RouteLayerRow key={key} no={no} onDropLayer={onDropLayer} />
     const [kind, ...rest] = key.split(':')
-    if (kind === 'text') return <TextLayerRow key={key} id={Number(rest[0])} onDropLayer={onDropLayer} />
-    if (kind === 'slot') return <SlotLayerRow key={key} slide={Number(rest[0])} index={Number(rest[1])} onDropLayer={onDropLayer} />
+    if (kind === 'text') return <TextLayerRow key={key} id={Number(rest[0])} no={no} onDropLayer={onDropLayer} />
+    if (kind === 'slot') return <SlotLayerRow key={key} slide={Number(rest[0])} index={Number(rest[1])} no={no} onDropLayer={onDropLayer} />
     if (kind !== 'element') return null
     const def = canvasElement(rest.join(':'))
-    return def ? <ElementLayerRow key={key} kind={rest.join(':')} def={def} onDropLayer={onDropLayer} /> : null
+    return def ? <ElementLayerRow key={key} kind={rest.join(':')} def={def} no={no} onDropLayer={onDropLayer} /> : null
   })
 }
 
-function ShowAgainButton({ def, useShowAgain }: { def: CanvasElementDefinition; useShowAgain: () => (() => string | void | null) | null }) {
-  const { t } = useTranslation()
-  const show = useShowAgain()
-  const select = useAppStore((s) => s.select)
-  if (!show) return null
+// One key of the add strip: a symbol over its short name.
+function AddKey({ icon, family, label, title, pressed, disabled, onClick }: { icon: ReactNode; family: KeyFamily; label: string; title?: string; pressed?: boolean; disabled?: boolean; onClick: () => void }) {
   return (
-    <Button
-      icon={<IconPlus />}
+    <button type="button" className={pressed ? 'add-key is-pressed' : 'add-key'} data-family={family} aria-pressed={pressed} disabled={disabled} title={title ?? label} onClick={onClick}>
+      <span className="add-key-icon">{icon}</span>
+      <span className="add-key-label">{label}</span>
+    </button>
+  )
+}
+
+function ShowAgainKey({ def, show }: { def: CanvasElementDefinition; show: () => string | void | null }) {
+  const { t } = useTranslation()
+  const select = useAppStore((s) => s.select)
+  return (
+    <AddKey
+      icon={def.icon}
+      family={def.family}
+      label={t(def.addLabel ?? def.label)}
+      title={t(def.label)}
       onClick={() => {
         const shown = show()
         if (shown !== null) select({ kind: 'element', element: shown ?? def.kind })
       }}
-    >
-      {t(def.label)}
-    </Button>
+    />
   )
 }
 
-function SelectedElementEditor({ kind }: { kind: string }) {
-  const def = canvasElement(kind)
-  return def ? <def.Editor /> : null
+// Keys come and go with the project (a route brings the place, the map sticker, the scale bar), so the strip
+// sets its columns from how many there are: one row up to eight, then two even rows rather than a lone few.
+function AddStrip() {
+  const { t } = useTranslation()
+  const hasRoute = useHasRoute()
+  const adding = useAppStore((s) => s.addingWaypoint)
+  const addText = useAppStore((s) => s.addText)
+  const setAddingWaypoint = useAppStore((s) => s.setAddingWaypoint)
+  // Registered once at start-up, so the same hooks run in the same order on every render (see useLayerOrder).
+  const offered = canvasElements()
+    // oxlint-disable-next-line react-hooks/rules-of-hooks
+    .map((def) => ({ def, show: def.useShowAgain?.() ?? null }))
+    .filter((key): key is { def: CanvasElementDefinition; show: () => string | void | null } => key.show !== null)
+  const count = 3 + offered.length
+  const columns = count <= 8 ? count : Math.ceil(count / 2)
+  return (
+    <div className="add-strip" role="group" aria-label={t('elementsTab.add')} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      <AddKey icon={<IconType />} family="text" label={t('elementsTab.text')} onClick={() => addText()} />
+      <AddKey icon={<IconStar />} family="text" label={t('elementsTab.icon')} onClick={() => addText('icon')} />
+      <AddKey
+        icon={<IconMapPin />}
+        family="route"
+        label={adding ? t('common.cancel') : t('elementsTab.addPlace')}
+        title={hasRoute ? t('elementsTab.place') : t('elementsTab.placeNeedsRoute')}
+        pressed={adding}
+        disabled={!hasRoute}
+        onClick={() => setAddingWaypoint(!adding)}
+      />
+      {offered.map(({ def, show }) => (
+        <ShowAgainKey key={def.kind} def={def} show={show} />
+      ))}
+    </div>
+  )
 }
 
 function WrapperFields() {
@@ -144,78 +226,145 @@ function useTakeover(): CanvasElementDefinition | undefined {
   return canvasElements().filter((def) => def.useTakesPanel?.()).at(0)
 }
 
-export default function ElementsTab() {
-  const takeover = useTakeover()
-  return takeover ? <takeover.Editor /> : <ElementsList />
+type Focus = Extract<Selection, { kind: 'text' | 'waypoint' | 'element' }>
+
+// What is picked and has its settings here: the tab then shows that one thing, not the legend. An element counts
+// only while it is on the card: removing one (the bin, Del) leaves it picked, and the legend should come back.
+function useFocus(): Focus | null {
+  const keys = useLayerOrder()
+  const sel = useAppStore((s) => s.selection)
+  const textThere = useAppStore((s) => sel?.kind === 'text' && s.texts.some((n) => n.id === sel.id))
+  const placeThere = useAppStore((s) => sel?.kind === 'waypoint' && s.waypoints.some((w) => w.id === sel.id))
+  if (sel?.kind === 'text') return textThere ? sel : null
+  if (sel?.kind === 'waypoint') return placeThere ? sel : null
+  if (sel?.kind === 'element') return keys.includes(elementLayer(sel.element)) ? sel : null
+  return null
 }
 
-function ElementsList() {
+export default function ElementsTab() {
+  const takeover = useTakeover()
+  const focus = useFocus()
+  if (takeover) return <takeover.Editor />
+  return focus ? <ElementFocus focus={focus} /> : <Legend />
+}
+
+function Legend() {
   const { t } = useTranslation()
   const hasRoute = useHasRoute()
-  const texts = useAppStore((s) => s.texts)
+  const keys = useLayerOrder()
   const waypoints = useAppStore((s) => s.waypoints)
-  const selection = useAppStore((s) => s.selection)
   const adding = useAppStore((s) => s.addingWaypoint)
   const select = useAppStore((s) => s.select)
-  const deleteWaypoint = useAppStore((s) => s.deleteWaypoint)
-  const addText = useAppStore((s) => s.addText)
   const addRouteCaptions = useAppStore((s) => s.addRouteCaptions)
-  const setAddingWaypoint = useAppStore((s) => s.setAddingWaypoint)
-
-  const isSelected = (id: number) => selection?.kind === 'waypoint' && selection.id === id
+  const rows = keys.length + waypoints.length
 
   return (
     <>
       <StyleFonts />
-      <div className="button-row">
-        <Button icon={<IconPlus />} onClick={() => addText()}>
-          {t('elementsTab.text')}
-        </Button>
-        <Button icon={<IconPlus />} onClick={() => addText('icon')}>
-          {t('elementsTab.icon')}
-        </Button>
-        <Button pressed={adding} icon={<IconPlus />} disabled={!hasRoute} onClick={() => setAddingWaypoint(!adding)}>
-          {adding ? t('common.cancel') : t('elementsTab.place')}
-        </Button>
-        {canvasElements().map((def) => def.useShowAgain && <ShowAgainButton key={def.kind} def={def} useShowAgain={def.useShowAgain} />)}
-      </div>
+      <AddStrip />
+      {adding && <p className="hint">{t('elementsTab.addingHint')}</p>}
       {hasRoute && (
-        <div className="button-row">
+        <div className="button-row legend-extras">
           <Button size="sm" variant="ghost" icon={<IconPlus />} onClick={addRouteCaptions}>
             {t('elementsTab.routeCaptions')}
           </Button>
           <SpreadPhotosButton />
         </div>
       )}
-      {adding && <p className="hint">{t('elementsTab.addingHint')}</p>}
 
-      <Section title={t('elementsTab.elements')}>
-        <p className="hint">{t('layers.listHint')}</p>
-        <div className="item-list" role="listbox" aria-label={t('elementsTab.elements')}>
-          <LayerRows />
-          {waypoints.map((w) => (
-            <ElementRow
-              key={`w${w.id}`}
-              icon={<IconMapPin />}
-              label={w.text || t('elementsTab.emptyPlace')}
-              meta={t('elementsTab.placeMeta')}
-              active={isSelected(w.id)}
-              onClick={() => select({ kind: 'waypoint', id: w.id })}
-              onDelete={() => deleteWaypoint(w.id)}
-              deleteLabel={t('placeEditor.delete')}
-            />
-          ))}
-        </div>
-        {texts.length === 0 && waypoints.length === 0 && (
+      <section className="legend" aria-labelledby="legend-title">
+        <header className="legend-head">
+          <h2 id="legend-title">{t('elementsTab.legend')}</h2>
+          {keys.length > 1 && <span className="legend-order">{t('elementsTab.legendTop')}</span>}
+        </header>
+        {rows > 0 ? (
+          <div className="legend-list" role="listbox" aria-labelledby="legend-title">
+            <LayerRows keys={keys} />
+            {waypoints.map((w) => (
+              <ElementRow
+                key={`w${w.id}`}
+                icon={<IconMapPin />}
+                family="route"
+                label={w.text || t('elementsTab.emptyPlace')}
+                meta={t('elementsTab.placeMeta')}
+                active={false}
+                onClick={() => select({ kind: 'waypoint', id: w.id })}
+                legend={t('elementsTab.onMap')}
+              />
+            ))}
+          </div>
+        ) : (
           <p className="hint">{t('elementsTab.emptyHint')}</p>
         )}
-      </Section>
-
-      {selection?.kind === 'element' && <SelectedElementEditor kind={selection.element} />}
-      {selection?.kind === 'text' && <TextEditor id={selection.id} />}
-      {selection?.kind === 'waypoint' && <PlaceEditor id={selection.id} />}
+        {keys.length > 1 && <p className="hint legend-hint">{t('layers.listHint')}</p>}
+      </section>
 
       <WrapperFields />
+    </>
+  )
+}
+
+function ElementFocus({ focus }: { focus: Focus }) {
+  // Keyed by what is picked, so each one opens at the top of its settings.
+  const key = focus.kind === 'element' ? focus.element : `${focus.kind}${focus.id}`
+  return (
+    <div className="element-focus" key={key}>
+      {focus.kind === 'text' && <TextFocus id={focus.id} />}
+      {focus.kind === 'waypoint' && <PlaceFocus id={focus.id} />}
+      {focus.kind === 'element' && <RegisteredFocus kind={focus.element} />}
+    </div>
+  )
+}
+
+function TextFocus({ id }: { id: number }) {
+  const { t } = useTranslation()
+  const node = useAppStore((s) => s.texts.find((n) => n.id === id))
+  const keys = useLayerOrder()
+  const deleteText = useAppStore((s) => s.deleteText)
+  const duplicateText = useAppStore((s) => s.duplicateText)
+  if (!node) return null
+  const kind = `${t(textKind(node))} ${layerNo(keys, textLayer(id))}`
+  const meta = node.icon ? `${kind} · ${node.fontSize} px` : `${kind} · ${node.fontFamily} · ${node.fontSize} px`
+  return (
+    <>
+      <FocusBar backLabel={t('elementsTab.legend')} backTitle={t('elementsTab.backToLegend')} onDuplicate={() => duplicateText(id)} onDelete={() => deleteText(id)} deleteLabel={node.icon ? t('iconEditor.delete') : t('textEditor.delete')} />
+      <FocusHead meta={meta}>
+        <TextSpecimen node={node} />
+      </FocusHead>
+      <TextEditor id={id} />
+    </>
+  )
+}
+
+function PlaceFocus({ id }: { id: number }) {
+  const { t } = useTranslation()
+  const name = useAppStore((s) => s.waypoints.find((w) => w.id === id)?.text)
+  const deleteWaypoint = useAppStore((s) => s.deleteWaypoint)
+  return (
+    <>
+      <FocusBar backLabel={t('elementsTab.legend')} backTitle={t('elementsTab.backToLegend')} onDelete={() => deleteWaypoint(id)} deleteLabel={t('placeEditor.delete')} />
+      <FocusHead meta={t('elementsTab.kindPlace')}>
+        <p className="focus-name">{name || t('elementsTab.emptyPlace')}</p>
+      </FocusHead>
+      <PlaceEditor id={id} />
+    </>
+  )
+}
+
+function RegisteredFocus({ kind }: { kind: string }) {
+  const { t } = useTranslation()
+  const keys = useLayerOrder()
+  const def = canvasElement(kind)
+  if (!def) return null
+  const key = elementLayer(kind)
+  const no = keys.includes(key) ? ` ${layerNo(keys, key)}` : ''
+  return (
+    <>
+      <FocusBar backLabel={t('elementsTab.legend')} backTitle={t('elementsTab.backToLegend')} onDelete={def.remove && (() => def.remove?.(kind))} deleteLabel={t('elementsTab.deleteElement')} />
+      <FocusHead meta={`${t('elementsTab.kindElement')}${no}`}>
+        <p className="focus-name">{t(def.label)}</p>
+      </FocusHead>
+      <def.Editor />
     </>
   )
 }

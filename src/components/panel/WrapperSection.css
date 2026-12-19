@@ -23,35 +23,52 @@
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.wrapper-thumb {
-  --photo: repeating-linear-gradient(135deg, var(--wrapper-photo-a) 0 4px, var(--wrapper-photo-b) 4px 8px);
-  width: 62%;
-  box-sizing: border-box;
-  border: 1px solid var(--border);
-  background: var(--photo);
+.wrapper-glyph {
+  display: block;
+  overflow: visible;
 }
 
-.wrapper-thumb-postcard {
-  background: linear-gradient(var(--wrapper-paper), var(--wrapper-paper)) bottom / 100% 26% no-repeat, var(--photo);
-  border: 4px solid var(--wrapper-paper);
-  outline: 1px solid var(--wrapper-ink);
+.wrapper-glyph-paper {
+  fill: var(--wrapper-paper);
+  stroke: var(--border-strong);
+  stroke-width: 0.6;
 }
 
-.wrapper-thumb-stamp {
-  border: 5px dotted var(--wrapper-paper);
-  outline: 1px solid var(--wrapper-stamp-edge);
+.wrapper-glyph-page {
+  fill: var(--wrapper-album-paper);
+  stroke: var(--border-strong);
+  stroke-width: 0.6;
 }
 
-.wrapper-thumb-postmark {
-  background: radial-gradient(circle at 70% 25%, transparent 7px, var(--wrapper-postmark) 8px 9px, transparent 10px), var(--photo);
+/* The stamp's teeth: round gaps bitten out of its paper edge. */
+.wrapper-glyph-teeth {
+  fill: none;
+  stroke: var(--panel-bg);
+  stroke-width: 2.4;
+  stroke-dasharray: 0 3.2;
+  stroke-linecap: round;
 }
 
-.wrapper-thumb-ticket {
-  background: linear-gradient(var(--wrapper-paper), var(--wrapper-paper)) bottom / 100% 25% no-repeat, var(--photo);
-  border-bottom: 2px dashed var(--wrapper-ink);
+.wrapper-glyph-ink {
+  fill: none;
+  stroke: var(--wrapper-ink);
+  stroke-width: 1.2;
+  stroke-linecap: round;
 }
 
-.wrapper-thumb-album {
-  border: 5px solid var(--wrapper-album-paper);
-  transform: rotate(-2deg);
+.wrapper-glyph-tear {
+  fill: none;
+  stroke: var(--wrapper-ink);
+  stroke-width: 0.9;
+  stroke-dasharray: 2 1.6;
+}
+
+.wrapper-glyph-notch {
+  fill: var(--panel-bg);
+}
+
+.wrapper-glyph-postmark {
+  fill: none;
+  stroke: var(--wrapper-postmark);
+  stroke-width: 1.2;
 }

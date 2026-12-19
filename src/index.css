@@ -99,12 +99,21 @@
   --example-trip-ink: #22351f;
   --example-collage-paper: #e9a23b;
   --example-collage-ink: #1d1a16;
-  --wrapper-photo-a: #9fb09a;
-  --wrapper-photo-b: #aab9a5;
+  /* Layout symbols in Zdjęcia: each frame a tiny landscape in the map's own colours. */
+  --glyph-sky: #bfdcf0;
+  --glyph-hill-far: #93bb7c;
+  --glyph-hill-near: #3d6b47;
+  --glyph-sun: #f3cf6e;
+  --glyph-print: #ffffff;
+  /* Key colours in Teksty, one per kind as on a map legend; each holds 4.5:1 on its own tint. */
+  --family-text: #6b3a63;
+  --family-route: #9a4f1c;
+  --family-map: #2f6b3e;
+  --family-data: #8a6200;
+  --family-photo: #2f6b3e;
   --wrapper-paper: #f7f1e3;
   --wrapper-album-paper: #efe6d2;
   --wrapper-ink: #8a3b24;
-  --wrapper-stamp-edge: #dccdb2;
   --wrapper-postmark: rgba(58, 42, 28, 0.6);
   /* Pins and labels on the trip map; the same ink as the route drawn by MapLibre (tripLayers.ts). */
   --map-ink: #1c1e1c;
