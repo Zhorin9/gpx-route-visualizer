@@ -626,6 +626,8 @@ function FrameArea() {
           <MapZoomControls />
           {!collage && <RouteOffCard />}
           <PostByDefault />
+          {/* In the viewport, not over the toolbar: a toast there covered the format and backdrop switches. */}
+          <Toast />
         </div>
       </div>
       {canvasControls().map((Controls, i) => (
@@ -634,7 +636,6 @@ function FrameArea() {
       {!rail && strip && <SlideStrip vertical={false} />}
       <PhotoSlidesDialog />
       <PhotoPicker />
-      <Toast />
     </div>
   )
 }
