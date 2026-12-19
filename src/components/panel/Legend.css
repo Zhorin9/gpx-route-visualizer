@@ -420,3 +420,48 @@
   display: flex;
   margin-top: calc(var(--space-2) * -1);
 }
+
+/* ---------- Settings folded out under their row, when they open in the list ---------- */
+
+.legend-inline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 2px 0 var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  white-space: normal;
+  background: color-mix(in srgb, var(--accent) 4%, var(--panel-bg));
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: var(--radius-sm);
+  animation: fold-out 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.legend-inline .focus-bar {
+  margin-top: 0;
+}
+
+.legend-inline > .section:first-of-type,
+.legend-inline .focus-page > .section:first-child {
+  border-top: none;
+}
+
+.slot-inline {
+  margin: 0 0 var(--space-4);
+}
+
+.focus-fold svg {
+  transform: rotate(180deg);
+}
+
+@keyframes fold-out {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .legend-inline {
+    animation: none;
+  }
+}

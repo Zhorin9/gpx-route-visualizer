@@ -88,7 +88,8 @@ function SlotLibrary({ slide, index, current }: { slide: number; index: number; 
   )
 }
 
-export default function SlotFocus({ slide, index }: { slide: number; index: number }) {
+// `inline`: folded out above the tab's pages instead of taking the tab.
+export default function SlotFocus({ slide, index, inline = false }: { slide: number; index: number; inline?: boolean }) {
   const { t } = useTranslation()
   const slots = useSlideSlots(slide)
   const own = slots[index]
@@ -120,8 +121,9 @@ export default function SlotFocus({ slide, index }: { slide: number; index: numb
   const target = { slide, index }
 
   return (
-    <div className="element-focus">
+    <div className={inline ? 'legend-inline slot-inline' : 'element-focus'} role={inline ? 'region' : undefined}>
       <FocusBar
+        inline={inline}
         backLabel={t('mediaTab.pagePhotos')}
         backTitle={t('slotFocus.back')}
         onDelete={assignment && (() => clearSlot(slide, index))}

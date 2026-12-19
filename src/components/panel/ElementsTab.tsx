@@ -1,6 +1,6 @@
 import SpreadPhotosButton from '../place/SpreadPhotosButton'
 import { useTranslation } from 'react-i18next'
-import type { ReactNode } from 'react'
+import { Fragment, useEffect, useRef, type ReactNode } from 'react'
 import TextField from '../fields/TextField'
 import Button from '../ui/Button'
 import Section from '../ui/Section'
@@ -14,6 +14,7 @@ import { iconById } from '../place/icons'
 import { canvasElement, canvasElements, type CanvasElementDefinition, type KeyFamily } from '../../core/canvas/registry'
 import { useHasRoute } from '../../store/selectors'
 import useLayerOrder from '../../hooks/useLayerOrder'
+import useInlineEditing from '../../hooks/useInlineEditing'
 import { ROUTE_LAYER, elementLayer, placedAt, slotLayer, textLayer, type LayerKey } from '../../core/canvas/layers'
 import { useAppStore } from '../../store/useAppStore'
 import StyleFonts from './StyleFonts'
@@ -58,7 +59,7 @@ function ElementLayerRow({ kind, def, no, onDropLayer }: { kind: string; def: Ca
       meta={t(def.meta)}
       extra={def.RowAction && <def.RowAction instance={kind} />}
       active={active}
-      onClick={() => select({ kind: 'element', element: kind })}
+      onClick={() => select(active ? null : { kind: 'element', element: kind })}
       layer={elementLayer(kind)}
       onDropLayer={onDropLayer}
       legend={no}
@@ -79,7 +80,7 @@ function TextLayerRow({ id, no, onDropLayer }: { id: number; no: string; onDropL
       label={text.icon ? t(iconById(text.icon)?.label ?? 'elementsTab.icon') : text.text || t('elementsTab.emptyText')}
       meta={t(textKind(text))}
       active={active}
-      onClick={() => select({ kind: 'text', id })}
+      onClick={() => select(active ? null : { kind: 'text', id })}
       layer={textLayer(id)}
       onDropLayer={onDropLayer}
       legend={no}
@@ -124,9 +125,26 @@ function RouteLayerRow({ no, onDropLayer }: { no: string; onDropLayer: (dragged:
   )
 }
 
-function LayerRows({ keys }: { keys: LayerKey[] }) {
+// The key of the row whose settings are open under it, when they open in the list.
+function focusLayer(focus: Focus | null): LayerKey | null {
+  if (focus?.kind === 'text') return textLayer(focus.id)
+  if (focus?.kind === 'element') return elementLayer(focus.element)
+  return null
+}
+
+function LayerRows({ keys, open }: { keys: LayerKey[]; open: Focus | null }) {
+  const openKey = focusLayer(open)
+  return [...keys].reverse().map((key) => (
+    <Fragment key={key}>
+      <LayerRow keys={keys} layer={key} />
+      {open && key === openKey && <InlineEditor focus={open} />}
+    </Fragment>
+  ))
+}
+
+function LayerRow({ keys, layer: key }: { keys: LayerKey[]; layer: LayerKey }) {
   const setLayerOrder = useAppStore((s) => s.setLayerOrder)
-  return [...keys].reverse().map((key) => {
+  {
     const no = layerNo(keys, key)
     const onDropLayer = (dragged: string) => {
       const next = placedAt(keys, dragged, key)
@@ -139,7 +157,7 @@ function LayerRows({ keys }: { keys: LayerKey[] }) {
     if (kind !== 'element') return null
     const def = canvasElement(rest.join(':'))
     return def ? <ElementLayerRow key={key} kind={rest.join(':')} def={def} no={no} onDropLayer={onDropLayer} /> : null
-  })
+  }
 }
 
 // One key of the add strip: a symbol over its short name.
@@ -244,11 +262,30 @@ function useFocus(): Focus | null {
 export default function ElementsTab() {
   const takeover = useTakeover()
   const focus = useFocus()
+  const inline = useInlineEditing()
   if (takeover) return <takeover.Editor />
-  return focus ? <ElementFocus focus={focus} /> : <Legend />
+  if (inline) return <Legend open={focus} />
+  return focus ? <ElementFocus focus={focus} /> : <Legend open={null} />
 }
 
-function Legend() {
+// The picked thing's settings folded out under its row: the list stays, so the next one is a click away, not a
+// click back and another in. A thing picked on the card brings its row into sight when it is off the panel.
+function InlineEditor({ focus }: { focus: Focus }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const key = focus.kind === 'element' ? focus.element : `${focus.kind}${focus.id}`
+  useEffect(() => {
+    ref.current?.previousElementSibling?.scrollIntoView({ block: 'nearest' })
+  }, [key])
+  return (
+    <div ref={ref} className="legend-inline" key={key} role="region">
+      {focus.kind === 'text' && <TextFocus id={focus.id} inline />}
+      {focus.kind === 'waypoint' && <PlaceFocus id={focus.id} inline />}
+      {focus.kind === 'element' && <RegisteredFocus kind={focus.element} inline />}
+    </div>
+  )
+}
+
+function Legend({ open }: { open: Focus | null }) {
   const { t } = useTranslation()
   const hasRoute = useHasRoute()
   const keys = useLayerOrder()
@@ -279,19 +316,25 @@ function Legend() {
         </header>
         {rows > 0 ? (
           <div className="legend-list" role="listbox" aria-labelledby="legend-title">
-            <LayerRows keys={keys} />
-            {waypoints.map((w) => (
-              <ElementRow
-                key={`w${w.id}`}
-                icon={<IconMapPin />}
-                family="route"
-                label={w.text || t('elementsTab.emptyPlace')}
-                meta={t('elementsTab.placeMeta')}
-                active={false}
-                onClick={() => select({ kind: 'waypoint', id: w.id })}
-                legend={t('elementsTab.onMap')}
-              />
-            ))}
+            <LayerRows keys={keys} open={open} />
+            {waypoints.map((w) => {
+              const isOpen = open?.kind === 'waypoint' && open.id === w.id
+              return (
+                <Fragment key={`w${w.id}`}>
+                  <ElementRow
+                    icon={<IconMapPin />}
+                    family="route"
+                    label={w.text || t('elementsTab.emptyPlace')}
+                    meta={t('elementsTab.placeMeta')}
+                    active={isOpen}
+                    // An open row folds away on a second click.
+                    onClick={() => select(isOpen ? null : { kind: 'waypoint', id: w.id })}
+                    legend={t('elementsTab.onMap')}
+                  />
+                  {isOpen && <InlineEditor focus={open} />}
+                </Fragment>
+              )
+            })}
           </div>
         ) : (
           <p className="hint">{t('elementsTab.emptyHint')}</p>
@@ -316,7 +359,7 @@ function ElementFocus({ focus }: { focus: Focus }) {
   )
 }
 
-function TextFocus({ id }: { id: number }) {
+function TextFocus({ id, inline = false }: { id: number; inline?: boolean }) {
   const { t } = useTranslation()
   const node = useAppStore((s) => s.texts.find((n) => n.id === id))
   const keys = useLayerOrder()
@@ -327,7 +370,7 @@ function TextFocus({ id }: { id: number }) {
   const meta = node.icon ? `${kind} · ${node.fontSize} px` : `${kind} · ${node.fontFamily} · ${node.fontSize} px`
   return (
     <>
-      <FocusBar backLabel={t('elementsTab.legend')} backTitle={t('elementsTab.backToLegend')} onDuplicate={() => duplicateText(id)} onDelete={() => deleteText(id)} deleteLabel={node.icon ? t('iconEditor.delete') : t('textEditor.delete')} />
+      <FocusBar inline={inline} backLabel={t('elementsTab.legend')} backTitle={t('elementsTab.backToLegend')} onDuplicate={() => duplicateText(id)} onDelete={() => deleteText(id)} deleteLabel={node.icon ? t('iconEditor.delete') : t('textEditor.delete')} />
       <FocusHead meta={meta}>
         <TextSpecimen node={node} />
       </FocusHead>
@@ -336,22 +379,25 @@ function TextFocus({ id }: { id: number }) {
   )
 }
 
-function PlaceFocus({ id }: { id: number }) {
+function PlaceFocus({ id, inline = false }: { id: number; inline?: boolean }) {
   const { t } = useTranslation()
   const name = useAppStore((s) => s.waypoints.find((w) => w.id === id)?.text)
   const deleteWaypoint = useAppStore((s) => s.deleteWaypoint)
   return (
     <>
-      <FocusBar backLabel={t('elementsTab.legend')} backTitle={t('elementsTab.backToLegend')} onDelete={() => deleteWaypoint(id)} deleteLabel={t('placeEditor.delete')} />
-      <FocusHead meta={t('elementsTab.kindPlace')}>
-        <p className="focus-name">{name || t('elementsTab.emptyPlace')}</p>
-      </FocusHead>
+      <FocusBar inline={inline} backLabel={t('elementsTab.legend')} backTitle={t('elementsTab.backToLegend')} onDelete={() => deleteWaypoint(id)} deleteLabel={t('placeEditor.delete')} />
+      {/* Under its row the name is already in sight. */}
+      {!inline && (
+        <FocusHead meta={t('elementsTab.kindPlace')}>
+          <p className="focus-name">{name || t('elementsTab.emptyPlace')}</p>
+        </FocusHead>
+      )}
       <PlaceEditor id={id} />
     </>
   )
 }
 
-function RegisteredFocus({ kind }: { kind: string }) {
+function RegisteredFocus({ kind, inline = false }: { kind: string; inline?: boolean }) {
   const { t } = useTranslation()
   const keys = useLayerOrder()
   const def = canvasElement(kind)
@@ -360,10 +406,12 @@ function RegisteredFocus({ kind }: { kind: string }) {
   const no = keys.includes(key) ? ` ${layerNo(keys, key)}` : ''
   return (
     <>
-      <FocusBar backLabel={t('elementsTab.legend')} backTitle={t('elementsTab.backToLegend')} onDelete={def.remove && (() => def.remove?.(kind))} deleteLabel={t('elementsTab.deleteElement')} />
-      <FocusHead meta={`${t('elementsTab.kindElement')}${no}`}>
-        <p className="focus-name">{t(def.label)}</p>
-      </FocusHead>
+      <FocusBar inline={inline} backLabel={t('elementsTab.legend')} backTitle={t('elementsTab.backToLegend')} onDelete={def.remove && (() => def.remove?.(kind))} deleteLabel={t('elementsTab.deleteElement')} />
+      {!inline && (
+        <FocusHead meta={`${t('elementsTab.kindElement')}${no}`}>
+          <p className="focus-name">{t(def.label)}</p>
+        </FocusHead>
+      )}
       <def.Editor />
     </>
   )

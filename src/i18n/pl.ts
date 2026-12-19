@@ -11,7 +11,16 @@ const pl = {
     finish: 'META',
     loop: 'START / META',
   },
+  focus: {
+    fold: 'Zwiń',
+    foldTitle: 'Zwiń ustawienia',
+  },
   topBar: {
+    editorPlacement: 'Ustawienia elementu',
+    placementAuto: 'Auto',
+    placementInline: 'Pod listą',
+    placementFocus: 'Osobno',
+    editorPlacementHint: 'Auto: na wysokim ekranie pod klikniętym wierszem, na niskim w osobnym widoku.',
     newProject: 'Nowy projekt',
     changeType: 'Zmień typ…',
     undo: 'Cofnij',

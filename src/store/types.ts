@@ -153,6 +153,8 @@ export interface Toast {
 }
 
 export type SheetMapMode = 'off' | 'dim' | 'full'
+// Where a picked thing's settings open: in its own view, under its row in the list, or by the window's height.
+export type EditorPlacement = 'auto' | 'inline' | 'focus'
 
 export interface UiSlice {
   // A map project opens on Mapa, on the page it was started from (the trip planner for places).
@@ -166,6 +168,8 @@ export interface UiSlice {
   // The map of the route's area under the preview: never exported.
   sheetMap: SheetMapMode
   setSheetMap: (mode: SheetMapMode) => void
+  editorPlacement: EditorPlacement
+  setEditorPlacement: (placement: EditorPlacement) => void
   selection: Selection | null
   // Drawing with the marker on a slide: the pointer draws on the card. Outside the history.
   // A font picked before the slide has a drawing waits here for the first stroke.

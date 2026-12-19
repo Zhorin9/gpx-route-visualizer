@@ -5,7 +5,7 @@ import { distanceUnit, type Units } from '../core/units'
 import LanguageSwitch from './LanguageSwitch'
 import ColorField from './fields/ColorField'
 import CheckboxField from './fields/CheckboxField'
-import type { SheetMapMode } from '../store/types'
+import type { EditorPlacement, SheetMapMode } from '../store/types'
 
 const DEFAULT_BACKDROP_COLOR = '#cfcccc'
 
@@ -70,6 +70,27 @@ function SheetMapChoice() {
   )
 }
 
+function EditorPlacementChoice() {
+  const { t } = useTranslation()
+  const value = useAppStore((s) => s.editorPlacement)
+  const setEditorPlacement = useAppStore((s) => s.setEditorPlacement)
+  return (
+    <>
+      <Choice<EditorPlacement>
+        label={t('topBar.editorPlacement')}
+        value={value}
+        options={[
+          { value: 'auto', label: t('topBar.placementAuto') },
+          { value: 'inline', label: t('topBar.placementInline') },
+          { value: 'focus', label: t('topBar.placementFocus') },
+        ]}
+        onChange={setEditorPlacement}
+      />
+      <p className="hint">{t('topBar.editorPlacementHint')}</p>
+    </>
+  )
+}
+
 export default function SettingsMenu() {
   const { t } = useTranslation()
   const units = useAppStore((s) => s.statsContent.units)
@@ -101,6 +122,7 @@ export default function SettingsMenu() {
         onChange={(v) => updateStatsContent({ distancePrecision: Number(v) })}
       />
       <SheetMapChoice />
+      <EditorPlacementChoice />
       <PreviewBackdropChoice />
       <CheckboxField label={t('topBar.loopPreview')} checked={loop} onChange={(on) => updateAnimation({ loop: on })} />
       <CheckboxField label={t('topBar.styleNewElements')} checked={styleNewElements} onChange={setStyleNewElements} />

@@ -13,7 +13,16 @@ const en: typeof pl = {
     finish: 'FINISH',
     loop: 'START / FINISH',
   },
+  focus: {
+    fold: 'Fold',
+    foldTitle: 'Fold the settings',
+  },
   topBar: {
+    editorPlacement: 'Element settings',
+    placementAuto: 'Auto',
+    placementInline: 'In the list',
+    placementFocus: 'Apart',
+    editorPlacementHint: 'Auto: under the clicked row on a tall screen, in a view of their own on a short one.',
     newProject: 'New project',
     changeType: 'Change type…',
     undo: 'Undo',
