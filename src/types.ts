@@ -133,6 +133,8 @@ export interface TextNode {
   icon?: IconId
   // 'title': the track name, centred across the frame with the stats header a line below.
   role?: 'title'
+  // 'text': set in the project's text font; unset, a heading in the title font (every text before the two levels).
+  level?: 'text'
   uppercase?: boolean
   // How the lines of a multi-line text line up with each other; left when unset.
   align?: TextAlign
@@ -180,7 +182,10 @@ interface TextEffect {
 }
 
 export interface TitleStyle {
+  // The heading font: the title and every text without a level.
   fontFamily: string
+  // The font of texts at the 'text' level; unset, the stats header's font.
+  textFont?: string
   color: string
   italic: boolean
   uppercase: boolean
@@ -285,8 +290,9 @@ export interface StyleTemplate {
   id: string
   name: string
   desc: TKey
-  // One pair per role: titles (texts), figures (stats header) and notes (place labels).
-  fonts: { title: string; data: string; note: string }
+  // One font per role: headings (title and texts), body texts, figures (stats header) and notes (place labels).
+  // `text` is absent from older templates: body texts then take the figures' font.
+  fonts: { title: string; text?: string; data: string; note: string }
   titleItalic?: boolean
   titleUppercase?: boolean
   statsStyle: Partial<StatsStyle>

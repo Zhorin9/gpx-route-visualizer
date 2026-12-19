@@ -83,6 +83,7 @@ const STEP_LABELS: Record<string, TKey> = {
   carousel: 'history.carousel',
   animation: 'history.animation',
   globalFont: 'history.globalFont',
+  projectFonts: 'history.projectFonts',
   template: 'history.template',
   photoTheme: 'history.photoTheme',
   iconFinish: 'history.iconFinish',

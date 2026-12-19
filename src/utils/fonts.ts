@@ -76,6 +76,9 @@ const FONTS: FontDef[] = [
   { family: 'Archivo', group: 'sans', weight: 800, boldWeight: 900, load: () => Promise.all([import('@fontsource/archivo/800.css'), import('@fontsource/archivo/900.css'), import('@fontsource/archivo/800-italic.css'), import('@fontsource/archivo/900-italic.css')]) },
   { family: 'Gluten', group: 'handwritten', weight: 700, boldWeight: 800, load: () => Promise.all([import('@fontsource/gluten/700.css'), import('@fontsource/gluten/800.css')]) },
   { family: 'Caveat Brush', group: 'script', weight: 400, boldWeight: 400, load: () => import('@fontsource/caveat-brush/400.css') },
+  { family: 'Raleway', group: 'sans', weight: 400, boldWeight: 700, load: () => Promise.all([import('@fontsource/raleway/400.css'), import('@fontsource/raleway/700.css')]) },
+  { family: 'Pirata One', group: 'display', weight: 400, boldWeight: 400, load: () => import('@fontsource/pirata-one/400.css') },
+  { family: 'Great Vibes', group: 'script', weight: 400, boldWeight: 400, load: () => import('@fontsource/great-vibes/400.css') },
 ]
 
 const FONTS_BY_FAMILY = new Map(FONTS.map((f) => [f.family, f]))

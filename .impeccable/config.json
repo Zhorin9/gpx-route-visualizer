@@ -56,6 +56,15 @@
         "value": "inter",
         "createdAt": "2026-12-09T11:14:29.131Z",
         "reason": "Claude: test fixture uses a card font from src/utils/fonts.ts (user-picked lettering), not editor UI typography"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "syne",
+        "files": [
+          "src/store/useAppStore.test.ts"
+        ],
+        "createdAt": "2026-12-19T10:08:13.999Z",
+        "reason": "Claude: Syne is a card-content font from the user-facing font catalog, used here as test fixture data, not UI type"
       }
     ]
   }

@@ -12,6 +12,7 @@ import { BUILT_IN_TEMPLATES } from '../../utils/templates'
 import i18n from '../../i18n'
 import type { GradientStyle, Slide, SlideCollageOverride, StyleTemplate, TemplateParts, TextNode, WrapperField } from '../../types'
 import type { AppState, DocumentState, SliceContext, TemplatesSlice } from '../types'
+import { projectTextFont, textLevel } from '../../utils/fontPairs'
 
 type Look = Pick<AppState, 'collage' | 'map' | 'statsStyle' | 'titleStyle' | 'texts' | 'waypoints'>
 type TemplateTarget = DocumentState & Pick<AppState, 'activeSlide'>
@@ -60,13 +61,18 @@ export function withTemplate(s: TemplateTarget, template: StyleTemplate, parts: 
 
   if (parts.fonts) {
     statsStyle = { ...statsStyle, ...template.statsStyle, fontFamily: template.fonts.data }
-    titleStyle = { ...titleStyle, fontFamily: template.fonts.title, italic: template.titleItalic ?? false, uppercase: template.titleUppercase ?? false }
-    texts = texts.map((t) => ({
-      ...t,
-      fontFamily: template.fonts.title,
-      italic: template.titleItalic ?? false,
-      ...(t.role === 'title' ? { uppercase: titleStyle.uppercase } : null),
-    }))
+    titleStyle = { ...titleStyle, fontFamily: template.fonts.title, textFont: template.fonts.text, italic: template.titleItalic ?? false, uppercase: template.titleUppercase ?? false }
+    const textFont = projectTextFont({ titleStyle, statsStyle })
+    texts = texts.map((t) =>
+      textLevel(t) === 'text'
+        ? { ...t, fontFamily: textFont, italic: false }
+        : {
+            ...t,
+            fontFamily: template.fonts.title,
+            italic: template.titleItalic ?? false,
+            ...(t.role === 'title' ? { uppercase: titleStyle.uppercase } : null),
+          },
+    )
     waypoints = waypoints.map((w) => ({ ...w, fontFamily: template.fonts.note }))
   }
   if (parts.colors) {
@@ -237,7 +243,7 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
         id: `custom-${Date.now()}`,
         name: name.trim() || i18n.t('templatesSlice.customName', { n: s.customTemplates.length + 1 }),
         desc: 'templatesSlice.customDesc',
-        fonts: { title: titleFont, data: s.statsStyle.fontFamily, note: s.waypoints[0]?.fontFamily ?? s.statsStyle.fontFamily },
+        fonts: { title: titleFont, text: s.titleStyle.textFont, data: s.statsStyle.fontFamily, note: s.waypoints[0]?.fontFamily ?? s.statsStyle.fontFamily },
         titleItalic: title?.italic ?? s.titleStyle.italic,
         titleUppercase: s.titleStyle.uppercase,
         titleColor,

@@ -323,7 +323,8 @@ describe('style templates', () => {
     get().applyTemplate(papier, { ...all, layout: false, colors: false })
     expect(get().routeStyle).toMatchObject({ color: '#8a3b24', glowColor: '#8a3b24', glowOpacity: 0.18 })
     expect(get().statsStyle.fontFamily).toBe('Lora')
-    expect(get().texts[0].fontFamily).toBe('Cinzel')
+    // A new text is body text: the style's text font (its figures' font when it names none), not the title's.
+    expect(get().texts[0].fontFamily).toBe('Lora')
     expect(get().pointStyle.marker).toBe('polaroid')
     expect(get().texts[0].text).toBe(before)
     expect(get().collage.frame.enabled).toBe(true)
@@ -493,7 +494,7 @@ describe('style templates', () => {
     const naklejka = BUILT_IN_TEMPLATES.find((t) => t.id === 'naklejka')!
     get().applyTemplate(naklejka, all)
     const textId = get().addText()
-    expect(get().texts.find((t) => t.id === textId)).toMatchObject({ fontFamily: naklejka.fonts.title, color: get().titleStyle.color, outlineEnabled: true, hardShadow: naklejka.titleEffect?.hardShadow })
+    expect(get().texts.find((t) => t.id === textId)).toMatchObject({ fontFamily: naklejka.fonts.data, color: get().titleStyle.color, outlineEnabled: true, hardShadow: naklejka.titleEffect?.hardShadow })
     const placeId = get().addWaypoint(10)
     expect(get().waypoints.find((w) => w.id === placeId)).toMatchObject({ fontFamily: naklejka.fonts.note, color: get().statsStyle.color })
   })
@@ -506,7 +507,22 @@ describe('style templates', () => {
     expect(get().texts.find((t) => t.id === textId)).toMatchObject({ outlineEnabled: false })
     expect(get().texts.find((t) => t.id === textId)?.fontFamily).not.toBe(naklejka.fonts.title)
     get().applyStyleEverywhere()
-    expect(get().texts.find((t) => t.id === textId)).toMatchObject({ fontFamily: naklejka.fonts.title, outlineEnabled: true })
+    expect(get().texts.find((t) => t.id === textId)).toMatchObject({ fontFamily: naklejka.fonts.data, outlineEnabled: true })
+  })
+
+  it('sets headings and body texts in their own fonts, from a style and from a pair', () => {
+    useAppStore.setState({ texts: [{ ...makeText(1, 0, 0), role: 'title' }, makeText(2, 0, 0), { ...makeText(3, 0, 0), level: 'text' }] })
+    const font = (id: number) => get().texts.find((t) => t.id === id)?.fontFamily
+    get().applyTemplate({ ...papier, fonts: { ...papier.fonts, text: 'Raleway' } }, all)
+    expect([font(1), font(2), font(3)]).toEqual(['Cinzel', 'Cinzel', 'Raleway'])
+    get().setProjectFonts({ heading: 'Syne', text: 'Great Vibes' })
+    expect([font(1), font(2), font(3)]).toEqual(['Syne', 'Syne', 'Great Vibes'])
+    expect(get().titleStyle).toMatchObject({ fontFamily: 'Syne', textFont: 'Great Vibes' })
+    const added = get().addText()
+    expect(font(added)).toBe('Great Vibes')
+    get().undo()
+    get().undo()
+    expect([font(1), font(2), font(3)]).toEqual(['Cinzel', 'Cinzel', 'Raleway'])
   })
 
   it('leaves the photos alone unless asked, and lays the film look of a style on them when asked', () => {

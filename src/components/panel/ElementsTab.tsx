@@ -1,5 +1,4 @@
 import SpreadPhotosButton from '../place/SpreadPhotosButton'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import TextField from '../fields/TextField'
 import Button from '../ui/Button'
@@ -18,7 +17,7 @@ import { useHasRoute } from '../../store/selectors'
 import useLayerOrder from '../../hooks/useLayerOrder'
 import { elementLayer, placedAt, slotLayer, textLayer } from '../../core/canvas/layers'
 import { useAppStore } from '../../store/useAppStore'
-import FontField from '../fields/FontField'
+import ProjectFonts from './ProjectFonts'
 import { FIELD_LABELS, wrapperFieldsOf } from '../../utils/wrappers'
 
 function ElementLayerRow({ kind, def, onDropLayer }: { kind: string; def: CanvasElementDefinition; onDropLayer: (dragged: string) => void }) {
@@ -174,19 +173,6 @@ function WrapperFields() {
   )
 }
 
-function GlobalFontPicker() {
-  const { t } = useTranslation()
-  const statsFont = useAppStore((s) => s.statsStyle.fontFamily)
-  const applyGlobalFont = useAppStore((s) => s.applyGlobalFont)
-  const [family, setFamily] = useState(statsFont)
-  return (
-    <Section title={t('elementsTab.globalFont')}>
-      <FontField value={family} onChange={setFamily} />
-      <Button onClick={() => applyGlobalFont(family)}>{t('elementsTab.applyEverywhere')}</Button>
-    </Section>
-  )
-}
-
 // An element with a tool in hand (the marker) takes the whole tab while it is used.
 function useTakeover(): CanvasElementDefinition | undefined {
   // Registered once at start-up, so the same hooks run in the same order on every render (see useLayerOrder).
@@ -266,7 +252,7 @@ function ElementsList() {
       {selection?.kind === 'waypoint' && <PlaceEditor id={selection.id} />}
 
       <WrapperFields />
-      <GlobalFontPicker />
+      <ProjectFonts />
     </>
   )
 }
