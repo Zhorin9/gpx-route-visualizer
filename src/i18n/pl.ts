@@ -2312,6 +2312,8 @@ const pl = {
     },
   },
   sections: {
+    lineScale: 'Grubość linii',
+    labelScale: 'Rozmiar etykiety',
     zoomTo: 'Przybliż do odcinka',
     labelReset: 'Ustaw etykietę od nowa',
     page: 'Odcinki',

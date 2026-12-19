@@ -21,6 +21,10 @@ export interface TrackSection {
   label: boolean
   labelVariant: SectionLabelVariant
   labelFields: SectionLabelField[]
+  // The label's size against the default (1); absent on sections made before it could change.
+  labelScale?: number
+  // The stroke's width against the style's own (1).
+  lineScale?: number
   // Where the label's centre stands off the middle of the section, in frame pixels; until it is
   // dragged, the label stands away from the route on its outer side.
   labelOffset?: { dx: number; dy: number }
@@ -30,6 +34,9 @@ export const MAX_SECTIONS = 6
 
 // Map colours that never pass for the route's red: water, violet, graphite, deep relief, contour brown, teal.
 export const SECTION_COLORS = ['#1d6fa5', '#6b4fa3', '#3d4549', '#2f6b3f', '#9a5b2e', '#14808a']
+
+export const SCALE_MIN = 0.5
+export const SCALE_MAX = 2
 
 export const DEFAULT_LABEL_FIELDS: SectionLabelField[] = ['distance', 'gain', 'grade']
 

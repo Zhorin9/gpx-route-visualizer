@@ -2314,6 +2314,8 @@ const en: typeof pl = {
     },
   },
   sections: {
+    lineScale: 'Line width',
+    labelScale: 'Label size',
     zoomTo: 'Zoom to the section',
     labelReset: 'Place the label afresh',
     page: 'Sections',
