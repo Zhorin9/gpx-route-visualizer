@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconArrowLeft, IconDuplicate, IconTrash } from '../icons'
+import { IconArrowLeft, IconChevron, IconDuplicate, IconTrash } from '../icons'
 import { useAppStore } from '../../store/useAppStore'
 import './Legend.css'
 
@@ -14,6 +14,7 @@ export function FocusBar({
   onDelete,
   deleteLabel,
   deleteTitle,
+  inline = false,
 }: {
   backLabel: string
   backTitle: string
@@ -22,16 +23,25 @@ export function FocusBar({
   deleteLabel?: string
   // In place of "label (Del)", where the action needs a word more ("the photo stays in the library").
   deleteTitle?: string
+  // Opened under its row in the list: the way out folds it away instead of going back.
+  inline?: boolean
 }) {
   const { t } = useTranslation()
   const select = useAppStore((s) => s.select)
   const duplicateLabel = t('elementExport.duplicate')
   return (
     <div className="focus-bar">
-      <button type="button" className="focus-back" title={`${backTitle} (Esc)`} onClick={() => select(null)}>
-        <IconArrowLeft />
-        <span>{backLabel}</span>
-      </button>
+      {inline ? (
+        <button type="button" className="focus-back focus-fold" title={`${t('focus.foldTitle')} (Esc)`} onClick={() => select(null)}>
+          <IconChevron />
+          <span>{t('focus.fold')}</span>
+        </button>
+      ) : (
+        <button type="button" className="focus-back" title={`${backTitle} (Esc)`} onClick={() => select(null)}>
+          <IconArrowLeft />
+          <span>{backLabel}</span>
+        </button>
+      )}
       <div className="focus-actions">
         {onDuplicate && (
           <button type="button" className="element-row-action" aria-label={duplicateLabel} title={`${duplicateLabel} (Ctrl+D)`} onClick={onDuplicate}>

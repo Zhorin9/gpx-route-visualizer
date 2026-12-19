@@ -17,6 +17,7 @@ import { CROP_OPTIONS } from './cropOptions'
 import LayoutGlyph from './LayoutGlyph'
 import PhotoPool from './PhotoPool'
 import SlotFocus from './SlotFocus'
+import useInlineEditing from '../../hooks/useInlineEditing'
 import { MAX_SLIDES, MIN_CAROUSEL_SLIDES } from '../../store/defaults'
 import type { CarouselKind, FrameKind, LayoutGroup, LayoutKey, Photo, SelectOption, Slide, SlotCrop } from '../../types'
 import type { TKey } from '../../i18n'
@@ -250,8 +251,18 @@ function useSlotFocus(): { slide: number; index: number } | null {
 
 export default function MediaTab() {
   const focus = useSlotFocus()
+  const inline = useInlineEditing()
   // Keyed by the frame, so each one opens at the top of its settings.
-  return focus ? <SlotFocus key={`${focus.slide}:${focus.index}`} slide={focus.slide} index={focus.index} /> : <MediaPages />
+  const frame = focus && <SlotFocus key={`${focus.slide}:${focus.index}`} slide={focus.slide} index={focus.index} inline={inline} />
+  // Frames have no list of their own: with settings in the list, the picked frame's fold out above the pages.
+  if (inline)
+    return (
+      <>
+        {frame}
+        <MediaPages />
+      </>
+    )
+  return frame ?? <MediaPages />
 }
 
 function MediaPages() {

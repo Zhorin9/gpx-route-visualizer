@@ -50,6 +50,7 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
     subTabs: {},
     previewBackdrop: 'checkerboard',
     sheetMap: 'dim',
+    editorPlacement: 'auto',
     selection: null,
     markerMode: null,
     pen: markerPenPref(),
@@ -104,6 +105,7 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
     },
     setPreviewBackdrop: (value) => set({ previewBackdrop: value }),
     setSheetMap: (mode) => set({ sheetMap: mode }),
+    setEditorPlacement: (editorPlacement) => set({ editorPlacement }),
     select: (selection) => {
       get().keepPreview()
       set((s) => {

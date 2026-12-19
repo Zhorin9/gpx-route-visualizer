@@ -355,6 +355,13 @@ describe('style templates', () => {
     expect(get().collage.bgKind).toBe(initial.collage.bgKind)
   })
 
+  it('opens settings by the window height until a placement is chosen, and remembers the choice', () => {
+    expect(get().editorPlacement).toBe('auto')
+    get().setEditorPlacement('inline')
+    expect(get().editorPlacement).toBe('inline')
+    expect(JSON.parse(localStorage.getItem('gpxVisualizer.store') ?? '{}').state?.editorPlacement).toBe('inline')
+  })
+
   it('sets every text colour at once and leaves the background as it was', () => {
     get().addText()
     vi.advanceTimersByTime(1000)

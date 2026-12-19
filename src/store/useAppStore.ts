@@ -26,7 +26,7 @@ import type { StatKey, StyleTemplate } from '../types'
 // a remembered 90° would turn the header of every route loaded afterwards.
 type PersistedState = Pick<
   AppState,
-  'aspectKey' | 'previewBackdrop' | 'sheetMap' | 'showSafeZones' | 'dimOpacity' | 'routeStyle' | 'titleStyle' | 'customTemplates' | 'templateId' | 'templateParts' | 'styleNewElements' | 'recentTemplates' | 'favoriteTemplates'
+  'aspectKey' | 'previewBackdrop' | 'sheetMap' | 'editorPlacement' | 'showSafeZones' | 'dimOpacity' | 'routeStyle' | 'titleStyle' | 'customTemplates' | 'templateId' | 'templateParts' | 'styleNewElements' | 'recentTemplates' | 'favoriteTemplates'
 > & {
   statsStyle: Omit<AppState['statsStyle'], 'rotation'>
   statsContent: Omit<AppState['statsContent'], 'overrides'>
@@ -131,6 +131,7 @@ export const useAppStore = create<AppState>()(
           aspectKey: s.aspectKey,
           previewBackdrop: s.previewBackdrop,
           sheetMap: s.sheetMap,
+          editorPlacement: s.editorPlacement,
           showSafeZones: s.showSafeZones,
           dimOpacity: s.dimOpacity,
           routeStyle: s.routeStyle,

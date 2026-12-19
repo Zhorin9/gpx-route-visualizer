@@ -1,6 +1,7 @@
 import PinPhotosButton from '../place/PinPhotosButton'
 import SpreadPhotosButton from '../place/SpreadPhotosButton'
-import { useState, type ComponentType, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import useInlineEditing from '../../hooks/useInlineEditing'
 import { useTranslation } from 'react-i18next'
 import ColorField from '../fields/ColorField'
 import Button from '../ui/Button'
@@ -206,7 +207,8 @@ function MarkersSection() {
   )
 }
 
-function PoiSection() {
+// `open`: the place whose settings fold out under its row, when they open in the list.
+function PoiSection({ open }: { open: number | null }) {
   const { t } = useTranslation()
   const waypoints = useAppStore((s) => s.waypoints)
   const adding = useAppStore((s) => s.addingWaypoint)
@@ -226,16 +228,22 @@ function PoiSection() {
       {ordered.length > 0 && (
         <div className="legend-list" role="listbox" aria-label={t('routeTab.places')}>
           {ordered.map((w) => (
-            <ElementRow
-              key={w.id}
-              icon={<KindIcon kind={w.kind} icon={w.icon} />}
-              family="route"
-              label={w.text || t('routeTab.emptyPlace')}
-              meta={t('elementsTab.kindPlace')}
-              active={false}
-              onClick={() => select({ kind: 'waypoint', id: w.id })}
-              legend={at(w.trackPos)}
-            />
+            <Fragment key={w.id}>
+              <ElementRow
+                icon={<KindIcon kind={w.kind} icon={w.icon} />}
+                family="route"
+                label={w.text || t('routeTab.emptyPlace')}
+                meta={t('elementsTab.kindPlace')}
+                active={w.id === open}
+                onClick={() => select(w.id === open ? null : { kind: 'waypoint', id: w.id })}
+                legend={at(w.trackPos)}
+              />
+              {w.id === open && (
+                <InlineRow key={w.id}>
+                  <PlaceFocus id={w.id} inline />
+                </InlineRow>
+              )}
+            </Fragment>
           ))}
         </div>
       )}
@@ -253,8 +261,21 @@ function PoiSection() {
   )
 }
 
-// A place picked on the card or in the list takes the page, as a text takes Teksty.
-function PlaceFocus({ id }: { id: number }) {
+// Settings folded out under a row; a place picked on the card brings its row into sight when it is off the panel.
+function InlineRow({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    ref.current?.previousElementSibling?.scrollIntoView({ block: 'nearest' })
+  }, [])
+  return (
+    <div ref={ref} className="legend-inline" role="region">
+      {children}
+    </div>
+  )
+}
+
+// A place picked on the card or in the list takes the page, as a text takes Teksty; or, in the list, folds out.
+function PlaceFocus({ id, inline = false }: { id: number; inline?: boolean }) {
   const { t } = useTranslation()
   const place = useAppStore((s) => s.waypoints.find((w) => w.id === id))
   const deleteWaypoint = useAppStore((s) => s.deleteWaypoint)
@@ -263,11 +284,13 @@ function PlaceFocus({ id }: { id: number }) {
   if (!place) return null
   const km = cum ? formatDistance(distanceAt(cum, place.trackPos), units, 1) : null
   return (
-    <div className="element-focus">
-      <FocusBar backLabel={t('routeTab.onRoute')} backTitle={t('routeTab.backToOnRoute')} onDelete={() => deleteWaypoint(id)} deleteLabel={t('placeEditor.delete')} />
-      <FocusHead meta={km == null ? t('elementsTab.kindPlace') : `${t('elementsTab.kindPlace')} · ${km}`}>
-        <p className="focus-name">{place.text || t('routeTab.emptyPlace')}</p>
-      </FocusHead>
+    <div className={inline ? undefined : 'element-focus'}>
+      <FocusBar inline={inline} backLabel={t('routeTab.onRoute')} backTitle={t('routeTab.backToOnRoute')} onDelete={() => deleteWaypoint(id)} deleteLabel={t('placeEditor.delete')} />
+      {!inline && (
+        <FocusHead meta={km == null ? t('elementsTab.kindPlace') : `${t('elementsTab.kindPlace')} · ${km}`}>
+          <p className="focus-name">{place.text || t('routeTab.emptyPlace')}</p>
+        </FocusHead>
+      )}
       <PlaceEditor id={id} />
     </div>
   )
@@ -331,10 +354,12 @@ function DataPage() {
 function OnRoutePage() {
   const focus = useAppStore((s) => (s.selection?.kind === 'waypoint' ? s.selection.id : null))
   const exists = useAppStore((s) => focus != null && s.waypoints.some((w) => w.id === focus))
-  if (focus != null && exists) return <PlaceFocus key={focus} id={focus} />
+  const inline = useInlineEditing()
+  const open = focus != null && exists ? focus : null
+  if (open != null && !inline) return <PlaceFocus key={open} id={open} />
   return (
     <>
-      <PoiSection />
+      <PoiSection open={open} />
       <MarkersSection />
       <SectionsInside page="onRoute" />
     </>
