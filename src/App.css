@@ -1839,22 +1839,9 @@
   background: var(--accent-soft);
 }
 
-.layout-thumb-box {
-  position: relative;
-  display: block;
-  background: var(--bg);
-  border: 1px solid var(--border);
-}
-
 .layout-thumb-cell {
   position: absolute;
   background: var(--placeholder) center / cover no-repeat;
-}
-
-.layout-thumb-cell.framed {
-  background-color: var(--placeholder-strong);
-  outline: 2px solid var(--thumb-outline);
-  box-shadow: var(--shadow-sm);
 }
 
 .layout-thumb-label {
@@ -2111,7 +2098,20 @@
 }
 
 .section-toggle .chevron {
+  flex-shrink: 0;
   transition: transform 0.15s;
+}
+
+.section-summary {
+  flex: 1;
+  min-width: 0;
+  margin: 0 var(--space-2);
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .section-toggle .chevron.collapsed {
@@ -2203,6 +2203,30 @@
 .subtab.active {
   color: var(--text);
   background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+/* A pill with an icon: the icon sits on a tint of its family's colour, like the keys in Teksty. */
+.subtab:has(.subtab-icon) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px 5px 6px;
+}
+
+.subtab-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--family);
+  background: color-mix(in srgb, var(--family) 18%, var(--panel-bg));
+  border-radius: 999px;
+}
+
+.subtab-icon svg {
+  width: 13px;
+  height: 13px;
 }
 
 /* ---------- Small screens: canvas on top, panel below ---------- */

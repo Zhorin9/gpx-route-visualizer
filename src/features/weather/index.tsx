@@ -17,6 +17,7 @@ function useShowWeatherAgain() {
 export function registerWeather() {
   registerCanvasElement({
     kind: WEATHER_KIND,
+    family: 'data',
     label: 'weather.label',
     meta: 'weather.meta',
     icon: <IconSvg icon="cloud" />,

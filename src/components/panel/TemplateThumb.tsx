@@ -17,7 +17,8 @@ function thumbBackground({ gradient, textColor }: StyleTemplate) {
 }
 
 // The template's background, its heading and body-text fonts in its colours and its route, in the open format.
-export default function TemplateThumb({ template }: { template: StyleTemplate }) {
+// `ratio`: a fixed shape for a dense grid, where tall story cards would make the list run long.
+export default function TemplateThumb({ template, ratio }: { template: StyleTemplate; ratio?: string }) {
   const { t } = useTranslation()
   const { w, h } = useAppStore((s) => FORMATS[s.aspectKey])
   const { route, textColor } = template
@@ -31,7 +32,7 @@ export default function TemplateThumb({ template }: { template: StyleTemplate })
   }, [title, text])
 
   return (
-    <span className="template-thumb" style={{ background: thumbBackground(template), aspectRatio: `${w} / ${h}` }}>
+    <span className="template-thumb" style={{ background: thumbBackground(template), aspectRatio: ratio ?? `${w} / ${h}` }}>
       <span className="template-thumb-type">
         <span className="template-thumb-name" style={{ color: template.titleColor ?? textColor, fontFamily: `'${title}', serif`, fontWeight: fontWeight(title) }}>
           {templateName(template).split(' ')[0]}

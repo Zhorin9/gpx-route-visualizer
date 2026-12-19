@@ -19,6 +19,7 @@ export function registerDataColor() {
   provideRouteColoring(useDataColoring)
   registerCanvasElement({
     kind: LEGEND_KIND,
+    family: 'map',
     label: 'dataColor.label',
     meta: 'dataColor.meta',
     icon: <IconPalette />,

@@ -1,7 +1,6 @@
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
-import { pickDocument } from '../../store/document'
 import CheckboxField from '../fields/CheckboxField'
 import Button from '../ui/Button'
 import TemplateThumb from './TemplateThumb'
@@ -9,7 +8,8 @@ import { isPlainLook, PHOTO_GRADES } from '../../utils/photoLook'
 import { IconMore } from '../icons'
 import useDismiss from '../../hooks/useDismiss'
 import { useAppStore } from '../../store/useAppStore'
-import { lookChanged, templatePartsFor } from '../../store/slices/templatesSlice'
+import { templatePartsFor } from '../../store/slices/templatesSlice'
+import useLookChanged from './useLookChanged'
 import { BUILT_IN_TEMPLATES, templateName } from '../../utils/templates'
 import type { StyleTemplate, TemplateGroup, TemplateParts } from '../../types'
 import type { TKey } from '../../i18n'
@@ -111,19 +111,6 @@ function SaveTemplate() {
   )
 }
 
-// Worked out again only when the document changes, not on every store update (playback, hover, selection).
-function useLookChanged(template: StyleTemplate | undefined): boolean {
-  const doc = useAppStore(useShallow(pickDocument))
-  const activeSlide = useAppStore((s) => s.activeSlide)
-  const templateParts = useAppStore((s) => s.templateParts)
-  const photoOnlyParts = useAppStore((s) => s.photoOnlyParts)
-  return useMemo(() => {
-    if (!template) return false
-    const s = { ...doc, activeSlide, templateParts, photoOnlyParts }
-    return lookChanged(s, template, templatePartsFor(s, template))
-  }, [doc, activeSlide, templateParts, photoOnlyParts, template])
-}
-
 function PreviewBar({ template }: { template: StyleTemplate }) {
   const { t } = useTranslation()
   // The preview's base, not the previewed slides, decides whether the layout holds every photo.
@@ -167,7 +154,10 @@ function PreviewBar({ template }: { template: StyleTemplate }) {
   )
 }
 
-export default function TemplatesPage() {
+const GROUPS = FILTERS.filter(({ key }) => key !== 'recent' && key !== 'favorite' && key !== 'all')
+
+// `grouped`: the desktop panel, where the head already names the style; all styles then stand in their groups.
+export default function TemplatesPage({ grouped = false }: { grouped?: boolean }) {
   const { t } = useTranslation()
   const customTemplates = useAppStore((s) => s.customTemplates)
   const recent = useAppStore((s) => s.recentTemplates)
@@ -184,27 +174,9 @@ export default function TemplatesPage() {
   const shown = filtered(templates, filter, recent, favorite)
   const filters = FILTERS.filter(({ key }) => key === 'recent' || key === 'favorite' || filtered(templates, key, recent, favorite).length)
   const onFrame = preview?.template.id ?? current?.id
+  const groups = grouped && filter === 'all' ? GROUPS.map((g) => ({ ...g, items: filtered(templates, g.key, recent, favorite) })).filter((g) => g.items.length) : null
 
-  return (
-    <div className="templates-page">
-      <div className="template-current">
-        <span>
-          {t('templatesPage.now')} <strong>{(current && templateName(current)) ?? t('templatesPage.customLook')}</strong>
-        </span>
-        {changed && <span className="template-changed">{t('templatesPage.changed')}</span>}
-      </div>
-
-      <div className="template-filters" role="radiogroup" aria-label={t('templatesPage.groupLabel')}>
-        {filters.map(({ key, label }) => (
-          <button key={key} type="button" role="radio" aria-checked={key === filter} className={key === filter ? 'template-filter active' : 'template-filter'} onClick={() => setFilter(key)}>
-            {t(label)}
-          </button>
-        ))}
-      </div>
-
-      {shown.length ? (
-        <div className="template-grid">
-          {shown.map((template) => (
+  const card = (template: StyleTemplate) => (
             <div key={template.id} className={template.id === onFrame ? 'template-card active' : 'template-card'}>
               {/* A click shows it on the frame; a double click applies it straight away. */}
               <button
@@ -215,7 +187,7 @@ export default function TemplatesPage() {
                 onClick={() => previewTemplate(template)}
                 onDoubleClick={keepPreview}
               >
-                <TemplateThumb template={template} />
+                <TemplateThumb template={template} ratio={grouped ? '3 / 4' : undefined} />
                 <span className="template-card-name">{templateName(template)}</span>
               </button>
               <button
@@ -232,7 +204,37 @@ export default function TemplatesPage() {
               </button>
               {menuOf === template.id && <CardMenu template={template} onClose={() => setMenuOf(null)} />}
             </div>
-          ))}
+  )
+
+  return (
+    <div className={grouped ? 'templates-page is-grouped' : 'templates-page'}>
+      {!grouped && (
+      <div className="template-current">
+        <span>
+          {t('templatesPage.now')} <strong>{(current && templateName(current)) ?? t('templatesPage.customLook')}</strong>
+        </span>
+        {changed && <span className="template-changed">{t('templatesPage.changed')}</span>}
+      </div>
+      )}
+
+      <div className="template-filters" role="radiogroup" aria-label={t('templatesPage.groupLabel')}>
+        {filters.map(({ key, label }) => (
+          <button key={key} type="button" role="radio" aria-checked={key === filter} className={key === filter ? 'template-filter active' : 'template-filter'} onClick={() => setFilter(key)}>
+            {t(label)}
+          </button>
+        ))}
+      </div>
+
+      {groups ? (
+        groups.map((g) => (
+          <section key={g.key} className="template-group" aria-label={t(g.label)}>
+            <h3 className="template-group-name">{t(g.label)}</h3>
+            <div className="template-grid">{g.items.map(card)}</div>
+          </section>
+        ))
+      ) : shown.length ? (
+        <div className="template-grid">
+          {shown.map(card)}
         </div>
       ) : (
         <p className="hint">{filter === 'favorite' ? t('templatesPage.noFavorites') : t('templatesPage.noRecent')}</p>

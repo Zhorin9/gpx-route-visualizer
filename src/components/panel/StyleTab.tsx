@@ -1,13 +1,12 @@
+import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import SliderField from '../fields/SliderField'
 import CheckboxField from '../fields/CheckboxField'
 import ColorField from '../fields/ColorField'
-import Button from '../ui/Button'
 import Section from '../ui/Section'
-import Segmented from '../ui/Segmented'
 import { DEFAULT_ROUTE_STYLE, STYLE_PRESETS } from '../../store/defaults'
 import { useAppStore } from '../../store/useAppStore'
-import type { RouteCasing, RouteEcho, RouteShape, RouteStyle, StylePreset } from '../../types'
+import type { RouteCasing, RouteEcho, RouteStyle, StylePreset } from '../../types'
 import type { TKey } from '../../i18n'
 
 // The line's width plus 80%, at the default 5 px line, with the sticker's ink and offset.
@@ -16,17 +15,103 @@ const DEFAULT_CASING: RouteCasing = { width: 4, color: '#241a26', dx: 3, dy: 3 }
 // The style board's sketchbook: half as wide, half as strong, a little down and right.
 const DEFAULT_ECHO: RouteEcho = { width: 0.45, opacity: 0.5, dx: 3, dy: 6 }
 
-const SHAPE_OPTIONS: { value: RouteShape; label: TKey }[] = [
-  { value: 'natural', label: 'styleTab.natural' },
-  { value: 'schematic', label: 'styleTab.schematic' },
-]
-
 const PRESET_LABELS: Record<StylePreset, TKey> = { flat: 'styleTab.presetFlat', neon: 'styleTab.presetNeon' }
 
 function matchesPreset(style: RouteStyle, preset: StylePreset): boolean {
   return Object.entries(STYLE_PRESETS[preset]).every(([key, value]) => style[key as keyof RouteStyle] === value)
 }
 
+const CURVE = 'M4 20 C18 4 32 24 52 8'
+
+interface Look {
+  id: string
+  label: TKey
+  // Drawn on the shell's dark green, as a neon line is seen at night.
+  dark?: boolean
+  on: (style: RouteStyle) => boolean
+  // What a click changes: a preset sets its values, the rest switch one thing on or off.
+  toggle: (style: RouteStyle) => Partial<RouteStyle>
+  Drawing: ComponentType<{ color: string }>
+}
+
+const LOOKS: Look[] = [
+  {
+    id: 'flat',
+    label: PRESET_LABELS.flat,
+    on: (s) => matchesPreset(s, 'flat'),
+    toggle: () => STYLE_PRESETS.flat,
+    Drawing: ({ color }) => <path d={CURVE} stroke={color} strokeWidth={3} />,
+  },
+  {
+    id: 'neon',
+    label: PRESET_LABELS.neon,
+    dark: true,
+    on: (s) => matchesPreset(s, 'neon'),
+    toggle: () => STYLE_PRESETS.neon,
+    Drawing: ({ color }) => (
+      <>
+        <path d={CURVE} stroke={color} strokeWidth={8} strokeOpacity={0.35} />
+        <path d={CURVE} stroke={color} strokeWidth={1.6} />
+      </>
+    ),
+  },
+  {
+    id: 'pen',
+    label: 'styleTab.lookPen',
+    on: (s) => !!s.pen,
+    toggle: (s) => ({ pen: s.pen ? undefined : 1 }),
+    Drawing: ({ color }) => <path d="M4 20 C9 15 12 9 17 10 C22 11 24 18 30 17 C37 16 42 9 52 8" stroke={color} strokeWidth={2.6} />,
+  },
+  {
+    id: 'echo',
+    label: 'styleTab.lookEcho',
+    on: (s) => !!s.echo,
+    toggle: (s) => ({ echo: s.echo ? undefined : DEFAULT_ECHO }),
+    Drawing: ({ color }) => (
+      <>
+        <path d={CURVE} stroke={color} strokeWidth={1.3} strokeOpacity={0.5} transform="translate(2 4)" />
+        <path d={CURVE} stroke={color} strokeWidth={2.6} />
+      </>
+    ),
+  },
+  {
+    id: 'casing',
+    label: 'styleTab.lookCasing',
+    on: (s) => !!s.casing,
+    toggle: (s) => ({ casing: s.casing ? undefined : DEFAULT_CASING }),
+    Drawing: ({ color }) => (
+      <>
+        <path className="look-ink" d={CURVE} strokeWidth={6} transform="translate(2 2)" />
+        <path className="look-ink" d={CURVE} strokeWidth={6} />
+        <path d={CURVE} stroke={color} strokeWidth={3} />
+      </>
+    ),
+  },
+  {
+    id: 'dashed',
+    label: 'styleTab.lookDashed',
+    on: (s) => s.dashed,
+    toggle: (s) => ({ dashed: !s.dashed, dotted: false }),
+    Drawing: ({ color }) => <path d={CURVE} stroke={color} strokeWidth={3} strokeDasharray="6 5" strokeLinecap="butt" />,
+  },
+  {
+    id: 'dotted',
+    label: 'styleTab.lookDotted',
+    on: (s) => s.dotted,
+    toggle: (s) => ({ dotted: !s.dotted, dashed: false }),
+    Drawing: ({ color }) => <path d={CURVE} stroke={color} strokeWidth={3.4} strokeDasharray="0.1 6" />,
+  },
+  {
+    id: 'schematic',
+    label: 'styleTab.schematic',
+    on: (s) => s.shape === 'schematic',
+    toggle: (s) => ({ shape: s.shape === 'schematic' ? 'natural' : 'schematic' }),
+    Drawing: ({ color }) => <path d="M4 20 L18 11 L32 17 L52 8" stroke={color} strokeWidth={3} strokeLinejoin="round" />,
+  },
+]
+
+// The line's looks as small drawings in the route's own colour: a preset (Płaska, Neon) or one thing switched
+// on or off (a hand-drawn tremble, a sticker's outline, dashes). Fine settings of each stay under Efekty.
 export function LineStyleSections() {
   const { t } = useTranslation()
   const style = useAppStore((s) => s.routeStyle)
@@ -35,48 +120,34 @@ export function LineStyleSections() {
   const isSchematic = style.shape === 'schematic'
 
   return (
-    <>
-      <Section title={t('styleTab.preset')}>
-        <div className="button-row">
-          {(Object.keys(PRESET_LABELS) as StylePreset[]).map((preset) => (
-            <Button key={preset} pressed={matchesPreset(style, preset)} onClick={() => applyStylePreset(preset)}>
-              {t(PRESET_LABELS[preset])}
-            </Button>
-          ))}
-        </div>
-      </Section>
-
-      <Section title={t('styleTab.shape')}>
-        <Segmented label={t('styleTab.routeShape')} value={style.shape} options={SHAPE_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(shape) => update({ shape })} />
-        {isSchematic && (
-          <>
-            <p className="hint">{t('styleTab.schematicHint')}</p>
-            <SliderField
-              label={t('styleTab.simplify')}
-              unit="%"
-              value={style.schematicSimplify}
-              defaultValue={DEFAULT_ROUTE_STYLE.schematicSimplify}
-              onChange={(v) => update({ schematicSimplify: v })}
-            />
-          </>
-        )}
-      </Section>
-
-      <Section title={t('styleTab.line')}>
-        <SliderField
-          label={t('styleTab.width')}
-          unit="px"
-          min={1}
-          max={20}
-          step={0.5}
-          value={style.coreWidth}
-          defaultValue={DEFAULT_ROUTE_STYLE.coreWidth}
-          onChange={(coreWidth) => update({ coreWidth })}
-        />
-        <CheckboxField label={t('styleTab.dashed')} checked={style.dashed} onChange={(dashed) => update({ dashed, dotted: false })} />
-        <CheckboxField label={t('styleTab.dotted')} checked={style.dotted} onChange={(dotted) => update({ dotted, dashed: false })} />
-      </Section>
-    </>
+    <Section title={t('styleTab.lineLook')}>
+      <div className="line-looks" role="group" aria-label={t('styleTab.lineLook')}>
+        {LOOKS.map((look) => {
+          const on = look.on(style)
+          return (
+            <button
+              key={look.id}
+              type="button"
+              className={['line-look', on && 'active', look.dark && 'is-dark'].filter(Boolean).join(' ')}
+              aria-pressed={on}
+              onClick={() => (look.id === 'flat' || look.id === 'neon' ? applyStylePreset(look.id) : update(look.toggle(style)))}
+            >
+              <svg className="line-look-drawing" viewBox="0 0 56 26" aria-hidden="true">
+                <look.Drawing color={style.color} />
+              </svg>
+              <span className="line-look-label">{t(look.label)}</span>
+            </button>
+          )
+        })}
+      </div>
+      <SliderField label={t('styleTab.width')} unit="px" min={1} max={20} step={0.5} value={style.coreWidth} defaultValue={DEFAULT_ROUTE_STYLE.coreWidth} onChange={(coreWidth) => update({ coreWidth })} />
+      {isSchematic && (
+        <>
+          <SliderField label={t('styleTab.simplify')} unit="%" value={style.schematicSimplify} defaultValue={DEFAULT_ROUTE_STYLE.schematicSimplify} onChange={(v) => update({ schematicSimplify: v })} />
+          <p className="hint">{t('styleTab.schematicHint')}</p>
+        </>
+      )}
+    </Section>
   )
 }
 

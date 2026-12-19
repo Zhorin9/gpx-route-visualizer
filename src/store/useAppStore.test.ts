@@ -355,6 +355,19 @@ describe('style templates', () => {
     expect(get().collage.bgKind).toBe(initial.collage.bgKind)
   })
 
+  it('sets every text colour at once and leaves the background as it was', () => {
+    get().addText()
+    vi.advanceTimersByTime(1000)
+    const bgKind = get().collage.bgKind
+    get().setTextColor('#1f4e79')
+    expect(get().statsStyle.color).toBe('#1f4e79')
+    expect(get().titleStyle.color).toBe('#1f4e79')
+    expect(get().texts[0].color).toBe('#1f4e79')
+    expect(get().collage.bgKind).toBe(bgKind)
+    get().undo()
+    expect(get().statsStyle.color).toBe(initial.statsStyle.color)
+  })
+
   it('picks a wrapper in one undo step and keeps the fields typed before', () => {
     get().updateWrapper({ fields: { note: 'Tu złapał nas deszcz.' } })
     vi.advanceTimersByTime(1000)
@@ -841,6 +854,12 @@ describe('tab switching on selection', () => {
     get().setActiveTab('media')
     get().select({ kind: 'waypoint', id })
     expect(get().activeTab).toBe('route')
+  })
+
+  it('opens Zdjęcia for a photo frame picked from any tab', () => {
+    get().setActiveTab('texts')
+    get().select({ kind: 'slot', slide: 0, index: 0 })
+    expect(get().activeTab).toBe('media')
   })
 })
 

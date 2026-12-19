@@ -23,6 +23,7 @@ function ArrowInstance({ instance }: { instance: string }) {
 export function registerAnnotationArrow() {
   registerCanvasElement({
     kind: ARROW_KIND,
+    family: 'route',
     label: 'arrow.label',
     meta: 'arrow.meta',
     icon: <IconArrow />,

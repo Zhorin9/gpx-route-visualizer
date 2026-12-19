@@ -1,0 +1,422 @@
+/* Teksty as the sheet's legend: a strip of keys to add with, the elements as legend entries, and one element at a
+   time in focus with a specimen of it. */
+
+/* ---------- Add strip ---------- */
+
+.add-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+  gap: var(--space-1);
+}
+
+.add-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 2px 5px;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.add-key svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Key colours ----------
+   Each kind keeps its icon and takes a colour, as a map legend colours roads, water and woods: the symbol in
+   the colour, on a swatch tinted with it. The same swatch is the add key and the legend key, so what is added
+   from a brown key shows in the legend as a brown row. */
+
+[data-family='text'] {
+  --family: var(--family-text);
+}
+
+[data-family='route'] {
+  --family: var(--family-route);
+}
+
+[data-family='map'] {
+  --family: var(--family-map);
+}
+
+[data-family='data'] {
+  --family: var(--family-data);
+}
+
+[data-family='photo'] {
+  --family: var(--family-photo);
+  --family-tint: var(--glyph-sky);
+}
+
+.add-key-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  color: var(--family, var(--text));
+  background: var(--family-tint, color-mix(in srgb, var(--family, var(--text)) 18%, var(--panel-bg)));
+  border-radius: var(--radius-sm);
+  transition: background var(--transition);
+}
+
+.add-key:hover:not(:disabled) .add-key-icon {
+  background: var(--family-tint, color-mix(in srgb, var(--family, var(--text)) 28%, var(--panel-bg)));
+}
+
+.add-key.is-pressed .add-key-icon {
+  color: var(--on-accent-soft);
+  background: var(--panel-bg);
+}
+
+.add-key:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+
+.add-key.is-pressed {
+  color: var(--on-accent-soft);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.add-key:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.add-key-label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  font-stretch: var(--stretch-condensed);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend-extras {
+  margin-top: calc(var(--space-2) * -1);
+}
+
+/* ---------- Legend ---------- */
+
+.legend-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--text);
+}
+
+.legend-head h2 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+}
+
+.legend-order {
+  font-size: 11px;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.legend-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.legend-row {
+  gap: 10px;
+  width: 100%;
+  padding: 7px 6px 7px 2px;
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--text);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  transition: background var(--transition);
+}
+
+.legend-row:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.legend-row.active {
+  color: var(--on-accent-soft);
+  background: var(--accent-soft);
+}
+
+.legend-row .element-row-label {
+  flex: 0 1 auto;
+}
+
+.legend-key {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--family, var(--text));
+  background: var(--family-tint, color-mix(in srgb, var(--family, var(--text)) 18%, var(--panel-bg)));
+  border: 1px solid color-mix(in srgb, var(--family, var(--text)) 35%, transparent);
+  border-radius: var(--radius-sm);
+}
+
+.legend-row .legend-key svg {
+  width: 15px;
+  height: 15px;
+}
+
+.legend-row.active .legend-key {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.legend-letter {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.legend-route {
+  width: 16px;
+  height: 3px;
+  background: var(--route);
+  border-radius: 2px;
+}
+
+/* The dotted line from the name to the number, as in a printed key. */
+.legend-leader {
+  flex: 1;
+  min-width: var(--space-3);
+  align-self: flex-end;
+  margin-bottom: 0.55em;
+  border-bottom: 1px dotted var(--border-strong);
+}
+
+.legend-no {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  font-stretch: var(--stretch-wide);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.legend-row.active .legend-no {
+  color: var(--accent-text);
+}
+
+.legend-hint {
+  margin: var(--space-2) 0 0;
+}
+
+/* ---------- One element in focus ---------- */
+
+/* The specimen below is the heading here; the tab's own name would only repeat what the bar says. */
+.tab-panel:has(> .element-focus) > .tab-panel-title {
+  display: none;
+}
+
+.element-focus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  animation: focus-in 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes focus-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .element-focus {
+    animation: none;
+  }
+}
+
+.focus-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: calc(var(--space-1) * -1);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.focus-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -6px;
+  padding: 6px 8px 6px 6px;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--text);
+  cursor: pointer;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.focus-back:hover {
+  background: var(--menu-hover);
+  border-color: var(--border);
+}
+
+.focus-back svg {
+  transition: transform var(--transition);
+}
+
+.focus-back:hover svg {
+  transform: translateX(-2px);
+}
+
+.focus-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.focus-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.focus-meta {
+  margin: 0;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  font-stretch: var(--stretch-wide);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.focus-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 34px;
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+/* ---------- Specimen ---------- */
+
+.specimen {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 92px;
+  padding: 0 14px;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.specimen-contours {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--contour);
+  stroke-opacity: 0.3;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.specimen-contours path {
+  vector-effect: non-scaling-stroke;
+}
+
+/* A light text gets the shell's green under it, with the contours in paper. */
+.specimen.is-dark {
+  background: var(--shell);
+  border-color: var(--shell);
+}
+
+.specimen.is-dark .specimen-contours {
+  stroke: var(--on-shell);
+  stroke-opacity: 0.16;
+}
+
+.specimen-text {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  paint-order: stroke fill;
+}
+
+.specimen-text.is-empty {
+  font-style: italic;
+  opacity: 0.55;
+}
+
+.specimen-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+
+.specimen-icon svg {
+  width: 52px;
+  height: 52px;
+}
+
+/* ---------- Pages ---------- */
+
+.focus-pages {
+  margin: calc(var(--space-1) * -1) 0 0;
+}
+
+.focus-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.focus-page > .section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.focus-aside {
+  display: flex;
+  margin-top: calc(var(--space-2) * -1);
+}

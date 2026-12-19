@@ -6,7 +6,7 @@ import { useAppStore } from '../../store/useAppStore'
 import { provideProfileBands, type ProfileBand } from '../elevation-profile/bands'
 import SectionDecoration from './canvas/SectionDecoration'
 import SectionLabels from './canvas/SectionLabel'
-import { sectionStatsOf, useSectionData, useSectionsPageOpen, SECTIONS_PAGE } from './data'
+import { sectionStatsOf, useSectionData, useSectionsPageOpen, SECTIONS_PAGE, SECTIONS_HOST_PAGE } from './data'
 import { sectionName } from './format'
 import { gradeColor } from './model'
 import { osmGuess, topKey, useSummitNames } from './names'
@@ -43,5 +43,5 @@ export function registerSections() {
   addRouteLabels(SectionLabels)
   provideProfileBands(useSectionBands)
   provideSheetTool({ useActive: useSectionsPageOpen, height: SECTION_PROFILE_HEIGHT, Component: SectionProfile })
-  registerPanelSection({ id: SECTIONS_PAGE, label: 'sections.page', tab: 'route', order: 30, Component: SectionsPanel })
+  registerPanelSection({ id: SECTIONS_PAGE, label: 'sections.page', tab: 'route', insidePage: SECTIONS_HOST_PAGE, order: 30, Component: SectionsPanel })
 }

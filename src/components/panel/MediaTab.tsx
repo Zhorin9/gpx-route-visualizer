@@ -5,7 +5,8 @@ import ColorField from '../fields/ColorField'
 import CheckboxField from '../fields/CheckboxField'
 import Section from '../ui/Section'
 import Segmented from '../ui/Segmented'
-import { useActiveSlide, useHasPhotos, usePanorama, useRibbon } from '../../store/selectors'
+import { IconChevron } from '../icons'
+import { useActiveSlide, useHasPhotos, usePanorama, useRibbon, useSlideSlots } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { DEFAULT_COLLAGE } from '../../store/defaults'
 import { FORMATS } from '../../core/formats/registry'
@@ -13,13 +14,15 @@ import { LAYOUTS, NO_PHOTO_LAYOUT, hasBackdrop, layoutDef, layoutFits, takesOver
 import { slideKind } from '../../utils/series'
 import ThisSlideSection from './ThisSlideSection'
 import { CROP_OPTIONS } from './cropOptions'
-import LayoutCells from '../LayoutCells'
+import LayoutGlyph from './LayoutGlyph'
 import PhotoPool from './PhotoPool'
+import SlotFocus from './SlotFocus'
 import { MAX_SLIDES, MIN_CAROUSEL_SLIDES } from '../../store/defaults'
 import type { CarouselKind, FrameKind, LayoutGroup, LayoutKey, Photo, SelectOption, Slide, SlotCrop } from '../../types'
 import type { TKey } from '../../i18n'
 import { useTranslation } from 'react-i18next'
 import PhotoLookSection from './PhotoLookSection'
+import './Photos.css'
 
 const GROUP_OPTIONS: { value: LayoutGroup; label: TKey }[] = [
   { value: 'grid', label: 'mediaTab.groupGrid' },
@@ -52,26 +55,27 @@ const OUTPUT_OPTIONS: { value: 'single' | 'carousel'; label: TKey }[] = [
   { value: 'carousel', label: 'mediaTab.carousel' },
 ]
 
-const THUMB_W = 76
-const THUMB_H = 96
+const PAGES = [
+  { id: 'photos', label: 'mediaTab.pagePhotos' },
+  { id: 'layout', label: 'mediaTab.pageLayout' },
+  { id: 'finish', label: 'mediaTab.pageFinish' },
+] as const
 
-function LayoutThumb({
-  def,
-  active,
-  slide,
-  photos,
-  size,
-  onApply,
-  onPreview,
-}: {
-  def: LayoutDef
-  size: { w: number; h: number }
-  active: boolean
-  slide: Slide
-  photos: Map<number, Photo>
-  onApply: () => void
-  onPreview: (on: boolean) => void
-}) {
+type PageId = (typeof PAGES)[number]['id']
+
+const THUMB_W = 44
+const THUMB_H = 56
+const NOW_H = 104
+const SUGGEST_H = 56
+const SUGGESTIONS = 4
+
+// The format's proportions inside a box of at most `maxW` wide and `h` tall.
+function thumbSize(format: { w: number; h: number }, maxW: number, h: number) {
+  const w = Math.min(maxW, Math.round((h * format.w) / format.h))
+  return { w, h: Math.round((w * format.h) / format.w) }
+}
+
+function LayoutThumb({ def, active, size, onApply, onPreview }: { def: LayoutDef; size: { w: number; h: number }; active: boolean; onApply: () => void; onPreview: (on: boolean) => void }) {
   const { t } = useTranslation()
   return (
     <button
@@ -84,22 +88,177 @@ function LayoutThumb({
       onFocus={() => onPreview(true)}
       onBlur={() => onPreview(false)}
     >
-      <span className="layout-thumb-box" style={{ width: size.w, height: size.h }}>
-        <LayoutCells def={def} slide={slide} photos={photos} width={size.w} height={size.h} margin={3} outlineFramed />
-      </span>
+      <LayoutGlyph def={def} width={size.w} height={size.h} />
       <span className="layout-thumb-label">{t(def.label)}</span>
     </button>
   )
 }
 
+// Layouts with as many frames as there are photos: two of the grids and two of the creative ones when both have
+// them, the closest counts when there are not enough, one of each backdrop pair.
+function suggestedLayouts(count: number, current: LayoutKey, format: { w: number; h: number }): LayoutDef[] {
+  const distance = (l: LayoutDef) => Math.abs(l.cells.length - count)
+  const fitting = LAYOUTS.filter((l) => l.key !== current && l.key !== NO_PHOTO_LAYOUT && layoutFits(l, format.w, format.h))
+  const byGroup = (group: LayoutGroup) => fitting.filter((l) => l.group === group).sort((a, b) => distance(a) - distance(b))
+  const picked: LayoutDef[] = []
+  const take = (l: LayoutDef) => {
+    if (picked.length >= SUGGESTIONS || picked.includes(l)) return
+    if (l.backdropPair && picked.some((p) => p.key === l.backdropPair)) return
+    picked.push(l)
+  }
+  const grids = byGroup('grid')
+  const creative = byGroup('creative')
+  grids.slice(0, 2).forEach(take)
+  creative.slice(0, 2).forEach(take)
+  ;[...grids, ...creative].sort((a, b) => distance(a) - distance(b)).forEach(take)
+  return picked.sort((a, b) => distance(a) - distance(b))
+}
+
+// The photos a layout takes in order: the slide's own first, then the rest of the library.
+function photoOrder(slide: Slide, photos: Photo[]): number[] {
+  const placed = Object.keys(slide.slots).sort((a, b) => Number(a) - Number(b)).map((i) => slide.slots[Number(i)].photoId)
+  return [...placed, ...photos.filter((p) => !p.missing && !placed.includes(p.id)).map((p) => p.id)]
+}
+
+// Open or folded while the app is open.
+let allLayoutsOpen: boolean | null = null
+
+function LayoutPicker() {
+  const { t } = useTranslation()
+  const slides = useAppStore((s) => s.slides)
+  const photos = useAppStore((s) => s.photos)
+  const setLayout = useAppStore((s) => s.setLayout)
+  const setPreviewLayout = useAppStore((s) => s.setPreviewLayout)
+  const setSlideBackdrop = useAppStore((s) => s.setSlideBackdrop)
+  const assignPhoto = useAppStore((s) => s.assignPhoto)
+  const collageMode = useAppStore((s) => s.mode === 'collage')
+  const format = useAppStore((s) => FORMATS[s.aspectKey])
+  const activeSlide = useActiveSlide()
+  const slide = slides[activeSlide]
+  const currentDef = layoutDef(slide.layoutKey)
+  const usable = photos.filter((p) => !p.missing).length
+
+  // The list opens on the applied layout's group, also when the layout changed elsewhere (another slide, a new split).
+  const [picked, setPicked] = useState<{ layout: LayoutKey; group: LayoutGroup } | null>(null)
+  const group = picked?.layout === slide.layoutKey ? picked.group : currentDef.group
+  const setGroup = (g: LayoutGroup) => setPicked({ layout: slide.layoutKey, group: g })
+  const isCreative = currentDef.group === 'creative'
+  // The backdrop switch follows the applied creative layout; on a grid layout it only picks which creative list to show.
+  // Starts as the other slides have it: a carousel of backdrop layouts opens its list on the backdrop variants.
+  const [bgPicked, setBgPicked] = useState(() => slides.some((sl) => hasBackdrop(layoutDef(sl.layoutKey))))
+  const bgOn = isCreative ? hasBackdrop(currentDef) : bgPicked
+  const toggleBackdrop = (on: boolean) => {
+    setBgPicked(on)
+    if (isCreative) {
+      setPreviewLayout(null)
+      setSlideBackdrop(activeSlide, on)
+    }
+  }
+  // Without photos there is nothing to suggest from: the whole list opens.
+  const [open, setOpen] = useState(allLayoutsOpen ?? usable === 0)
+  const toggleAll = () => {
+    allLayoutsOpen = !open
+    setOpen(!open)
+  }
+
+  const apply = (key: LayoutKey) => {
+    setPreviewLayout(null)
+    setLayout(activeSlide, key)
+  }
+  // A suggestion is picked for the photos there are: the frames it leaves empty take the library's other photos.
+  const applySuggestion = (def: LayoutDef) => {
+    const order = photoOrder(slide, photos)
+    apply(def.key)
+    const placed = useAppStore.getState().slides[activeSlide].slots
+    def.cells.forEach((_, i) => {
+      if (!placed[i] && order[i] !== undefined) assignPhoto(activeSlide, i, order[i])
+    })
+  }
+  const preview = (key: LayoutKey) => (on: boolean) => setPreviewLayout(on && key !== slide.layoutKey ? key : null)
+
+  const now = thumbSize(format, 84, NOW_H)
+  const small = thumbSize(format, 48, SUGGEST_H)
+  const listed = thumbSize(format, THUMB_W, THUMB_H)
+  const suggestions = usable > 0 ? suggestedLayouts(usable, slide.layoutKey, format) : []
+  const fits = (l: LayoutDef) => layoutFits(l, format.w, format.h)
+  const gridCount = LAYOUTS.filter((l) => l.group === 'grid' && l.key !== NO_PHOTO_LAYOUT && fits(l)).length
+  const creativeCount = LAYOUTS.filter((l) => l.group === 'creative' && !hasBackdrop(l) && fits(l)).length
+  const frames = currentDef.cells.length
+
+  return (
+    <section className="layout-picker" aria-label={collageMode ? t('mediaTab.frameSplit') : t('mediaTab.layout')}>
+      <div className="layout-now">
+        <span className="layout-now-glyph">
+          <LayoutGlyph def={currentDef} width={now.w} height={now.h} />
+        </span>
+        <span className="layout-now-text">
+          <span className="focus-meta">{frames ? t('mediaTab.nowFrames', { count: frames }) : t('mediaTab.nowNoPhoto')}</span>
+          <strong className="layout-now-name">{t(currentDef.label)}</strong>
+          <span className="layout-now-where">
+            {t(isCreative ? 'mediaTab.groupCreative' : 'mediaTab.groupGrid')}
+            {slides.length > 1 && ` · ${t('mediaTab.slideN', { n: activeSlide + 1 })}`}
+          </span>
+        </span>
+      </div>
+
+      {suggestions.length > 0 && (
+        <div className="layout-suggest">
+          <h2 className="layout-suggest-title">{t('mediaTab.forPhotos', { count: usable })}</h2>
+          <div className="layout-suggest-grid" role="group" aria-label={t('mediaTab.forPhotos', { count: usable })}>
+            {suggestions.map((def) => (
+              <LayoutThumb key={def.key} def={def} active={false} size={small} onApply={() => applySuggestion(def)} onPreview={preview(def.key)} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="layout-all">
+        <button type="button" className="layout-all-toggle" aria-expanded={open} aria-controls="layout-all-list" onClick={toggleAll}>
+          <span className="layout-all-name">{t('mediaTab.allLayouts')}</span>
+          <span className="layout-all-count">{t('mediaTab.allCounts', { grids: gridCount, creative: creativeCount })}</span>
+          <IconChevron className={open ? 'chevron' : 'chevron collapsed'} />
+        </button>
+        {open && (
+          <div className="layout-all-list" id="layout-all-list">
+            <Segmented label={t('mediaTab.layoutGroup')} value={group} options={GROUP_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={setGroup} />
+            {/* Also in a ribbon: the list is filtered by the switch, so without it the backdrop layouts could not be picked. */}
+            {group === 'creative' && (
+              <>
+                <CheckboxField label={t('mediaTab.backdropPhoto')} checked={bgOn} onChange={toggleBackdrop} />
+                <p className="hint">{t(bgOn ? 'mediaTab.backdropPhotoHintOn' : 'mediaTab.backdropPhotoHintOff')}</p>
+              </>
+            )}
+            <div className="layout-grid" role="group" aria-label={t('mediaTab.photoLayouts')}>
+              {LAYOUTS.filter((l) => (l.key === NO_PHOTO_LAYOUT || (l.group === group && (group !== 'creative' || hasBackdrop(l) === bgOn))) && (fits(l) || l.key === slide.layoutKey)).map((def) => (
+                <LayoutThumb key={def.key} def={def} active={def.key === slide.layoutKey} size={listed} onApply={() => apply(def.key)} onPreview={preview(def.key)} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      <p className="hint">{t('mediaTab.layoutHint')}</p>
+    </section>
+  )
+}
+
+// What is picked on the card: a photo's frame on a slide that has it.
+function useSlotFocus(): { slide: number; index: number } | null {
+  const sel = useAppStore((s) => s.selection)
+  const slots = useSlideSlots(sel?.kind === 'slot' ? sel.slide : 0)
+  return sel?.kind === 'slot' && slots[sel.index] ? { slide: sel.slide, index: sel.index } : null
+}
+
 export default function MediaTab() {
+  const focus = useSlotFocus()
+  // Keyed by the frame, so each one opens at the top of its settings.
+  return focus ? <SlotFocus key={`${focus.slide}:${focus.index}`} slide={focus.slide} index={focus.index} /> : <MediaPages />
+}
+
+function MediaPages() {
   const { t } = useTranslation()
   const hasPhotos = useHasPhotos()
   const slides = useAppStore((s) => s.slides)
-  const photos = useAppStore((s) => s.photos)
   const collage = useAppStore((s) => s.collage)
-  const setLayout = useAppStore((s) => s.setLayout)
-  const setPreviewLayout = useAppStore((s) => s.setPreviewLayout)
   const updateCollage = useAppStore((s) => s.updateCollage)
   const updateFrame = useAppStore((s) => s.updateFrame)
   const setActiveTab = useAppStore((s) => s.setActiveTab)
@@ -107,6 +266,7 @@ export default function MediaTab() {
   const setCarousel = useAppStore((s) => s.setCarousel)
   // A collage frame has no route: its layout section is named after the frame.
   const collageMode = useAppStore((s) => s.mode === 'collage')
+  const page = useAppStore((s): PageId => PAGES.find((p) => p.id === s.subTabs.media)?.id ?? 'photos')
 
   const carouselKind = useAppStore((s) => s.carouselKind)
   const setCarouselKind = useAppStore((s) => s.setCarouselKind)
@@ -118,34 +278,10 @@ export default function MediaTab() {
   const activeSlide = useActiveSlide()
   const slide = slides[activeSlide]
   const currentDef = layoutDef(slide.layoutKey)
-  // The list opens on the applied layout's group, also when the layout changed elsewhere (another slide, a new split).
-  const [picked, setPicked] = useState<{ layout: LayoutKey; group: LayoutGroup } | null>(null)
-  const group = picked?.layout === slide.layoutKey ? picked.group : currentDef.group
-  const setGroup = (g: LayoutGroup) => setPicked({ layout: slide.layoutKey, group: g })
-  const photoMap = new Map(photos.map((p) => [p.id, p]))
   const { frame } = collage
   const format = useAppStore((s) => FORMATS[s.aspectKey])
-  const thumbW = Math.min(THUMB_W, Math.round((THUMB_H * format.w) / format.h))
-  const thumbSize = { w: thumbW, h: Math.round((thumbW * format.h) / format.w) }
   const isCreative = currentDef.group === 'creative'
-  // The backdrop switch follows the applied creative layout; on a grid layout it only picks which creative list to show.
-  const setSlideBackdrop = useAppStore((s) => s.setSlideBackdrop)
-  // Starts as the other slides have it: a carousel of backdrop layouts opens its list on the backdrop variants.
-  const [bgPicked, setBgPicked] = useState(() => slides.some((sl) => hasBackdrop(layoutDef(sl.layoutKey))))
-  const bgOn = isCreative ? hasBackdrop(currentDef) : bgPicked
-  const toggleBackdrop = (on: boolean) => {
-    setBgPicked(on)
-    if (isCreative) {
-      setPreviewLayout(null)
-      setSlideBackdrop(activeSlide, on)
-    }
-  }
   const showFrameControls = isCreative || frame.enabled
-
-  function apply(key: LayoutKey) {
-    setPreviewLayout(null)
-    setLayout(activeSlide, key)
-  }
 
   const carouselSection = slides.length > 1 && (
     <Section title={t('mediaTab.carousel')}>
@@ -167,127 +303,95 @@ export default function MediaTab() {
 
   return (
     <>
-      {seriesSlide}
-      <PhotoPool />
-      {!collageMode && <CameraClockSection />}
-      {!collageMode && carouselSection}
+      {/* The page last open stays open: coming back to the photos is usually coming back to the same job. */}
+      <div className="subtabs media-pages" role="tablist" aria-label={t('mediaTab.pages')}>
+        <div className="subtabs-row" role="presentation">
+          {PAGES.map((p) => (
+            <button key={p.id} type="button" role="tab" id={`media-page-${p.id}`} aria-selected={p.id === page} aria-controls="media-page" className={p.id === page ? 'subtab active' : 'subtab'} onClick={() => setSubTab('media', p.id)}>
+              {t(p.label)}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      {!panorama && (
-        <Section collapseId="layout" title={`${collageMode ? t('mediaTab.frameSplit') : t('mediaTab.layout')}${slides.length > 1 ? t('mediaTab.slideSuffix', { n: activeSlide + 1 }) : ''}`}>
-          <Segmented label={t('mediaTab.layoutGroup')} value={group} options={GROUP_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={setGroup} />
-          {/* Also in a ribbon: the list is filtered by the switch, so without it the backdrop layouts could not be picked. */}
-          {group === 'creative' && (
-            <>
-              <CheckboxField label={t('mediaTab.backdropPhoto')} checked={bgOn} onChange={toggleBackdrop} />
-              <p className="hint">{t(bgOn ? 'mediaTab.backdropPhotoHintOn' : 'mediaTab.backdropPhotoHintOff')}</p>
-            </>
-          )}
-          <div className="layout-grid" role="group" aria-label={t('mediaTab.photoLayouts')}>
-            {LAYOUTS.filter((l) => (l.key === NO_PHOTO_LAYOUT || (l.group === group && (group !== 'creative' || hasBackdrop(l) === bgOn))) && (layoutFits(l, format.w, format.h) || l.key === slide.layoutKey)).map((def) => (
-              <LayoutThumb
-                key={def.key}
-                def={def}
-                active={def.key === slide.layoutKey}
-                slide={slide}
-                photos={photoMap}
-                size={thumbSize}
-                onApply={() => apply(def.key)}
-                onPreview={(on) => setPreviewLayout(on && def.key !== slide.layoutKey ? def.key : null)}
-              />
-            ))}
-          </div>
-          <p className="hint">{t('mediaTab.layoutHint')}</p>
-        </Section>
+      <div className="focus-page" role="tabpanel" id="media-page" aria-labelledby={`media-page-${page}`}>
+        {page === 'photos' && (
+          <>
+            {seriesSlide}
+            <PhotoPool />
+            {!collageMode && <CameraClockSection />}
+            {hasPhotos && <PhotoLookSection />}
+          </>
         )}
 
-      {hasPhotos && (
-        <>
-          {!panorama && (
-            <>
-              <Section title={t('mediaTab.spacing')}>
-                {ownSpacing > 0 && <p className="hint">{t('mediaTab.ownSpacing', { count: ownSpacing })}</p>}
-                <SliderField
-                  label={t('mediaTab.gap')}
-                  unit="px"
-                  min={0}
-                  max={60}
-                  value={collage.gap}
-                  defaultValue={DEFAULT_COLLAGE.gap}
-                  onChange={(gap) => updateCollage({ gap })}
-                />
-                <SliderField
-                  label={t('mediaTab.margin')}
-                  unit="px"
-                  min={0}
-                  max={150}
-                  value={collage.margin}
-                  defaultValue={DEFAULT_COLLAGE.margin}
-                  onChange={(margin) => updateCollage({ margin })}
-                />
-                <p className="hint">
-                  {t('mediaTab.backgroundHint')}{' '}
-                  <button
-                    type="button"
-                    className="link-btn"
-                    onClick={() => {
-                      setActiveTab('style')
-                      setSubTab('style', 'background')
-                    }}
-                  >
-                    {t('mediaTab.styleBackground')}
-                  </button>
-                  .
-                </p>
-              </Section>
-
-              <Section title={t('mediaTab.frame')}>
-                {ownFrame > 0 && <p className="hint">{t('mediaTab.ownFrame', { count: ownFrame })}</p>}
-                {!isCreative && (
-                  <CheckboxField label={t('mediaTab.frameAround')} checked={frame.enabled} onChange={(enabled) => updateFrame({ enabled })} />
-                )}
-                {showFrameControls && (
-                  <>
-                    <ColorField label={t('mediaTab.frameColor')} value={frame.color} onChange={(color) => updateFrame({ color })} />
-                    <SliderField
-                      label={t('mediaTab.thickness')}
-                      unit="px"
-                      min={4}
-                      max={60}
-                      value={frame.thickness}
-                      defaultValue={DEFAULT_COLLAGE.frame.thickness}
-                      onChange={(thickness) => updateFrame({ thickness })}
-                    />
-                    <Segmented label={t('mediaTab.frameStyle')} value={frame.style} options={FRAME_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(style) => updateFrame({ style })} />
-                  </>
+        {page === 'layout' && (
+          <>
+            {collageMode && (
+              <Section title={t('mediaTab.output')}>
+                {format.carousel ? (
+                  <Segmented label={t('mediaTab.output')} value={slides.length > 1 ? 'carousel' : 'single'} options={OUTPUT_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(out) => setCarousel(out === 'carousel')} />
+                ) : (
+                  <p className="hint">{t('mediaTab.singleFrameHint')}</p>
                 )}
               </Section>
-            </>
-          )}
-
-          {collageMode ? (
-            <CropSection />
-          ) : (
-            <Section title={t('mediaTab.fit')}>
-              <Segmented label={t('mediaTab.fitLabel')} value={collage.fit} options={FIT_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(fit) => updateCollage({ fit })} />
-              {collage.fit === 'contain' && <p className="hint">{t('mediaTab.containHint')}</p>}
-            </Section>
-          )}
-          <PhotoLookSection />
-        </>
-      )}
-
-      {collageMode && (
-        <>
-          <Section title={t('mediaTab.output')}>
-            {format.carousel ? (
-              <Segmented label={t('mediaTab.output')} value={slides.length > 1 ? 'carousel' : 'single'} options={OUTPUT_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(out) => setCarousel(out === 'carousel')} />
-            ) : (
-              <p className="hint">{t('mediaTab.singleFrameHint')}</p>
             )}
-          </Section>
-          {carouselSection}
-        </>
-      )}
+            {carouselSection}
+            {!panorama && <LayoutPicker />}
+          </>
+        )}
+
+        {page === 'finish' &&
+          (hasPhotos ? (
+            <>
+              {!panorama && (
+                <>
+                  <Section title={t('mediaTab.spacing')}>
+                    {ownSpacing > 0 && <p className="hint">{t('mediaTab.ownSpacing', { count: ownSpacing })}</p>}
+                    <SliderField label={t('mediaTab.gap')} unit="px" min={0} max={60} value={collage.gap} defaultValue={DEFAULT_COLLAGE.gap} onChange={(gap) => updateCollage({ gap })} />
+                    <SliderField label={t('mediaTab.margin')} unit="px" min={0} max={150} value={collage.margin} defaultValue={DEFAULT_COLLAGE.margin} onChange={(margin) => updateCollage({ margin })} />
+                    <p className="hint">
+                      {t('mediaTab.backgroundHint')}{' '}
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => {
+                          setActiveTab('style')
+                          setSubTab('style', 'background')
+                        }}
+                      >
+                        {t('mediaTab.styleBackground')}
+                      </button>
+                      .
+                    </p>
+                  </Section>
+
+                  <Section title={t('mediaTab.frame')}>
+                    {ownFrame > 0 && <p className="hint">{t('mediaTab.ownFrame', { count: ownFrame })}</p>}
+                    {!isCreative && <CheckboxField label={t('mediaTab.frameAround')} checked={frame.enabled} onChange={(enabled) => updateFrame({ enabled })} />}
+                    {showFrameControls && (
+                      <>
+                        <ColorField label={t('mediaTab.frameColor')} value={frame.color} onChange={(color) => updateFrame({ color })} />
+                        <SliderField label={t('mediaTab.thickness')} unit="px" min={4} max={60} value={frame.thickness} defaultValue={DEFAULT_COLLAGE.frame.thickness} onChange={(thickness) => updateFrame({ thickness })} />
+                        <Segmented label={t('mediaTab.frameStyle')} value={frame.style} options={FRAME_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(style) => updateFrame({ style })} />
+                      </>
+                    )}
+                  </Section>
+                </>
+              )}
+
+              {collageMode ? (
+                <CropSection />
+              ) : (
+                <Section title={t('mediaTab.fit')}>
+                  <Segmented label={t('mediaTab.fitLabel')} value={collage.fit} options={FIT_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(fit) => updateCollage({ fit })} />
+                  {collage.fit === 'contain' && <p className="hint">{t('mediaTab.containHint')}</p>}
+                </Section>
+              )}
+            </>
+          ) : (
+            <p className="hint">{t('mediaTab.finishEmpty')}</p>
+          ))}
+      </div>
     </>
   )
 }
@@ -296,24 +400,16 @@ function CropSection() {
   const { t } = useTranslation()
   const slides = useAppStore((s) => s.slides)
   const fit = useAppStore((s) => s.collage.fit)
-  const selection = useAppStore((s) => s.selection)
   const setCrop = useAppStore((s) => s.setCrop)
-  const target = selection?.kind === 'slot' && slides[selection.slide]?.slots[selection.index] ? { slide: selection.slide, index: selection.index } : null
   const fallback: SlotCrop = fit === 'contain' ? 'fit' : 'manual'
-  const crops = target ? [slides[target.slide].slots[target.index]] : slides.flatMap((sl) => Object.values(sl.slots))
-  const current = crops.map((a) => a.crop ?? fallback)
+  const current = slides.flatMap((sl) => Object.values(sl.slots)).map((a) => a.crop ?? fallback)
   const value = current.every((c) => c === current[0]) ? current[0] : undefined
 
+  // One photo's crop is set in its own frame view; here, all of them at once.
   return (
     <Section title={t('mediaTab.crop')}>
-      <Segmented label={target ? t('mediaTab.cropSelected') : t('mediaTab.cropAll')} showLabel value={value ?? ('' as SlotCrop)} options={CROP_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(crop) => setCrop(crop, target)} />
-      <p className="hint">
-        {value === 'manual'
-          ? t('mediaTab.cropManualHint')
-          : target
-            ? t('mediaTab.cropAllHint')
-            : t('mediaTab.cropOneHint')}
-      </p>
+      <Segmented label={t('mediaTab.cropAll')} showLabel value={value ?? ('' as SlotCrop)} options={CROP_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(crop) => setCrop(crop, null)} />
+      <p className="hint">{value === 'manual' ? t('mediaTab.cropManualHint') : t('mediaTab.cropOneHint')}</p>
     </Section>
   )
 }

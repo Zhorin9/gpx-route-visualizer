@@ -1,6 +1,6 @@
 import PinPhotosButton from '../place/PinPhotosButton'
 import SpreadPhotosButton from '../place/SpreadPhotosButton'
-import { useState } from 'react'
+import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import ColorField from '../fields/ColorField'
 import Button from '../ui/Button'
@@ -10,18 +10,21 @@ import Section from '../ui/Section'
 import Segmented from '../ui/Segmented'
 import StatusCard from '../ui/StatusCard'
 import GpxErrorCard from '../GpxErrorCard'
-import { IconClose, IconEye, IconEyeOff, IconPlus, IconUpload } from '../icons'
+import { IconArrowLeft, IconBarChart, IconClose, IconEye, IconEyeOff, IconMap, IconMapPin, IconPlus, IconRoute, IconUpload } from '../icons'
 import KindIcon from '../place/KindIcon'
-import SubTabs, { type OwnPage } from '../../core/panel/SubTabs'
 import { panelSections } from '../../core/panel/registry'
 import RangeTab from './RangeTab'
 import { EffectsSections, LineStyleSections } from './StyleTab'
+import RouteHead from './RouteHead'
+import { FocusBar, FocusHead } from './Focus'
+import type { KeyFamily } from '../../core/canvas/registry'
 import PlaceEditor from './PlaceEditor'
 import ElementRow from './ElementRow'
 import useGpxImport, { GPX_ACCEPT } from '../../hooks/useGpxImport'
 import { useHasRoute, useTrackCumKm } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { formatDistance } from '../../core/units'
+import { distanceAt } from '../../utils/geometry'
 import { selectTrack, selectRouteDays } from '../../store/derived'
 import type { KmInterval, RoutePart } from '../../types'
 import type { TKey } from '../../i18n'
@@ -29,6 +32,8 @@ import './RouteTab.css'
 
 // The trip planner's page, added by the travel feature.
 const TRIP_PAGE = 'stops'
+// Mapa, added by the map feature.
+const MAP_PAGE = 'map'
 
 const KM_OPTIONS: { value: string; label: TKey }[] = [
   { value: '10', label: 'routeTab.every10' },
@@ -128,9 +133,8 @@ function RoutesSection() {
   const selected: RoutePart | undefined = multi ? (days.find((d) => d.id === selectedId) ?? days[0]) : undefined
 
   return (
-    <Section title={t('routeTab.routes')}>
+    <Section title={t('routeTab.daysAndFiles')} collapseId="route-days" startCollapsed summary={multi ? t('routeHead.days', { count: days.length }) : t('routeTab.oneFile')}>
       {multi && <p className="hint">{t('routeTab.total', { km: formatDistance(total, 'metric', 1) })}</p>}
-      <RouteHiddenNote />
       <div className="item-list" role="listbox" aria-label={t('routeTab.routes')}>
         {rows.map((row, i) => (
           <div key={row.id} className={multi && row.id === selected?.id ? 'day-row active' : 'day-row'}>
@@ -205,30 +209,32 @@ function MarkersSection() {
 function PoiSection() {
   const { t } = useTranslation()
   const waypoints = useAppStore((s) => s.waypoints)
-  const selection = useAppStore((s) => s.selection)
   const adding = useAppStore((s) => s.addingWaypoint)
   const select = useAppStore((s) => s.select)
   const setAddingWaypoint = useAppStore((s) => s.setAddingWaypoint)
-  const deleteWaypoint = useAppStore((s) => s.deleteWaypoint)
   const scatterPointTilts = useAppStore((s) => s.scatterPointTilts)
   const withPhoto = useAppStore((s) => s.waypoints.filter((w) => s.photos.some((p) => p.id === w.photoId)).length)
   const cum = useTrackCumKm()
-  const selected = selection?.kind === 'waypoint' ? waypoints.find((w) => w.id === selection.id) : undefined
+  const units = useAppStore((s) => s.statsContent.units)
+  // Counted like the place editor's slider and the km markers.
+  const at = (pos: number) => (cum ? formatDistance(distanceAt(cum, pos), units, 1) : '')
+  // Along the route, as a map legend lists stops: from the start, each with its kilometre.
+  const ordered = [...waypoints].sort((a, b) => a.trackPos - b.trackPos)
 
   return (
     <Section title={t('routeTab.places')}>
-      {waypoints.length > 0 && (
-        <div className="item-list" role="listbox" aria-label={t('routeTab.places')}>
-          {waypoints.map((w) => (
+      {ordered.length > 0 && (
+        <div className="legend-list" role="listbox" aria-label={t('routeTab.places')}>
+          {ordered.map((w) => (
             <ElementRow
               key={w.id}
               icon={<KindIcon kind={w.kind} icon={w.icon} />}
+              family="route"
               label={w.text || t('routeTab.emptyPlace')}
-              meta={cum ? `km ${Math.round(cum[Math.min(cum.length - 1, Math.round(w.trackPos))])}` : ''}
-              active={w.id === selected?.id}
+              meta={t('elementsTab.kindPlace')}
+              active={false}
               onClick={() => select({ kind: 'waypoint', id: w.id })}
-              onDelete={() => deleteWaypoint(w.id)}
-              deleteLabel={t('placeEditor.delete')}
+              legend={at(w.trackPos)}
             />
           ))}
         </div>
@@ -247,6 +253,26 @@ function PoiSection() {
   )
 }
 
+// A place picked on the card or in the list takes the page, as a text takes Teksty.
+function PlaceFocus({ id }: { id: number }) {
+  const { t } = useTranslation()
+  const place = useAppStore((s) => s.waypoints.find((w) => w.id === id))
+  const deleteWaypoint = useAppStore((s) => s.deleteWaypoint)
+  const cum = useTrackCumKm()
+  const units = useAppStore((s) => s.statsContent.units)
+  if (!place) return null
+  const km = cum ? formatDistance(distanceAt(cum, place.trackPos), units, 1) : null
+  return (
+    <div className="element-focus">
+      <FocusBar backLabel={t('routeTab.onRoute')} backTitle={t('routeTab.backToOnRoute')} onDelete={() => deleteWaypoint(id)} deleteLabel={t('placeEditor.delete')} />
+      <FocusHead meta={km == null ? t('elementsTab.kindPlace') : `${t('elementsTab.kindPlace')} · ${km}`}>
+        <p className="focus-name">{place.text || t('routeTab.emptyPlace')}</p>
+      </FocusHead>
+      <PlaceEditor id={id} />
+    </div>
+  )
+}
+
 function SectionsInside({ page }: { page: string }) {
   const mode = useAppStore((s) => s.mode)
   return panelSections('route', mode)
@@ -255,13 +281,47 @@ function SectionsInside({ page }: { page: string }) {
 }
 
 function LinePage() {
+  const { t } = useTranslation()
+  const effects = useEffectsSummary()
+  const range = useRangeSummary()
   return (
     <>
-      <RoutesSection />
-      <SectionsInside page="line" />
+      <RouteHiddenNote />
       <LineStyleSections />
+      <SectionsInside page="line" />
+      <Section title={t('routeTab.effects')} collapseId="route-effects" startCollapsed summary={effects}>
+        <div className="fold-body">
+          <EffectsSections />
+        </div>
+      </Section>
+      <Section title={t('routeTab.rangeFold')} collapseId="route-range" startCollapsed summary={range}>
+        <div className="fold-body">
+          <RangeTab />
+        </div>
+      </Section>
+      <RoutesSection />
     </>
   )
+}
+
+// What Efekty holds, for its folded heading: "kontur · poświata", or that nothing is on.
+function useEffectsSummary(): string {
+  const { t } = useTranslation()
+  const style = useAppStore((s) => s.routeStyle)
+  const on = [style.pen && t('styleTab.lookPen'), style.echo && t('styleTab.lookEcho'), style.casing && t('styleTab.lookCasing'), style.glowEnabled && t('styleTab.glowSection')].filter(Boolean)
+  return on.length ? on.join(' · ').toLowerCase() : t('styleTab.noEffects')
+}
+
+// "cała trasa", or the kilometres of the part shown.
+function useRangeSummary(): string {
+  const { t } = useTranslation()
+  const cum = useTrackCumKm()
+  const range = useAppStore((s) => s.range)
+  if (!cum) return ''
+  const last = cum.length - 1
+  if (range.start <= 0 && range.end >= last) return t('routeTab.wholeRoute')
+  const km = (i: number) => formatDistance(cum[Math.max(0, Math.min(last, i))], 'metric', 1)
+  return `${km(range.start)} – ${km(range.end)}`
 }
 
 function DataPage() {
@@ -269,35 +329,104 @@ function DataPage() {
 }
 
 function OnRoutePage() {
-  const selection = useAppStore((s) => s.selection)
+  const focus = useAppStore((s) => (s.selection?.kind === 'waypoint' ? s.selection.id : null))
+  const exists = useAppStore((s) => focus != null && s.waypoints.some((w) => w.id === focus))
+  if (focus != null && exists) return <PlaceFocus key={focus} id={focus} />
   return (
     <>
-      <MarkersSection />
       <PoiSection />
-      {selection?.kind === 'waypoint' && <PlaceEditor id={selection.id} />}
+      <MarkersSection />
+      <SectionsInside page="onRoute" />
     </>
   )
 }
 
-const OWN_PAGES: OwnPage[] = [
-  { id: 'line', label: 'routeTab.line', Component: LinePage },
-  { id: 'effects', label: 'routeTab.effects', Component: EffectsSections },
-  { id: 'range', label: 'routeTab.range', Component: RangeTab },
-  { id: 'onRoute', label: 'routeTab.onRoute', Component: OnRoutePage },
-  { id: 'data', label: 'routeTab.data', Component: DataPage },
+interface RoutePage {
+  id: string
+  label: TKey
+  family: KeyFamily
+  icon: ReactNode
+  Component: ComponentType
+}
+
+const OWN_PAGES: RoutePage[] = [
+  { id: 'line', label: 'routeTab.line', family: 'text', icon: <IconRoute />, Component: LinePage },
+  { id: 'onRoute', label: 'routeTab.onRoute', family: 'route', icon: <IconMapPin />, Component: OnRoutePage },
+  { id: 'data', label: 'routeTab.data', family: 'data', icon: <IconBarChart />, Component: DataPage },
 ]
 
-// Features add Kolor inside Linia, and Statystyki and Profil inside Dane.
+// Pages that were folded into others keep working from old projects and links.
+const MOVED: Record<string, string> = { effects: 'line', range: 'line', sections: 'onRoute' }
+
+function RoutePages() {
+  const { t } = useTranslation()
+  const mode = useAppStore((s) => s.mode)
+  const chosen = useAppStore((s) => s.subTabs.route)
+  const setSubTab = useAppStore((s) => s.setSubTab)
+  const map = panelSections('route', mode).find((p) => p.id === MAP_PAGE)
+  const pages: RoutePage[] = map ? [...OWN_PAGES, { id: map.id, label: map.label, family: 'map', icon: <IconMap />, Component: map.Component }] : OWN_PAGES
+  const wanted = chosen && (MOVED[chosen] ?? chosen)
+  const active = pages.find((p) => p.id === wanted) ?? pages[0]
+  return (
+    <>
+      <div className="subtabs route-pages" role="tablist" aria-label={t('subTabs.label')}>
+        <div className="subtabs-row" role="presentation">
+          {pages.map((page) => (
+            <button
+              key={page.id}
+              type="button"
+              role="tab"
+              id={`route-page-${page.id}`}
+              aria-selected={page.id === active.id}
+              aria-controls="route-page"
+              data-family={page.family}
+              className={page.id === active.id ? 'subtab active' : 'subtab'}
+              onClick={() => setSubTab('route', page.id)}
+            >
+              <span className="subtab-icon">{page.icon}</span>
+              {t(page.label)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="focus-page" role="tabpanel" id="route-page" aria-labelledby={`route-page-${active.id}`}>
+        <active.Component />
+      </div>
+    </>
+  )
+}
+
+// The trip planner is a way of making the route, not a part of its look: it opens from the head and has a way back.
+function TripPage({ Component }: { Component: ComponentType }) {
+  const { t } = useTranslation()
+  const setSubTab = useAppStore((s) => s.setSubTab)
+  return (
+    <>
+      <div className="focus-bar">
+        <button type="button" className="focus-back" onClick={() => setSubTab('route', 'line')}>
+          <IconArrowLeft />
+          <span>{t('routeTab.backToRoute')}</span>
+        </button>
+      </div>
+      <Component />
+    </>
+  )
+}
+
 export default function RouteTab() {
   const hasRoute = useHasRoute()
   const mode = useAppStore((s) => s.mode)
   const planning = useAppStore((s) => s.subTabs.route === TRIP_PAGE)
   // A trip planned from stops alone, without a GPX file, opens on its plan.
-  const tripOnly = useAppStore((s) => (s.routeSource?.parts ?? []).every((p) => p.plan))
+  const tripOnly = useAppStore((s) => s.subTabs.route === undefined && (s.routeSource?.parts ?? []).every((p) => p.plan))
+  const trip = panelSections('route', mode).find((p) => p.id === TRIP_PAGE)
   // Without a route only the trip planner works, so it is shown alone.
-  if (!hasRoute) {
-    const trip = planning && panelSections('route', mode).find((p) => p.id === TRIP_PAGE)
-    return trip ? <trip.Component /> : <RouteEmpty />
-  }
-  return <SubTabs tab="route" own={OWN_PAGES} first={tripOnly ? TRIP_PAGE : undefined} />
+  if (!hasRoute) return planning && trip ? <trip.Component /> : <RouteEmpty />
+  if (trip && (planning || tripOnly)) return <TripPage Component={trip.Component} />
+  return (
+    <>
+      <RouteHead onPlan={trip ? () => useAppStore.getState().setSubTab('route', TRIP_PAGE) : undefined} />
+      <RoutePages />
+    </>
+  )
 }
