@@ -4,7 +4,7 @@ import { registerMapSticker } from '../features/map-sticker'
 import { BUILT_IN_TEMPLATES } from '../utils/templates'
 import { selectRouteDays, selectTrack, trackCumKm } from './derived'
 import { DOCUMENT_KEYS, pickDocument } from './document'
-import { lookChanged } from './slices/templatesSlice'
+import { hasOwnFonts, lookChanged } from './slices/templatesSlice'
 import { useAppStore } from './useAppStore'
 import { FORMATS } from '../core/formats/registry'
 import { makeText } from './defaults'
@@ -523,6 +523,21 @@ describe('style templates', () => {
     get().undo()
     get().undo()
     expect([font(1), font(2), font(3)]).toEqual(['Cinzel', 'Cinzel', 'Raleway'])
+  })
+
+  it('marks fonts changed over the style as the person\'s own, keeps them when unifying, and restores the style\'s', () => {
+    useAppStore.setState({ texts: [{ ...makeText(1, 0, 0), role: 'title' }, { ...makeText(2, 0, 0), level: 'text' }] })
+    const font = (id: number) => get().texts.find((t) => t.id === id)?.fontFamily
+    get().applyTemplate(papier, all)
+    expect(hasOwnFonts(get())).toBe(false)
+    expect([font(1), font(2)]).toEqual(['Cinzel', 'Lora'])
+    get().setProjectFonts({ heading: 'Syne', text: 'Great Vibes' })
+    expect(hasOwnFonts(get())).toBe(true)
+    get().applyStyleEverywhere()
+    expect([font(1), font(2)]).toEqual(['Syne', 'Great Vibes'])
+    get().restoreStyleFonts()
+    expect(hasOwnFonts(get())).toBe(false)
+    expect([font(1), font(2)]).toEqual(['Cinzel', 'Lora'])
   })
 
   it('leaves the photos alone unless asked, and lays the film look of a style on them when asked', () => {

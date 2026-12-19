@@ -8,7 +8,7 @@ import { routeFields } from '../../utils/wrappers'
 import { joinTrack } from '../derived'
 import { pickDocument } from '../document'
 import { NO_PHOTO_LOOK } from '../../utils/photoLook'
-import { BUILT_IN_TEMPLATES } from '../../utils/templates'
+import { BUILT_IN_TEMPLATES, templateTextFont } from '../../utils/templates'
 import i18n from '../../i18n'
 import type { GradientStyle, Slide, SlideCollageOverride, StyleTemplate, TemplateParts, TextNode, WrapperField } from '../../types'
 import type { AppState, DocumentState, SliceContext, TemplatesSlice } from '../types'
@@ -44,6 +44,18 @@ function dropOverride(slides: Slide[], parts: (keyof SlideCollageOverride)[]): S
     delete copy.collageOverride
     return Object.keys(next).length ? { ...copy, collageOverride: next } : copy
   })
+}
+
+// The style with the project's heading and text fonts in place of its own: what laying it on again keeps.
+export const withProjectFonts = (s: Pick<AppState, 'titleStyle' | 'statsStyle'>, template: StyleTemplate): StyleTemplate => ({
+  ...template,
+  fonts: { ...template.fonts, title: s.titleStyle.fontFamily, text: projectTextFont(s) },
+})
+
+// Whether the person changed a font of the style in use: its heading or its body-text font.
+export const hasOwnFonts = (s: Pick<AppState, 'templateId' | 'customTemplates' | 'titleStyle' | 'statsStyle'>): boolean => {
+  const template = appliedTemplate(s)
+  return !!template && (s.titleStyle.fontFamily !== template.fonts.title || projectTextFont(s) !== templateTextFont(template))
 }
 
 // A badge, an icon or a bent caption carries its own outline and shadow, which a style's text effects leave alone.
@@ -211,9 +223,15 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
 
     setStyleNewElements: (styleNewElements) => set({ styleNewElements }),
 
+    // Unifies the texts by the style's effects and the project's own role fonts, so a font the person picked stays.
     applyStyleEverywhere: () => {
       const template = appliedTemplate(get())
-      if (template) commit(`template:${template.id}:everywhere`, (s) => withTemplate(s, template, FONTS_AND_EFFECTS))
+      if (template) commit(`template:${template.id}:everywhere`, (s) => withTemplate(s, withProjectFonts(s, template), FONTS_AND_EFFECTS))
+    },
+
+    restoreStyleFonts: () => {
+      const template = appliedTemplate(get())
+      if (template) get().setProjectFonts({ heading: template.fonts.title, text: templateTextFont(template) })
     },
 
     setTemplateParts: (parts) => {

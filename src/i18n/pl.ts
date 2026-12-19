@@ -632,14 +632,17 @@ const pl = {
     collageBody: 'Dodaj zdjęcia, podziel kadr, przytnij. Bez mapy i bez GPX. Możesz z nich zrobić kolaż albo karuzelę.',
     choosePhotos: 'Wybierz zdjęcia',
   },
-  projectFonts: {
-    title: 'Czcionki projektu',
-    pairs: 'Pary czcionek',
-    heading: 'Nagłówki',
+  styleFonts: {
+    label: 'Styl i czcionki ról',
+    heading: 'Nagłówek',
     text: 'Tekst',
+    own: 'własne czcionki',
+    restore: 'Przywróć ze stylu',
+    alsoFits: 'Pasuje też:',
+    suggestions: 'Czcionki pasujące do nagłówka',
+    useForText: 'Ustaw {{family}} dla tekstu',
     sampleHeading: 'Tatry',
     sampleText: 'lato w górach',
-    after: 'Wolny zamiennik pary {{fonts}}',
   },
   tabs: {
     sections: 'Sekcje ustawień',

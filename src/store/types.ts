@@ -419,6 +419,8 @@ export interface TemplatesSlice {
   setTemplateParts: (parts: TemplateParts) => void
   setStyleNewElements: (on: boolean) => void
   applyStyleEverywhere: () => void
+  // The heading and text fonts back to those of the style in use.
+  restoreStyleFonts: () => void
   toggleFavoriteTemplate: (id: string) => void
   // The colours proposed from the photos, as one undo step; afterwards they are plain style values.
   applyPhotoTheme: (theme: PhotoTheme) => void

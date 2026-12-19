@@ -634,14 +634,17 @@ const en: typeof pl = {
     collageBody: 'Add photos, split the frame, crop. No map and no GPX. Make a collage or a carousel out of them.',
     choosePhotos: 'Choose photos',
   },
-  projectFonts: {
-    title: 'Project fonts',
-    pairs: 'Font pairs',
-    heading: 'Headings',
+  styleFonts: {
+    label: 'Style and role fonts',
+    heading: 'Heading',
     text: 'Text',
+    own: 'own fonts',
+    restore: 'Restore from style',
+    alsoFits: 'Also fits:',
+    suggestions: 'Fonts that go with the heading',
+    useForText: 'Use {{family}} for text',
     sampleHeading: 'Alps',
     sampleText: 'summer in the hills',
-    after: 'Free stand-in for {{fonts}}',
   },
   tabs: {
     sections: 'Settings sections',

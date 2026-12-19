@@ -1,9 +1,13 @@
-import { FONTS_AND_EFFECTS, appliedTemplate, isStickerPiece, withTemplate } from './slices/templatesSlice'
+import { FONTS_AND_EFFECTS, appliedTemplate, isStickerPiece, withProjectFonts, withTemplate } from './slices/templatesSlice'
 import { projectTextFont, textLevel } from '../utils/fontPairs'
 import type { StyleTemplate, TextNode, Waypoint } from '../types'
 import type { AppState } from './types'
 
-const templateForNew = (s: AppState): StyleTemplate | undefined => (s.styleNewElements ? appliedTemplate(s) : undefined)
+// The style in use, with the person's own role fonts kept.
+const templateForNew = (s: AppState): StyleTemplate | undefined => {
+  const template = s.styleNewElements ? appliedTemplate(s) : undefined
+  return template && withProjectFonts(s, template)
+}
 
 export function styledText(s: AppState, node: TextNode): TextNode {
   const template = templateForNew(s)

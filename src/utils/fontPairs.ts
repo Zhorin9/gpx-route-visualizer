@@ -1,3 +1,4 @@
+import { fontGroup, type FontGroup } from './fonts'
 import type { StatsStyle, TextNode, TitleStyle } from '../types'
 
 export type TextLevel = 'heading' | 'text'
@@ -10,19 +11,37 @@ export const projectTextFont = (s: { titleStyle: TitleStyle; statsStyle: Pick<St
 export const fontForLevel = (s: { titleStyle: TitleStyle; statsStyle: Pick<StatsStyle, 'fontFamily'> }, level: TextLevel) =>
   level === 'text' ? projectTextFont(s) : s.titleStyle.fontFamily
 
-export interface FontPair {
-  heading: string
-  text: string
-  // Set when the pair stands in for paid typefaces, so the panel can say what it imitates.
-  after?: string
-}
-
-// Contrast first: a loud heading over a quiet or handwritten text, never two of a kind.
-export const FONT_PAIRS: FontPair[] = [
-  { heading: 'Syne', text: 'Great Vibes', after: 'Syne + Hopeless Romantic' },
-  { heading: 'DM Serif Display', text: 'Raleway', after: 'Magari + Raleway' },
-  { heading: 'Pirata One', text: 'Anton', after: 'Pirata One + Bootzy Condensed' },
-  { heading: 'Bebas Neue', text: 'Caveat' },
-  { heading: 'Archivo', text: 'Inter' },
-  { heading: 'Cinzel', text: 'Lora' },
+// Pairs worth suggesting: the free stand-ins for Syne + Hopeless Romantic, Magari + Raleway and
+// Pirata One + Bootzy Condensed first, then pairs of the built-in styles' own fonts.
+const PAIRS: [heading: string, text: string][] = [
+  ['Syne', 'Great Vibes'],
+  ['Syne', 'Raleway'],
+  ['DM Serif Display', 'Raleway'],
+  ['DM Serif Display', 'Great Vibes'],
+  ['Pirata One', 'Anton'],
+  ['Bebas Neue', 'Caveat'],
+  ['Anton', 'Raleway'],
+  ['Archivo', 'Inter'],
+  ['Cinzel', 'Lora'],
+  ['Cinzel', 'Great Vibes'],
+  ['Shrikhand', 'Caveat'],
 ]
+
+// Contrast first: a loud or classical heading takes a quiet or handwritten text, handwriting takes a plain one.
+const BY_GROUP: Partial<Record<FontGroup, string[]>> = {
+  display: ['Raleway', 'Great Vibes', 'Caveat'],
+  sans: ['Great Vibes', 'Raleway', 'Lora'],
+  tech: ['Raleway', 'Inter', 'Caveat'],
+  serif: ['Raleway', 'Great Vibes', 'Lora'],
+  script: ['Raleway', 'Inter', 'Lora'],
+  handwritten: ['Raleway', 'Inter', 'Lora'],
+  data: ['Raleway', 'Inter', 'Caveat'],
+}
+const ANY_HEADING = ['Raleway', 'Great Vibes', 'Caveat']
+
+// Up to `count` text fonts that go with the heading font, never the heading's own font or the one in use.
+export function textSuggestions(heading: string, current: string, count = 3): string[] {
+  const paired = PAIRS.filter(([h]) => h === heading).map(([, text]) => text)
+  const picks = [...paired, ...(BY_GROUP[fontGroup(heading)] ?? ANY_HEADING)]
+  return [...new Set(picks)].filter((f) => f !== heading && f !== current).slice(0, count)
+}

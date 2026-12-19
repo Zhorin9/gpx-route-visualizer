@@ -41,9 +41,23 @@ const POLAROID = { enabled: true, color: PRINT, thickness: 24, style: 'polaroid'
 const FRAMED_ONLY_THIN_WHITE = { enabled: false, color: '#ffffff', thickness: 14, style: 'equal' as const }
 const points = (marker: PhotoMarker) => ({ marker, size: 'M' as const })
 
+// Each style's body-text font, chosen against its heading: a quiet sans under a loud or classical heading,
+// handwriting where the style is a keepsake. A style left out sets its body text in its figures' font.
+const TEXT_FONTS: Record<string, string> = {
+  papier: 'Lora', topo: 'Lora', atlas: 'Lora', las: 'Lora',
+  granat: 'Raleway', plakat: 'Raleway', film: 'Raleway', minimal: 'Raleway', pustynia: 'Raleway', lod: 'Raleway', wegiel: 'Raleway',
+  akwarela: 'Great Vibes', pocztowka: 'Great Vibes', zachod: 'Great Vibes',
+  szkic: 'Caveat', lata70: 'Caveat', pastel: 'Caveat', retro70: 'Caveat',
+}
+
 type TemplateDefaults = 'fonts' | 'titleUppercase' | 'statsStyle' | 'frame' | 'layoutKey'
-const template = (t: Omit<StyleTemplate, TemplateDefaults> & Partial<StyleTemplate>): StyleTemplate =>
-  ({ fonts: FONTS, titleUppercase: true, statsStyle: columns(32), frame: NO_FRAME, layoutKey: 'g1', ...t })
+const template = (t: Omit<StyleTemplate, TemplateDefaults> & Partial<StyleTemplate>): StyleTemplate => {
+  const fonts: StyleTemplate['fonts'] = t.fonts ?? FONTS
+  return { titleUppercase: true, statsStyle: columns(32), frame: NO_FRAME, layoutKey: 'g1', ...t, fonts: { ...fonts, text: fonts.text ?? TEXT_FONTS[t.id] ?? fonts.data } }
+}
+
+// The font a style gives body text, for styles saved before it named one too.
+export const templateTextFont = (template: StyleTemplate) => template.fonts.text ?? template.fonts.data
 
 export function templateName(template: StyleTemplate): string {
   const key = `templateNames.${template.id}`
