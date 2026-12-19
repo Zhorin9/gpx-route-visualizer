@@ -834,6 +834,9 @@
 }
 
 .tab-panel {
+  /* The containing block of absolutely placed bits inside (visually hidden labels): without it they sat
+     outside the scroller, so scrolling the panel stretched the whole page below the app. */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
