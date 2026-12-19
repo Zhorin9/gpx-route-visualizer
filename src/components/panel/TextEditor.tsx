@@ -14,6 +14,7 @@ import Segmented from '../ui/Segmented'
 import { IconAlignCenter, IconAlignLeft, IconAlignRight } from '../icons'
 import Section from '../ui/Section'
 import { useAppStore } from '../../store/useAppStore'
+import { fontForLevel, textLevel, type TextLevel } from '../../utils/fontPairs'
 import type { TextAlign, TextNode } from '../../types'
 
 export default function TextEditor({ id }: { id: number }) {
@@ -21,6 +22,8 @@ export default function TextEditor({ id }: { id: number }) {
   const selected = useAppStore((s) => s.texts.find((x) => x.id === id))
   const updateText = useAppStore((s) => s.updateText)
   const addArrowFromText = useAppStore((s) => s.addArrowFromText)
+  const titleStyle = useAppStore((s) => s.titleStyle)
+  const statsFont = useAppStore((s) => s.statsStyle.fontFamily)
 
   if (!selected) return null
   if (selected.icon) return <IconEditor node={selected} />
@@ -36,6 +39,24 @@ export default function TextEditor({ id }: { id: number }) {
       </Section>
 
       <Section title={t('textEditor.typography')}>
+        {selected.role !== 'title' && (
+          <Segmented
+            label={t('textEditor.level')}
+            value={textLevel(selected)}
+            options={[
+              { value: 'heading', label: t('textEditor.levelHeading') },
+              { value: 'text', label: t('textEditor.levelText') },
+            ]}
+            onChange={(level: TextLevel) =>
+              // The level brings the project's font for it; the person can still pick another one below.
+              update(
+                level === 'text'
+                  ? { level: 'text', fontFamily: fontForLevel({ titleStyle, statsStyle: { fontFamily: statsFont } }, 'text'), italic: false }
+                  : { level: undefined, fontFamily: titleStyle.fontFamily, italic: titleStyle.italic },
+              )
+            }
+          />
+        )}
         <FontField value={selected.fontFamily} sample={selected.text} onChange={(fontFamily) => update({ fontFamily })} />
         {/* One strip for how the letters look and how the lines sit: the controls people reach for together. */}
         <div className="text-format">

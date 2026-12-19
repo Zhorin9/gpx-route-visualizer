@@ -1,16 +1,12 @@
 import SpreadPhotosButton from '../place/SpreadPhotosButton'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import TextField from '../fields/TextField'
 import Button from '../ui/Button'
 import Section from '../ui/Section'
-import { IconImage, IconMapPin, IconPalette, IconPlus, IconType } from '../icons'
-import { appliedTemplate } from '../../store/slices/templatesSlice'
-import { templateName } from '../../utils/templates'
+import { IconImage, IconMapPin, IconPlus, IconType } from '../icons'
 import TextEditor from './TextEditor'
 import PlaceEditor from './PlaceEditor'
 import ElementRow from './ElementRow'
-import JournalSuggestions from './JournalSuggestions'
 import IconSvg from '../place/IconSvg'
 import { iconById } from '../place/icons'
 import { canvasElement, canvasElements, type CanvasElementDefinition } from '../../core/canvas/registry'
@@ -18,7 +14,7 @@ import { useHasRoute } from '../../store/selectors'
 import useLayerOrder from '../../hooks/useLayerOrder'
 import { elementLayer, placedAt, slotLayer, textLayer } from '../../core/canvas/layers'
 import { useAppStore } from '../../store/useAppStore'
-import FontField from '../fields/FontField'
+import StyleFonts from './StyleFonts'
 import { FIELD_LABELS, wrapperFieldsOf } from '../../utils/wrappers'
 
 function ElementLayerRow({ kind, def, onDropLayer }: { kind: string; def: CanvasElementDefinition; onDropLayer: (dragged: string) => void }) {
@@ -121,39 +117,6 @@ function ShowAgainButton({ def, useShowAgain }: { def: CanvasElementDefinition; 
   )
 }
 
-function StyleInUse() {
-  const { t } = useTranslation()
-  const template = useAppStore(appliedTemplate)
-  const applyStyleEverywhere = useAppStore((s) => s.applyStyleEverywhere)
-  const setActiveTab = useAppStore((s) => s.setActiveTab)
-  const setSubTab = useAppStore((s) => s.setSubTab)
-  const openTemplates = () => {
-    setActiveTab('style')
-    setSubTab('style', 'presets')
-  }
-  return (
-    <div className="style-in-use">
-      <div className="style-in-use-head">
-        <span className="style-in-use-text">
-          <strong>{template ? t('elementsTab.styleInUse', { name: templateName(template) }) : t('elementsTab.noStyle')}</strong>
-          {!template && <span className="hint">{t('elementsTab.noStyleHint')}</span>}
-        </span>
-        <Button size="sm" variant="ghost" icon={<IconPalette />} onClick={openTemplates}>
-          {template ? t('elementsTab.changeStyle') : t('elementsTab.chooseStyle')}
-        </Button>
-      </div>
-      {template?.id === 'dziennik' && <JournalSuggestions />}
-      {template && (
-        <div className="style-in-use-actions">
-          <Button size="sm" onClick={applyStyleEverywhere}>
-            {t('elementsTab.applyStyleEverywhere')}
-          </Button>
-        </div>
-      )}
-    </div>
-  )
-}
-
 function SelectedElementEditor({ kind }: { kind: string }) {
   const def = canvasElement(kind)
   return def ? <def.Editor /> : null
@@ -170,19 +133,6 @@ function WrapperFields() {
       {fields.map((field) => (
         <TextField key={field} label={t(FIELD_LABELS[field])} value={wrapper.fields[field]} multiline={field === 'note'} onChange={(value) => updateWrapper({ fields: { [field]: value } })} />
       ))}
-    </Section>
-  )
-}
-
-function GlobalFontPicker() {
-  const { t } = useTranslation()
-  const statsFont = useAppStore((s) => s.statsStyle.fontFamily)
-  const applyGlobalFont = useAppStore((s) => s.applyGlobalFont)
-  const [family, setFamily] = useState(statsFont)
-  return (
-    <Section title={t('elementsTab.globalFont')}>
-      <FontField value={family} onChange={setFamily} />
-      <Button onClick={() => applyGlobalFont(family)}>{t('elementsTab.applyEverywhere')}</Button>
     </Section>
   )
 }
@@ -216,7 +166,7 @@ function ElementsList() {
 
   return (
     <>
-      <StyleInUse />
+      <StyleFonts />
       <div className="button-row">
         <Button icon={<IconPlus />} onClick={() => addText()}>
           {t('elementsTab.text')}
@@ -266,7 +216,6 @@ function ElementsList() {
       {selection?.kind === 'waypoint' && <PlaceEditor id={selection.id} />}
 
       <WrapperFields />
-      <GlobalFontPicker />
     </>
   )
 }

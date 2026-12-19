@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import ColorField from '../../../components/fields/ColorField'
 import CheckboxField from '../../../components/fields/CheckboxField'
+import SliderField from '../../../components/fields/SliderField'
 import Section from '../../../components/ui/Section'
 import Segmented from '../../../components/ui/Segmented'
 import { IconChevron, IconPlus, IconSearch, IconTrash } from '../../../components/icons'
@@ -14,7 +15,7 @@ import { climbCategory, type ClimbCategory } from '../../elevation-profile/model
 import { addSectionFrom } from '../actions'
 import { sectionStatsOf, statsOf, useSectionData, useSectionsUi, type DetectedClimb, type SectionData } from '../data'
 import { categoryLabel, fallbackName, formatGrade, formatSplit, formatVam } from '../format'
-import { GRADE_COLORS, MAX_SECTIONS, clipToRange, gradeColor, type SectionLabelField, type SectionLabelVariant, type SectionStyle, type SectionStats, type TrackSection } from '../model'
+import { GRADE_COLORS, MAX_SECTIONS, SCALE_MAX, SCALE_MIN, clipToRange, gradeColor, type SectionLabelField, type SectionLabelVariant, type SectionStyle, type SectionStats, type TrackSection } from '../model'
 import { useSummitLookup, useTopLookup } from '../names'
 import type { SummitCandidate } from '../providers/summits'
 import type { TKey } from '../../../i18n'
@@ -228,11 +229,31 @@ function SectionSettings({ section, data, lookup }: { section: TrackSection; dat
           ))}
         </div>
       )}
+      <SliderField
+        label={t('sections.lineScale')}
+        unit="%"
+        min={SCALE_MIN * 100}
+        max={SCALE_MAX * 100}
+        step={5}
+        value={Math.round((section.lineScale ?? 1) * 100)}
+        defaultValue={100}
+        onChange={(pct) => set({ lineScale: pct / 100 })}
+      />
       {routeColored && section.style !== 'grade' && <p className="hint">{t('sections.coversDataColor')}</p>}
       <CheckboxField label={t('sections.showLabel')} checked={section.label} onChange={(label) => set({ label })} />
       {section.label && (
         <>
           <Segmented label={t('sections.variantLabel')} showLabel value={section.labelVariant} options={VARIANTS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(labelVariant) => set({ labelVariant })} />
+          <SliderField
+            label={t('sections.labelScale')}
+            unit="%"
+            min={SCALE_MIN * 100}
+            max={SCALE_MAX * 100}
+            step={5}
+            value={Math.round((section.labelScale ?? 1) * 100)}
+            defaultValue={100}
+            onChange={(pct) => set({ labelScale: pct / 100 })}
+          />
           <div className="field">
             <span className="field-label">{t('sections.fieldsLabel')}</span>
             <div className="filter-chips" role="group" aria-label={t('sections.fieldsLabel')}>

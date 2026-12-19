@@ -34,6 +34,16 @@
   outline-offset: 1px;
 }
 
+.font-trigger-family {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .font-trigger-name {
   flex: 1;
   min-width: 0;

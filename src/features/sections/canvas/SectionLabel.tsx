@@ -207,7 +207,7 @@ function SectionLabel({ section, index, data, transform }: LabelProps) {
 
   const { w, h } = FORMATS[aspectKey]
   const look: Look = {
-    size: Math.round((Math.min(w, h) / 1080) * 40),
+    size: Math.round((Math.min(w, h) / 1080) * 40 * (section.labelScale ?? 1)),
     fontFamily,
     bold: konvaFontStyle(fontFamily, { bold: true }),
     regular: konvaFontStyle(fontFamily),

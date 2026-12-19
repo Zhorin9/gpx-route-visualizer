@@ -387,6 +387,8 @@ export interface ElementsSlice {
   scatterPointTilts: () => void
   deleteWaypoint: (id: number) => void
   applyGlobalFont: (family: string) => void
+  // The heading and body-text fonts of the whole project; each text follows the one of its level.
+  setProjectFonts: (fonts: { heading?: string; text?: string }) => void
   setPlacement: (kind: ElementKind, placement: ElementPlacement) => void
   deleteSelection: () => void
   nudgeSelection: (dx: number, dy: number) => void
@@ -417,6 +419,8 @@ export interface TemplatesSlice {
   setTemplateParts: (parts: TemplateParts) => void
   setStyleNewElements: (on: boolean) => void
   applyStyleEverywhere: () => void
+  // The heading and text fonts back to those of the style in use.
+  restoreStyleFonts: () => void
   toggleFavoriteTemplate: (id: string) => void
   // The colours proposed from the photos, as one undo step; afterwards they are plain style values.
   applyPhotoTheme: (theme: PhotoTheme) => void

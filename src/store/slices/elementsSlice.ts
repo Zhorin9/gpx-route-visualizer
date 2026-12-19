@@ -9,6 +9,7 @@ import { defaultFontForSlide, drawingCentre, isHandFont, markerKind, movePoints,
 import i18n from '../../i18n'
 import { makeText, makeWaypoint, nextId } from '../defaults'
 import { TEXT_KINDS } from '../textKinds'
+import { textLevel } from '../../utils/fontPairs'
 import { styledText, styledWaypoint } from '../newElementLook'
 import { canTilt, pointLook, scatterTilts, withLook } from '../../components/place/placeLayout'
 import { dayBreaks, selectRouteDays, selectTrack, trackCumKm } from '../derived'
@@ -449,6 +450,16 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
       }))
       get().showToast(i18n.t('elementsSlice.fontChanged'), 'undo')
     },
+
+    setProjectFonts: ({ heading, text }) =>
+      commit('projectFonts', (s) => ({
+        titleStyle: { ...s.titleStyle, ...(heading ? { fontFamily: heading } : null), ...(text ? { textFont: text } : null) },
+        texts: s.texts.map((t) => {
+          if (t.icon) return t
+          const family = textLevel(t) === 'text' ? text : heading
+          return family ? { ...t, fontFamily: family } : t
+        }),
+      })),
 
     setPlacement: (kind, placement) => commit(`element:move:${kind}`, (s) => ({ placements: { ...s.placements, [kind]: placement } })),
 

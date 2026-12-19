@@ -32,8 +32,28 @@ export function pointOnSegments(segments: RouteSegment[], pos: number): Point2D 
   return null
 }
 
+const runLength = (points: number[]) => {
+  let length = 0
+  for (let i = 2; i < points.length; i += 2) length += Math.hypot(points[i] - points[i - 2], points[i + 1] - points[i - 1])
+  return length
+}
+
 // A drawn line cut into runs of one colour each; neighbouring runs share their joint so nothing gaps.
-export function colourRuns(line: IndexedLine, colourAt: (trackIdx: number) => string): { points: number[]; colour: string }[] {
+// A run shorter than `minLength` pixels takes the colour of the run before it (the first, of the one after).
+export function colourRuns(line: IndexedLine, colourAt: (trackIdx: number) => string, minLength = 0): { points: number[]; colour: string }[] {
+  const runs = rawColourRuns(line, colourAt)
+  if (minLength <= 0 || runs.length < 2) return runs
+  const merged: { points: number[]; colour: string }[] = []
+  for (const run of runs) {
+    const last = merged[merged.length - 1]
+    if (last && (runLength(run.points) < minLength || last.colour === run.colour)) last.points.push(...run.points.slice(2))
+    else if (last && runLength(last.points) < minLength) merged[merged.length - 1] = { colour: run.colour, points: [...last.points, ...run.points.slice(2)] }
+    else merged.push({ colour: run.colour, points: [...run.points] })
+  }
+  return merged
+}
+
+function rawColourRuns(line: IndexedLine, colourAt: (trackIdx: number) => string): { points: number[]; colour: string }[] {
   const runs: { points: number[]; colour: string }[] = []
   const { points, positions } = line
   for (let i = 0; i < positions.length - 1; i++) {

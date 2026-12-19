@@ -19,8 +19,10 @@ function SectionStroke({ section, geometry, coreWidth, grade }: { section: Track
   if (!clipped) return null
   const slices = drawnSlices(geometry.segments, clipped[0], clipped[1])
   if (!slices.length) return null
-  const width = section.style === 'thick' ? Math.max(coreWidth * 2, coreWidth + 6) : Math.max(coreWidth, 3)
-
+  const scale = section.lineScale ?? 1
+  const width = (section.style === 'thick' ? Math.max(coreWidth * 2, coreWidth + 6) : Math.max(coreWidth, 3)) * scale
+  // Just over the route's width, so the gradient reads on top of it without swelling past it.
+  const gradeWidth = Math.max(coreWidth * 1.2, coreWidth + 2) * scale
   return (
     <>
       {slices.map((line, i) => (
@@ -38,8 +40,10 @@ function SectionStroke({ section, geometry, coreWidth, grade }: { section: Track
             />
           )}
           {section.style === 'grade' ? (
-            colourRuns(line, (idx) => gradeColor(grade[idx] ?? 0)).map((run, j) => (
-              <Line key={j} points={run.points} stroke={run.colour} strokeWidth={Math.max(coreWidth * 1.5, coreWidth + 3)} {...ROUND} />
+            // Runs shorter than a few widths join their neighbour: a gradient that flips point by point
+            // otherwise draws a string of round caps, beads instead of a line.
+            colourRuns(line, (idx) => gradeColor(grade[idx] ?? 0), gradeWidth * 3).map((run, j) => (
+              <Line key={j} points={run.points} stroke={run.colour} strokeWidth={gradeWidth} {...ROUND} />
             ))
           ) : (
             <Line points={line.points} stroke={section.color} strokeWidth={width} {...ROUND} />
