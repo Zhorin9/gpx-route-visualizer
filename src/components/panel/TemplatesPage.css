@@ -279,19 +279,16 @@
   min-width: 0;
 }
 
-/* ---------- Desktop panel: a denser grid, filters in one row, styles in named groups ---------- */
+/* ---------- Desktop panel: a denser grid, compact filters, styles in named groups ---------- */
 
+/* Filters wrap instead of scrolling: a hidden scroll row left half the groups off the panel's edge. */
 .templates-page.is-grouped .template-filters {
-  flex-wrap: nowrap;
-  margin: 0 calc(var(--space-4) * -1);
-  padding: 2px var(--space-4);
-  overflow-x: auto;
-  scrollbar-width: none;
-  mask-image: linear-gradient(90deg, transparent, var(--text) var(--space-4), var(--text) calc(100% - var(--space-5)), transparent);
+  gap: 4px;
 }
 
 .templates-page.is-grouped .template-filter {
   flex: none;
+  padding: 3px 7px;
 }
 
 .templates-page.is-grouped .template-grid {
