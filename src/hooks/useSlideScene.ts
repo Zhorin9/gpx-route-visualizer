@@ -4,6 +4,7 @@ import { selectSeed, selectTrack } from '../store/derived'
 import { withPhotoLook } from '../utils/photoLook'
 import { ensureFontLoaded } from '../utils/fonts'
 import { RECEIPT_MONO } from '../utils/receipt'
+import { projectTextFont } from '../utils/fontPairs'
 import { useDayBreaks, useRangeStats, useTrackDays } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { projectLook, seriesRoute } from '../utils/series'
@@ -33,9 +34,16 @@ export default function useSlideScene(): Omit<SlideScene, 'look'> & { projectLoo
   useEffect(() => {
     if (monoReceipt) void ensureFontLoaded(RECEIPT_MONO).then(() => useAppStore.getState().bumpFontsVersion())
   }, [monoReceipt])
+  // No text element may use the body-text font yet; the hero's captions do.
+  const textFont = projectTextFont({ titleStyle, statsStyle })
+  const hero = useAppStore((s) => s.slides.some((sl) => sl.summaryStyle === 'hero'))
+  useEffect(() => {
+    if (hero) void ensureFontLoaded(textFont).then(() => useAppStore.getState().bumpFontsVersion())
+  }, [hero, textFont])
   return {
     statKeys: statsContent.order.filter((key) => statsContent.visible[key]),
     receiptHead,
+    textFont,
     w,
     h,
     slides,

@@ -478,7 +478,9 @@ export interface SlideOverlays {
   marker: boolean
 }
 
-export type SummaryStyle = 'figures' | 'receipt'
+export type SummaryStyle = 'figures' | 'receipt' | 'hero'
+
+export type HeroAlign = 'left' | 'center'
 
 export type ReceiptFont = 'mono' | 'project'
 
@@ -530,8 +532,16 @@ export interface Slide {
   figures?: SummaryFigure[]
   figureSize?: FigureSize
   question?: string
-  // figures: big numbers; receipt: the same numbers printed as a till receipt.
+  // figures: big numbers; receipt: the same numbers printed as a till receipt; hero: one huge number.
   summaryStyle?: SummaryStyle
+  // Hero: a figure from the route, or a number typed in (`heroValue` and `heroUnit`), which needs no route.
+  heroFigure?: SummaryFigure | 'custom'
+  heroValue?: string
+  heroUnit?: string
+  // Hero: the line over the number (empty means the figure's name) and the one under it.
+  heroLabel?: string
+  heroCaption?: string
+  heroAlign?: HeroAlign
   // Receipt: take the numbers from the stats header (its visible chips, in its order) instead of `figures`.
   receiptFromStats?: boolean
   // Receipt: extra lines under the numbers (at most RECEIPT_MAX_LINES are drawn).

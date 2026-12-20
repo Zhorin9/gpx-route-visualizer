@@ -20,7 +20,8 @@ const THUMB_H = 34
 function BeatThumb({ slide, frame, w, h }: { slide: Slide; frame: boolean; w: number; h: number }) {
   const { t } = useTranslation()
   const kind = slideKind(slide)
-  const label: TKey = frame ? 'story.beatFrame' : kind === 'profile' ? 'story.beatProfile' : kind === 'summary' ? 'story.beatSummary' : 'story.beatPhotos'
+  const hero = kind === 'summary' && slide.summaryStyle === 'hero'
+  const label: TKey = frame ? 'story.beatFrame' : kind === 'profile' ? 'story.beatProfile' : hero ? 'story.beatHero' : kind === 'summary' ? 'story.beatSummary' : 'story.beatPhotos'
   const cells = kind === 'photos' ? layoutDef(slide.layoutKey).cells : []
   return (
     <svg className={`story-beat ${frame ? 'frame' : kind}`} viewBox="0 0 100 100" preserveAspectRatio="none" style={{ height: THUMB_H, width: (THUMB_H * w) / h }} role="img" aria-label={t(label)}>
@@ -37,7 +38,8 @@ function BeatThumb({ slide, frame, w, h }: { slide: Slide; frame: boolean; w: nu
         />
       ))}
       {kind === 'profile' && <path d="M8 78 L28 58 L42 66 L62 30 L78 46 L92 38" vectorEffect="non-scaling-stroke" />}
-      {kind === 'summary' && [26, 48, 70].map((y) => <rect key={y} x={22} y={y - 5} width={56} height={9} />)}
+      {kind === 'summary' && !hero && [26, 48, 70].map((y) => <rect key={y} x={22} y={y - 5} width={56} height={9} />)}
+      {hero && <rect x={20} y={34} width={60} height={32} />}
       {frame && <rect className="title" x={14} y={14} width={72} height={10} />}
     </svg>
   )

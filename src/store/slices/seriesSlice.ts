@@ -51,7 +51,9 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
         const at = insertIndex(s.slides, Math.min(s.activeSlide, s.slides.length - 1), kind === 'collage' ? 'photos' : kind)
         const order = s.slides.map((_, i) => i)
         order.splice(at, 0, -1)
-        return reorder(s, [...s.slides.slice(0, at), newSlide(kind), ...s.slides.slice(at)], order, at)
+        // Without a route a summary starts as one number typed in.
+        const slide = kind === 'summary' && !selectTrack(s) ? { ...newSlide(kind), summaryStyle: 'hero' as const } : newSlide(kind)
+        return reorder(s, [...s.slides.slice(0, at), slide, ...s.slides.slice(at)], order, at)
       })
     },
 
