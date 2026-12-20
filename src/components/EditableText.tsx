@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Text } from 'react-konva'
 import type Konva from 'konva'
 import { useLayerAnimation, useTypedCount } from '../core/animation/layers'
@@ -17,6 +17,7 @@ import { textShadow } from '../core/canvas/shadows'
 import WarpedText from './WarpedText'
 import BadgeBack from './BadgeBack'
 import useWarpedLine from '../hooks/useWarpedLine'
+import { placePhoto } from '../utils/photoFill'
 
 // The hook runs for a straight text too, on no letters.
 const STRAIGHT: TextWarp = { kind: 'wave', amount: 0 }
@@ -43,6 +44,8 @@ export default function EditableText({ node }: { node: TextNode }) {
   const fontStyle = konvaFontStyle(node.fontFamily, { bold: node.bold, italic: node.italic })
   const warp = node.warp ?? STRAIGHT
   const line = useWarpedLine(node, node.warp ? full : '', warp, fontSize, fontStyle)
+  const fillImage = useAppStore((s) => (node.photoFill ? (s.photos.find((p) => p.id === node.photoFill?.photoId)?.image ?? null) : null))
+  const [box, setBox] = useState<{ x: number; w: number; h: number } | null>(null)
 
   // Konva lays text out once; widths measured with a fallback font would stay wrong after the real one loads.
   useEffect(() => {
@@ -51,6 +54,15 @@ export default function EditableText({ node }: { node: TextNode }) {
       shape?.getLayer()?.batchDraw()
     }
   }, [fontsVersion])
+
+  // A title's box spans its column, but its letters are centred in it.
+  useLayoutEffect(() => {
+    const shape = shapeRef.current
+    if (!fillImage || node.warp || !shape) return
+    const w = isTitle ? shape.getTextWidth() : shape.width()
+    const next = { x: isTitle ? (shape.width() - w) / 2 : 0, w, h: shape.height() }
+    setBox((b) => (b && b.x === next.x && b.w === next.w && b.h === next.h ? b : next))
+  })
 
   // A warped text is edited over its plain twin, which is laid out but never drawn.
   function startEditing() {
@@ -90,6 +102,7 @@ export default function EditableText({ node }: { node: TextNode }) {
           fontSize={fontSize}
           fontStyle={fontStyle}
           color={color}
+          photo={fillImage && node.photoFill ? { image: fillImage, place: placePhoto({ w: line.width, h: line.height }, { w: fillImage.width, h: fillImage.height }, node.photoFill) } : null}
           x={node.x + shift}
           y={shared.y}
           rotation={node.rotation}
@@ -113,6 +126,20 @@ export default function EditableText({ node }: { node: TextNode }) {
   }
 
   const badgeColor = sticker ?? node.badge?.color
+  const place = fillImage && node.photoFill && box ? placePhoto(box, { w: fillImage.width, h: fillImage.height }, node.photoFill) : null
+  // A photo chosen for the letters wins over the sticker theme's colour.
+  const photoProps =
+    fillImage && place && box
+      ? {
+          fillPatternImage: fillImage as unknown as HTMLImageElement,
+          fillPatternRepeat: 'no-repeat',
+          fillPatternX: box.x + place.x,
+          fillPatternY: place.y,
+          fillPatternScaleX: place.scale,
+          fillPatternScaleY: place.scale,
+          fillPriority: 'pattern',
+        }
+      : null
 
   return (
     <SlideBox slide={slide} id={elementNodeId({ kind: 'text', id: node.id })}>
@@ -163,6 +190,7 @@ export default function EditableText({ node }: { node: TextNode }) {
         ref={shapeRef}
         {...shared}
         fill={color}
+        {...photoProps}
         visible={!hidden}
         name={SNAP_TARGET}
         draggable

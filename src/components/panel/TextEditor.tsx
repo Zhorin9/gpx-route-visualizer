@@ -7,6 +7,7 @@ import ColorField from '../fields/ColorField'
 import CheckboxField from '../fields/CheckboxField'
 import ShadowField from '../fields/ShadowField'
 import WarpField from '../fields/WarpField'
+import PhotoFillField from '../fields/PhotoFillField'
 import BadgeField from '../fields/BadgeField'
 import IconEditor from './IconEditor'
 import TextField from '../fields/TextField'
@@ -16,7 +17,7 @@ import { IconAlignCenter, IconAlignLeft, IconAlignRight } from '../icons'
 import Section from '../ui/Section'
 import { useAppStore } from '../../store/useAppStore'
 import { fontForLevel, textLevel, type TextLevel } from '../../utils/fontPairs'
-import { ensureFontLoaded, fontWeight } from '../../utils/fonts'
+import { ensureFontLoaded, fontWeight, hasBold } from '../../utils/fonts'
 import IconSvg from '../place/IconSvg'
 import { Contours } from './Focus'
 import type { TextAlign, TextNode } from '../../types'
@@ -67,6 +68,7 @@ function TextPage({ node: selected, update }: PageProps) {
   const addArrowFromText = useAppStore((s) => s.addArrowFromText)
   const titleStyle = useAppStore((s) => s.titleStyle)
   const statsFont = useAppStore((s) => s.statsStyle.fontFamily)
+  const canBold = hasBold(selected.fontFamily)
   return (
     <>
       <Section>
@@ -93,7 +95,15 @@ function TextPage({ node: selected, update }: PageProps) {
         {/* One strip for how the letters look and how the lines sit: the controls people reach for together. */}
         <div className="text-format">
           <div className="segmented" role="group" aria-label={t('textEditor.style')}>
-            <button type="button" className={selected.bold ? 'segment active' : 'segment'} aria-pressed={selected.bold} aria-label={t('textEditor.bold')} title={t('textEditor.bold')} onClick={() => update({ bold: !selected.bold })}>
+            <button
+              type="button"
+              className={selected.bold && canBold ? 'segment active' : 'segment'}
+              aria-pressed={selected.bold && canBold}
+              aria-label={t('textEditor.bold')}
+              title={canBold ? t('textEditor.bold') : t('textEditor.boldUnavailable')}
+              disabled={!canBold}
+              onClick={() => update({ bold: !selected.bold })}
+            >
               <strong>B</strong>
             </button>
             <button type="button" className={selected.italic ? 'segment active' : 'segment'} aria-pressed={selected.italic} aria-label={t('textEditor.italic')} title={t('textEditor.italic')} onClick={() => update({ italic: !selected.italic })}>
@@ -121,7 +131,7 @@ function TextPage({ node: selected, update }: PageProps) {
           defaultValue={48}
           onChange={(fontSize) => update({ fontSize })}
         />
-        <ColorField label={t('textEditor.color')} value={selected.color} onChange={(color) => update({ color })} />
+        <PhotoFillField node={selected} update={update} />
       </Section>
       <div className="focus-aside">
           <Button size="sm" variant="ghost" onClick={() => addArrowFromText(selected.id)}>
@@ -229,6 +239,7 @@ function LookPage({ node: selected, update }: PageProps) {
 // change on the pages below. Sized to the swatch, not to the card; the real size is in the line above it.
 export function TextSpecimen({ node }: { node: TextNode }) {
   const { t } = useTranslation()
+  const fillThumb = useAppStore((s) => (node.photoFill ? s.photos.find((p) => p.id === node.photoFill?.photoId)?.thumb : undefined))
   useEffect(() => {
     if (!node.icon) void ensureFontLoaded(node.fontFamily)
   }, [node.icon, node.fontFamily])
@@ -263,6 +274,18 @@ export function TextSpecimen({ node }: { node: TextNode }) {
     textShadow: shadows.length ? shadows.join(', ') : undefined,
     WebkitTextStroke: node.outlineEnabled ? `${Math.max(0.5, node.outlineWidth * scale)}px ${node.outlineColor}` : undefined,
     textAlign: node.align ?? 'left',
+  }
+  // A text-shadow would paint over the see-through glyphs.
+  if (fillThumb && node.photoFill) {
+    Object.assign(style, {
+      color: 'transparent',
+      textShadow: undefined,
+      backgroundImage: `url("${fillThumb}")`,
+      backgroundSize: 'cover',
+      backgroundPosition: `${node.photoFill.x * 100}% ${node.photoFill.y * 100}%`,
+      backgroundClip: 'text',
+      WebkitBackgroundClip: 'text',
+    } satisfies CSSProperties)
   }
   return (
     <div className={light ? 'specimen is-dark' : 'specimen'} aria-hidden="true">
