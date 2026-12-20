@@ -3,7 +3,7 @@ import { FORMATS, FORMAT_ORDER } from '../../core/formats/registry'
 import { DEFAULT_WRAPPER } from '../../store/defaults'
 import { contentBox, intoBox, routeFields, slideBox, WRAPPER_OPTIONS } from '.'
 import { dateLines } from './paint'
-import { postmarkText } from './postmark'
+import { postmarkSpot, postmarkText } from './postmark'
 import { formatDateSpan } from './routeFields'
 import { perforation } from './stamp'
 import type { GpxPoint, RoutePart, Waypoint, Wrapper } from '../../types'
@@ -87,5 +87,34 @@ describe('fields', () => {
     const stop = (name: string, via = false) => ({ id: 0, name, lat: 0, lon: 0, via })
     const part = { plan: { mode: 'car', stops: [stop('Kraków'), stop('Tarnów', true), stop('Rzeszów')] } } as RoutePart
     expect(routeFields(null, null, [part], waypoints)).toMatchObject({ from: 'Kraków', to: 'Rzeszów', date: '' })
+  })
+})
+
+describe('postmarkSpot', () => {
+  it('keeps the top right when nothing is in the way', () => {
+    const spot = postmarkSpot([], 1080, 1350)
+    expect(spot.x).toBeCloseTo(0.734)
+    expect(spot.y).toBeCloseTo(0.168)
+  })
+
+  it('moves off a title across the top', () => {
+    const spot = postmarkSpot([{ x: 60, y: 120, width: 960, height: 160 }], 1080, 1350)
+    expect(spot.y).toBeGreaterThan(0.5)
+  })
+
+  it('does not run from a route over much of the slide', () => {
+    expect(postmarkSpot([{ x: 75, y: 535, width: 930, height: 588 }], 1080, 1350)).toEqual(postmarkSpot([], 1080, 1350))
+  })
+
+  it('prefers covering the route to covering the title', () => {
+    const title = { x: 0, y: 197, width: 1080, height: 65 }
+    const stats = { x: 54, y: 297, width: 972, height: 52 }
+    expect(postmarkSpot([{ x: 75, y: 535, width: 930, height: 588 }, title, stats], 1080, 1350).y).toBeGreaterThan(0.5)
+  })
+
+  it('keeps off a label it would only brush', () => {
+    const spot = postmarkSpot([{ x: 0, y: 197, width: 1080, height: 65 }, { x: 888, y: 1290, width: 168, height: 40 }], 1080, 1350)
+    expect(spot.x).toBeCloseTo(0.182)
+    expect(spot.y).toBeCloseTo(0.832)
   })
 })

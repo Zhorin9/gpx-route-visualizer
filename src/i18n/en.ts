@@ -409,6 +409,7 @@ const en: typeof pl = {
     fieldTo: 'Finish',
     fieldDate: 'Date (from GPX)',
     fieldNote: 'Note',
+    greetings: 'Greetings from',
   },
   drawSlide: {
     noRoute: 'No route',

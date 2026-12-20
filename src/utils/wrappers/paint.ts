@@ -4,6 +4,9 @@ import { boxPath, type ContentBox } from './box'
 import type { SlideLook, Wrapper, WrapperField } from '../../types'
 import type { TKey } from '../../i18n'
 
+// Handwriting for what a person would write by hand on a card; loaded with the wrapper (useFontPreload).
+export const HAND = 'Caveat'
+
 export interface WrapperScene {
   w: number
   h: number
@@ -62,4 +65,46 @@ export function paperOnGround(ctx: CanvasRenderingContext2D, scene: WrapperScene
   ctx.fillStyle = paper
   ctx.fillRect(sheet.x, sheet.y, sheet.w, sheet.h)
   noShadow(ctx)
+}
+
+// A thin printed edge round the content, so a map on cream paper doesn't melt into a cream frame.
+export function keyline(ctx: CanvasRenderingContext2D, b: Box, ink: string, u: number) {
+  ctx.save()
+  ctx.globalAlpha = 0.32
+  ctx.strokeStyle = ink
+  ctx.lineWidth = Math.max(1, u * 0.0016)
+  ctx.strokeRect(b.x, b.y, b.w, b.h)
+  ctx.restore()
+}
+
+// Three wavy cancellation lines, as a post office prints them beside a stamp.
+export function cancelWaves(ctx: CanvasRenderingContext2D, x: number, y: number, length: number, gap: number, ink: string, u: number) {
+  const wave = gap * 0.32
+  const step = gap * 1.4
+  ctx.save()
+  ctx.globalAlpha = 0.5
+  ctx.strokeStyle = ink
+  ctx.lineWidth = Math.max(1.2, u * 0.0035)
+  ctx.beginPath()
+  for (const dy of [-gap, 0, gap]) {
+    ctx.moveTo(x, y + dy)
+    for (let at = x; at < x + length; at += step) {
+      ctx.quadraticCurveTo(at + step / 4, y + dy - wave, at + step / 2, y + dy)
+      ctx.quadraticCurveTo(at + (step * 3) / 4, y + dy + wave, at + step, y + dy)
+    }
+  }
+  ctx.stroke()
+  ctx.restore()
+}
+
+// Bars from receipt-style unit widths, filling the box from the left.
+export function drawBarcode(ctx: CanvasRenderingContext2D, widths: number[], box: Box, ink: string) {
+  const sum = widths.reduce((a, x) => a + x, 0)
+  let x = box.x
+  ctx.fillStyle = ink
+  widths.forEach((unit, i) => {
+    const bw = (unit / sum) * box.w
+    if (i % 2 === 0) ctx.fillRect(x, box.y, bw, box.h)
+    x += bw
+  })
 }

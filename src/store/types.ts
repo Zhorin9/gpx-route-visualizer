@@ -431,7 +431,8 @@ export interface TemplatesSlice {
   /** Every text on the card in one colour: headings, notes, places and the stats; a palette map follows it. */
   setTextColor: (color: string) => void
   // Empty fields are filled from the route.
-  setWrapper: (id: WrapperId) => void
+  // postmark: where the stamp lands, when it is picked.
+  setWrapper: (id: WrapperId, postmark?: { x: number; y: number }) => void
   updateWrapper: (patch: { fields?: Partial<Wrapper['fields']>; postmark?: Partial<Wrapper['postmark']> }) => void
   saveTemplate: (name: string) => void
   deleteTemplate: (id: string) => void

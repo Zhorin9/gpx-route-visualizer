@@ -1,7 +1,7 @@
 import { mixHex } from '../color'
 import { canvasFont } from '../fonts'
 import { drawText, fitText } from '../canvasText'
-import { clipOutsideBox, colors, paperOnGround, type WrapperDef } from './paint'
+import { cancelWaves, clipOutsideBox, colors, paperOnGround, type WrapperDef } from './paint'
 
 // A whole number of steps, so no corner gets half a hole.
 export function perforation(length: number, step: number): number[] {
@@ -57,10 +57,12 @@ export const stamp: WrapperDef = {
       if (year) drawText(ctx, year, paper.x + paper.w - pad, base, c.ink, 'right')
       if (place) {
         ctx.letterSpacing = `${(0.004 * u).toFixed(1)}px`
-        const value = fitText(ctx, place.toUpperCase(), paper.w - pad * 3 - yearW, look.font, 0.03 * u)
+        const value = fitText(ctx, place.toUpperCase(), paper.w - pad * 3 - yearW, look.font, 0.05 * u, { bold: true })
         drawText(ctx, value, paper.x + pad, base, c.ink)
         ctx.letterSpacing = '0px'
       }
     })
+    // The cancellation runs over the stamp's corner and onto the picture, as on a posted letter.
+    cancelWaves(ctx, paper.x + paper.w - 0.3 * u, paper.y + 0.05 * u, 0.36 * u, 0.022 * u, c.ink, u)
   },
 }

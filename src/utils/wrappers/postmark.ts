@@ -14,6 +14,46 @@ export const postmark: WrapperDef = {
   draw: () => {},
 }
 
+interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+// Where the stamp lands when it is picked: the spot it covers least of the slide's texts and icons on,
+// the top right when nothing is in the way. Fractions of the slide, the ring's centre.
+export function postmarkSpot(taken: Rect[], w: number, h: number): { x: number; y: number } {
+  const r = 0.14 * Math.min(w, h)
+  // The waves may run off the edge, as on a real envelope; the ring stays on.
+  const left = 1.3 * r
+  const right = w - 1.9 * r
+  const top = 1.5 * r
+  const bottom = h - 1.5 * r
+  const spots = [
+    [right, top],
+    [right, bottom],
+    [left, bottom],
+    [left, top],
+    [right, h / 2],
+    [left, h / 2],
+  ]
+  // A box over much of the slide (the route's thin line across a map) is the background; a stamp over a line
+  // reads well, over a title it doesn't.
+  // A margin round each box, so a stamp that only brushes a label still counts as covering it.
+  const m = 0.04 * Math.min(w, h)
+  const small = taken.filter((b) => b.width * b.height < 0.2 * w * h).map((b) => ({ x: b.x - m, y: b.y - m, width: b.width + m * 2, height: b.height + m * 2 }))
+  const covered = ([cx, cy]: number[]) =>
+    small.reduce((sum, b) => {
+      const dx = Math.min(cx + 2.9 * r, b.x + b.width) - Math.max(cx - r, b.x)
+      const dy = Math.min(cy + r, b.y + b.height) - Math.max(cy - r, b.y)
+      return sum + (dx > 0 && dy > 0 ? dx * dy : 0)
+    }, 0)
+  let best = spots[0]
+  for (const spot of spots) if (covered(spot) < covered(best)) best = spot
+  return { x: best[0] / w, y: best[1] / h }
+}
+
 export function postmarkText(fields: Wrapper['fields']): string {
   const cut = (s: string) => (s.length > 24 ? `${s.slice(0, 23).trimEnd()}…` : s)
   return [fields.place, fields.title].filter(Boolean).map((s) => cut(s.toUpperCase())).join(' · ')

@@ -407,6 +407,7 @@ const pl = {
     fieldTo: 'Meta',
     fieldDate: 'Data (z GPX)',
     fieldNote: 'Notatka',
+    greetings: 'Pozdrowienia',
   },
   drawSlide: {
     noRoute: 'Brak trasy',
