@@ -1,6 +1,9 @@
 /* "Topographic map" design system: forest shell, map-paper ground, water blue for selection,
    route red for the one main action, contour brown for guides. Archivo with its width axis. */
 :root {
+  /* The side panel and its symbols: on a wide screen both grow a step, so keys stay easy to read beside a big canvas. */
+  --panel-width: 360px;
+  --key-scale: 1;
   color-scheme: light;
 
   --color-bg: #f4f1e6;
@@ -208,6 +211,13 @@ textarea {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+@media (min-width: 1680px) {
+  :root {
+    --panel-width: 400px;
+    --key-scale: 1.18;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -8,13 +8,13 @@
 
 .style-head-card {
   flex: none;
-  width: 76px;
+  width: calc(76px * var(--key-scale));
 }
 
 .style-head-card .template-thumb {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-  max-height: 136px;
+  max-height: calc(136px * var(--key-scale));
 }
 
 .style-head-body {
@@ -66,8 +66,8 @@
 }
 
 .style-head-swatch {
-  width: 24px;
-  height: 24px;
+  width: calc(24px * var(--key-scale));
+  height: calc(24px * var(--key-scale));
   padding: 0;
   cursor: pointer;
   border: 1px solid var(--border-strong);

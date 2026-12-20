@@ -778,7 +778,7 @@
 /* ---------- Panel ---------- */
 
 .panel {
-  width: 360px;
+  width: var(--panel-width);
   flex-shrink: 0;
   min-height: 0;
   display: flex;
@@ -2217,16 +2217,16 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: calc(20px * var(--key-scale));
+  height: calc(20px * var(--key-scale));
   color: var(--family);
   background: color-mix(in srgb, var(--family) 18%, var(--panel-bg));
   border-radius: 999px;
 }
 
 .subtab-icon svg {
-  width: 13px;
-  height: 13px;
+  width: calc(13px * var(--key-scale));
+  height: calc(13px * var(--key-scale));
 }
 
 /* ---------- Small screens: canvas on top, panel below ---------- */
