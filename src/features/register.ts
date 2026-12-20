@@ -1,6 +1,7 @@
 import { registerAnimation } from './animation'
 import { registerAnnotationArrow } from './annotation-arrow'
 import { registerChatSticker } from './chat-sticker'
+import { registerBoardingPass } from './boarding'
 import { registerCamera } from './camera'
 import { registerDataColor } from './data-color'
 import { registerElevationProfile } from './elevation-profile'
@@ -28,6 +29,7 @@ export function registerFeatures() {
   registerAnnotationArrow()
   registerMarker()
   registerChatSticker()
+  registerBoardingPass()
   registerWeather()
   registerSections()
 }

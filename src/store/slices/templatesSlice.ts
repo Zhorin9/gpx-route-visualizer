@@ -318,13 +318,13 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
         map: s.map.palette ? { ...s.map, palette: { ...paletteFrom(s.collage.gradient, color), water: s.map.palette.water } } : s.map,
       })),
 
-    setWrapper: (id) =>
+    setWrapper: (id, postmark) =>
       commit('wrapper:id', (s) => {
         const joined = joinTrack(s.routeSource, s.trackCache)
         const auto = routeFields(s.routeSource?.name ?? null, joined?.track.points ?? null, joined?.parts ?? [], s.waypoints)
         const fields = { ...s.wrapper.fields }
         for (const key of Object.keys(fields) as WrapperField[]) fields[key] ||= auto[key]
-        return { wrapper: { ...s.wrapper, id, fields } }
+        return { wrapper: { ...s.wrapper, id, fields, postmark: { ...s.wrapper.postmark, ...postmark } } }
       }),
 
     updateWrapper: ({ fields, postmark }) =>

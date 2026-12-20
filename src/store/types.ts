@@ -5,6 +5,7 @@ import type { MapSticker, MapStickerSettings } from '../features/map-sticker/mod
 import type { ArrowNode } from '../features/annotation-arrow/model'
 import type { MarkerDrawing, MarkerStroke, PenSettings } from '../features/marker/model'
 import type { ChatSticker } from '../features/chat-sticker/model'
+import type { BoardingPass } from '../features/boarding/model'
 import type { TrackSection } from '../features/sections/model'
 import type { WeatherSettings } from '../features/weather/model'
 import type { IconFinish } from '../components/place/icons'
@@ -135,6 +136,7 @@ export interface DocumentState {
   // Freehand drawings, at most one per slide; their points are frame coordinates too.
   markers: MarkerDrawing[]
   chatStickers: ChatSticker[]
+  boardingPasses: BoardingPass[]
   // Stretches picked out on the route (climbs, a gravel road), on whole-track indices.
   sections: TrackSection[]
   layerOrder: string[]
@@ -358,6 +360,10 @@ export interface ElementsSlice {
   duplicateChatSticker: (id: number) => void
   removeChatSticker: (id: number) => void
   updateChatSticker: (id: number, patch: Partial<ChatSticker>) => void
+  addBoardingPass: () => string
+  duplicateBoardingPass: (id: number) => void
+  removeBoardingPass: (id: number) => void
+  updateBoardingPass: (id: number, patch: Partial<BoardingPass>) => void
   // Besides a plain text: a loose icon, a badge or a text bent over an icon; all move and turn like a text.
   addText: (kind?: TextKind) => number
   updateText: (id: number, patch: Partial<TextNode>) => void
@@ -431,7 +437,8 @@ export interface TemplatesSlice {
   /** Every text on the card in one colour: headings, notes, places and the stats; a palette map follows it. */
   setTextColor: (color: string) => void
   // Empty fields are filled from the route.
-  setWrapper: (id: WrapperId) => void
+  // postmark: where the stamp lands, when it is picked.
+  setWrapper: (id: WrapperId, postmark?: { x: number; y: number }) => void
   updateWrapper: (patch: { fields?: Partial<Wrapper['fields']>; postmark?: Partial<Wrapper['postmark']> }) => void
   saveTemplate: (name: string) => void
   deleteTemplate: (id: string) => void

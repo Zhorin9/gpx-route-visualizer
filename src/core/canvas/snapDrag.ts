@@ -23,6 +23,19 @@ function clearGuides(stage: Konva.Stage) {
   stage.find(`.${GUIDE}`).forEach((guide) => guide.destroy())
 }
 
+// The boxes of what a person reads or placed on one slide (texts, stop labels, icons), in that slide's own
+// coordinates. Helpers drawn only in the editor are left out.
+export function targetsOnSlide(index: number, w: number): Box[] {
+  const stage = Konva.stages.find((s) => s.findOne(`.${SNAP_TARGET}`))
+  if (!stage) return []
+  return stage
+    .find((n: Konva.Node) => n.isVisible() && (n.hasName(SNAP_TARGET) || n.getClassName() === 'Text' || n.draggable()))
+    .filter((n) => !n.hasName(UI_ONLY) && !n.findAncestor(`.${UI_ONLY}`))
+    .map((n) => n.getClientRect({ relativeTo: stage, skipShadow: true }))
+    .filter((b) => b.x + b.width / 2 >= index * w && b.x + b.width / 2 < (index + 1) * w)
+    .map((b) => ({ ...b, x: b.x - index * w }))
+}
+
 // Alt drags freely.
 export function snapDragMove(e: Konva.KonvaEventObject<DragEvent>) {
   const node = e.target

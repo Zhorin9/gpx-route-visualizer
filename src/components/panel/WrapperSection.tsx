@@ -7,7 +7,8 @@ import { FORMATS } from '../../core/formats/registry'
 import { useActiveSlide, useRibbon } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { slideNumbers } from '../../utils/series'
-import { contentBox, WRAPPER_OPTIONS } from '../../utils/wrappers'
+import { contentBox, postmarkSpot, WRAPPER_OPTIONS } from '../../utils/wrappers'
+import { targetsOnSlide } from '../../core/canvas/snapDrag'
 import type { Wrapper, WrapperId } from '../../types'
 import './WrapperSection.css'
 
@@ -85,7 +86,7 @@ export default function WrapperSection() {
     <Section title={t('wrapperSection.title')}>
       <div className="layout-grid" role="radiogroup" aria-label={t('wrapperSection.title')}>
         {WRAPPER_OPTIONS.map(({ id, label }) => (
-          <button key={id} type="button" role="radio" aria-checked={wrapper.id === id} className={wrapper.id === id ? 'wrapper-option active' : 'wrapper-option'} onClick={() => setWrapper(id)}>
+          <button key={id} type="button" role="radio" aria-checked={wrapper.id === id} className={wrapper.id === id ? 'wrapper-option active' : 'wrapper-option'} onClick={() => (id === 'postmark' && wrapper.id !== 'postmark' ? setWrapper(id, postmarkSpot(targetsOnSlide(0, w), w, h)) : setWrapper(id))}>
             <WrapperGlyph id={id} ratio={w / h} fields={wrapper.fields} />
             {t(label)}
           </button>

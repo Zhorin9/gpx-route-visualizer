@@ -1,7 +1,7 @@
 import { drawText, fitText } from '../canvasText'
 import { noiseTile } from '../image'
 import { boxPath, rad } from './box'
-import { clipOutsideBox, colors, noShadow, shadow, type WrapperDef } from './paint'
+import { clipOutsideBox, colors, HAND, noShadow, shadow, type WrapperDef } from './paint'
 
 const NOTE = 0.09
 
@@ -35,7 +35,7 @@ export const album: WrapperDef = {
       noShadow(ctx)
       if (note) {
         const tilt = Math.abs(Math.sin(rad(b.rotation))) * (b.w / 2)
-        const value = fitText(ctx, note, b.w * 0.9, look.font, 0.04 * u, { italic: true })
+        const value = fitText(ctx, note, b.w * 0.9, HAND, 0.055 * u)
         drawText(ctx, value, b.x + b.w / 2, b.y + b.h + tilt + (NOTE * u) / 2, c.ink, 'center', 'middle')
       }
     })

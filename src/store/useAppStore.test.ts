@@ -1317,6 +1317,21 @@ describe('conversation stickers', () => {
   })
 })
 
+describe('boarding passes', () => {
+  it('adds one by hand without a trip, keeps typed fields, duplicates and removes it', () => {
+    const kind = get().addBoardingPass()
+    const pass = get().boardingPasses[0]
+    expect(pass).toMatchObject({ partId: null, variant: 'plane', stamp: true })
+    expect(get().selection).toEqual({ kind: 'element', element: kind })
+    get().updateBoardingPass(pass.id, { fields: { ...pass.fields, from: 'Kraków', fromCode: 'KRK' } })
+    get().duplicateBoardingPass(pass.id)
+    const copy = get().boardingPasses[1]
+    expect(copy.fields).toMatchObject({ from: 'Kraków', fromCode: 'KRK' })
+    get().removeBoardingPass(copy.id)
+    expect(get().boardingPasses.map((p) => p.id)).toEqual([pass.id])
+  })
+})
+
 describe('arrow from a caption', () => {
   it('starts an arrow at the caption and selects it', () => {
     const textId = get().addText()

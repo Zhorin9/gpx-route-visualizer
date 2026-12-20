@@ -5,6 +5,7 @@ import { DEFAULT_ARROW, arrowKind, type ArrowNode } from '../../features/annotat
 import { arrowFromCaption } from '../../features/annotation-arrow/geometry'
 import { moveArrow } from '../../features/annotation-arrow/placement'
 import { DEFAULT_CHAT, chatKind, type ChatSticker } from '../../features/chat-sticker/model'
+import { ASPECT, DEFAULT_WIDTH, EMPTY_FIELDS, boardingKind, firstLeg, variantOf, type BoardingPass } from '../../features/boarding/model'
 import { defaultFontForSlide, drawingCentre, isHandFont, markerKind, movePoints, type MarkerDrawing } from '../../features/marker/model'
 import i18n from '../../i18n'
 import { makeText, makeWaypoint, nextId } from '../defaults'
@@ -270,6 +271,44 @@ export function createElementsSlice({ get, commit }: SliceContext): ElementsSlic
     },
     removeChatSticker: (id) => commit('chat:remove', (s) => ({ chatStickers: s.chatStickers.filter((c) => c.id !== id), ...dropElement(s, chatKind(id)) })),
     updateChatSticker: (id, patch) => commit(`chat:${id}:${Object.keys(patch).join()}`, (s) => ({ chatStickers: s.chatStickers.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
+    addBoardingPass: () => {
+      const s = get()
+      const { w, h } = FORMATS[s.aspectKey]
+      const leg = firstLeg(s.routeSource?.parts ?? [])
+      const variant = variantOf(leg?.plan?.mode ?? null)
+      const width = DEFAULT_WIDTH[variant]
+      const jokes = variant === 'rail'
+        ? { seat: '45', gate: '7', klass: i18n.t('boarding.sample.klass') }
+        : { seat: i18n.t('boarding.sample.seat'), gate: i18n.t('boarding.sample.gate'), klass: i18n.t('boarding.sample.klass'), boarding: i18n.t('boarding.sample.boarding') }
+      const pass: BoardingPass = {
+        id: nextId(s.boardingPasses),
+        x: slideLeft(s) + (w - width) / 2,
+        y: (h - width * ASPECT[variant]) / 2,
+        width,
+        rotation: variant === 'rail' ? 1.5 : -2.5,
+        partId: leg?.id ?? null,
+        variant,
+        fields: { ...EMPTY_FIELDS, ...jokes },
+        stamp: variant === 'plane',
+        color: null,
+      }
+      commit(`boarding:add:${pass.id}`, { boardingPasses: [...s.boardingPasses, pass], ...selected(boardingKind(pass.id)) })
+      return boardingKind(pass.id)
+    },
+    duplicateBoardingPass: (id) => {
+      const s = get()
+      const source = s.boardingPasses.find((p) => p.id === id)
+      if (!source) return
+      const copy: BoardingPass = { ...structuredClone(source), id: nextId(s.boardingPasses), x: source.x + DUPLICATE_SHIFT, y: source.y + DUPLICATE_SHIFT }
+      commit(`boarding:add:${copy.id}`, {
+        boardingPasses: [...s.boardingPasses, copy],
+        placements: placedBeside(s, boardingKind(id), boardingKind(copy.id)),
+        ...selected(boardingKind(copy.id)),
+      })
+    },
+    removeBoardingPass: (id) => commit('boarding:remove', (s) => ({ boardingPasses: s.boardingPasses.filter((p) => p.id !== id), ...dropElement(s, boardingKind(id)) })),
+    updateBoardingPass: (id, patch) =>
+      commit(`boarding:${id}:${Object.keys(patch).join()}`, (s) => ({ boardingPasses: s.boardingPasses.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
     setLayerOrder: (layerOrder) => commit(`layers:${layerOrder.join(',')}`, { layerOrder }),
     updateMapSticker: (id, patch) => commit(`mapSticker:${id}`, (s) => ({ mapStickers: s.mapStickers.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
     setStamp: (stamp) => commit('stamp', { stamp, ...(stamp ? null : { selection: null }) }),

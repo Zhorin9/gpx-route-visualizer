@@ -13,6 +13,7 @@ import { buildLeg, lineOf, onGround, travelMode } from './model/modes'
 import { scheduleSeconds, tripSchedule } from '../animation/model/schedule'
 import { withRouteClip } from '../animation/store'
 import { clamp } from '../../utils/math'
+import { followLegs } from '../boarding/model'
 
 export type TravelSelection = { kind: 'leg'; index: number } | { kind: 'stop'; id: number }
 
@@ -232,6 +233,7 @@ export function createTravelSlice({ set, get, commit }: SliceContext): TravelSli
         waypoints,
         sections,
         texts,
+        boardingPasses: followLegs(s.boardingPasses, oldPlans, legs),
         ...(before.length ? null : { routeTransform: IDENTITY_TRANSFORM }),
       })
     },
