@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from 'react'
 import Button, { type ButtonVariant } from './Button'
 
 export interface FileButtonProps {
-  accept: string
+  accept?: string
   onFiles: (files: FileList | null) => void
   children: ReactNode
   icon?: ReactNode
