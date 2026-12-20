@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { heroContent, heroFigure, heroLayout, type HeroFonts, type HeroInput, type Measure } from './heroFigure'
-import { newSlide, type FigureSource } from './series'
+import { heroChoices, heroContent, heroFigure, heroLayout, type HeroFonts, type HeroInput, type Measure } from './heroFigure'
+import { SUMMARY_FIGURES, newSlide, seriesRoute, type FigureSource } from './series'
+import type { GpxPoint } from '../types'
+
+const points: GpxPoint[] = Array.from({ length: 11 }, (_, i) => ({ lat: 46 + i * 0.01, lon: 10, ele: 1000 + i * 50, time: Date.UTC(2026, 6, 14, 6, i * 10) }))
 
 // A stand-in font: every glyph 0.6 em wide, digits 0.72 em tall, no descenders.
 const sizeOf = (font: string) => Number(/(\d+)px/.exec(font)![1])
@@ -89,5 +92,31 @@ describe('hero content', () => {
 
   it('names a route figure after itself unless a label is typed', () => {
     expect(heroContent({ ...slide, heroFigure: 'days' }, source)).toEqual({ label: 'Dni', parts: { value: '3', unit: '' } })
+  })
+
+  it('keeps a typed number when a route comes later', () => {
+    const typed = { ...slide, heroValue: '7', heroUnit: 'dni' }
+    expect(heroFigure(typed, true)).toBe('custom')
+    expect(heroContent(typed, { ...source, route: seriesRoute(points, []) }).parts).toEqual({ value: '7', unit: 'dni' })
+  })
+
+  it('keeps a picked figure over a typed number', () => {
+    expect(heroFigure({ ...slide, heroValue: '7', heroFigure: 'gain' }, true)).toBe('gain')
+  })
+})
+
+describe('hero choices', () => {
+  const slide = { ...newSlide('summary'), summaryStyle: 'hero' as const }
+
+  it('offers every figure and the typed number with a route', () => {
+    expect(heroChoices(slide, true)).toEqual([...SUMMARY_FIGURES, 'custom'])
+  })
+
+  it('offers the typed number without a route', () => {
+    expect(heroChoices(slide, false)).toEqual(['custom'])
+  })
+
+  it('still shows a route figure once the route is gone, with the way out to a typed number', () => {
+    expect(heroChoices({ ...slide, heroFigure: 'distance' }, false)).toEqual(['distance', 'custom'])
   })
 })

@@ -16,8 +16,8 @@ import { markerText } from '../../utils/drawSlide'
 import { DEFAULT_FIGURES, DEFAULT_OVERLAYS, FIGURE_LABELS, SUMMARY_FIGURES, applyTargets, figuresFromStats, slideLabel, slideKind, slideNumbers, slidePlace, type ApplyChoice, type PlaceSource } from '../../utils/series'
 import { CROP_OPTIONS } from './cropOptions'
 import { RECEIPT_MAX_LINES } from '../../utils/receipt'
-import { heroFigure } from '../../utils/heroFigure'
-import type { FigureSize, HeroAlign, MiniMap, ReceiptFont, ReceiptLine, Slide, SummaryFigure, SummaryStyle } from '../../types'
+import { heroChoices, heroFigure } from '../../utils/heroFigure'
+import type { FigureSize, HeroAlign, MiniMap, ReceiptFont, ReceiptLine, Slide, SummaryStyle } from '../../types'
 import type { TKey } from '../../i18n'
 
 const MINI_MAP_OPTIONS: { value: MiniMap; label: TKey }[] = [
@@ -185,19 +185,15 @@ function HeroFields({ slide, index }: { slide: Slide; index: number }) {
   const updateSlide = useAppStore((s) => s.updateSlide)
   const { route } = useSlideScene()
   const figure = heroFigure(slide, !!route)
-  // Figures from the route are offered only with a route; the typed number always.
-  const choices: (SummaryFigure | 'custom')[] = route ? [...SUMMARY_FIGURES, 'custom'] : ['custom']
   const custom = figure === 'custom'
   return (
     <>
-      {route && (
-        <SelectField
-          label={t('thisSlideSection.heroFigure')}
-          value={figure}
-          options={choices.map((value) => ({ value, label: t(value === 'custom' ? 'thisSlideSection.heroCustom' : FIGURE_LABELS[value]) }))}
-          onChange={(heroFigure) => updateSlide(index, { heroFigure })}
-        />
-      )}
+      <SelectField
+        label={t('thisSlideSection.heroFigure')}
+        value={figure}
+        options={heroChoices(slide, !!route).map((value) => ({ value, label: t(value === 'custom' ? 'thisSlideSection.heroCustom' : FIGURE_LABELS[value]) }))}
+        onChange={(heroFigure) => updateSlide(index, { heroFigure })}
+      />
       {custom && (
         <>
           <TextField label={t('thisSlideSection.heroValue')} value={slide.heroValue ?? ''} placeholder={t('thisSlideSection.heroValuePlaceholder')} onChange={(heroValue) => updateSlide(index, { heroValue })} />

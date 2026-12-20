@@ -1,6 +1,6 @@
 import { drawText, wrapText } from './canvasText'
 import { canvasFont } from './fonts'
-import { DEFAULT_FIGURES, FIGURE_LABELS, figureParts, type FigureParts, type FigureSource } from './series'
+import { DEFAULT_FIGURES, FIGURE_LABELS, SUMMARY_FIGURES, figureParts, type FigureParts, type FigureSource } from './series'
 import type { HeroAlign, Slide, SummaryFigure } from '../types'
 import i18n from '../i18n'
 
@@ -123,9 +123,19 @@ export function heroLayout(input: HeroInput, fonts: HeroFonts, measure: Measure)
 }
 
 // A figure from the route, or the number typed in; without a route it is the typed one.
+// A number typed in stays when a route comes later, unless a figure was picked.
 export function heroFigure(slide: Slide, hasRoute: boolean): SummaryFigure | 'custom' {
   if (slide.heroFigure) return slide.heroFigure
+  if (slide.heroValue?.trim()) return 'custom'
   return hasRoute ? (slide.figures?.[0] ?? DEFAULT_FIGURES[0]) : 'custom'
+}
+
+// What the panel offers: every figure with a route; without one the typed number, and the figure in use so
+// a slide whose route is gone still shows it and can be switched.
+export function heroChoices(slide: Slide, hasRoute: boolean): (SummaryFigure | 'custom')[] {
+  if (hasRoute) return [...SUMMARY_FIGURES, 'custom']
+  const figure = heroFigure(slide, false)
+  return figure === 'custom' ? ['custom'] : [figure, 'custom']
 }
 
 export function heroContent(slide: Slide, source: FigureSource): { label: string; parts: FigureParts } {
