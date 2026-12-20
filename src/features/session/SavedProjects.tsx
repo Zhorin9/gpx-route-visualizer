@@ -5,8 +5,9 @@ import { formatBytes, formatDateTime } from '../../utils/format'
 import { ProjectFileError, type ProjectMeta } from './model'
 import { deleteProject, listProjects, openProject, openProjectFile } from './projects'
 import './session.css'
+import { pickerAccept } from '../../utils/fileAccept'
 
-const PROJECT_FILE_ACCEPT = '.json,.tripcard,application/json'
+const PROJECT_FILE_ACCEPT = pickerAccept('.json,.tripcard,application/json')
 
 // A project without photos still gets a print: the sheet's terrain with a route across it.
 function RoutePrint() {

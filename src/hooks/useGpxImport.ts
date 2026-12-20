@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '../store/useAppStore'
+import { pickerAccept } from '../utils/fileAccept'
 
-export const GPX_ACCEPT = '.gpx,application/gpx+xml'
+export const GPX_ACCEPT = pickerAccept('.gpx,application/gpx+xml')
 
 function isGpx(file: File): boolean {
   return file.name.toLowerCase().endsWith('.gpx') || file.type === 'application/gpx+xml'
