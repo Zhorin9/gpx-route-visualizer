@@ -138,9 +138,20 @@ export interface TextNode {
   uppercase?: boolean
   // How the lines of a multi-line text line up with each other; left when unset.
   align?: TextAlign
+  // `color` stays as the fallback when the photo is gone.
+  photoFill?: PhotoFill
 }
 
 export type TextAlign = 'left' | 'center' | 'right'
+
+export interface PhotoFill {
+  photoId: number
+  // 1: the photo just covers the text's box.
+  zoom: number
+  // Point of the photo (0–1) at the centre of the text's box.
+  x: number
+  y: number
+}
 
 export interface HardShadow {
   dx: number

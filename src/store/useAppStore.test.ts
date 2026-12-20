@@ -1518,3 +1518,21 @@ describe('camera clocks and pinned photos', () => {
     expect(doc.cameraClocks).toEqual({ 'X-T30': 2 * H })
   })
 })
+
+describe('photo fill', () => {
+  it('keeps a text photo fill when its photo leaves the pool', () => {
+    useAppStore.setState({ photos: [fakePhoto(1)] })
+    const id = get().addText()
+    get().updateText(id, { photoFill: { photoId: 1, zoom: 1, x: 0.5, y: 0.6 } })
+    get().removePhoto(1)
+    expect(get().photos).toHaveLength(0)
+    expect(get().texts.find((t) => t.id === id)?.photoFill?.photoId).toBe(1)
+  })
+
+  it('coalesces a crop drag into one undo step', () => {
+    const id = get().addText()
+    const before = get().past.length
+    for (const x of [0.4, 0.45, 0.5]) get().updateText(id, { photoFill: { photoId: 1, zoom: 1, x, y: 0.5 } })
+    expect(get().past.length).toBe(before + 1)
+  })
+})

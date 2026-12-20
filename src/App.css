@@ -3382,3 +3382,66 @@
   margin: var(--space-1) 0 0;
   padding-left: 1.2em;
 }
+
+.fill-crop {
+  position: relative;
+  width: 100%;
+  max-width: 260px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  background: var(--placeholder);
+  border: 1px solid var(--border);
+}
+
+.fill-crop:active {
+  cursor: grabbing;
+}
+
+.fill-crop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.fill-crop-frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--on-dark);
+  outline: 1px solid var(--frame-dim);
+  box-shadow: 0 0 0 999px var(--frame-dim);
+}
+
+.fill-crop-frame:focus-visible {
+  border-color: var(--accent);
+}
+
+.fill-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: var(--space-1);
+}
+
+.fill-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  background: var(--placeholder);
+  border: 1px solid var(--border);
+}
+
+.fill-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fill-photo.active {
+  border: 3px solid var(--accent);
+}

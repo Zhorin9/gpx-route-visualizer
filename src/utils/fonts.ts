@@ -97,6 +97,10 @@ export const FONT_CHOICES: { family: string; group: FontGroup }[] = [...FONTS]
 // A font the user added has no group of its own.
 export const fontGroup = (family: string): FontGroup => FONTS_BY_FAMILY.get(family)?.group ?? 'user'
 
+export function hasBold(family: string): boolean {
+  return fontWeight(family, true) > fontWeight(family, false)
+}
+
 export function fontWeight(family: string, bold = false): number {
   const def = FONTS_BY_FAMILY.get(family)
   if (!def) return bold ? 700 : 400
