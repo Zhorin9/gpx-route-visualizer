@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import CheckboxField from '../fields/CheckboxField'
+import SelectField from '../fields/SelectField'
 import SliderField from '../fields/SliderField'
 import TextField from '../fields/TextField'
 import Button from '../ui/Button'
@@ -15,7 +16,8 @@ import { markerText } from '../../utils/drawSlide'
 import { DEFAULT_FIGURES, DEFAULT_OVERLAYS, FIGURE_LABELS, SUMMARY_FIGURES, applyTargets, figuresFromStats, slideLabel, slideKind, slideNumbers, slidePlace, type ApplyChoice, type PlaceSource } from '../../utils/series'
 import { CROP_OPTIONS } from './cropOptions'
 import { RECEIPT_MAX_LINES } from '../../utils/receipt'
-import type { FigureSize, MiniMap, ReceiptFont, ReceiptLine, Slide, SummaryStyle } from '../../types'
+import { heroFigure } from '../../utils/heroFigure'
+import type { FigureSize, HeroAlign, MiniMap, ReceiptFont, ReceiptLine, Slide, SummaryFigure, SummaryStyle } from '../../types'
 import type { TKey } from '../../i18n'
 
 const MINI_MAP_OPTIONS: { value: MiniMap; label: TKey }[] = [
@@ -170,7 +172,55 @@ function firstIndexAtKm(cumKm: Float64Array, km: number): number {
 const STYLE_OPTIONS: { value: SummaryStyle; label: TKey }[] = [
   { value: 'figures', label: 'thisSlideSection.styleFigures' },
   { value: 'receipt', label: 'thisSlideSection.styleReceipt' },
+  { value: 'hero', label: 'thisSlideSection.styleHero' },
 ]
+
+const ALIGN_OPTIONS: { value: HeroAlign; label: TKey }[] = [
+  { value: 'center', label: 'thisSlideSection.alignCenter' },
+  { value: 'left', label: 'thisSlideSection.alignLeft' },
+]
+
+function HeroFields({ slide, index }: { slide: Slide; index: number }) {
+  const { t } = useTranslation()
+  const updateSlide = useAppStore((s) => s.updateSlide)
+  const { route } = useSlideScene()
+  const figure = heroFigure(slide, !!route)
+  // Figures from the route are offered only with a route; the typed number always.
+  const choices: (SummaryFigure | 'custom')[] = route ? [...SUMMARY_FIGURES, 'custom'] : ['custom']
+  const custom = figure === 'custom'
+  return (
+    <>
+      {route && (
+        <SelectField
+          label={t('thisSlideSection.heroFigure')}
+          value={figure}
+          options={choices.map((value) => ({ value, label: t(value === 'custom' ? 'thisSlideSection.heroCustom' : FIGURE_LABELS[value]) }))}
+          onChange={(heroFigure) => updateSlide(index, { heroFigure })}
+        />
+      )}
+      {custom && (
+        <>
+          <TextField label={t('thisSlideSection.heroValue')} value={slide.heroValue ?? ''} placeholder={t('thisSlideSection.heroValuePlaceholder')} onChange={(heroValue) => updateSlide(index, { heroValue })} />
+          <TextField label={t('thisSlideSection.heroUnit')} value={slide.heroUnit ?? ''} placeholder={t('thisSlideSection.heroUnitPlaceholder')} onChange={(heroUnit) => updateSlide(index, { heroUnit })} />
+        </>
+      )}
+      <TextField
+        label={t('thisSlideSection.heroLabel')}
+        value={slide.heroLabel ?? ''}
+        placeholder={custom ? t('thisSlideSection.heroLabelPlaceholder') : t(FIGURE_LABELS[figure])}
+        onChange={(heroLabel) => updateSlide(index, { heroLabel })}
+      />
+      <TextField label={t('thisSlideSection.heroCaption')} value={slide.heroCaption ?? ''} placeholder={t('thisSlideSection.heroCaptionPlaceholder')} onChange={(heroCaption) => updateSlide(index, { heroCaption })} />
+      <Segmented
+        label={t('thisSlideSection.heroAlign')}
+        showLabel
+        value={slide.heroAlign ?? 'center'}
+        options={ALIGN_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+        onChange={(heroAlign) => updateSlide(index, { heroAlign })}
+      />
+    </>
+  )
+}
 
 const RECEIPT_FONT_OPTIONS: { value: ReceiptFont; label: TKey }[] = [
   { value: 'mono', label: 'thisSlideSection.fontMono' },
@@ -225,7 +275,7 @@ function SummaryFields({ slide, index }: { slide: Slide; index: number }) {
   const fromStats = style === 'receipt' && !!slide.receiptFromStats
   // A receipt taken from the stats header has its numbers there, not in these checkboxes; a header with
   // no numbers in it falls back to them.
-  const ownFigures = !fromStats || !statsHaveFigures
+  const ownFigures = style !== 'hero' && (!fromStats || !statsHaveFigures)
   return (
     <>
       <Segmented
@@ -236,6 +286,7 @@ function SummaryFields({ slide, index }: { slide: Slide; index: number }) {
         onChange={(summaryStyle) => updateSlide(index, { summaryStyle })}
       />
       {style === 'receipt' && <ReceiptFields slide={slide} index={index} />}
+      {style === 'hero' && <HeroFields slide={slide} index={index} />}
       {fromStats && !statsHaveFigures && <p className="hint">{t('thisSlideSection.statsNoFigures')}</p>}
       {ownFigures && (
         <>

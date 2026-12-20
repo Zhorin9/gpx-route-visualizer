@@ -1,5 +1,7 @@
 import { detectClimbs, type Climb } from '../features/elevation-profile/model/climbs'
-import { windowMean } from '../core/data/smoothing'
+import { percentile, windowMean } from '../core/data/smoothing'
+import { distanceIn, distanceUnit, heightIn, heightUnit, speedUnit, type Units } from '../core/units'
+import { formatNumber } from './format'
 import { INK, PAPER, contrastRatio, toneOf } from './color'
 import { cumulativeDistanceKm, kmBetween, nearestIndex } from './gpx'
 import { layoutDef } from './layouts'
@@ -49,6 +51,62 @@ export function figuresFromStats(statKeys: readonly StatKey[]): SummaryFigure[] 
   })
 }
 
+// What a figure is computed from: the route and the numbers of the whole track.
+export interface FigureSource {
+  route: SeriesRoute | null
+  units: Units
+  movingMs: number | null
+  durationMs: number | null
+  gainM: number | null
+  days: number
+}
+
+// A figure split into its number and its unit, so the unit can be drawn smaller; unit is '' when it has none.
+export interface FigureParts {
+  value: string
+  unit: string
+}
+
+const NONE: FigureParts = { value: '—', unit: '' }
+
+function durationParts(ms: number | null): FigureParts {
+  if (!ms || ms <= 0) return NONE
+  const minutes = Math.round(ms / 60000)
+  const h = Math.floor(minutes / 60)
+  return { value: h > 0 ? `${h} h ${minutes % 60}` : String(minutes), unit: 'min' }
+}
+
+export function figureParts(figure: SummaryFigure, source: FigureSource): FigureParts {
+  const { route, units } = source
+  if (!route && figure !== 'days') return NONE
+  switch (figure) {
+    case 'distance':
+      return { value: formatNumber(distanceIn(route!.totalKm, units), 0), unit: distanceUnit(units) }
+    case 'moving':
+      return durationParts(source.movingMs)
+    case 'duration':
+      return durationParts(source.durationMs)
+    case 'gain':
+      return source.gainM != null && route!.hasElevation ? { value: `+${formatNumber(Math.round(heightIn(source.gainM, units)))}`, unit: heightUnit(units) } : NONE
+    case 'avgSpeed':
+      return source.movingMs ? { value: formatNumber(distanceIn(route!.totalKm / (source.movingMs / 3_600_000), units), 1), unit: speedUnit(units) } : NONE
+    case 'highest':
+      return route!.hasElevation ? { value: formatNumber(Math.round(heightIn(percentile(route!.ele, 100), units))), unit: heightUnit(units) } : NONE
+    case 'climb':
+      return route!.hardestClimb ? { value: formatNumber(route!.hardestClimb.avgGrade, 1), unit: '%' } : NONE
+    case 'days':
+      return { value: String(Math.max(1, source.days)), unit: '' }
+  }
+}
+
+// The one-line form the figures and the receipt show: "18 km", "2 h 17 min", "6,2%".
+export function joinParts({ value, unit }: FigureParts): string {
+  if (!unit) return value
+  return unit === '%' ? `${value}${unit}` : `${value} ${unit}`
+}
+
+export const figureValue = (figure: SummaryFigure, source: FigureSource): string => joinParts(figureParts(figure, source))
+
 export const slideKind = (slide: Slide): SlideKind => slide.kind ?? 'photos'
 
 export function slideLabel(slide: Slide, index: number, mode: ProjectMode | null): string {
@@ -73,7 +131,6 @@ export const roomForSlide = (slides: Slide[]) => exportedSlides(slides).length <
 export function kindBlocker(kind: SlideKind, route: SeriesRoute | null): string | null {
   if (kind === 'profile' && !route) return i18n.t('series.addGpx')
   if (kind === 'profile' && !route?.hasElevation) return i18n.t('series.addGpxElevation')
-  if (kind === 'summary' && !route) return i18n.t('series.addGpx')
   return null
 }
 
@@ -211,7 +268,9 @@ export function seriesWarnings(slides: Slide[], photos: Map<number, Photo>, poin
     const n = numbers[i]
     if (i === 0 || n == null) return []
     const kind = slideKind(slide)
-    if (kind !== 'photos') return points ? [] : [i18n.t(kind === 'profile' ? 'series.profileNoRoute' : 'series.summaryNoRoute', { n })]
+    // Without a route a hero summary shows the number typed in.
+    const typedHero = kind === 'summary' && slide.summaryStyle === 'hero' && (slide.heroFigure ?? 'custom') === 'custom'
+    if (kind !== 'photos') return points || typedHero ? [] : [i18n.t(kind === 'profile' ? 'series.profileNoRoute' : 'series.summaryNoRoute', { n })]
     const out: string[] = []
     if (Object.keys(slide.slots).length < layoutDef(slide.layoutKey).cells.length) out.push(i18n.t('series.emptySlot', { n }))
     const overlays = slide.overlays ?? DEFAULT_OVERLAYS

@@ -9,7 +9,7 @@ import type { LayoutKey, Photo, ProjectMode, Slide, SlideKind, SummaryFigure, Su
 // touches the look (colours, fonts, frames), which is the style templates' job, and it never touches the
 // first slide, the editor's own frame with the title: the beats are the slides that follow it.
 
-export type StoryTemplateId = 'activity' | 'trip' | 'short' | 'photos'
+export type StoryTemplateId = 'activity' | 'trip' | 'number' | 'short' | 'photos'
 
 // chronological: the photos between the first and the last; last: the latest photo alone; none: a data slide.
 export type BeatPhotos = 'chronological' | 'last' | 'none'
@@ -52,6 +52,16 @@ export const STORY_TEMPLATES: StoryTemplate[] = [
     beats: [
       { kind: 'photos', photos: 'chronological', repeat: { min: 1, max: 16 }, byDay: true },
       { kind: 'summary', photos: 'none', figures: ['distance', 'days', 'gain'], question: 'story.question' },
+      { kind: 'photos', photos: 'last' },
+    ],
+  },
+  {
+    id: 'number',
+    label: 'story.number',
+    hint: 'story.numberHint',
+    beats: [
+      { kind: 'summary', photos: 'none', figures: ['distance', 'gain', 'moving'], summaryStyle: 'hero' },
+      { kind: 'photos', photos: 'chronological', repeat: { min: 1, max: 17 } },
       { kind: 'photos', photos: 'last' },
     ],
   },
@@ -202,7 +212,7 @@ export function planStory(template: StoryTemplate, input: StoryInput): StoryPlan
   }
 
   // Data beats without a route are left out rather than made empty; the last photo is taken before the rest.
-  const beats = template.beats.filter((beat) => beat.kind === 'photos' || !kindBlocker(beat.kind, input.route))
+  const beats = template.beats.filter((beat) => beat.kind === 'photos' || (input.route && !kindBlocker(beat.kind, input.route)))
   const wantsLast = beats.some((b) => b.photos === 'last')
   const last = wantsLast && pool.length ? pool[pool.length - 1] : null
   const middle = last ? pool.slice(0, -1) : pool

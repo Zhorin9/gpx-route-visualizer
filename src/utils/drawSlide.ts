@@ -1,15 +1,16 @@
 import type { Box } from './geometry'
 import { INK, PAPER, toneOf } from './color'
-import { formatDuration, formatNumber } from './format'
+import { formatNumber } from './format'
 import { canvasFont } from './fonts'
 import { drawText, wrapText } from './canvasText'
 import { fitMercator, projectWithFit } from './gpx'
 import { coverLayout } from './image'
 import { percentile } from '../core/data/smoothing'
-import { distanceIn, distanceUnit, formatDistance, formatGain, formatHeight, formatSpeed, type Units } from '../core/units'
-import { DEFAULT_BACKGROUND, DEFAULT_FIGURES, FIGURE_LABELS, figuresFromStats, slideKind, type SeriesRoute } from './series'
-import { RECEIPT_MAX_LINES, RECEIPT_MONO, drawReceipt, receiptInk, type ReceiptContent } from './receipt'
-import type { FigureSize, Photo, Slide, SlideLook, StatKey, SummaryFigure } from '../types'
+import { distanceIn, distanceUnit, formatDistance, formatGain, formatHeight, type Units } from '../core/units'
+import { DEFAULT_BACKGROUND, DEFAULT_FIGURES, FIGURE_LABELS, figureValue, figuresFromStats, slideKind, type SeriesRoute } from './series'
+import { drawHero, heroFigure } from './heroFigure'
+import { RECEIPT_MAX_LINES, RECEIPT_MONO, drawReceipt, receiptInk, seedDigits, type ReceiptContent } from './receipt'
+import type { FigureSize, Photo, Slide, SlideLook, StatKey } from '../types'
 import i18n from '../i18n'
 
 // Instagram's own interface covers about this much of the top and bottom of a post.
@@ -20,6 +21,8 @@ export interface SlideScene {
   w: number
   h: number
   look: SlideLook
+  // The project's body-text font; the look's own font is the heading one.
+  textFont: string
   route: SeriesRoute | null
   units: Units
   movingMs: number | null
@@ -148,34 +151,11 @@ function drawProfile(ctx: CanvasRenderingContext2D, slide: Slide, scene: SlideSc
   text(ctx, formatDistance(route.totalKm, scene.units, 0), chart.x + chart.w, chart.y + chart.h + u * 0.012, small, ink, 'right', 'top')
 }
 
-function figureValue(figure: SummaryFigure, scene: SlideScene): string {
-  const route = scene.route!
-  const { units } = scene
-  switch (figure) {
-    case 'distance':
-      return formatDistance(route.totalKm, units, 0)
-    case 'moving':
-      return scene.movingMs ? formatDuration(scene.movingMs) : '—'
-    case 'duration':
-      return scene.durationMs ? formatDuration(scene.durationMs) : '—'
-    case 'gain':
-      return scene.gainM != null && route.hasElevation ? formatGain(scene.gainM, units) : '—'
-    case 'avgSpeed':
-      return scene.movingMs ? formatSpeed(route.totalKm / (scene.movingMs / 3_600_000), units) : '—'
-    case 'highest':
-      return route.hasElevation ? formatHeight(percentile(route.ele, 100), units) : '—'
-    case 'climb':
-      return route.hardestClimb ? `${formatNumber(route.hardestClimb.avgGrade, 1)}%` : '—'
-    case 'days':
-      return String(Math.max(1, scene.days))
-  }
-}
-
 // Value heights in fractions of the shorter side.
 const FIGURE_SIZES: Record<FigureSize, number> = { small: 0.065, medium: 0.09, large: 0.12 }
 
 // The receipt's paper takes this much of the frame's width.
-const RECEIPT_WIDTH = 0.62
+const RECEIPT_WIDTH = 0.76
 
 function receiptContent(slide: Slide, scene: SlideScene): ReceiptContent {
   // A stats header with no numbers in it (only the day, or every chip hidden) falls back to the slide's own.
@@ -186,15 +166,18 @@ function receiptContent(slide: Slide, scene: SlideScene): ReceiptContent {
     ...figures.map((figure) => ({ label: i18n.t(FIGURE_LABELS[figure]).toUpperCase(), value: figureValue(figure, scene) })),
     ...own.map((line) => ({ label: line.label.toUpperCase(), value: line.value })),
   ]
+  // From the route, not the edited heading: the code doesn't change while the heading is typed.
+  const seed = scene.receiptHead || 'receipt'
   return {
     title: i18n.t('receipt.title'),
     head: slide.receiptHead?.trim() || scene.receiptHead,
+    number: i18n.t('receipt.number', { n: seedDigits(seed, 4) }),
+    till: i18n.t('receipt.till'),
     rows,
     total: slide.receiptTotal?.trim() || i18n.t('receipt.totalDefault'),
     totalLabel: i18n.t('receipt.sum'),
     thanks: i18n.t('receipt.thanks'),
-    // From the route, not the edited heading: the code doesn't change while the heading is typed.
-    seed: scene.receiptHead || 'receipt',
+    seed,
   }
 }
 
@@ -202,7 +185,9 @@ function drawSummary(ctx: CanvasRenderingContext2D, slide: Slide, scene: SlideSc
   const { w, h, look } = scene
   const u = unit(scene)
   const pad = u * 0.08
-  if (!scene.route) return noRoute(ctx, scene, ink)
+  const hero = slide.summaryStyle === 'hero'
+  // A number typed in needs no route; a figure from the route does.
+  if (!scene.route && !(hero && heroFigure(slide, false) === 'custom')) return noRoute(ctx, scene, ink)
 
   const question = slide.question?.trim()
   const lh = u * 0.055
@@ -211,6 +196,11 @@ function drawSummary(ctx: CanvasRenderingContext2D, slide: Slide, scene: SlideSc
   const questionTop = h * (1 - SAFE_BAND) - pad * 0.6 - lines.length * lh
   const top = h * SAFE_BAND + pad
   const bottom = lines.length ? questionTop - u * 0.08 : h * (1 - SAFE_BAND) - pad
+
+  if (hero) {
+    drawHero(ctx, slide, scene, { w, top, bottom }, { headFont: look.font, textFont: scene.textFont, ink, unit: u, pad })
+    return questionBlock(ctx, lines, questionTop, scene, ink)
+  }
 
   if (slide.summaryStyle === 'receipt') {
     const pw = w * RECEIPT_WIDTH

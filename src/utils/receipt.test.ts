@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { INK } from './color'
-import { barcodeWidths, receiptInk, receiptLayout } from './receipt'
+import { barcodeWidths, receiptInk, receiptLayout, seedDigits } from './receipt'
 
 describe('receipt layout', () => {
   it('stacks the lines top to bottom, with the items in order', () => {
     const lay = receiptLayout(3, 10_000, 40, 10)
-    const order = [lay.title, lay.head, lay.rule, ...lay.items, lay.total, lay.barcode, lay.thanks]
+    const order = [lay.title, lay.head, lay.meta, lay.rule, ...lay.items, lay.total, lay.totalRule, lay.barcode, lay.barcode + lay.barcodeH, lay.digits, lay.thanks]
     expect(order).toEqual([...order].sort((a, b) => a - b))
     expect(lay.items).toHaveLength(3)
     expect(lay.height).toBeGreaterThan(lay.thanks)
@@ -53,5 +53,13 @@ describe('receipt barcode', () => {
     const widths = barcodeWidths('x', 25)
     expect(widths).toHaveLength(25)
     expect(widths.every((w) => w >= 1 && w <= 3)).toBe(true)
+  })
+})
+
+describe('receipt digits', () => {
+  it('gives the asked number of digits, the same for the same name', () => {
+    expect(seedDigits('Dolomity', 13)).toMatch(/^\d{13}$/)
+    expect(seedDigits('Dolomity', 4)).toBe(seedDigits('Dolomity', 4))
+    expect(seedDigits('Dolomity', 13)).not.toBe(seedDigits('Alpy', 13))
   })
 })
