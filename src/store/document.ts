@@ -51,6 +51,7 @@ export const INITIAL_DOCUMENT: DocumentState = {
   arrows: [],
   markers: [],
   chatStickers: [],
+  boardingPasses: [],
   sections: [],
   layerOrder: [],
   cameraClocks: {},

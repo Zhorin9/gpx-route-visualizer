@@ -145,3 +145,13 @@ describe('project file', () => {
     expect(projectFileName('  ')).toBe('tripcard.tripcard.json')
   })
 })
+
+describe('boarding passes in a saved project', () => {
+  it('come back with the project, and an older project without any reads as none', () => {
+    const pass = { id: 1, x: 0, y: 0, width: 820, rotation: -2.5, partId: 3, variant: 'plane' as const, fields: { from: '', to: '', fromCode: 'KRK', toCode: 'KEF', date: '', distance: '', passenger: '', seat: '12A', gate: '', klass: '', boarding: '' }, stamp: true, color: null }
+    const record = projectRecord({ ...INITIAL_DOCUMENT, boardingPasses: [pass], photos: [], activeSlide: 0, trackCache: {} }, 'p', 'Trip', 1)
+    expect(restoredDocument(JSON.parse(JSON.stringify(record))).boardingPasses).toEqual([pass])
+    const { boardingPasses: _gone, ...older } = record.doc
+    expect(restoredDocument({ ...record, doc: older as typeof record.doc }).boardingPasses).toEqual([])
+  })
+})

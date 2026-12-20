@@ -196,6 +196,17 @@ describe('planned trip on the route', () => {
     expect(get().routeSource).toBeNull()
   })
 
+  it('keeps a boarding pass on its leg when the leg gets a new end', async () => {
+    await get().setJourney(flight, 'add')
+    get().addBoardingPass()
+    const before = selectRouteParts(get())[0].id
+    const ankara = stop(4, 'Ankara', { lat: 39.93, lon: 32.86 })
+    await get().setJourney({ stops: [gdansk, ankara], legs: [{ mode: 'plane' }] }, 'edit')
+    const parts = selectRouteParts(get())
+    expect(parts[0].id).not.toBe(before)
+    expect(get().boardingPasses[0].partId).toBe(parts[0].id)
+  })
+
   it('keeps an unchanged leg, builds a new one and merges legs when the middle stop goes', async () => {
     const warsaw = stop(3, 'Warszawa', { lat: 52.23, lon: 21.01 })
     await get().setJourney({ stops: [gdansk, warsaw], legs: [{ mode: 'car', line: 'straight' }] }, 'add')
