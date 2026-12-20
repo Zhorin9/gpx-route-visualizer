@@ -59,12 +59,17 @@
 .add-key-icon {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 26px;
+  width: calc(30px * var(--key-scale));
+  height: calc(26px * var(--key-scale));
   color: var(--family, var(--text));
   background: var(--family-tint, color-mix(in srgb, var(--family, var(--text)) 18%, var(--panel-bg)));
   border-radius: var(--radius-sm);
   transition: background var(--transition);
+}
+
+.add-key-icon svg {
+  width: calc(16px * var(--key-scale));
+  height: calc(16px * var(--key-scale));
 }
 
 .add-key:hover:not(:disabled) .add-key-icon {
@@ -172,8 +177,8 @@
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: calc(24px * var(--key-scale));
+  height: calc(24px * var(--key-scale));
   color: var(--family, var(--text));
   background: var(--family-tint, color-mix(in srgb, var(--family, var(--text)) 18%, var(--panel-bg)));
   border: 1px solid color-mix(in srgb, var(--family, var(--text)) 35%, transparent);
@@ -181,8 +186,8 @@
 }
 
 .legend-row .legend-key svg {
-  width: 15px;
-  height: 15px;
+  width: calc(15px * var(--key-scale));
+  height: calc(15px * var(--key-scale));
 }
 
 .legend-row.active .legend-key {
@@ -191,12 +196,12 @@
 }
 
 .legend-letter {
-  font-size: 16px;
+  font-size: calc(16px * var(--key-scale));
   line-height: 1;
 }
 
 .legend-route {
-  width: 16px;
+  width: calc(16px * var(--key-scale));
   height: 3px;
   background: var(--route);
   border-radius: 2px;
