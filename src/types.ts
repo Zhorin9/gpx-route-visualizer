@@ -2,6 +2,7 @@ import type { IconFinish, IconId } from './components/place/icons'
 import type { StickerSettings } from './utils/sticker'
 import type { PhotoLook } from './utils/photoLook'
 import type { MapStickerLookFields } from './features/map-sticker/model'
+import type { Scenery, SceneryText } from './features/scenery/types'
 import type { ReactNode } from 'react'
 import type { Units } from './core/units'
 import type { TKey } from './i18n'
@@ -10,6 +11,8 @@ export interface GpxPoint {
   lat: number
   lon: number
   ele: number
+  // The file gave no height here and `ele` is a stand-in 0; absent where the height is real.
+  noEle?: true
   // Epoch ms, parsed once on import.
   time: number | null
   // Heart rate in bpm, from the Garmin/Strava track point extension; absent when not recorded.
@@ -257,6 +260,8 @@ export interface RouteStyle {
   glowEnabled: boolean
   glowWidth: number
   glowBlur: number
+  // The colour last picked on purpose (a style, a photo's theme, by hand); the automatic contrast doesn't change it.
+  styleColor?: string
   // null = the line's own colour.
   glowColor: string | null
   glowOpacity: number
@@ -528,6 +533,10 @@ export interface Slide {
   ownLook?: SlideLook
   // Profile: the steepest climb drawn over the line.
   climb?: boolean
+  // Profile: a chart, or the route as mountains in a look of the slide's own.
+  profileStyle?: 'chart' | 'scenery'
+  scenery?: Partial<Scenery>
+  sceneryText?: SceneryText
   // Summary: the figures shown and the question to the audience.
   figures?: SummaryFigure[]
   figureSize?: FigureSize
@@ -600,8 +609,8 @@ export interface GradientStyle {
 export type BackgroundPattern = 'none' | 'grid' | 'contours'
 
 // transparent: nothing behind the photos (a PNG to lay over a photo in Instagram);
-// color / gradient / map: the whole frame is filled, so the file can also be a JPG.
-export type BackgroundKind = 'transparent' | 'color' | 'gradient' | 'map'
+// color / gradient / map / scenery: the whole frame is filled, so the file can also be a JPG.
+export type BackgroundKind = 'transparent' | 'color' | 'gradient' | 'map' | 'scenery'
 
 export interface CollageStyle {
   gap: number
@@ -613,10 +622,12 @@ export interface CollageStyle {
   autoContrast: boolean
   frame: FrameStyle
   fit: 'cover' | 'contain'
+  // The route as mountains (kind scenery); absent until first picked.
+  scenery?: Partial<Scenery>
 }
 
-// Background a photo slide can have instead of the project's; a map stays shared, so it's not an option here.
-export type SlideBgKind = Exclude<BackgroundKind, 'map'>
+// Background a photo slide can have instead of the project's; a map and the mountains stay shared, so they're not an option here.
+export type SlideBgKind = Exclude<BackgroundKind, 'map' | 'scenery'>
 
 export interface SlideBackgroundOverride {
   bgKind: SlideBgKind

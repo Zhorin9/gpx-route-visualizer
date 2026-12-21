@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import useElementSize from '../hooks/useElementSize'
 import useMediaQuery, { PHONE_QUERY } from '../hooks/useMediaQuery'
 import useGpxImport, { GPX_ACCEPT } from '../hooks/useGpxImport'
-import { useActiveSlide, useHasPhotos, useHasRoute, useManualFlags, usePhotoBackground, useRibbon } from '../store/selectors'
+import { useActiveSlide, useHasPhotos, useHasRoute, useManualFlags, usePhotoBackground, useRibbon, sceneryHidesRoute } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS, FORMAT_ORDER } from '../core/formats/registry'
 import { gradientPresetName } from '../utils/gradients'
@@ -69,6 +69,7 @@ function CanvasToolbar() {
   const { t } = useTranslation()
   const hasWorkspace = useAppStore((s) => workspaceFor(s) != null)
   const hasRoute = useHasRoute()
+  const routeHidden = useAppStore(sceneryHidesRoute)
   const collage = useAppStore((s) => s.mode === 'collage')
   const aspectKey = useAppStore((s) => s.aspectKey)
   const routeEditable = useAppStore((s) => s.routeEditable)
@@ -112,7 +113,7 @@ function CanvasToolbar() {
           variant="ghost"
           icon={<IconMove />}
           pressed={routeEditable}
-          disabled={!hasRoute}
+          disabled={!hasRoute || routeHidden}
           onClick={() => setRouteEditable(!routeEditable)}
           title={t('canvasArea.editRouteTitle')}
         >
@@ -172,7 +173,9 @@ function useFrameSummary() {
         : t('canvasArea.bgGradientCustom')
       : collage.bgKind === 'color'
         ? t('canvasArea.bgColor', { color: collage.bgColor.toUpperCase() })
-        : t('canvasArea.bgTransparent')
+        : collage.bgKind === 'scenery'
+          ? t('canvasArea.bgScenery')
+          : t('canvasArea.bgTransparent')
 
   return `${mode} · ${t('canvasArea.background', { background })}${own} · ${w}×${h} px`
 }

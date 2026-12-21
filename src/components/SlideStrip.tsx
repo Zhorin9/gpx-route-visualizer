@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconChevron, IconMore, IconPlus } from './icons'
-import { useActiveSlide } from '../store/selectors'
+import { sceneryHidesRoute, useActiveSlide } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import useDismiss from '../hooks/useDismiss'
 import { FORMATS } from '../core/formats/registry'
-import { layoutDef } from '../utils/layouts'
+import { layoutDef, showsBareBackground } from '../utils/layouts'
+import SlideBackdrop from './SlideBackdrop'
 import LayoutCells from './LayoutCells'
 import StoryTemplatesDialog from './StoryTemplatesDialog'
 import { drawDataSlide } from '../utils/drawSlide'
 import { LIMIT_MESSAGE, kindBlocker, roomForSlide, slideKind, slideLabel, slideNumbers } from '../utils/series'
 import useSlideScene from '../hooks/useSlideScene'
-import type { Slide, SlideKind } from '../types'
+import type { AddedSlide } from '../store/types'
+import type { Slide } from '../types'
 import type { TKey } from '../i18n'
 import './SlideStrip.css'
 
@@ -20,10 +22,11 @@ const RAIL_THUMB_W = 64
 const SLIDE_DRAG_TYPE = 'application/x-slide'
 const HINT_SEEN_KEY = 'gpx.slideStripHint'
 
-const ADD_KINDS: { kind: SlideKind | 'collage'; label: TKey }[] = [
+const ADD_KINDS: { kind: AddedSlide; label: TKey }[] = [
   { kind: 'photos', label: 'slideStrip.emptyPhoto' },
   { kind: 'collage', label: 'slideStrip.collage' },
   { kind: 'profile', label: 'slideStrip.profile' },
+  { kind: 'scenery', label: 'scenery.label' },
   { kind: 'summary', label: 'slideStrip.summary' },
 ]
 
@@ -40,9 +43,15 @@ function DataThumb({ slide, width, height }: { slide: Slide; width: number; heig
   return <canvas ref={ref} width={width} height={height} />
 }
 
-function PhotoThumb({ slide, width, height }: { slide: Slide; width: number; height: number }) {
+function PhotoThumb({ slide, index, width, height }: { slide: Slide; index: number; width: number; height: number }) {
+  const bare = useAppStore((s) => showsBareBackground(s, index))
   const photos = useAppStore((s) => s.photos)
-  return <LayoutCells def={layoutDef(slide.layoutKey)} slide={slide} photos={new Map(photos.map((p) => [p.id, p]))} width={width} height={height} margin={0} />
+  return (
+    <>
+      <SlideBackdrop index={index} />
+      {!bare && <LayoutCells def={layoutDef(slide.layoutKey)} slide={slide} photos={new Map(photos.map((p) => [p.id, p]))} width={width} height={height} margin={0} />}
+    </>
+  )
 }
 
 function SlideMenu({ index, count, at, onClose }: { index: number; count: number; at: CSSProperties; onClose: () => void }) {
@@ -120,7 +129,7 @@ function AddMenu({ at, onClose, onStory }: { at: CSSProperties; onClose: () => v
         }}
       />
       {ADD_KINDS.map(({ kind, label }) => {
-        const blocker = kind === 'collage' ? null : kindBlocker(kind, route)
+        const blocker = kind === 'collage' ? null : kindBlocker(kind === 'scenery' ? 'profile' : kind, route)
         return (
           <button
             key={kind}
@@ -164,11 +173,14 @@ export default function SlideStrip({ vertical }: { vertical: boolean }) {
   const moveSlide = useAppStore((s) => s.moveSlide)
   const showToast = useAppStore((s) => s.showToast)
   const activeSlide = useActiveSlide()
+  // Mountains in the map's place: the first slide is called what it shows.
+  const mountains = useAppStore(sceneryHidesRoute)
   const { t } = useTranslation()
   const [menu, setMenu] = useState<{ of: number | 'add'; at: CSSProperties } | null>(null)
   const [dropAt, setDropAt] = useState<number | null>(null)
   const [railHidden, setRailHidden] = useState(false)
   const [storyOpen, setStoryOpen] = useState(false)
+  const labelOf = (slide: Slide, index: number) => (index === 0 && mountains ? t('scenery.label') : slideLabel(slide, index, mode))
   const closeMenu = useCallback(() => setMenu(null), [])
   useFirstUseHint(slides.length)
   // Menus open beside the rail or above the strip, on the page: the scrolling strip would cut them off.
@@ -250,14 +262,14 @@ export default function SlideStrip({ vertical }: { vertical: boolean }) {
                 type="button"
                 className="slide-thumb-body"
                 aria-pressed={index === activeSlide}
-                aria-label={`${n == null ? t('slideStrip.skippedSlide') : t('slideStrip.slide', { n })}: ${slideLabel(slide, index, mode)}`}
+                aria-label={`${n == null ? t('slideStrip.skippedSlide') : t('slideStrip.slide', { n })}: ${labelOf(slide, index)}`}
                 onClick={() => setActiveSlide(index)}
               >
                 <span className="slide-thumb-frame" style={thumb}>
-                  {slideKind(slide) === 'photos' ? <PhotoThumb slide={slide} {...thumb} /> : <DataThumb slide={slide} {...thumb} />}
+                  {slideKind(slide) === 'photos' ? <PhotoThumb slide={slide} index={index} {...thumb} /> : <DataThumb slide={slide} {...thumb} />}
                   <span className="slide-thumb-number">{n ?? '—'}</span>
                 </span>
-                <span className="slide-thumb-label">{slideLabel(slide, index, mode)}</span>
+                <span className="slide-thumb-label">{labelOf(slide, index)}</span>
               </button>
               <button type="button" className="slide-thumb-more" aria-label={t('slideStrip.more', { n: index + 1 })} aria-haspopup="menu" aria-expanded={menu?.of === index} onClick={(e) => toggleMenu(index, e.currentTarget)}>
                 <IconMore width={14} height={14} />

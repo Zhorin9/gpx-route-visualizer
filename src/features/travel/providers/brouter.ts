@@ -37,6 +37,7 @@ export function parseBRouter(answer: BRouterAnswer, start: number): GpxPoint[] {
     lat,
     lon,
     ele: ele ?? 0,
+    ...(ele == null ? { noEle: true as const } : null),
     time: times?.[i] != null ? start + times[i] * 1000 : null,
   }))
 }

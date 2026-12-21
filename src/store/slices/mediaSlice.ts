@@ -10,6 +10,7 @@ import { matchMissing } from '../../features/session/model'
 import { CAROUSEL_SLIDES, DEFAULT_SLOT_CROP, MAX_SLIDES, MIN_CAROUSEL_SLIDES, makeText, makeWaypoint, nextId } from '../defaults'
 import { styledWaypoint } from '../newElementLook'
 import type { CarouselKind, CollageStyle, Photo, Slide, SlideCollageOverride } from '../../types'
+import { sceneryGround } from '../../features/scenery/model/colors'
 import type { AppState, MediaSlice, SliceContext } from '../types'
 import { clamp } from '../../utils/math'
 import { rotate } from '../../utils/geometry'
@@ -49,9 +50,12 @@ export async function readPhotoFiles(files: File[]): Promise<{ loaded: LoadedPho
   return { loaded, failed }
 }
 
-// null for backgrounds other than a colour or gradient.
+// null for backgrounds that are no colour of their own (nothing, a map).
 export const collageTone = (c: CollageStyle): Tone | null =>
-  c.bgKind === 'gradient' ? toneOf(mixHex(c.gradient.from, c.gradient.to)) : c.bgKind === 'color' ? toneOf(c.bgColor) : null
+  c.bgKind === 'gradient' ? toneOf(mixHex(c.gradient.from, c.gradient.to)) : c.bgKind === 'color' ? toneOf(c.bgColor) : c.bgKind === 'scenery' ? toneOf(sceneryGround(c)) : null
+
+// A map or a see-through card has no tone here, so the ground is told from the ink chosen for it.
+const toneReadBy = (ink: string): Tone => (toneOf(ink) === 'dark' ? 'light' : 'dark')
 
 // With auto contrast, text and route flip to dark or light when the background does. Over photos
 // the background isn't what the text sits on, so the colours are left alone.
@@ -87,7 +91,8 @@ function patchOverride(slide: Slide, update: (o: SlideCollageOverride) => SlideC
 // The project's current value of one part, as a slide's exception copies it when switched on.
 function copyPart(collage: CollageStyle, part: keyof SlideCollageOverride): SlideCollageOverride {
   if (part === 'background') {
-    return { background: { bgKind: collage.bgKind === 'map' ? 'color' : collage.bgKind, bgColor: collage.bgColor, gradient: { ...collage.gradient } } }
+    const { bgKind } = collage
+    return { background: { bgKind: bgKind === 'map' || bgKind === 'scenery' ? 'color' : bgKind, bgColor: bgKind === 'scenery' ? sceneryGround(collage) : collage.bgColor, gradient: { ...collage.gradient } } }
   }
   if (part === 'frame') return { frame: { ...collage.frame } }
   return { spacing: { gap: collage.gap, margin: collage.margin } }
@@ -340,10 +345,10 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
     updateFrame: (patch) =>
       commit(`frame:${Object.keys(patch).join()}`, (s) => ({ collage: { ...s.collage, frame: { ...s.collage.frame, ...patch } } })),
 
-    updateBackground: ({ gradient, ...patch }) =>
+    updateBackground: ({ gradient, scenery, ...patch }) =>
       commit('collage:background', (s) => {
-        const collage = { ...s.collage, ...patch, gradient: { ...s.collage.gradient, ...gradient } }
-        return withContrast(s, collage, collageTone(s.collage), collageTone(collage))
+        const collage = { ...s.collage, ...patch, gradient: { ...s.collage.gradient, ...gradient }, ...(scenery && { scenery: { ...s.collage.scenery, ...scenery } }) }
+        return withContrast(s, collage, collageTone(s.collage) ?? toneReadBy(s.statsStyle.color), collageTone(collage))
       }),
 
     setSlideOverride: (index, part, on) => {

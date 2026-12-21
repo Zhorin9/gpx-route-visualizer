@@ -13,7 +13,8 @@ import useSlideScene from '../../hooks/useSlideScene'
 import { useActiveSlide } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { markerText } from '../../utils/drawSlide'
-import { DEFAULT_FIGURES, DEFAULT_OVERLAYS, FIGURE_LABELS, SUMMARY_FIGURES, applyTargets, figuresFromStats, slideLabel, slideKind, slideNumbers, slidePlace, type ApplyChoice, type PlaceSource } from '../../utils/series'
+import { DEFAULT_FIGURES, DEFAULT_OVERLAYS, FIGURE_LABELS, SUMMARY_FIGURES, applyTargets, figuresFromStats, isMountainSlide, slideLabel, slideKind, slideNumbers, slidePlace, type ApplyChoice, type PlaceSource } from '../../utils/series'
+import { MountainSlideFields } from '../../features/scenery/panel/SlidePanels'
 import { CROP_OPTIONS } from './cropOptions'
 import { RECEIPT_MAX_LINES } from '../../utils/receipt'
 import { heroChoices, heroFigure } from '../../utils/heroFigure'
@@ -312,6 +313,11 @@ function SummaryFields({ slide, index }: { slide: Slide; index: number }) {
   )
 }
 
+const PROFILE_OPTIONS: { value: NonNullable<Slide['profileStyle']>; label: TKey }[] = [
+  { value: 'chart', label: 'scenery.chart' },
+  { value: 'scenery', label: 'scenery.label' },
+]
+
 export default function ThisSlideSection() {
   const { t } = useTranslation()
   const index = useActiveSlide()
@@ -322,6 +328,7 @@ export default function ThisSlideSection() {
   const { route } = useSlideScene()
   const slide = slides[index]
   const kind = slideKind(slide)
+  const mountains = isMountainSlide(slide)
   const n = slideNumbers(slides)[index]
   const total = slideNumbers(slides).filter((x) => x != null).length
 
@@ -330,12 +337,25 @@ export default function ThisSlideSection() {
       {kind === 'photos' && <PhotoSlideFields slide={slide} index={index} />}
       {kind === 'profile' && (
         <>
-          <CheckboxField label={t('thisSlideSection.highlightClimb')} checked={slide.climb !== false} onChange={(climb) => updateSlide(index, { climb })} />
-          {route?.hardestClimb == null && <p className="hint">{t('thisSlideSection.noClimb')}</p>}
+          <Segmented
+            label={t('scenery.show')}
+            showLabel
+            value={slide.profileStyle ?? 'chart'}
+            options={PROFILE_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+            onChange={(profileStyle) => updateSlide(index, { profileStyle })}
+          />
+          {mountains ? (
+            <MountainSlideFields slide={slide} index={index} />
+          ) : (
+            <>
+              <CheckboxField label={t('thisSlideSection.highlightClimb')} checked={slide.climb !== false} onChange={(climb) => updateSlide(index, { climb })} />
+              {route?.hardestClimb == null && <p className="hint">{t('thisSlideSection.noClimb')}</p>}
+            </>
+          )}
         </>
       )}
       {kind === 'summary' && <SummaryFields slide={slide} index={index} />}
-      {kind !== 'photos' && <p className="hint">{t('thisSlideSection.styleHint')}</p>}
+      {kind !== 'photos' && <p className="hint">{t(mountains ? 'scenery.colorsHint' : 'thisSlideSection.styleHint')}</p>}
       <Button variant="ghost" onClick={() => duplicateSlide(index)}>
         {t('thisSlideSection.duplicate')}
       </Button>

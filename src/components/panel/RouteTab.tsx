@@ -22,7 +22,7 @@ import type { KeyFamily } from '../../core/canvas/registry'
 import PlaceEditor from './PlaceEditor'
 import ElementRow from './ElementRow'
 import useGpxImport, { GPX_ACCEPT } from '../../hooks/useGpxImport'
-import { useHasRoute, useTrackCumKm } from '../../store/selectors'
+import { sceneryHidesRoute, useHasRoute, useTrackCumKm } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { formatDistance } from '../../core/units'
 import { distanceAt } from '../../utils/geometry'
@@ -95,6 +95,16 @@ function GpxFileButton() {
 function RouteHiddenNote() {
   const { t } = useTranslation()
   const hiding = useAppStore(useShallow((s) => s.mapStickers.filter((m) => !m.routeOutside).map((m) => m.id)))
+  const mountains = useAppStore(sceneryHidesRoute)
+  if (mountains)
+    return (
+      <div className="route-hidden-note" role="status">
+        <p className="hint">{t('routeTab.hiddenByMountains')}</p>
+        <Button size="sm" onClick={() => useAppStore.getState().updateBackground({ scenery: { showRoute: true } })}>
+          {t('routeTab.showOnCard')}
+        </Button>
+      </div>
+    )
   if (!hiding.length) return null
   const show = () => {
     const s = useAppStore.getState()

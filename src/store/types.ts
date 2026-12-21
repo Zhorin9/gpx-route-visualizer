@@ -258,7 +258,7 @@ export interface MediaSlice {
   setSlideCount: (count: number) => void
   updateCollage: (patch: Partial<Omit<CollageStyle, 'frame'>>) => void
   updateFrame: (patch: Partial<CollageStyle['frame']>) => void
-  updateBackground: (patch: Partial<Pick<CollageStyle, 'bgKind' | 'bgColor' | 'autoContrast'>> & { gradient?: Partial<GradientStyle> }) => void
+  updateBackground: (patch: Partial<Pick<CollageStyle, 'bgKind' | 'bgColor' | 'autoContrast' | 'scenery'>> & { gradient?: Partial<GradientStyle> }) => void
   // A photo slide's exception: switching a part on copies the project's current values into it; off removes it.
   setSlideOverride: (index: number, part: keyof SlideCollageOverride, on: boolean) => void
   updateSlideBackground: (index: number, patch: Partial<Omit<SlideBackgroundOverride, 'gradient'>> & { gradient?: Partial<GradientStyle> }) => void
@@ -273,11 +273,13 @@ export interface MediaSlice {
 }
 
 // The carousel as a series: typed slides added, copied, moved, skipped and removed one by one.
+export type AddedSlide = SlideKind | 'collage' | 'scenery'
+
 export interface SeriesSlice {
   // Photos read for "Dodaj zdjęcia jako slajdy", waiting for the dialog's answer.
   photoImport: LoadedPhoto[] | null
   // After the selected slide (before a closing summary); switches to a carousel when needed.
-  addSeriesSlide: (kind: SlideKind | 'collage') => void
+  addSeriesSlide: (kind: AddedSlide) => void
   duplicateSlide: (index: number) => void
   removeSlide: (index: number) => void
   moveSlide: (from: number, to: number) => void

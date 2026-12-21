@@ -8,6 +8,7 @@ import { registerElevationProfile } from './elevation-profile'
 import { registerMap } from './map'
 import { registerMapSticker } from './map-sticker'
 import { registerMarker } from './marker'
+import { registerScenery } from './scenery'
 import { registerSections } from './sections'
 import { registerStamp } from './stamp'
 import { registerStats } from './stats'
@@ -24,6 +25,7 @@ export function registerFeatures() {
   registerVideoExport()
   registerTravel()
   registerMap()
+  registerScenery()
   registerStamp()
   registerMapSticker()
   registerAnnotationArrow()

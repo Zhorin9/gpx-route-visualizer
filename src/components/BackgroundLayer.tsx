@@ -4,6 +4,7 @@ import type Konva from 'konva'
 import { selectSeed } from '../store/derived'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS } from '../core/formats/registry'
+import { backgroundKind } from '../core/background/registry'
 import { gradientLine } from '../utils/color'
 import { noiseTile } from '../utils/image'
 import { takesOverride } from '../utils/layouts'
@@ -52,7 +53,10 @@ function Pattern({ kind, width, height, slideWidth }: { kind: BackgroundPattern;
 // A colour or gradient filling a rectangle from its own origin; a gradient runs across this rectangle only.
 function Fill({ bg, width, height, slideWidth, seed }: { bg: Bg; width: number; height: number; slideWidth: number; seed: number }) {
   if (bg.bgKind === 'color') return <Rect width={width} height={height} fill={bg.bgColor} />
-  if (bg.bgKind !== 'gradient') return null
+  if (bg.bgKind !== 'gradient') {
+    const Added = backgroundKind(bg.bgKind)?.Fill
+    return Added ? <Added width={width} height={height} slideWidth={slideWidth} /> : null
+  }
   const { gradient } = bg
   const { start, end } = gradientLine(gradient.angle, width, height)
   // Dithering is the same noise at a whisper, enough to break up banding.
@@ -86,7 +90,7 @@ function BackgroundLayer() {
   const slideCount = slides.length
   const width = w * slideCount
   const own = slides.map((slide, i) => (takesOverride({ slides, carouselKind, mode }, i) ? (slide.collageOverride?.background ?? null) : null))
-  const shared: Bg | null = collage.bgKind === 'color' || collage.bgKind === 'gradient' ? collage : null
+  const shared: Bg | null = collage.bgKind === 'color' || collage.bgKind === 'gradient' || backgroundKind(collage.bgKind)?.Fill ? collage : null
 
   if (!own.some(Boolean)) {
     if (!shared) return null

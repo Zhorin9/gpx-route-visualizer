@@ -1,6 +1,8 @@
 import { canvasElement } from '../../core/canvas/registry'
 import { INITIAL_DOCUMENT } from '../document'
 import { MODE_LABELS } from '../../utils/modeChange'
+import { hidesRouteTab } from '../../utils/panelTabs'
+import { sceneryHidesRoute } from '../selectors'
 import i18n from '../../i18n'
 import type { SliceContext, UiSlice } from '../types'
 import type { PanelTab, Selection } from '../../types'
@@ -26,7 +28,7 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
     // A collage starts from its photos, a map project from Mapa (on its first page unless asked otherwise).
     startProject: (mode, page) =>
       set({ mode, activeTab: mode === 'collage' ? 'media' : 'route', subTabs: page ? { route: page } : {}, centerView: 'map' }),
-    // Photos, texts and the look always stay; a collage drops the route, its places and a map background.
+    // Photos, texts and the look always stay; a collage drops the route, its places and a background made of it (a map, the mountains).
     changeMode: (mode) => {
       const s = get()
       if (!s.mode || s.mode === mode) return
@@ -39,7 +41,7 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
               routeTransform: INITIAL_DOCUMENT.routeTransform,
               waypoints: [],
               sections: [],
-              collage: s.collage.bgKind === 'map' ? { ...s.collage, bgKind: 'gradient' as const } : s.collage,
+              collage: s.collage.bgKind === 'map' || s.collage.bgKind === 'scenery' ? { ...s.collage, bgKind: 'gradient' as const } : s.collage,
             }
           : null
       commit('mode', { mode, ...dropRoute })
@@ -96,7 +98,8 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
     // Leaving the templates, or reaching for the frame, keeps a previewed template.
     setActiveTab: (tab) => {
       get().keepPreview()
-      set({ activeTab: tab, centerView: 'map', markerMode: null })
+      // The route's settings belong to the first slide, so asking for them goes there.
+      set((s) => ({ activeTab: tab, centerView: 'map', markerMode: null, ...(tab === 'route' && hidesRouteTab(s) ? { activeSlide: 0 } : null) }))
     },
     setCenterView: (view) => set({ centerView: view }),
     setSubTab: (tab, page) => {
@@ -118,11 +121,16 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
           addingWaypoint: false,
           activeTab: tab,
           ...(page ? { subTabs: { ...s.subTabs, [tab]: page } } : null),
-          ...(selection.kind === 'slot' ? { activeSlide: selection.slide } : null),
+          // A place belongs to the route on the first slide; an element stays on the slide it stands on.
+          ...(selection.kind === 'slot' ? { activeSlide: selection.slide } : selection.kind === 'waypoint' && hidesRouteTab(s) ? { activeSlide: 0 } : null),
         }
       })
     },
-    setAddingWaypoint: (value) => set({ addingWaypoint: value, ...(value ? { selection: null, routeEditable: false } : {}) }),
+    setAddingWaypoint: (value) => {
+      // A place is put on the route line by a click, so the line has to be on the card to take one.
+      if (value && sceneryHidesRoute(get())) get().updateBackground({ scenery: { showRoute: true } })
+      set({ addingWaypoint: value, ...(value ? { selection: null, routeEditable: false } : {}) })
+    },
     setRouteEditable: (value) => set({ routeEditable: value, ...(value ? { addingWaypoint: false } : {}) }),
     setShowSafeZones: (value) => set({ showSafeZones: value }),
     setWholeCarousel: (value) => set({ wholeCarousel: value }),

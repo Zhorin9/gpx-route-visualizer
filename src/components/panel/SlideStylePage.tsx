@@ -12,8 +12,9 @@ import useSlideScene from '../../hooks/useSlideScene'
 import { useActiveSlide } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { slotCount, takesOverride } from '../../utils/layouts'
+import { MountainSlideStyle } from '../../features/scenery/panel/SlidePanels'
 import PhotoSlideStyle from './PhotoSlideStyle'
-import { DEFAULT_BACKGROUND, slideLabel, slideKind, slideNumbers } from '../../utils/series'
+import { DEFAULT_BACKGROUND, isMountainSlide, slideLabel, slideKind, slideNumbers } from '../../utils/series'
 import type { SlideBackground } from '../../types'
 import type { TKey } from '../../i18n'
 
@@ -39,10 +40,11 @@ export default function SlideStylePage() {
   if (!slide || index === 0 || slideKind(slide) === 'photos') {
     return <p className="hint">{t('slideStylePage.unsupportedHint')}</p>
   }
+  if (isMountainSlide(slide)) return <MountainSlideStyle slide={slide} index={index} />
   const bg = slide.background ?? DEFAULT_BACKGROUND
   const look = slide.ownLook
   const setBg = (patch: Partial<SlideBackground>) => updateSlide(index, { background: { ...bg, ...patch } })
-  const sameKind = slides.filter((s, i) => i > 0 && i !== index && slideKind(s) === slideKind(slide)).length
+  const sameKind = slides.filter((s, i) => i > 0 && i !== index && slideKind(s) === slideKind(slide) && !isMountainSlide(s)).length
   const photoSlides = slides.flatMap((s, i) => (i > 0 && slotCount(s) && Object.keys(s.slots).length ? [i] : []))
   const numbers = slideNumbers(slides)
 

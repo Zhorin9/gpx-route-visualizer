@@ -45,6 +45,35 @@ function KindSwatch({ kind }: { kind: BackgroundKind }) {
   return <span className={kind === 'transparent' ? 'bg-kind-swatch is-empty' : 'bg-kind-swatch'} style={paint ? { background: paint } : undefined} />
 }
 
+function KindTile({ kind, label, active }: { kind: BackgroundKind; label: string; active: boolean }) {
+  const { t } = useTranslation()
+  const updateBackground = useAppStore((s) => s.updateBackground)
+  const added = backgroundKind(kind)
+  // A tile's kind never changes, so neither do its hooks.
+  const blocker = added?.useBlocker?.() ?? null
+  const Swatch = added?.Swatch
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      className={active ? 'bg-kind active' : 'bg-kind'}
+      disabled={!!blocker && !active}
+      title={blocker ? t(blocker) : undefined}
+      onClick={() => (added?.select ?? (() => updateBackground({ bgKind: kind })))()}
+    >
+      {Swatch ? <Swatch /> : <KindSwatch kind={kind} />}
+      {label}
+    </button>
+  )
+}
+
+function KindBlocker({ kind }: { kind: BackgroundKind }) {
+  const { t } = useTranslation()
+  const blocker = backgroundKind(kind)?.useBlocker?.() ?? null
+  return blocker ? <p className="hint">{t(blocker)}</p> : null
+}
+
 export default function BackgroundTab() {
   const { t } = useTranslation()
   const collage = useAppStore((s) => s.collage)
@@ -80,19 +109,12 @@ export default function BackgroundTab() {
       <Section title={t('backgroundTab.kind')}>
         <div className="bg-kinds" role="radiogroup" aria-label={t('backgroundTab.kind')}>
           {kindOptions.map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={value === bgKind}
-              className={value === bgKind ? 'bg-kind active' : 'bg-kind'}
-              onClick={() => (backgroundKind(value)?.select ?? (() => updateBackground({ bgKind: value })))()}
-            >
-              <KindSwatch kind={value} />
-              {label}
-            </button>
+            <KindTile key={value} kind={value} label={label} active={value === bgKind} />
           ))}
         </div>
+        {kindOptions.map(({ value }) => (
+          <KindBlocker key={value} kind={value} />
+        ))}
         {bgKind === 'color' && (
           <>
             <ColorField label={t('backgroundTab.bgColor')} value={collage.bgColor} onChange={(bgColor) => updateBackground({ bgColor })} />

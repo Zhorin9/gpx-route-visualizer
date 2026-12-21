@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LAYOUTS, backdropPairOf, computeSlots, hasBackdrop, frameInsets, layoutDef, layoutFits, photoCoversFrame, slideCollage, slideSlots, slotAt } from './layouts'
+import { LAYOUTS, backdropPairOf, computeSlots, hasBackdrop, frameInsets, layoutDef, layoutFits, photoCoversFrame, showsBareBackground, slideCollage, slideSlots, slotAt } from './layouts'
 import { rotate } from './geometry'
 import { DEFAULT_COLLAGE } from '../store/defaults'
 import type { LayoutKey, Slide } from '../types'
@@ -133,6 +133,19 @@ describe('slotAt', () => {
 const sp = (gap: number, margin: number) => ({ ...DEFAULT_COLLAGE, gap, margin })
 
 describe('photoCoversFrame', () => {
+  it('is false when nothing but a profile stands beside a slide without photos', () => {
+    const slides: Slide[] = [{ layoutKey: 'g0', slots: {} }, { layoutKey: 'g1', slots: {}, kind: 'profile' }]
+    expect(photoCoversFrame({ slides, carouselKind: 'slides', mode: 'map' }, W, H, sp(0, 0))).toBe(false)
+  })
+
+  it('leaves the background of a map project bare until its first slide gets a photo', () => {
+    const scope = (first: Slide) => ({ slides: [first, slide('g1', [])], carouselKind: 'slides' as const, mode: 'map' as const })
+    expect(showsBareBackground(scope(slide('g1', [])), 0)).toBe(true)
+    expect(showsBareBackground(scope(slide('g1', [])), 1)).toBe(false)
+    expect(showsBareBackground(scope(slide('g1', [0])), 0)).toBe(false)
+    expect(showsBareBackground(scope(slide('g2h', [])), 0)).toBe(false)
+  })
+
   const slide = (layoutKey: LayoutKey, slots: number[]): Slide => ({
     layoutKey,
     slots: Object.fromEntries(slots.map((i) => [i, { photoId: 1, zoom: 1, offsetX: 0, offsetY: 0 }])),

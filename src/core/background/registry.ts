@@ -7,6 +7,13 @@ export interface BackgroundKindDef {
   label: TKey
   select: () => void
   Panel: ComponentType
+  // Paints the background on the stage; a kind without it lies under the stage (the map).
+  Fill?: ComponentType<{ width: number; height: number; slideWidth: number }>
+  Swatch?: ComponentType
+  // The slide strip's small picture of it.
+  Thumb?: ComponentType<{ index: number }>
+  // Why it can't be picked now.
+  useBlocker?: () => TKey | null
 }
 
 const kinds: BackgroundKindDef[] = []

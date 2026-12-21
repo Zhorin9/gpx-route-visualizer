@@ -6,7 +6,7 @@ import type { RouteSlice, SliceContext } from '../types'
 export function createRouteSlice({ get, commit }: SliceContext): RouteSlice {
   return {
     updateRouteStyle: (patch) =>
-      commit(`routeStyle:${Object.keys(patch).join()}`, (s) => ({ routeStyle: { ...s.routeStyle, ...patch } })),
+      commit(`routeStyle:${Object.keys(patch).join()}`, (s) => ({ routeStyle: { ...s.routeStyle, ...patch, ...(patch.color ? { styleColor: patch.color } : null) } })),
     applyStylePreset: (preset) =>
       commit(`preset:${preset}`, (s) => ({ routeStyle: { ...s.routeStyle, ...STYLE_PRESETS[preset] } })),
     setKmInterval: (value) => commit('kmInterval', { kmInterval: value }),

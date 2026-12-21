@@ -7,7 +7,8 @@ import { fitMercator, projectWithFit } from './gpx'
 import { coverLayout } from './image'
 import { percentile } from '../core/data/smoothing'
 import { distanceIn, distanceUnit, formatDistance, formatGain, formatHeight, type Units } from '../core/units'
-import { DEFAULT_BACKGROUND, DEFAULT_FIGURES, FIGURE_LABELS, figureValue, figuresFromStats, slideKind, type SeriesRoute } from './series'
+import { DEFAULT_BACKGROUND, DEFAULT_FIGURES, FIGURE_LABELS, figureValue, figuresFromStats, isMountainSlide, slideKind, type SeriesRoute } from './series'
+import { drawMountainSlide, type MountainScene } from '../features/scenery/slide'
 import { drawHero, heroFigure } from './heroFigure'
 import { RECEIPT_MAX_LINES, RECEIPT_MONO, drawReceipt, receiptInk, seedDigits, type ReceiptContent } from './receipt'
 import type { FigureSize, Photo, Slide, SlideLook, StatKey } from '../types'
@@ -35,6 +36,7 @@ export interface SlideScene {
   receiptHead: string
   slides: Slide[]
   photos: Map<number, Photo>
+  mountains: MountainScene
 }
 
 
@@ -244,6 +246,7 @@ function questionBlock(ctx: CanvasRenderingContext2D, lines: string[], questionT
 }
 
 export function drawDataSlide(ctx: CanvasRenderingContext2D, slide: Slide, scene: SlideScene) {
+  if (isMountainSlide(slide)) return drawMountainSlide(ctx, slide, scene)
   ctx.save()
   const ink = drawBackgroundAndPickInk(ctx, slide, scene)
   // On a photo or a colour the look's accent may vanish; the ink always reads.

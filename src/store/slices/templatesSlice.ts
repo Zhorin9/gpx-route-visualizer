@@ -10,17 +10,20 @@ import { pickDocument } from '../document'
 import { NO_PHOTO_LOOK } from '../../utils/photoLook'
 import { BUILT_IN_TEMPLATES, templateTextFont } from '../../utils/templates'
 import i18n from '../../i18n'
-import type { GradientStyle, Slide, SlideCollageOverride, StyleTemplate, TemplateParts, TextNode, WrapperField } from '../../types'
+import { sceneryGround } from '../../features/scenery/model/colors'
+import type { CollageStyle, GradientStyle, Slide, SlideCollageOverride, StyleTemplate, TemplateParts, TextNode, WrapperField } from '../../types'
 import type { AppState, DocumentState, SliceContext, TemplatesSlice } from '../types'
 import { projectTextFont, textLevel } from '../../utils/fontPairs'
 
 type Look = Pick<AppState, 'collage' | 'map' | 'statsStyle' | 'titleStyle' | 'texts' | 'waypoints'>
 type TemplateTarget = DocumentState & Pick<AppState, 'activeSlide'>
 
-// A map stays the background, repainted in these colours; otherwise the gradient. Titles take `title`, the rest `text`.
+const keepsKind = (c: CollageStyle) => c.bgKind === 'map' || (c.bgKind === 'scenery' && c.scenery?.palette === 'project')
+
+// A map stays the background, repainted in these colours, and so do mountains that take their colours from the style; otherwise the gradient. Titles take `title`, the rest `text`.
 function recolor(s: Look, gradient: GradientStyle, text: string, title = text): Look {
   return {
-    collage: { ...s.collage, bgKind: s.collage.bgKind === 'map' ? 'map' : 'gradient', gradient },
+    collage: { ...s.collage, bgKind: keepsKind(s.collage) ? s.collage.bgKind : 'gradient', gradient },
     map: { ...s.map, palette: paletteFrom(gradient, text) },
     statsStyle: { ...s.statsStyle, color: text },
     titleStyle: { ...s.titleStyle, color: title },
@@ -133,7 +136,7 @@ export function withTemplate(s: TemplateTarget, template: StyleTemplate, parts: 
     slides,
     map,
     ...(parts.route ? stickersPatch(s, template, slides) : null),
-    ...(parts.route ? { routeStyle: { ...s.routeStyle, ...template.route, casing: template.route.casing, pen: template.route.pen, echo: template.route.echo } } : null),
+    ...(parts.route ? { routeStyle: { ...s.routeStyle, ...template.route, casing: template.route.casing, pen: template.route.pen, echo: template.route.echo, styleColor: template.route.color } } : null),
     ...(parts.effects ? { iconFinish: template.iconFinish ?? 'sticker', stamp: !!template.stamp } : null),
     ...(parts.colors ? { sticker: template.sticker ? { ...template.sticker } : null } : null),
     ...(parts.photo ? { photoLook: { ...(template.photoLook ?? NO_PHOTO_LOOK) } } : null),
@@ -155,10 +158,19 @@ function stickersPatch(s: Pick<DocumentState, 'mapStickers' | 'layerOrder'>, tem
 
 const sameValue = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 
+// styleColor only records where the colour came from; settings and projects saved before it existed lack it.
+const lookOf = (key: string, value: unknown) => {
+  if (key !== 'routeStyle' || !value) return value
+  const { styleColor: _, ...rest } = value as DocumentState['routeStyle']
+  return rest
+}
+
 // Whether the look differs from what the template would give it. The layout went to one slide only,
 // so the slides are left out: moving to another slide is not a change of look.
 export function lookChanged(s: TemplateTarget, template: StyleTemplate, parts: TemplateParts): boolean {
-  return Object.entries(withTemplate(s, template, parts)).some(([key, value]) => key !== 'slides' && !sameValue(value, s[key as keyof DocumentState]))
+  return Object.entries(withTemplate(s, template, parts)).some(
+    ([key, value]) => key !== 'slides' && !sameValue(lookOf(key, value), lookOf(key, s[key as keyof DocumentState])),
+  )
 }
 
 const RECENT_LIMIT = 6
@@ -251,12 +263,13 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
     // Captures the current look; photos, routes and texts are not part of it.
     saveTemplate: (name) => {
       const s = get()
-      const { shape: _shape, schematicSimplify: _simplify, ...route } = s.routeStyle
+      const { shape: _shape, schematicSimplify: _simplify, styleColor: _styleColor, ...route } = s.routeStyle
       const title = s.texts.find((t) => t.role === 'title') ?? s.texts[0]
       const titleFont = title?.fontFamily ?? s.statsStyle.fontFamily
       const titleColor = title && title.color !== s.statsStyle.color ? title.color : undefined
-      // Templates always carry a gradient; a plain colour background is saved as a flat one.
-      const gradient = s.collage.bgKind === 'gradient' ? s.collage.gradient : { ...s.collage.gradient, from: s.collage.bgColor, to: s.collage.bgColor, grain: 0 }
+      // Templates always carry a gradient; a plain colour background is saved as a flat one, and so is the mountains' sky.
+      const flat = s.collage.bgKind === 'scenery' ? sceneryGround(s.collage) : s.collage.bgColor
+      const gradient = s.collage.bgKind === 'gradient' ? s.collage.gradient : { ...s.collage.gradient, from: flat, to: flat, grain: 0 }
       const template: StyleTemplate = {
         id: `custom-${Date.now()}`,
         name: name.trim() || i18n.t('templatesSlice.customName', { n: s.customTemplates.length + 1 }),
@@ -305,7 +318,7 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
           ...look,
           slides: dropOverride(s.slides, ['background']),
           map: { ...look.map, palette: look.map.palette && { ...look.map.palette, water: theme.accent } },
-          routeStyle: { ...s.routeStyle, color: theme.route, glowColor: theme.accent },
+          routeStyle: { ...s.routeStyle, color: theme.route, styleColor: theme.route, glowColor: theme.accent },
         }
       }),
 
