@@ -17,6 +17,11 @@
   background: var(--shell);
 }
 
+/* Text drawn on a canvas in the page takes the panel's tabular figures; an exported file never has them. */
+canvas {
+  font-variant-numeric: normal;
+}
+
 /* ---------- Top bar: project, undo, settings, download ---------- */
 
 .top-bar {

@@ -3,6 +3,7 @@ import i18n from '../../i18n'
 import { LIMIT_MESSAGE, MAX_EXPORT_SLIDES, applyToPhotoSlides, exportedSlides, followSlides, insertIndex, isExported, moveOrder, newSlide, roomForSlide, seriesRoute, slideKind, slidePlace } from '../../utils/series'
 import { dayBreaks, selectRouteDays, selectTrack } from '../derived'
 import { planStory, storyTemplate } from '../../utils/storyTemplates'
+import { newSlideScenery } from '../../features/scenery/slide'
 import { asTexts } from '../../features/annotation-arrow/placement'
 import { chatsAsTexts } from '../../features/chat-sticker/placement'
 import { markersAsTexts } from '../../features/marker/placement'
@@ -48,11 +49,16 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
     addSeriesSlide: (kind) => {
       if (!prepareSeries()) return
       commit('slide:add', (s) => {
-        const at = insertIndex(s.slides, Math.min(s.activeSlide, s.slides.length - 1), kind === 'collage' ? 'photos' : kind)
+        const at = insertIndex(s.slides, Math.min(s.activeSlide, s.slides.length - 1), kind === 'collage' ? 'photos' : kind === 'scenery' ? 'profile' : kind)
         const order = s.slides.map((_, i) => i)
         order.splice(at, 0, -1)
         // Without a route a summary starts as one number typed in.
-        const slide = kind === 'summary' && !selectTrack(s) ? { ...newSlide(kind), summaryStyle: 'hero' as const } : newSlide(kind)
+        const slide: Slide =
+          kind === 'scenery'
+            ? { ...newSlide('profile'), profileStyle: 'scenery', scenery: newSlideScenery(s.collage) }
+            : kind === 'summary' && !selectTrack(s)
+              ? { ...newSlide(kind), summaryStyle: 'hero' }
+              : newSlide(kind)
         return reorder(s, [...s.slides.slice(0, at), slide, ...s.slides.slice(at)], order, at)
       })
     },

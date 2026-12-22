@@ -27,6 +27,7 @@ export function parseGpxText(xmlText: string): GpxTrack {
       lat,
       lon,
       ele: Number.isFinite(ele) ? ele : 0,
+      ...(Number.isFinite(ele) ? null : { noEle: true as const }),
       time: Number.isFinite(time) ? time : null,
       ...(Number.isFinite(hr) && hr > 0 ? { hr } : null),
     })
@@ -262,7 +263,7 @@ export function toGpxText(name: string, points: GpxPoint[]): string {
     .map((p) => {
       const lon = ((((p.lon + 180) % 360) + 360) % 360) - 180
       const time = p.time != null ? `<time>${new Date(p.time).toISOString()}</time>` : ''
-      return `<trkpt lat="${p.lat.toFixed(6)}" lon="${lon.toFixed(6)}"><ele>${p.ele.toFixed(1)}</ele>${time}</trkpt>`
+      return `<trkpt lat="${p.lat.toFixed(6)}" lon="${lon.toFixed(6)}">${p.noEle ? '' : `<ele>${p.ele.toFixed(1)}</ele>`}${time}</trkpt>`
     })
     .join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>

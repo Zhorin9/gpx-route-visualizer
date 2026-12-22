@@ -6,6 +6,7 @@ import { PANELS } from './panels'
 import StylePanel from './StylePanel'
 import TemplatesPage from './TemplatesPage'
 import useSheetDrag, { type SheetState } from './useSheetDrag'
+import { hidesRouteTab } from '../../utils/panelTabs'
 import { useAppStore } from '../../store/useAppStore'
 import { IconChevron, IconImage, IconMore, IconPalette, IconType } from '../icons'
 import type { PanelTab, ProjectMode } from '../../types'
@@ -41,7 +42,7 @@ function phoneTabFor(tab: PanelTab, stylePage: string | undefined): PhoneTab {
 
 function MoreMenu({ onPick }: { onPick: (group: MoreGroup) => void }) {
   const { t } = useTranslation()
-  const mode = useAppStore((s) => s.mode ?? 'map')
+  const mode = useAppStore((s) => (hidesRouteTab(s) ? 'collage' : (s.mode ?? 'map')))
   return (
     <nav className="more-menu" aria-label={t('controlPanel.moreSettings')}>
       {MORE_GROUPS.filter((group) => !group.modes || group.modes.includes(mode)).map((group) => (
@@ -80,7 +81,10 @@ export default function PhonePanel() {
   const setActiveTab = useAppStore((s) => s.setActiveTab)
   const setSubTab = useAppStore((s) => s.setSubTab)
   const [phoneTab, setPhoneTab] = useState<PhoneTab>('look')
-  const [group, setGroup] = useState<MoreGroup | null>(null)
+  const [chosenGroup, setGroup] = useState<MoreGroup | null>(null)
+  // Trasa stays chosen on a slide without the route, and shows again on the first one.
+  const routeHidden = useAppStore(hidesRouteTab)
+  const group = chosenGroup === 'route' && routeHidden ? null : chosenGroup
   const [sheetState, setSheetState] = useState<SheetState>('collapsed')
   const panelRef = useRef<HTMLElement>(null)
   const handleGestures = useSheetDrag(panelRef, sheetState, setSheetState)

@@ -1,3 +1,6 @@
+import { sceneryGround } from '../features/scenery/model/colors'
+import { selectSceneryData } from '../features/scenery/model/select'
+import { sceneryOf } from '../features/scenery/types'
 import { useDeferredValue, useMemo } from 'react'
 import { FORMATS, bottomInset } from '../core/formats/registry'
 import { profileBand } from '../features/elevation-profile/types'
@@ -89,7 +92,17 @@ function backgroundColor(s: AppState): string | null {
   if (bgKind === 'gradient') return mixHex(gradient.from, gradient.to)
   if (bgKind === 'color') return bgColor
   if (bgKind === 'map') return s.map.palette?.land ?? null
+  if (bgKind === 'scenery') return sceneryGround(s.collage)
   return null
+}
+
+// The mountains stand for the route, so its line steps aside unless asked for: only while they are drawn
+// (there are heights to draw them from) and in sight (no photo over the slide that carries them).
+export function sceneryHidesRoute(s: AppState): boolean {
+  if (s.collage.bgKind !== 'scenery' || sceneryOf(s.collage).showRoute || !selectSceneryData(s)) return false
+  if (isPanorama(s.slides, s.carouselKind)) return !s.slides[0]?.slots[0]
+  const { w, h } = FORMATS[s.aspectKey]
+  return !slideCovered(s.collage, s, 0, w, h)
 }
 
 export const useBackgroundColor = () => useAppStore(backgroundColor)
@@ -115,7 +128,7 @@ export function slideIsOpaque(s: AppState, index: number): boolean {
   if (!slide) return true
   if (slideKind(slide) !== 'photos') return true
   const collage = slideCollage(s.collage, s, index)
-  if (collage.bgKind === 'color' || collage.bgKind === 'gradient') return true
+  if (collage.bgKind === 'color' || collage.bgKind === 'gradient' || collage.bgKind === 'scenery') return true
   if (collage.bgKind === 'map' && !mapIsSeeThrough(s.map)) return true
   // Over a see-through background only a photo filling the whole slide (margin and gaps included) keeps it opaque.
   const { w, h } = FORMATS[s.aspectKey]

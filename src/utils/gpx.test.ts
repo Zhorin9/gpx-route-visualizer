@@ -18,6 +18,11 @@ describe('parseGpxText', () => {
     expect(track.points[1]).toEqual({ lat: 50.2, lon: 15.2, ele: 350, time: Date.parse('2026-06-01T09:00:00Z') })
   })
 
+  it('tells a missing elevation from a height of zero', () => {
+    const { points } = parseGpxText(gpx(`<trk><trkseg><trkpt lat="50" lon="15"/><trkpt lat="50.1" lon="15"><ele>0</ele></trkpt></trkseg></trk>`))
+    expect(points.map((p) => [p.ele, p.noEle])).toEqual([[0, true], [0, undefined]])
+  })
+
   it('reads heart rate from the track point extension, whatever the prefix', () => {
     const track = parseGpxText(
       `<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xmlns:ns3="urn:x"><trk><trkseg>

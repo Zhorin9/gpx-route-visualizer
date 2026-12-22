@@ -4,6 +4,7 @@ import { distanceIn, distanceUnit, heightIn, heightUnit, speedUnit, type Units }
 import { formatNumber } from './format'
 import { INK, PAPER, contrastRatio, toneOf } from './color'
 import { cumulativeDistanceKm, kmBetween, nearestIndex } from './gpx'
+import { sceneryGround } from '../features/scenery/model/colors'
 import { layoutDef } from './layouts'
 import { memoOne } from './memo'
 import { NO_CLOCKS, clockOffset, nearestTimeIndex, photoTime, type CameraClocks } from './photoClock'
@@ -109,10 +110,12 @@ export const figureValue = (figure: SummaryFigure, source: FigureSource): string
 
 export const slideKind = (slide: Slide): SlideKind => slide.kind ?? 'photos'
 
+export const isMountainSlide = (slide: Slide): boolean => slide.kind === 'profile' && slide.profileStyle === 'scenery'
+
 export function slideLabel(slide: Slide, index: number, mode: ProjectMode | null): string {
   if (index === 0) return i18n.t(mode === 'collage' ? 'series.collage' : 'series.map')
   const kind = slideKind(slide)
-  if (kind === 'profile') return i18n.t('series.profile')
+  if (kind === 'profile') return i18n.t(isMountainSlide(slide) ? 'scenery.label' : 'series.profile')
   if (kind === 'summary') return i18n.t('series.summary')
   return i18n.t(layoutDef(slide.layoutKey).cells.length > 1 ? 'series.collage' : 'series.photo')
 }
@@ -257,7 +260,7 @@ export function mapDots(slides: Slide[], photos: Map<number, Photo>, points: Gpx
 // White stats made for photos don't read on paper, so the ink falls back.
 export function projectLook(s: { collage: CollageStyle; titleStyle: TitleStyle; routeStyle: RouteStyle; statsStyle: Pick<StatsStyle, 'color'> }): SlideLook {
   const { collage } = s
-  const paper = collage.bgKind === 'color' ? collage.bgColor : collage.bgKind === 'gradient' ? collage.gradient.from : '#ede6d6'
+  const paper = collage.bgKind === 'color' ? collage.bgColor : collage.bgKind === 'gradient' ? collage.gradient.from : collage.bgKind === 'scenery' ? sceneryGround(collage) : '#ede6d6'
   const ink = contrastRatio(s.statsStyle.color, paper) >= 4.5 ? s.statsStyle.color : toneOf(paper) === 'dark' ? PAPER : INK
   return { paper, ink, accent: s.routeStyle.color, font: s.titleStyle.fontFamily }
 }
@@ -270,7 +273,7 @@ export function seriesWarnings(slides: Slide[], photos: Map<number, Photo>, poin
     const kind = slideKind(slide)
     // Without a route a hero summary shows the number typed in.
     const typedHero = kind === 'summary' && slide.summaryStyle === 'hero' && (slide.heroFigure ?? 'custom') === 'custom'
-    if (kind !== 'photos') return points || typedHero ? [] : [i18n.t(kind === 'profile' ? 'series.profileNoRoute' : 'series.summaryNoRoute', { n })]
+    if (kind !== 'photos') return points || typedHero ? [] : [i18n.t(isMountainSlide(slide) ? 'scenery.slideNoRoute' : kind === 'profile' ? 'series.profileNoRoute' : 'series.summaryNoRoute', { n })]
     const out: string[] = []
     if (Object.keys(slide.slots).length < layoutDef(slide.layoutKey).cells.length) out.push(i18n.t('series.emptySlot', { n }))
     const overlays = slide.overlays ?? DEFAULT_OVERLAYS

@@ -7,13 +7,14 @@ import { RECEIPT_MONO } from '../utils/receipt'
 import { projectTextFont } from '../utils/fontPairs'
 import { useDayBreaks, useRangeStats, useTrackDays } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
-import { projectLook, seriesRoute } from '../utils/series'
+import { isMountainSlide, projectLook, seriesRoute } from '../utils/series'
+import { useSceneryAccent, useSceneryData } from '../features/scenery/useScenery'
 import type { SlideScene } from '../utils/drawSlide'
 import useReceiptHead from './useReceiptHead'
 import useSettled from './useSettled'
 
 export default function useSlideScene(): Omit<SlideScene, 'look'> & { projectLook: SlideScene['look'] } {
-  const { w, h } = FORMATS[useAppStore((s) => s.aspectKey)]
+  const { w, h, safeZone } = FORMATS[useAppStore((s) => s.aspectKey)]
   const slides = useAppStore((s) => s.slides)
   const photos = useAppStore((s) => s.photos)
   const photoLook = useSettled(useAppStore((s) => s.photoLook))
@@ -34,13 +35,22 @@ export default function useSlideScene(): Omit<SlideScene, 'look'> & { projectLoo
   useEffect(() => {
     if (monoReceipt) void ensureFontLoaded(RECEIPT_MONO).then(() => useAppStore.getState().bumpFontsVersion())
   }, [monoReceipt])
-  // No text element may use the body-text font yet; the hero's captions do.
+  // No text element may use the body-text font yet; the hero's and the mountains' captions do.
   const textFont = projectTextFont({ titleStyle, statsStyle })
-  const hero = useAppStore((s) => s.slides.some((sl) => sl.summaryStyle === 'hero'))
+  const ownText = useAppStore((s) => s.slides.some((sl) => sl.summaryStyle === 'hero' || isMountainSlide(sl)))
   useEffect(() => {
-    if (hero) void ensureFontLoaded(textFont).then(() => useAppStore.getState().bumpFontsVersion())
-  }, [hero, textFont])
+    if (ownText) void ensureFontLoaded(textFont).then(() => useAppStore.getState().bumpFontsVersion())
+  }, [ownText, textFont])
+  const mountains = {
+    data: useSceneryData(),
+    gradient: collage.gradient,
+    accent: useSceneryAccent(),
+    name: useAppStore((s) => selectTrack(s)?.name ?? ''),
+    safeZone,
+    seed,
+  }
   return {
+    mountains,
     statKeys: statsContent.order.filter((key) => statsContent.visible[key]),
     receiptHead,
     textFont,

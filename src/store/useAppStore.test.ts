@@ -496,6 +496,13 @@ describe('style templates', () => {
     expect(lookChanged(get(), papier, all)).toBe(false)
   })
 
+  it('does not mark an untouched look as changed when it was saved before the style colour was recorded', () => {
+    get().applyTemplate(papier, all)
+    const { styleColor: _, ...saved } = get().routeStyle
+    useAppStore.setState({ routeStyle: saved })
+    expect(lookChanged(get(), papier, all)).toBe(false)
+  })
+
   it('turns off what a sticker style left when another style is applied', () => {
     get().addText()
     const naklejka = BUILT_IN_TEMPLATES.find((t) => t.id === 'naklejka')!

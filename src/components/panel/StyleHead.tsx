@@ -12,6 +12,7 @@ import type { GradientStyle, StyleTemplate } from '../../types'
 import type { TKey } from '../../i18n'
 import './Legend.css'
 import './StyleHead.css'
+import { sceneryGround } from '../../features/scenery/model/colors'
 
 // Kolory i tło: a colour in the head opens it.
 const COLORS_PAGE = 'colors'
@@ -33,6 +34,7 @@ function useGround(): string | null {
     if (bgKind === 'gradient') return gradient.from
     // Under a map the card shows the map's land: its palette's when it has one, else the style's own ground.
     if (bgKind === 'map') return s.map.palette?.land ?? gradient.from
+    if (bgKind === 'scenery') return sceneryGround(s.collage)
     return null
   })
 }
@@ -52,7 +54,7 @@ function useLiveLook(base: StyleTemplate | undefined, name: string): StyleTempla
   )
   const flat = (color: string): GradientStyle => ({ ...look.collage.gradient, from: color, to: color, pattern: 'none' })
   const kind = look.collage.bgKind
-  const gradient = kind === 'color' ? flat(look.collage.bgColor) : kind === 'map' && look.land ? flat(look.land) : look.collage.gradient
+  const gradient = kind === 'color' ? flat(look.collage.bgColor) : kind === 'map' && look.land ? flat(look.land) : kind === 'scenery' ? flat(sceneryGround(look.collage)) : look.collage.gradient
   const from = base ?? BUILT_IN_TEMPLATES[0]
   return {
     ...from,

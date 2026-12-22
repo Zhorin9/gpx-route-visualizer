@@ -127,6 +127,14 @@
   border: 1px solid var(--border);
 }
 
+.slide-backdrop,
+.slide-backdrop > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 .slide-thumb.active .slide-thumb-frame {
   border: 2px solid var(--accent);
 }

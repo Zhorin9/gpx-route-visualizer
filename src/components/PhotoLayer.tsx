@@ -13,7 +13,7 @@ import PannableCover from './PannableCover'
 import useSettled from '../hooks/useSettled'
 import { selectSeed } from '../store/derived'
 import { withPhotoLook } from '../utils/photoLook'
-import { frameInsets, hasVisiblePhotos, layoutDef, ribbonSlot, slideCollage, slideSlots, slotCount, type SlotRect } from '../utils/layouts'
+import { frameInsets, hasVisiblePhotos, layoutDef, ribbonSlot, slideCollage, showsBareBackground, slideSlots, slotCount, type SlotRect } from '../utils/layouts'
 import SlideBox from './SlideBox'
 import type { CollageStyle, Photo, SlotAssignment } from '../types'
 import { clamp } from '../utils/math'
@@ -403,11 +403,11 @@ export function useShownSlots(): SlotRect[][] | null {
   // A lone empty slot is the plain "no photo" state: the transparent canvas stays visible.
   if (!hasVisiblePhotos(slides, carouselKind) && slides.length === 1 && cellCount <= 1) return null
   if (panorama) return [[ribbonSlot(w, h, slides.length)]]
-  return slides.map((slide, slideIndex) =>
-    slotCount(slide)
-      ? slideSlots(collage, { slides, carouselKind, mode }, slideIndex, w, h, slideIndex === activeSlide && previewLayoutKey ? previewLayoutKey : slide.layoutKey)
-      : [],
-  )
+  const scope = { slides, carouselKind, mode }
+  return slides.map((slide, slideIndex) => {
+    const key = slideIndex === activeSlide && previewLayoutKey ? previewLayoutKey : slide.layoutKey
+    return slotCount(slide) && !showsBareBackground(scope, slideIndex, key) ? slideSlots(collage, scope, slideIndex, w, h, key) : []
+  })
 }
 
 function useSlotProps(slideIndex: number, slot: SlotRect, order: number, count: number) {

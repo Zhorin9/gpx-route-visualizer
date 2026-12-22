@@ -199,6 +199,15 @@ export interface OverrideScope {
   mode: ProjectMode | null
 }
 
+// The first slide of a map project with a lone full frame and no photo in it: the plain "no photo" state, so the
+// background and the route stay in sight instead of an empty frame.
+export function showsBareBackground(scope: OverrideScope, index: number, key = scope.slides[index]?.layoutKey): boolean {
+  const slide = scope.slides[index]
+  if (index !== 0 || scope.mode !== 'map' || !slide || Object.keys(slide.slots).length) return false
+  const { cells } = layoutDef(key)
+  return cells.length === 1 && (cells[0].kind ?? 'cell') === 'cell'
+}
+
 // A photo fills this slide's frame (with its own spacing), so nothing under it shows.
 export function slideCovered(collage: CollageStyle, scope: OverrideScope, index: number, W: number, H: number): boolean {
   const slide = scope.slides[index]
@@ -211,7 +220,8 @@ export function slideCovered(collage: CollageStyle, scope: OverrideScope, index:
 export function photoCoversFrame(scope: OverrideScope, W: number, H: number, collage: CollageStyle): boolean {
   const { slides, carouselKind } = scope
   if (isPanorama(slides, carouselKind)) return Boolean(slides[0].slots[0])
-  return slides.every((slide, i) => !slotCount(slide) || slideCovered(collage, scope, i, W, H))
+  // A profile or a summary paints its own paper; a photo slide without frames shows the background whole.
+  return slides.every((slide, i) => (slide.kind ?? 'photos') !== 'photos' || slideCovered(collage, scope, i, W, H))
 }
 
 // Does this slide take its own exception: a photo slide in a series of slides (never a panorama, nor a map project's map slide).

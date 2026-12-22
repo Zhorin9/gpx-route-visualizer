@@ -3,6 +3,7 @@ import { tabId, tabPanelId } from '../tabIds'
 import { PANELS } from './panels'
 import PhonePanel from './PhonePanel'
 import useMediaQuery, { SHEET_QUERY } from '../../hooks/useMediaQuery'
+import { hidesRouteTab } from '../../utils/panelTabs'
 import { useAppStore } from '../../store/useAppStore'
 import { IconImage, IconRoute, IconType, IconPalette, IconPlay } from '../icons'
 import { useTranslation } from 'react-i18next'
@@ -26,8 +27,9 @@ const MODE_TABS: Record<ProjectMode, PanelTabDef[]> = {
 
 function SidePanel() {
   const { t } = useTranslation()
-  const tabs = MODE_TABS[useAppStore((s) => s.mode ?? 'map')]
-  // Picking something whose settings live in a tab a collage lacks opens its first tab instead.
+  const modeTabs = MODE_TABS[useAppStore((s) => s.mode ?? 'map')]
+  const tabs = useAppStore(hidesRouteTab) ? MODE_TABS.collage : modeTabs
+  // Picking something whose settings live in a tab not shown now opens its first tab instead.
   const activeTab = useAppStore((s) => tabs.find((t) => t.key === s.activeTab)?.key ?? tabs[0].key)
   const setActiveTab = useAppStore((s) => s.setActiveTab)
 
