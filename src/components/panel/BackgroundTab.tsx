@@ -13,6 +13,7 @@ import { backgroundKind, backgroundKinds } from '../../core/background/registry'
 import { useTranslation } from 'react-i18next'
 import type { BackgroundKind, BackgroundPattern } from '../../types'
 import type { TKey } from '../../i18n'
+import { mapColors } from '../../features/map/model/styles'
 import './BackgroundTab.css'
 
 const BACKGROUND_OPTIONS: { value: BackgroundKind; label: TKey }[] = [
@@ -31,7 +32,7 @@ const PATTERN_OPTIONS: { value: BackgroundPattern; label: TKey }[] = [
 function KindSwatch({ kind }: { kind: BackgroundKind }) {
   const collage = useAppStore((s) => s.collage)
   // The map's land: its palette's when it has one, else the style's own ground.
-  const ground = useAppStore((s) => s.map.palette?.land ?? s.collage.gradient.from)
+  const ground = useAppStore((s) => mapColors(s.map)?.land ?? s.collage.gradient.from)
   if (kind === 'map')
     return (
       <svg className="bg-kind-swatch" viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden="true">

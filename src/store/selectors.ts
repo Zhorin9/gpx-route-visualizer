@@ -17,6 +17,7 @@ import { clamp } from '../utils/math'
 import { mixHex, toneOf } from '../utils/color'
 import { stickerColor } from '../utils/sticker'
 import type { AppState } from './types'
+import { mapColors } from '../features/map/model/styles'
 
 // The projection's padding lets the route come this close to what sits under it.
 const ROUTE_PAD_OVERLAP = 50
@@ -91,7 +92,7 @@ function backgroundColor(s: AppState): string | null {
   const { bgKind, gradient, bgColor } = s.collage
   if (bgKind === 'gradient') return mixHex(gradient.from, gradient.to)
   if (bgKind === 'color') return bgColor
-  if (bgKind === 'map') return s.map.palette?.land ?? null
+  if (bgKind === 'map') return mapColors(s.map)?.land ?? null
   if (bgKind === 'scenery') return sceneryGround(s.collage)
   return null
 }

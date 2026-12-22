@@ -2030,6 +2030,10 @@ const pl = {
       dark: 'Ciemna',
       fiord: 'Fiord',
       satellite: 'Satelita',
+      vintage: 'Vintage',
+      blueprint: 'Blueprint',
+      night: 'Nocna',
+      ink: 'Tusz',
     },
     terms: {
       openFreeMap: 'OpenFreeMap: bez klucza i bez limitu, także komercyjnie; wymaga oznaczenia źródła.',

@@ -6,6 +6,7 @@ import { ROUTE_LAYER } from '../core/canvas/layers'
 import { useProjectedTrack, useRibbon } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { slideCollage } from '../utils/layouts'
+import { mapColors } from '../features/map/model/styles'
 
 const MAX_POINTS = 240
 
@@ -36,7 +37,7 @@ export default function SlideBackdrop({ index }: { index: number }) {
   const slides = useAppStore((s) => s.slides)
   const carouselKind = useAppStore((s) => s.carouselKind)
   const mode = useAppStore((s) => s.mode)
-  const land = useAppStore((s) => s.map.palette?.land)
+  const land = useAppStore((s) => mapColors(s.map)?.land)
   const ribbon = useRibbon()
   const collage = slideCollage(all, { slides, carouselKind, mode }, index)
   const { bgKind, bgColor, gradient } = collage
