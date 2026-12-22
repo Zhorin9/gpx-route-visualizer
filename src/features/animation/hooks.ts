@@ -1,31 +1,27 @@
 import { useShallow } from 'zustand/react/shallow'
 import { STATIC_LAYER, type AnimationTrackId, type LayerState } from '../../core/animation/layers'
-import { useDayBreaks, useHasPhotos, useHasRoute, useTrackCumKm } from '../../store/selectors'
+import { useHasPhotos, useHasRoute } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
-import { headFor } from './model/pacing'
-import { tripSchedule } from './model/schedule'
+import { iconLabel, pointLook } from '../../components/place/placeLayout'
+import type { PhotoMarker, Waypoint } from '../../types'
+import { landingOpacity, presence, type Landing } from './model/photoCard'
+import { selectHeadAt, selectPhotoStops } from './filmClock'
 import { clamp01 } from '../../utils/math'
-import { clipProgress, layerAt, photoAt, typedCount } from './model/timeline'
+import { rideTime, type RideMoment } from './model/stops'
+import { layerAt, photoAt, typedCount } from './model/timeline'
 import { usePlayback } from './playback'
-import { selectRouteParts, selectTrack } from '../../store/derived'
 
-function useHeadAt(): (t: number) => number | null {
-  const settings = useAppStore((s) => s.animation)
-  const track = useAppStore(selectTrack)
-  const range = useAppStore((s) => s.range)
-  const cumKm = useTrackCumKm()
-  const breaks = useDayBreaks()
-  const schedule = tripSchedule(useAppStore(selectRouteParts))
-  return (t) => (!track || !cumKm || range.end <= range.start ? null : headFor(settings.pacing, clipProgress(settings.clips.route, t), { track, cumKm, range, breaks, schedule }))
+// The one place film time turns into riding time: whatever moves on the frame takes its moment from here.
+export function useAtRideMoment<T>(animated: boolean, at: (moment: RideMoment) => T, still: T): T {
+  const stops = useAppStore(selectPhotoStops)
+  return usePlayback(useShallow((s) => (animated && s.previewing ? at(rideTime(stops, s.t)) : still)))
 }
 
-function useAtPreviewTime<T>(animated: boolean, at: (t: number) => T, still: T): T {
-  return usePlayback(useShallow((s) => (animated && s.previewing ? at(s.t) : still)))
-}
+const useAtPreviewTime = <T,>(animated: boolean, at: (t: number) => T, still: T): T => useAtRideMoment(animated, (m) => at(m.t), still)
 
 export function useAnimationHead(): number | null {
   const enabled = useAppStore((s) => s.animation.enabled)
-  return useAtPreviewTime(enabled, useHeadAt(), null)
+  return useAtPreviewTime(enabled, useAppStore(selectHeadAt), null)
 }
 
 export function useAnimatedLayer(track: AnimationTrackId): LayerState {
@@ -59,7 +55,7 @@ const POINT_FADE_SHARE = 0.03
 export function useAnimatedPoint(trackPos: number): LayerState {
   const settings = useAppStore((s) => s.animation)
   const range = useAppStore((s) => s.range)
-  const headAt = useHeadAt()
+  const headAt = useAppStore(selectHeadAt)
   return useAtPreviewTime(
     settings.enabled,
     (t) => {
@@ -84,4 +80,42 @@ export function useCountingHead(): number | null {
 export function useAnimationGhost(): boolean {
   const previewing = usePlayback((s) => s.previewing)
   return useAppStore((s) => s.animation.enabled && s.animation.ghost) && previewing
+}
+
+// The stop under way on the frame.
+export function usePhotoStop() {
+  const enabled = useAppStore((s) => s.animation.enabled)
+  const stops = useAppStore(selectPhotoStops)
+  return useAtRideMoment(enabled, ({ done, dt }) => (dt == null ? null : { index: done, dt, waypointId: stops[done].waypointId, seconds: stops[done].seconds }), null)
+}
+
+// A polaroid is a print too, so the photo simply becomes it; a place without a photo marker takes it back into its dot.
+export function landingOf(waypoint: Waypoint, marker: PhotoMarker): Landing {
+  if (marker === 'label' || iconLabel(waypoint)) return 'dot'
+  return marker === 'polaroid' ? 'exact' : 'crossfade'
+}
+
+export function usePlacePhoto(waypointId: number): number | null {
+  const enabled = useAppStore((s) => s.animation.enabled)
+  const stops = useAppStore(selectPhotoStops)
+  const index = stops.findIndex((s) => s.waypointId === waypointId)
+  const landing = useAppStore((s) => {
+    const waypoint = index < 0 ? undefined : s.waypoints.find((w) => w.id === waypointId)
+    return waypoint ? landingOf(waypoint, pointLook(waypoint, s.pointStyle).marker) : 'exact'
+  })
+  return useAtRideMoment(
+    enabled && index >= 0,
+    ({ done, dt }) => {
+      if (done > index) return 1
+      return done === index && dt != null ? landingOpacity(dt, stops[index].seconds, landing).marker : 0
+    },
+    null,
+  )
+}
+
+export function useOthers(): number | null {
+  const enabled = useAppStore((s) => s.animation.enabled)
+  const stops = useAppStore(selectPhotoStops)
+  const opacity = useAtRideMoment(enabled, ({ done, dt }) => (dt == null ? 1 : 1 - presence(dt, stops[done].seconds)), 1)
+  return stops.length ? opacity : null
 }

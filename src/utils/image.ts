@@ -45,6 +45,25 @@ export async function decodePhoto(blob: Blob): Promise<HTMLCanvasElement> {
   return (await decodeDownsized(blob)).canvas
 }
 
+const halves = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>()
+
+// The smallest halving of the photo still at least `width` pixels wide. Drawn several times smaller in one go a photo
+// shimmers as it moves, and the browser's own high-quality scaling reads all of it again on every frame.
+export function sizedFor(image: HTMLCanvasElement, width: number): HTMLCanvasElement {
+  let sized = image
+  while (sized.width >= width * 2 && Math.min(sized.width, sized.height) > 2) {
+    let half = halves.get(sized)
+    if (!half) {
+      const { canvas, ctx } = newCanvas(Math.ceil(sized.width / 2), Math.ceil(sized.height / 2))
+      if (!ctx) return sized
+      ctx.drawImage(sized, 0, 0, canvas.width, canvas.height)
+      halves.set(sized, (half = canvas))
+    }
+    sized = half
+  }
+  return sized
+}
+
 const blurCache = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>()
 
 // Cheap blur: shrink hard and let smoothing spread the pixels on the way back up.

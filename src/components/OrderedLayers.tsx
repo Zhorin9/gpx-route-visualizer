@@ -1,4 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
+import { Group } from 'react-konva'
+import { useOthersOpacity } from '../core/animation/layers'
+import { frameOverlays } from '../core/canvas/chrome'
 import { canvasElement } from '../core/canvas/registry'
 import { ROUTE_LAYER, publishLayerKeys } from '../core/canvas/layers'
 import useLayerOrder from '../hooks/useLayerOrder'
@@ -31,8 +34,21 @@ function LayerNode({ layer }: { layer: string }) {
   return def ? <def.Node instance={element} /> : null
 }
 
+function OtherLayer({ layer }: { layer: string }) {
+  const opacity = useOthersOpacity()
+  const node = useMemo(() => <LayerNode layer={layer} />, [layer])
+  return opacity == null ? node : <Group opacity={opacity}>{node}</Group>
+}
+
 export default function OrderedLayers() {
   const keys = useLayerOrder()
   useEffect(() => publishLayerKeys(keys), [keys])
-  return keys.map((key) => <LayerNode key={key} layer={key} />)
+  return (
+    <>
+      {keys.map((key) => (key === ROUTE_LAYER ? <LayerNode key={key} layer={key} /> : <OtherLayer key={key} layer={key} />))}
+      {frameOverlays().map((Overlay, i) => (
+        <Overlay key={i} />
+      ))}
+    </>
+  )
 }

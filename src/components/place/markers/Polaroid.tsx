@@ -4,7 +4,7 @@ import CoverPicture from './CoverPicture'
 import { inCornerFrame, tiltPlacement } from './tilt'
 import type { MarkerProps } from '.'
 
-const PRINT = '#fbf8f1'
+export const PRINT = '#fbf8f1'
 const TILT = -3
 
 const margin = (w: number) => w * 0.05
@@ -15,12 +15,14 @@ export default function Polaroid({ photo, width: w, crop, onCrop, tilt }: Marker
   return (
     <Group {...tiltPlacement(Polaroid.size(w), tilt, TILT)}>
       <Rect width={w} height={Polaroid.size(w).h} fill={PRINT} {...CAST_SHADOW} />
-      <CoverPicture photo={photo} crop={crop} onCrop={onCrop} x={margin(w)} y={margin(w)} w={w - margin(w) * 2} h={pictureHeight(w)} />
+      <CoverPicture photo={photo} crop={crop} onCrop={onCrop} {...Polaroid.picture(w)} />
     </Group>
   )
 }
 
 Polaroid.size = (w: number) => ({ w, h: margin(w) + pictureHeight(w) + stripHeight(w) })
+
+Polaroid.picture = (w: number) => ({ x: margin(w), y: margin(w), w: w - margin(w) * 2, h: pictureHeight(w) })
 
 Polaroid.defaultTilt = TILT
 

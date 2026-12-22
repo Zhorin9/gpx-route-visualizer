@@ -9,6 +9,8 @@ export type MarkerLook = 'art' | 'flat' | 'sketch' | 'badge' | 'camper' | 'class
 // style: the template's text colour; route: the leg's line; otherwise a #rrggbb of its own.
 export type MarkerColor = 'style' | 'route' | (string & {})
 
+export type PhotoStopLook = 'print' | 'full'
+
 // One bar of the timeline, in seconds.
 export interface TrackClip {
   start: number
@@ -42,6 +44,10 @@ export interface AnimationSettings {
   vehicleUpright?: boolean
   headSize: number
   loop: boolean
+  // The film stops at places with a photo and shows it: a print over the map, or the whole frame. Unset: it doesn't stop.
+  photoStops?: PhotoStopLook
+  // Seconds a photo is held, without its way in and out. Unset: DEFAULT_PHOTO_SECONDS.
+  photoStopSeconds?: number
 }
 
 export const DEFAULT_ANIMATION: AnimationSettings = {

@@ -106,6 +106,9 @@ export function sceneryHidesRoute(s: AppState): boolean {
   return !slideCovered(s.collage, s, 0, w, h)
 }
 
+// The line isn't on the frame: the mountains stand for it, or a map sticker carries it.
+export const routeHidden = (s: AppState): boolean => sceneryHidesRoute(s) || s.mapStickers.some((m) => !m.routeOutside)
+
 export const useBackgroundColor = () => useAppStore(backgroundColor)
 
 // A sticker style's colour for the element on this slide; null outside the sticker styles.

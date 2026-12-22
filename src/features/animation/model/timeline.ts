@@ -11,7 +11,8 @@ export function totalDuration(settings: Pick<AnimationSettings, 'clips' | 'endHo
   return Math.max(...tracks.map((track) => settings.clips[track]).map((c) => c.start + c.duration)) + settings.endHold
 }
 
-export const selectDuration = (s: { animation: AnimationSettings; mode: ProjectMode | null }) => totalDuration(s.animation, tracksFor(s.mode))
+// Without the stops at photos; the length of the film is selectDuration (filmClock.ts).
+export const selectRideDuration = (s: { animation: AnimationSettings; mode: ProjectMode | null }) => totalDuration(s.animation, tracksFor(s.mode))
 
 export function clipProgress(clip: TrackClip, t: number): number {
   if (clip.duration <= 0) return t >= clip.start ? 1 : 0

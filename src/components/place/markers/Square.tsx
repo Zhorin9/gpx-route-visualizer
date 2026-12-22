@@ -10,11 +10,13 @@ export default function Square({ photo, width, color, crop, onCrop, tilt }: Mark
   return (
     <Group {...tiltPlacement({ w, h }, tilt, 0)}>
       <Rect width={w} height={h} stroke={color} strokeWidth={2} />
-      <CoverPicture photo={photo} crop={crop} onCrop={onCrop} x={INSET} y={INSET} w={w - INSET * 2} h={h - INSET * 2} />
+      <CoverPicture photo={photo} crop={crop} onCrop={onCrop} {...Square.picture(width)} />
     </Group>
   )
 }
 
 Square.size = (w: number) => ({ w, h: w * 0.78 })
+
+Square.picture = (w: number) => ({ x: INSET, y: INSET, w: w - INSET * 2, h: Square.size(w).h - INSET * 2 })
 
 Square.defaultTilt = 0

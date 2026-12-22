@@ -7,7 +7,7 @@ export default function Round({ photo, width, color, crop, onCrop }: MarkerProps
   return (
     <Group>
       <Group clipFunc={(ctx) => ctx.arc(r, r, r, 0, Math.PI * 2)}>
-        <CoverPicture photo={photo} crop={crop} onCrop={onCrop} x={0} y={0} w={r * 2} h={r * 2} />
+        <CoverPicture photo={photo} crop={crop} onCrop={onCrop} {...Round.picture(width)} />
       </Group>
       <Circle x={r} y={r} radius={r} stroke={color} strokeWidth={6} listening={false} />
     </Group>
@@ -15,3 +15,5 @@ export default function Round({ photo, width, color, crop, onCrop }: MarkerProps
 }
 
 Round.size = (w: number) => ({ w: w * 0.75, h: w * 0.75 })
+
+Round.picture = (w: number) => ({ x: 0, y: 0, ...Round.size(w) })

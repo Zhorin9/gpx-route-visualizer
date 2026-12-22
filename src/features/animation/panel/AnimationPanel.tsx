@@ -6,8 +6,10 @@ import Segmented from '../../../components/ui/Segmented'
 import { useCanAnimate } from '../hooks'
 import { useAppStore } from '../../../store/useAppStore'
 import { PACINGS } from '../model/pacing'
-import { selectDuration } from '../model/timeline'
+import { selectDuration, selectPhotoStops } from '../filmClock'
+import { stopSeconds } from '../model/stops'
 import { DEFAULT_ANIMATION } from '../types'
+import { formatNumber } from '../../../utils/format'
 import { formatTime } from '../ui/formatTime'
 import TimelineEditor from './TimelineEditor'
 import { selectTrack } from '../../../store/derived'
@@ -18,6 +20,7 @@ export function AnimationTimingSection() {
   const collage = useAppStore((s) => s.mode === 'collage')
   const settings = useAppStore((s) => s.animation)
   const duration = useAppStore(selectDuration)
+  const stops = useAppStore(selectPhotoStops)
   const track = useAppStore(selectTrack)
   const updateAnimation = useAppStore((s) => s.updateAnimation)
   const setDrawDuration = useAppStore((s) => s.setDrawDuration)
@@ -42,6 +45,7 @@ export function AnimationTimingSection() {
       <Section title={t('animation.timeline.title')}>
         <TimelineEditor />
         <p className="hint">{t('animation.panel.totalHint', { time: formatTime(duration) })}</p>
+        {stops.length > 0 && <p className="hint">{t('photoStops.pinsHint', { seconds: formatNumber(stopSeconds(stops), 1) })}</p>}
       </Section>
       {collage ? (
         <Section title={t('animation.panel.photos')}>

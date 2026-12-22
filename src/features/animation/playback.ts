@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { useAppStore } from '../../store/useAppStore'
-import { selectDuration } from './model/timeline'
+import { selectDuration } from './filmClock'
 import { clamp } from '../../utils/math'
 
 // Not part of the document: playing adds no undo step and nothing of it is saved.

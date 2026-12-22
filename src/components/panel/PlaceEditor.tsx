@@ -20,6 +20,7 @@ import { useAppStore } from '../../store/useAppStore'
 import { useTrackCumKm } from '../../store/selectors'
 import { distanceIn, distanceToKm, distanceUnit } from '../../core/units'
 import { distanceAt, posAtDistance } from '../../utils/geometry'
+import PlaceStopField from '../../features/animation/panel/PlaceStopField'
 import type { PhotoMarker, PointStyle, SelectOption, Waypoint, WaypointKind } from '../../types'
 import type { TKey } from '../../i18n'
 
@@ -244,6 +245,7 @@ export default function PlaceEditor({ id }: { id: number }) {
       </Section>
       <Section title={t('placeEditor.photoSection')}>
         <PointPhoto waypoint={selected} />
+        <PlaceStopField waypoint={selected} />
         <SpreadPhotosButton block />
       </Section>
     </>

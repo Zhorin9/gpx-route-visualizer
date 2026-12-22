@@ -1,13 +1,15 @@
 import { provideAnimation } from '../../core/animation/layers'
-import { addCanvasControls } from '../../core/canvas/chrome'
+import { addCanvasControls, addFrameOverlay } from '../../core/canvas/chrome'
 import { provideFrameClock } from '../../core/export/frameSource'
 import { registerPanelSection } from '../../core/panel/registry'
 import { addRouteDecoration, provideRouteHead } from '../../core/route/providers'
 import { useReportCommit, waitForCommit } from './canvas/commitState'
 import { stopPreviewOnEdit } from './editStopsPreview'
+import PhotoStopLayer from './canvas/PhotoStopLayer'
 import RouteHeadMarker from './canvas/RouteHeadMarker'
-import { useAnimatedLayer, useAnimatedPhoto, useAnimatedPoint, useAnimationGhost, useAnimationHead, useCountingHead, useTypedText } from './hooks'
+import { useAnimatedLayer, useAnimatedPhoto, useAnimatedPoint, useAnimationGhost, useAnimationHead, useCountingHead, useOthers, usePlacePhoto, useTypedText } from './hooks'
 import { AnimationTimingSection } from './panel/AnimationPanel'
+import PhotoStopsSection from './panel/PhotoStopsSection'
 import MarkerSection from './panel/MarkerSection'
 import { usePlayback } from './playback'
 import PlaybackBar from './ui/PlaybackBar'
@@ -16,10 +18,12 @@ const usePlaying = () => usePlayback((s) => s.playing)
 
 export function registerAnimation() {
   provideRouteHead(useAnimationHead)
-  provideAnimation({ layer: useAnimatedLayer, point: useAnimatedPoint, photo: useAnimatedPhoto, countHead: useCountingHead, ghost: useAnimationGhost, typed: useTypedText, reportCommit: useReportCommit, playing: usePlaying })
+  provideAnimation({ layer: useAnimatedLayer, point: useAnimatedPoint, photo: useAnimatedPhoto, countHead: useCountingHead, ghost: useAnimationGhost, typed: useTypedText, placePhoto: usePlacePhoto, others: useOthers, reportCommit: useReportCommit, playing: usePlaying })
   addRouteDecoration(RouteHeadMarker)
   addCanvasControls(PlaybackBar)
+  addFrameOverlay(PhotoStopLayer)
   registerPanelSection({ id: 'animation', label: 'animation.timeline.title', tab: 'animation', order: 10, Component: AnimationTimingSection })
+  registerPanelSection({ id: 'photoStops', label: 'photoStops.page', tab: 'animation', modes: ['map'], order: 11, Component: PhotoStopsSection })
   registerPanelSection({ id: 'marker', label: 'animation.panel.markerSection', tab: 'animation', modes: ['map'], order: 12, Component: MarkerSection })
   stopPreviewOnEdit()
 

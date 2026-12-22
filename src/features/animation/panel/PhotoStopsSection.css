@@ -1,0 +1,68 @@
+.stop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.stop-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.stop-place {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 4px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+}
+
+.stop-place:hover {
+  background: var(--surface-2);
+}
+
+.stop-place:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+.stop-place img {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.stop-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stop-meta {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.stop-row.is-off .stop-place {
+  opacity: 0.55;
+}
+
+.stop-row .field.checkbox {
+  flex-shrink: 0;
+  width: auto;
+  margin: 0;
+}
