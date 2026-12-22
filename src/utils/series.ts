@@ -1,5 +1,5 @@
 import { detectClimbs, type Climb } from '../features/elevation-profile/model/climbs'
-import { percentile, windowMean } from '../core/data/smoothing'
+import { percentile, perLeg, windowMean } from '../core/data/smoothing'
 import { distanceIn, distanceUnit, heightIn, heightUnit, speedUnit, type Units } from '../core/units'
 import { formatNumber } from './format'
 import { INK, PAPER, contrastRatio, toneOf } from './color'
@@ -188,8 +188,8 @@ export const seriesRoute = memoOne((points: GpxPoint[] | null, breaks: readonly 
   const cumKm = cumulativeDistanceKm(points, breaks)
   const raw = Float32Array.from(points, (p) => (Number.isFinite(p.ele) ? p.ele : NaN))
   const hasElevation = points.some((p) => Number.isFinite(p.ele) && p.ele !== 0)
-  const ele = windowMean(raw, cumKm, SMOOTH_KM)
-  const climbs = hasElevation ? detectClimbs(ele, cumKm, 0, points.length - 1) : []
+  const ele = perLeg(raw, cumKm, breaks, (v, km) => windowMean(v, km, SMOOTH_KM))
+  const climbs = hasElevation ? detectClimbs(ele, cumKm, 0, points.length - 1, breaks) : []
   // A climb is as hard as it is steep, but a 200 m ramp isn't the day's hardest.
   const named = climbs.filter((c) => c.lengthKm >= 0.5)
   const hardestClimb = (named.length ? named : climbs).reduce<Climb | null>((best, c) => (!best || c.avgGrade > best.avgGrade ? c : best), null)

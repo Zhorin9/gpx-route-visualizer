@@ -1,6 +1,6 @@
 import { formatNumber } from '../../utils/format'
 import { heightIn, heightUnit, distanceIn, speedUnit, type Units } from '../units'
-import { windowMean, windowSlope } from './smoothing'
+import { perLeg, windowMean, windowSlope } from './smoothing'
 import type { GpxTrack } from '../../types'
 import { clamp } from '../../utils/math'
 import type { TKey } from '../../i18n'
@@ -14,7 +14,7 @@ export interface DataSource {
   format: (value: number, units: Units) => string
   // Why the source can't be used with this file, or null.
   unavailable: (track: GpxTrack) => TKey | null
-  compute: (track: GpxTrack, cumKm: Float64Array) => Float32Array
+  compute: (track: GpxTrack, cumKm: Float64Array, breaks: readonly number[]) => Float32Array
 }
 
 export type DataSourceId = 'speed' | 'heartRate' | 'grade' | 'elevation'
@@ -29,11 +29,12 @@ const MAX_GRADE = 40
 const hasElevation = (t: GpxTrack) => t.points.some((p) => p.ele !== 0)
 const hasTime = (t: GpxTrack) => t.points.filter((p) => p.time != null).length >= 2
 
-function smoothedElevation(track: GpxTrack, cumKm: Float64Array): Float32Array {
-  return windowMean(
+function smoothedElevation(track: GpxTrack, cumKm: Float64Array, breaks: readonly number[]): Float32Array {
+  return perLeg(
     track.points.map((p) => p.ele),
     cumKm,
-    ELEVATION_WINDOW_KM,
+    breaks,
+    (ele, km) => windowMean(ele, km, ELEVATION_WINDOW_KM),
   )
 }
 
@@ -66,8 +67,8 @@ export const gradeSource: DataSource = {
   unit: () => '%',
   format: (g) => `${g > 0 ? '+' : ''}${formatNumber(g, Math.abs(g) < 10 ? 1 : 0)}%`,
   unavailable: (t) => (hasElevation(t) ? null : 'sources.noElevation'),
-  compute: (track, cumKm) => {
-    const slope = windowSlope(smoothedElevation(track, cumKm), cumKm, GRADE_WINDOW_KM)
+  compute: (track, cumKm, breaks) => {
+    const slope = perLeg(smoothedElevation(track, cumKm, breaks), cumKm, breaks, (ele, km) => windowSlope(ele, km, GRADE_WINDOW_KM))
     // metres per km → percent
     return slope.map((v) => (Number.isFinite(v) ? clamp(v / 10, -MAX_GRADE, MAX_GRADE) : 0))
   },
@@ -110,12 +111,13 @@ export function dataSource(id: DataSourceId): DataSource {
 // One computed series per track, source and distance array, shared by the route and the chart.
 const cache = new WeakMap<GpxTrack, Map<string, { cum: Float64Array; values: Float32Array }>>()
 
-export function dataSeries(track: GpxTrack, cumKm: Float64Array, id: DataSourceId): Float32Array {
+// `breaks` are the ones `cumKm` was made with.
+export function dataSeries(track: GpxTrack, cumKm: Float64Array, breaks: readonly number[], id: DataSourceId): Float32Array {
   let byTrack = cache.get(track)
   if (!byTrack) cache.set(track, (byTrack = new Map()))
   const hit = byTrack.get(id)
   if (hit && hit.cum === cumKm) return hit.values
-  const values = dataSource(id).compute(track, cumKm)
+  const values = dataSource(id).compute(track, cumKm, breaks)
   byTrack.set(id, { cum: cumKm, values })
   return values
 }

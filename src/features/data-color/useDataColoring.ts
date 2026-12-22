@@ -3,7 +3,7 @@ import { dataSeries, dataSource, type DataSourceId } from '../../core/data/sourc
 import { percentile } from '../../core/data/smoothing'
 import { selectTrack } from '../../store/derived'
 import type { RouteColoring } from '../../core/route/coloring'
-import { useTrackCumKm } from '../../store/selectors'
+import { useDayBreaks, useTrackCumKm } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { memoOne } from '../../utils/memo'
 import type { GpxTrack, RouteRange } from '../../types'
@@ -27,11 +27,11 @@ const autoDomain = memoOne((series: Float32Array, range: RouteRange): [number, n
 })
 
 const activeDataColor = memoOne(
-  (track: GpxTrack | null, cumKm: Float64Array | null, range: RouteRange, settings: DataColorSettings): ActiveDataColor | null => {
+  (track: GpxTrack | null, cumKm: Float64Array | null, breaks: readonly number[], range: RouteRange, settings: DataColorSettings): ActiveDataColor | null => {
     if (!track || !cumKm || settings.source === 'none') return null
     const source = dataSource(settings.source)
     if (source.unavailable(track)) return null
-    const series = dataSeries(track, cumKm, settings.source)
+    const series = dataSeries(track, cumKm, breaks, settings.source)
     const domain: [number, number] = settings.rangeMode === 'manual' ? [settings.min, settings.max] : autoDomain(series, range)
     return { sourceId: settings.source, series, domain, bins: paletteBins(palette(settings.palette), settings.inverted), settings }
   },
@@ -42,7 +42,7 @@ export function useActiveDataColor(): ActiveDataColor | null {
   const range = useAppStore((s) => s.range)
   const settings = useAppStore((s) => s.dataColor)
   const cumKm = useTrackCumKm()
-  return activeDataColor(track, cumKm, range, settings)
+  return activeDataColor(track, cumKm, useDayBreaks(), range, settings)
 }
 
 const toColoring = memoOne((active: ActiveDataColor | null, routeColor: string): RouteColoring | null => {

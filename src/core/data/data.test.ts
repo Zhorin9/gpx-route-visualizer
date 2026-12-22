@@ -35,15 +35,22 @@ describe('smoothing', () => {
 describe('data sources', () => {
   it('measures a steady 8% climb as 8%', () => {
     const t = track(200, (i) => ({ ele: 100 + i * 0.8 }))
-    const grade = gradeSource.compute(t, cumulativeDistanceKm(t.points))
+    const grade = gradeSource.compute(t, cumulativeDistanceKm(t.points), [])
     expect(grade[100]).toBeCloseTo(8, 0)
   })
 
   it('measures a steady 18 km/h ride as 18 km/h', () => {
     // 10 m every 2 s.
     const t = track(300, (i) => ({ time: i * 2000 }))
-    const speed = speedSource.compute(t, cumulativeDistanceKm(t.points))
+    const speed = speedSource.compute(t, cumulativeDistanceKm(t.points), [])
     expect(speed[150]).toBeCloseTo(18, 0)
+  })
+
+  it('keeps two flat files flat where one ends and the other starts', () => {
+    const t = track(100, (i) => ({ ele: i < 50 ? 300 : 900 }))
+    const cum = cumulativeDistanceKm(t.points, [50])
+    expect(Array.from(dataSeries(t, cum, [50], 'elevation'))).toEqual(t.points.map((p) => p.ele))
+    expect(dataSeries(t, cum, [50], 'grade').every((g) => g === 0)).toBe(true)
   })
 
   it('says why a source cannot be used', () => {
@@ -57,8 +64,8 @@ describe('data sources', () => {
   it('computes a series once per track and distance array', () => {
     const t = track(50, (i) => ({ ele: i }))
     const cum = cumulativeDistanceKm(t.points)
-    expect(dataSeries(t, cum, 'elevation')).toBe(dataSeries(t, cum, 'elevation'))
-    expect(dataSeries(t, cumulativeDistanceKm(t.points), 'elevation')).not.toBe(dataSeries(t, cum, 'elevation'))
+    expect(dataSeries(t, cum, [], 'elevation')).toBe(dataSeries(t, cum, [], 'elevation'))
+    expect(dataSeries(t, cumulativeDistanceKm(t.points), [], 'elevation')).not.toBe(dataSeries(t, cum, [], 'elevation'))
   })
 })
 
