@@ -4,6 +4,7 @@ import { DEFAULT_SLOT_CROP } from '../store/defaults'
 import type { DocumentState } from '../store/types'
 import { rescaleArrows } from '../features/annotation-arrow/placement'
 import { rescaleMarkers } from '../features/marker/placement'
+import { isExported } from './series'
 import type { AspectKey, FormatLayout, FormatOverrides, Slide } from '../types'
 
 // The layout authored in this format is the reference; the others are derived from it.
@@ -130,7 +131,7 @@ function carouselSlides(slides: Slide[], parked: Slide[], carousel: boolean): Pi
 }
 
 export function slideCountIn(s: Pick<DocumentState, 'slides' | 'parkedSlides'>, key: AspectKey): number {
-  return FORMATS[key].carousel ? [...s.slides, ...s.parkedSlides].filter((slide) => !slide.skipped).length : 1
+  return FORMATS[key].carousel ? [...s.slides, ...s.parkedSlides].filter(isExported).length : 1
 }
 
 export function resetToAuto(s: ReflowState): Partial<DocumentState> {

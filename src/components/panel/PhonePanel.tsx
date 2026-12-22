@@ -7,12 +7,13 @@ import StylePanel from './StylePanel'
 import TemplatesPage from './TemplatesPage'
 import useSheetDrag, { type SheetState } from './useSheetDrag'
 import { hidesRouteTab } from '../../utils/panelTabs'
+import { showsDaysTab } from '../../features/days/tab'
 import { useAppStore } from '../../store/useAppStore'
-import { IconChevron, IconImage, IconMore, IconPalette, IconType } from '../icons'
+import { IconCalendar, IconChevron, IconImage, IconMore, IconPalette, IconType } from '../icons'
 import type { PanelTab, ProjectMode } from '../../types'
 import type { TKey } from '../../i18n'
 
-type PhoneTab = 'look' | 'texts' | 'media' | 'more'
+type PhoneTab = 'days' | 'look' | 'texts' | 'media' | 'more'
 type MoreGroup = Extract<PanelTab, 'route' | 'style' | 'animation'>
 
 const PHONE_TABS: (TabDef<PhoneTab> & { label: TKey })[] = [
@@ -21,6 +22,8 @@ const PHONE_TABS: (TabDef<PhoneTab> & { label: TKey })[] = [
   { key: 'media', label: 'controlPanel.photos', icon: <IconImage /> },
   { key: 'more', label: 'controlPanel.more', icon: <IconMore /> },
 ]
+
+const DAYS_TAB: TabDef<PhoneTab> & { label: TKey } = { key: 'days', label: 'controlPanel.days', icon: <IconCalendar /> }
 
 const MORE_GROUPS: { tab: MoreGroup; label: TKey; desc: TKey; modes?: ProjectMode[] }[] = [
   { tab: 'route', label: 'controlPanel.routeGroup', desc: 'controlPanel.routeGroupDesc', modes: ['map'] },
@@ -35,7 +38,7 @@ const TAP_SLOP = 8
 const SHEET_SETTLE_MS = 260
 
 function phoneTabFor(tab: PanelTab, stylePage: string | undefined): PhoneTab {
-  if (tab === 'texts' || tab === 'media') return tab
+  if (tab === 'texts' || tab === 'media' || tab === 'days') return tab
   if (tab === 'style' && (stylePage ?? TEMPLATES_PAGE) === TEMPLATES_PAGE) return 'look'
   return 'more'
 }
@@ -89,17 +92,27 @@ export default function PhonePanel() {
   const panelRef = useRef<HTMLElement>(null)
   const handleGestures = useSheetDrag(panelRef, sheetState, setSheetState)
   const open = sheetState !== 'collapsed'
-  const seen = useRef({ activeTab, stylePage, selection })
+  const followedTab = useAppStore((s) => s.followedTab)
+  const openDay = useAppStore((s) => s.openDay)
+  const daysField = useAppStore((s) => s.daysField)
+  const daysShown = useAppStore(showsDaysTab)
+  const seen = useRef({ activeTab, stylePage, selection, followedTab })
 
   useEffect(() => {
     const before = seen.current
     if (before.activeTab === activeTab && before.stylePage === stylePage && before.selection === selection) return
-    seen.current = { activeTab, stylePage, selection }
-    if (before.selection === selection) setSheetState((state) => (state === 'collapsed' ? 'half' : state))
+    seen.current = { activeTab, stylePage, selection, followedTab }
+    // Going to another slide may swap the tab by itself; the sheet must not cover the slide for that.
+    const byItself = followedTab !== before.followedTab && followedTab?.tab === activeTab
+    if (before.selection === selection && !byItself) setSheetState((state) => (state === 'collapsed' ? 'half' : state))
     const tab = phoneTabFor(activeTab, stylePage)
     setPhoneTab(tab)
     setGroup(tab === 'more' ? (activeTab as MoreGroup) : null)
-  }, [activeTab, stylePage, selection])
+  }, [activeTab, stylePage, selection, followedTab])
+
+  useEffect(() => {
+    if (openDay || daysField) setSheetState((state) => (state === 'collapsed' ? 'half' : state))
+  }, [openDay, daysField])
 
   const revealSelected = useRef(false)
   function showSelectedRow() {
@@ -143,7 +156,7 @@ export default function PhonePanel() {
       setActiveTab('style')
       setSubTab('style', TEMPLATES_PAGE)
     }
-    if (key === 'texts' || key === 'media') setActiveTab(key)
+    if (key === 'texts' || key === 'media' || key === 'days') setActiveTab(key)
     if (key === 'more') setGroup(null)
   }
 
@@ -153,7 +166,7 @@ export default function PhonePanel() {
     if (next === 'style' && (stylePage ?? TEMPLATES_PAGE) === TEMPLATES_PAGE) setSubTab('style', FIRST_STYLE_PAGE)
   }
 
-  const Panel = phoneTab === 'texts' || phoneTab === 'media' ? PANELS[phoneTab] : null
+  const Panel = phoneTab === 'texts' || phoneTab === 'media' || phoneTab === 'days' ? PANELS[phoneTab] : null
 
   return (
     <aside className={`panel sheet sheet-${sheetState}`} ref={panelRef}>
@@ -161,7 +174,7 @@ export default function PhonePanel() {
       <button type="button" className="sheet-handle" aria-expanded={open} aria-label={t(open ? 'controlPanel.collapsePanel' : 'controlPanel.expandPanel')} {...handleGestures}>
         <span className="sheet-grip" />
       </button>
-      <Tabs tabs={PHONE_TABS.map((tab) => ({ ...tab, label: t(tab.label) }))} active={phoneTab} onChange={chooseTab} />
+      <Tabs tabs={(daysShown ? [DAYS_TAB, ...PHONE_TABS] : PHONE_TABS).map((tab) => ({ ...tab, label: t(tab.label) }))} active={phoneTab} onChange={chooseTab} />
 
       {open && (
         <div className="tab-panel" role="tabpanel" id={tabPanelId(phoneTab)} aria-labelledby={tabId(phoneTab)} key={`${phoneTab}-${group}`}>

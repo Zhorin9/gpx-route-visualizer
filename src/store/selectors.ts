@@ -9,7 +9,7 @@ import { mapIsSeeThrough } from '../features/map/types'
 import { manualFlags } from '../utils/reflow'
 import { slideBox } from '../utils/wrappers'
 import { hasVisiblePhotos, isPanorama, isRibbon, photoCoversFrame, ribbonSlot, slideCollage, slideCovered, slideSlots, takesOverride } from '../utils/layouts'
-import { slideKind } from '../utils/series'
+import { isExported, slideKind } from '../utils/series'
 import { dayBreaks, projectTrack, trackFit, rangeStats, selectRouteDays, selectRouteParts, selectTrack, trackCumKm, trackDays } from './derived'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from './useAppStore'
@@ -142,7 +142,7 @@ export function slideIsOpaque(s: AppState, index: number): boolean {
 // Every slide that goes to the export is opaque, so the file can be a JPG. A panorama is one photo, judged as before.
 export function allSlidesOpaque(s: AppState): boolean {
   if (isPanorama(s.slides, s.carouselKind)) return hasBackgroundOf(s)
-  return s.slides.every((slide, i) => slide.skipped || slideIsOpaque(s, i))
+  return s.slides.every((slide, i) => !isExported(slide) || slideIsOpaque(s, i))
 }
 
 export function useAllSlidesOpaque() {

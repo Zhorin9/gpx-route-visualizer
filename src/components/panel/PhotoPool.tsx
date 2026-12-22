@@ -7,6 +7,7 @@ import SliderField from '../fields/SliderField'
 import { IconAlert, IconClose, IconMapPin, IconUpload } from '../icons'
 import useGpxImport from '../../hooks/useGpxImport'
 import { useAppStore } from '../../store/useAppStore'
+import useTripSource from '../../features/days/useTripSource'
 import { photoUsage, type PhotoUsage } from '../../features/session/model'
 import { formatBytes, formatDateTime, formatResolution } from '../../utils/format'
 import type { Photo } from '../../types'
@@ -131,13 +132,13 @@ export default function PhotoPool() {
   const { t } = useTranslation()
   const photos = useAppStore((s) => s.photos)
   const slides = useAppStore((s) => s.slides)
-  const waypoints = useAppStore((s) => s.waypoints)
+  const trip = useTripSource()
   const photoError = useAppStore((s) => s.photoError)
   const dimOpacity = useAppStore((s) => s.dimOpacity)
   const setDimOpacity = useAppStore((s) => s.setDimOpacity)
   const { importFiles } = useGpxImport()
 
-  const usage = photoUsage(slides, waypoints)
+  const usage = photoUsage(slides, trip)
   const missing = photos.filter((p) => p.missing).length
   const inUse = photos.filter((p) => usage.has(p.id)).length
 

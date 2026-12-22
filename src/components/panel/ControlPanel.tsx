@@ -4,8 +4,9 @@ import { PANELS } from './panels'
 import PhonePanel from './PhonePanel'
 import useMediaQuery, { SHEET_QUERY } from '../../hooks/useMediaQuery'
 import { hidesRouteTab } from '../../utils/panelTabs'
+import { showsDaysTab } from '../../features/days/tab'
 import { useAppStore } from '../../store/useAppStore'
-import { IconImage, IconRoute, IconType, IconPalette, IconPlay } from '../icons'
+import { IconCalendar, IconImage, IconRoute, IconType, IconPalette, IconPlay } from '../icons'
 import { useTranslation } from 'react-i18next'
 import type { PanelTab, ProjectMode } from '../../types'
 import type { TKey } from '../../i18n'
@@ -20,6 +21,8 @@ const TABS: PanelTabDef[] = [
   { key: 'animation', label: 'controlPanel.animation', icon: <IconPlay /> },
 ]
 
+const DAYS_TAB: PanelTabDef = { key: 'days', label: 'controlPanel.days', icon: <IconCalendar /> }
+
 const MODE_TABS: Record<ProjectMode, PanelTabDef[]> = {
   map: TABS,
   collage: TABS.filter((t) => t.key !== 'route'),
@@ -28,7 +31,8 @@ const MODE_TABS: Record<ProjectMode, PanelTabDef[]> = {
 function SidePanel() {
   const { t } = useTranslation()
   const modeTabs = MODE_TABS[useAppStore((s) => s.mode ?? 'map')]
-  const tabs = useAppStore(hidesRouteTab) ? MODE_TABS.collage : modeTabs
+  const shownTabs = useAppStore(hidesRouteTab) ? MODE_TABS.collage : modeTabs
+  const tabs = useAppStore(showsDaysTab) ? [DAYS_TAB, ...shownTabs] : shownTabs
   // Picking something whose settings live in a tab not shown now opens its first tab instead.
   const activeTab = useAppStore((s) => tabs.find((t) => t.key === s.activeTab)?.key ?? tabs[0].key)
   const setActiveTab = useAppStore((s) => s.setActiveTab)

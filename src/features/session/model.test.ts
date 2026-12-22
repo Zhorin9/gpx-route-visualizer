@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { INITIAL_DOCUMENT } from '../../store/document'
-import type { Photo, Slide, Waypoint } from '../../types'
+import type { TripSource } from '../days/model'
+import type { DaysPoster, Photo, Slide, Waypoint } from '../../types'
 import { PROJECT_VERSION, ProjectFileError, matchMissing, missingInUse, parseProjectFile, photoUsage, projectFileName, projectRecord, restoredDocument, usedTracks } from './model'
 
 const source = (bytes: number, width = 4000, height = 3000) => ({ width, height, bytes, modified: 0 })
@@ -30,9 +31,21 @@ describe('matchMissing', () => {
   })
 })
 
+const trip = (over: Partial<TripSource> = {}): TripSource => ({ route: null, parts: [], trackDays: [], waypoints: [], photos: [], clocks: {}, title: '', ...over })
+
 describe('photoUsage', () => {
+  it('counts the photos the days show by themselves, only in the bars', () => {
+    const photos = [photo(1, 'a', { missing: true, geo: { time: new Date(2026, 5, 12, 9).getTime() } }), photo(2, 'b', { missing: true })]
+    const days = (extra: Partial<DaysPoster> = {}): Slide => ({ ...slide({}), kind: 'summary', summaryStyle: 'days', days: { extra: [{ key: 'x1', date: '2026-06-12' }, { key: 'x2' }], edits: { x2: { picture: 2, hidden: true } }, ...extra } })
+    const ids = (s: Slide) => missingInUse([slide({}), s], trip({ photos })).map((p) => p.id)
+    expect(ids(days())).toEqual([1])
+    expect(ids(days({ edits: { x2: { picture: 2 } } }))).toEqual([1, 2])
+    expect(ids(days({ layout: 'board' }))).toEqual([])
+    expect(ids(days({ page: 1 }))).toEqual([])
+  })
+
   it('lists the slides (1-based) and places each photo is in', () => {
-    const usage = photoUsage([slide({ 0: 1, 1: 2 }), slide({ 0: 1 }), slide({})], [place(1, 'Rysy', 2), place(2, 'Hala')])
+    const usage = photoUsage([slide({ 0: 1, 1: 2 }), slide({ 0: 1 }), slide({})], trip({ waypoints: [place(1, 'Rysy', 2), place(2, 'Hala')] }))
     expect(usage.get(1)).toEqual({ slides: [1, 2], places: [] })
     expect(usage.get(2)).toEqual({ slides: [1], places: ['Rysy'] })
     expect(usage.has(3)).toBe(false)
@@ -40,7 +53,7 @@ describe('photoUsage', () => {
 
   it('counts only missing photos that are shown somewhere', () => {
     const photos = [photo(1, 'a', { missing: true }), photo(2, 'b', { missing: true }), photo(3, 'c')]
-    expect(missingInUse(photos, [slide({ 0: 1, 1: 3 })], []).map((p) => p.id)).toEqual([1])
+    expect(missingInUse([slide({ 0: 1, 1: 3 })], trip({ photos })).map((p) => p.id)).toEqual([1])
   })
 })
 

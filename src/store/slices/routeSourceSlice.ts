@@ -5,6 +5,7 @@ import { DAY_COLORS, DEFAULT_STATS_CONTENT, IDENTITY_TRANSFORM, makeTitle, nextI
 import { joinTrack } from '../derived'
 import { DEFAULT_WEATHER_OVERRIDES } from '../../features/weather/model'
 import { shiftSections } from '../../features/sections/model'
+import { withoutTrip } from '../../features/days/model'
 import type { RouteSource, RouteStyle, TrackPart } from '../../types'
 import type { RouteSourceSlice, SliceContext } from '../types'
 
@@ -79,6 +80,8 @@ export function createRouteSourceSlice({ set, get, commit }: SliceContext): Rout
         progress: 100,
         waypoints: [],
         sections: [],
+        // With no route before, the days were written for this one.
+        ...(s.routeSource && { slides: withoutTrip(s.slides), parkedSlides: withoutTrip(s.parkedSlides) }),
         routeTransform: IDENTITY_TRANSFORM,
         sourceLayout: s.sourceLayout && { ...s.sourceLayout, route: IDENTITY_TRANSFORM },
         layoutOverrides: Object.fromEntries(Object.entries(s.layoutOverrides).map(([k, o]) => [k, { ...o, route: undefined }])),

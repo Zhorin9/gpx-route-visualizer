@@ -143,8 +143,14 @@ function groundPieces(startIdx: number, endIdx: number, flat: readonly Span[]): 
   return pieces
 }
 
-export function groundGain(points: GpxPoint[], startIdx: number, endIdx: number, flat: readonly Span[] = []): number {
-  return groundPieces(startIdx, endIdx, flat).reduce((sum, [a, b]) => sum + elevationGain(points, a, b), 0)
+// `breaks` as in cumulativeDistanceKm: the height between one day's end and the next one's start isn't climbed.
+export function groundGain(points: GpxPoint[], startIdx: number, endIdx: number, flat: readonly Span[] = [], breaks: readonly number[] = []): number {
+  let total = 0
+  for (const [a, b] of groundPieces(startIdx, endIdx, flat)) {
+    const cuts = [a, ...breaks.filter((i) => i > a && i <= b), b + 1]
+    for (let i = 0; i + 1 < cuts.length; i++) total += elevationGain(points, cuts[i], cuts[i + 1] - 1)
+  }
+  return total
 }
 
 function maxElevation(points: GpxPoint[], startIdx: number, endIdx: number, flat: readonly Span[]): number | null {
@@ -170,7 +176,7 @@ export function computeRangeStats(
 ): RangeStats {
   return {
     distanceKm: (cumKm[endIdx] ?? 0) - (cumKm[startIdx] ?? 0),
-    elevationGainM: groundGain(points, startIdx, endIdx, flat),
+    elevationGainM: groundGain(points, startIdx, endIdx, flat, breaks),
     durationMs: durationWithinDaysMs(points, startIdx, endIdx, breaks),
     movingMs: movingDurationMs(points, cumKm, startIdx, endIdx, breaks),
     maxElevationM: maxElevation(points, startIdx, endIdx, flat),
@@ -182,9 +188,26 @@ function localDayKey(ms: number): string {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
 }
 
+// A few points with a wrong clock in the middle of a day aren't a day of their own.
+const STRAY_POINTS = 10
+
+function withoutStrays(days: TrackDay[]): TrackDay[] {
+  const size = (d: TrackDay) => d.endIdx - d.startIdx + 1
+  const out = [...days]
+  for (;;) {
+    let at = -1
+    for (let i = 1; i < out.length - 1; i++) {
+      const same = localDayKey(out[i - 1].date.getTime()) === localDayKey(out[i + 1].date.getTime())
+      if (same && size(out[i]) <= STRAY_POINTS && (at < 0 || size(out[i]) < size(out[at]))) at = i
+    }
+    if (at < 0) return out
+    out.splice(at - 1, 3, { ...out[at - 1], endIdx: out[at + 1].endIdx })
+  }
+}
+
 // Local-time days; [] without timestamps or for a single day.
 export function splitIntoDays(points: GpxPoint[]): TrackDay[] {
-  const days: TrackDay[] = []
+  let days: TrackDay[] = []
   let currentKey: string | null = null
   for (let i = 0; i < points.length; i++) {
     const time = points[i].time
@@ -196,6 +219,7 @@ export function splitIntoDays(points: GpxPoint[]): TrackDay[] {
       currentKey = key
     }
   }
+  days = withoutStrays(days)
   return days.length > 1 ? days : []
 }
 

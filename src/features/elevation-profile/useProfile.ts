@@ -10,7 +10,7 @@ import { memoOne } from '../../utils/memo'
 import { useActiveDataColor, type ActiveDataColor } from '../data-color/useDataColoring'
 import { detectClimbs, type Climb } from './model/climbs'
 import { sampleAt, sampleByDistance, smoothSamples, type ProfileSamples } from './model/profile'
-import { flatSpans, selectRouteDays, selectRouteParts, selectTrack } from '../../store/derived'
+import { dayBreaks, flatSpans, selectRouteDays, selectRouteParts, selectTrack } from '../../store/derived'
 import type { GpxTrack, RoutePart, RouteRange } from '../../types'
 import type { ProfileColorMode } from './types'
 
@@ -21,6 +21,7 @@ export interface ProfileData {
   gainM: number
   range: RouteRange
   cumKm: Float64Array
+  breaks: readonly number[]
 }
 
 // Smoothing 10 averages over a fifteenth of the chart on each side.
@@ -28,18 +29,20 @@ const SMOOTHING_SHARE = 150
 
 const profileData = memoOne(
   (track: GpxTrack, cumKm: Float64Array, range: RouteRange, days: RoutePart[], parts: RoutePart[], columns: number, smoothing: number): ProfileData => {
-    const ele = dataSeries(track, cumKm, 'elevation')
+    const breaks = dayBreaks(days)
+    const ele = dataSeries(track, cumKm, breaks, 'elevation')
     const hiddenDays = days.filter((d) => !d.visible)
     const hidden = hiddenDays.length ? (i: number) => hiddenDays.some((d) => i >= d.startIdx && i <= d.endIdx) : undefined
     const samples = sampleByDistance(ele, cumKm, range.start, range.end, columns, hidden)
     return {
       track,
       samples: smoothSamples(samples, Math.round((smoothing * columns) / SMOOTHING_SHARE)),
-      climbs: detectClimbs(ele, cumKm, range.start, range.end),
+      climbs: detectClimbs(ele, cumKm, range.start, range.end, breaks),
       // The same figure as the stats header, so the two never disagree.
-      gainM: groundGain(track.points, range.start, range.end, flatSpans(parts)),
+      gainM: groundGain(track.points, range.start, range.end, flatSpans(parts), breaks),
       range,
       cumKm,
+      breaks,
     }
   },
 )
@@ -63,7 +66,7 @@ export function sampledSource(data: ProfileData, id: DataSourceId): Float32Array
   let byId = sampledByProfile.get(data)
   if (!byId) sampledByProfile.set(data, (byId = new Map()))
   let values = byId.get(id)
-  if (!values) byId.set(id, (values = sampleAt(dataSeries(data.track, data.cumKm, id), data.samples)))
+  if (!values) byId.set(id, (values = sampleAt(dataSeries(data.track, data.cumKm, data.breaks, id), data.samples)))
   return values
 }
 

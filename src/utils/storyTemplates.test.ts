@@ -12,7 +12,7 @@ const photo = (id: number, time?: number): Photo => ({ id, name: `${id}.jpg`, im
 // Uploaded in reverse, so chronology has to be read from the clock.
 const photos = (n: number, timed = true) => Array.from({ length: n }, (_, i) => photo(n - i, timed ? T0 + (n - i) * 60_000 : undefined))
 const mapFrame: Slide = { layoutKey: 'g1', slots: {} }
-const input = (over: Partial<StoryInput> = {}): StoryInput => ({ photos: [], frame: mapFrame, mode: 'map', route, dayBreaks: [], w: 1080, h: 1350, ...over })
+const input = (over: Partial<StoryInput> = {}): StoryInput => ({ photos: [], frame: mapFrame, mode: 'map', route, dayBreaks: [], dayCount: 0, w: 1080, h: 1350, ...over })
 const kinds = (slides: Slide[]) => slides.map((s) => s.kind)
 const ids = (slide: Slide) => Object.values(slide.slots).map((a) => a.photoId)
 
@@ -92,6 +92,14 @@ describe('story templates', () => {
     const trip = planStory(storyTemplate('trip'), input({ photos: days }))
     expect(trip.slides.filter((s) => s.kind === 'photos').map(ids)).toEqual([[1, 2, 3], [4], [5], [6]])
     expect(trip.slides.find((s) => s.kind === 'summary')?.figures).toContain('days')
+  })
+
+  it('ends a trip of two days or more with the day by day slide', () => {
+    const last = (dayBreaks: number[]) => planStory(storyTemplate('trip'), input({ photos: photos(5), dayBreaks })).slides.at(-1)
+    expect(last([5])).toMatchObject({ kind: 'summary', summaryStyle: 'days', question: '' })
+    expect(last([])?.kind).toBe('photos')
+    const oneFile = planStory(storyTemplate('trip'), input({ photos: photos(5), dayCount: 3 })).slides
+    expect(oneFile[oneFile.length - 1].summaryStyle).toBe('days')
   })
 
   it('builds slides the editor already knows', () => {

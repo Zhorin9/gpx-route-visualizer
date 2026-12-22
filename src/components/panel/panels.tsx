@@ -3,9 +3,11 @@ import RouteTab from './RouteTab'
 import ElementsTab from './ElementsTab'
 import StylePanel from './StylePanel'
 import SubTabs from '../../core/panel/SubTabs'
+import DaysTab from '../../features/days/panel/DaysTab'
 import type { PanelTab } from '../../types'
 
 export const PANELS: Record<PanelTab, () => React.JSX.Element | null> = {
+  days: DaysTab,
   route: RouteTab,
   media: MediaTab,
   texts: ElementsTab,

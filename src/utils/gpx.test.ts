@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { computeRangeStats, cumulativeDistanceKm, elevationGain, flatBounds, fitMercator, movingDurationMs, parseGpxText, projectWithFit, splitIntoDays } from './gpx'
+import { computeRangeStats, cumulativeDistanceKm, elevationGain, flatBounds, fitMercator, groundGain, movingDurationMs, parseGpxText, projectWithFit, splitIntoDays } from './gpx'
 import type { GpxPoint } from '../types'
 
 const gpx = (body: string) => `<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1">${body}</gpx>`
@@ -163,6 +163,18 @@ describe('multi-day tracks', () => {
     const split = cumulativeDistanceKm(points, [2])
     expect(joined[3]).toBeGreaterThan(100)
     expect(split[3]).toBeLessThan(5)
+  })
+
+  it('does not count the height between one file and the next as climbing', () => {
+    const heights = [100, 300, 250, 900, 1000, 950]
+    const track = heights.map((e) => pt(e))
+    const cum = cumulativeDistanceKm(track, [3])
+    const gain = (from: number, to: number, breaks?: number[]) => computeRangeStats(track, cum, from, to, breaks).elevationGainM
+    expect(gain(0, 5, [3])).toBe(gain(0, 2) + gain(3, 5))
+    expect(gain(0, 5, [3])).toBe(300)
+    expect(gain(1, 4, [3])).toBe(100)
+    expect(gain(0, 5)).toBe(950)
+    expect(groundGain(track, 0, 5, [[0, 2]], [3])).toBe(100)
   })
 
   it('adds up the time of each day, not the night in between', () => {

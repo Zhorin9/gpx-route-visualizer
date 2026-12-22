@@ -8,6 +8,7 @@ import { FocusBar, FocusHead, Contours } from './Focus'
 import { CROP_OPTIONS } from './cropOptions'
 import { usePanorama, useSlideSlots } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
+import useTripSource from '../../features/days/useTripSource'
 import { photoUsage } from '../../features/session/model'
 import { containLayout, coverLayout } from '../../utils/image'
 import { slideCollage } from '../../utils/layouts'
@@ -51,10 +52,10 @@ function SlotLibrary({ slide, index, current }: { slide: number; index: number; 
   const { t } = useTranslation()
   const photos = useAppStore((s) => s.photos)
   const slides = useAppStore((s) => s.slides)
-  const waypoints = useAppStore((s) => s.waypoints)
+  const trip = useTripSource()
   const assignPhoto = useAppStore((s) => s.assignPhoto)
   const requestPhoto = useAppStore((s) => s.requestPhoto)
-  const usage = photoUsage(slides, waypoints)
+  const usage = photoUsage(slides, trip)
   const usable = photos.filter((p) => !p.missing)
   return (
     <Section title={current === undefined ? t('slotFocus.choose') : t('slotFocus.replace')}>

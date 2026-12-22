@@ -1,6 +1,8 @@
 import { INITIAL_DOCUMENT, pickDocument } from '../../store/document'
 import type { DocumentState } from '../../store/types'
-import type { GpxPoint, Photo, RouteSource, Slide, Waypoint } from '../../types'
+import { isDaysSlide } from '../../utils/series'
+import { dayRows, pageRows, type TripSource } from '../days/model'
+import type { GpxPoint, Photo, RouteSource, Slide } from '../../types'
 
 // Bumped when a saved project can no longer be read; an older one is then refused, not half-restored.
 export const PROJECT_VERSION = 1
@@ -140,7 +142,7 @@ export interface PhotoUsage {
   places: string[]
 }
 
-export function photoUsage(slides: Slide[], waypoints: Waypoint[]): Map<number, PhotoUsage> {
+export function photoUsage(slides: Slide[], trip: TripSource): Map<number, PhotoUsage> {
   const usage = new Map<number, PhotoUsage>()
   const entry = (id: number) => {
     let u = usage.get(id)
@@ -152,13 +154,19 @@ export function photoUsage(slides: Slide[], waypoints: Waypoint[]): Map<number, 
       const u = entry(a.photoId)
       if (!u.slides.includes(i + 1)) u.slides.push(i + 1)
     }
+    const bars = isDaysSlide(slide) && (slide.days?.layout ?? 'bars') === 'bars'
+    for (const row of bars ? pageRows(dayRows(trip, slide.days), slide.days?.page) : []) {
+      if (typeof row.picture !== 'number') continue
+      const u = entry(row.picture)
+      if (!u.slides.includes(i + 1)) u.slides.push(i + 1)
+    }
   })
-  for (const w of waypoints) if (w.photoId != null) entry(w.photoId).places.push(w.text)
+  for (const w of trip.waypoints) if (w.photoId != null) entry(w.photoId).places.push(w.text)
   return usage
 }
 
 // Photos shown somewhere in the project whose file has to be added again.
-export function missingInUse(photos: Photo[], slides: Slide[], waypoints: Waypoint[]): Photo[] {
-  const usage = photoUsage(slides, waypoints)
-  return photos.filter((p) => p.missing && usage.has(p.id))
+export function missingInUse(slides: Slide[], trip: TripSource): Photo[] {
+  const usage = photoUsage(slides, trip)
+  return trip.photos.filter((p) => p.missing && usage.has(p.id))
 }

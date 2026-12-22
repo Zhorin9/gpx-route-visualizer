@@ -1,4 +1,5 @@
 import { canvasElement } from '../core/canvas/registry'
+import { withoutStaleEdits } from '../features/days/model'
 import i18n, { type TKey } from '../i18n'
 import { pickDocument } from './document'
 import type { AppState, Commit, DocumentState, GetState, HistorySlice, SetState } from './types'
@@ -50,6 +51,9 @@ const STEP_LABELS: Record<string, TKey> = {
   'slide:dup': 'history.slideDup',
   'slide:move': 'history.slideMove',
   'slide:skip': 'history.slideSkip',
+  'slide:days': 'history.days',
+  'slide:rest': 'history.slideAdd',
+  'slide:projectColors': 'history.slideProjectColors',
   'slide:apply': 'history.slideApply',
   'slide:apply:bg': 'history.slideApplyBg',
   slide: 'history.slide',
@@ -131,7 +135,7 @@ export function createHistory(set: SetState, get: GetState) {
     const s = get()
     if (draft) {
       draft.key = key
-      const patch = typeof update === 'function' ? update(s) : update
+      const patch = withoutStaleEdits(s, typeof update === 'function' ? update(s) : update)
       const next = { ...s, ...patch }
       set({ ...patch, ...validSelection(next, next) })
       return
@@ -140,7 +144,7 @@ export function createHistory(set: SetState, get: GetState) {
     const newStep = key !== lastKey || now - lastAt > COALESCE_MS
     lastKey = key
     lastAt = now
-    const patch = typeof update === 'function' ? update(s) : update
+    const patch = withoutStaleEdits(s, typeof update === 'function' ? update(s) : update)
     const next = { ...s, ...patch }
     set({
       ...(newStep ? { past: [...s.past, { doc: pickDocument(s), label: stepLabel(key) }].slice(-HISTORY_LIMIT), future: [] } : null),

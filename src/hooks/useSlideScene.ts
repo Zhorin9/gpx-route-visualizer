@@ -7,9 +7,13 @@ import { RECEIPT_MONO } from '../utils/receipt'
 import { projectTextFont } from '../utils/fontPairs'
 import { useDayBreaks, useRangeStats, useTrackDays } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
-import { isMountainSlide, projectLook, seriesRoute } from '../utils/series'
+import { isDaysSlide, isMountainSlide, projectLook, seriesRoute } from '../utils/series'
 import { useSceneryAccent, useSceneryData } from '../features/scenery/useScenery'
 import type { SlideScene } from '../utils/drawSlide'
+import { BOARD_FONT } from '../features/days/board'
+import { STAMP_FONTS } from '../features/days/stamps'
+import { POSTER_FONT, smallFont } from '../features/days/type'
+import useTripSource from '../features/days/useTripSource'
 import useReceiptHead from './useReceiptHead'
 import useSettled from './useSettled'
 
@@ -26,8 +30,8 @@ export default function useSlideScene(): Omit<SlideScene, 'look'> & { projectLoo
   const statsStyle = useAppStore((s) => s.statsStyle)
   const route = seriesRoute(useAppStore((s) => selectTrack(s)?.points ?? null), useDayBreaks())
   const stats = useRangeStats()
-  const days = useTrackDays().length
-  useAppStore((s) => s.fontsVersion)
+  const trackDays = useTrackDays()
+  const fontsVersion = useAppStore((s) => s.fontsVersion)
   const statsContent = useAppStore((s) => s.statsContent)
   const receiptHead = useReceiptHead()
   // The mono receipt font loads on first use; the bump redraws the slides when it is ready.
@@ -37,10 +41,25 @@ export default function useSlideScene(): Omit<SlideScene, 'look'> & { projectLoo
   }, [monoReceipt])
   // No text element may use the body-text font yet; the hero's and the mountains' captions do.
   const textFont = projectTextFont({ titleStyle, statsStyle })
-  const ownText = useAppStore((s) => s.slides.some((sl) => sl.summaryStyle === 'hero' || isMountainSlide(sl)))
+  const ownText = useAppStore((s) => s.slides.some((sl) => sl.summaryStyle === 'hero' || isDaysSlide(sl) || isMountainSlide(sl)))
   useEffect(() => {
     if (ownText) void ensureFontLoaded(textFont).then(() => useAppStore.getState().bumpFontsVersion())
   }, [ownText, textFont])
+  const daysFont = useAppStore((s) => (s.slides.some((sl) => isDaysSlide(sl)) ? smallFont({ title: '', text: textFont, data: s.statsStyle.fontFamily }) : null))
+  const headFonts = useAppStore((s) => [...new Set(s.slides.filter(isDaysSlide).map((sl) => sl.ownLook?.font ?? s.titleStyle.fontFamily))].join('|'))
+  const poster = useAppStore((s) => s.slides.some((sl) => isDaysSlide(sl) && sl.days?.fonts === 'poster'))
+  const board = useAppStore((s) => s.slides.some((sl) => isDaysSlide(sl) && sl.days?.layout === 'board'))
+  const stamps = useAppStore((s) => s.slides.some((sl) => isDaysSlide(sl) && sl.days?.layout === 'stamps'))
+  useEffect(() => {
+    const bump = () => useAppStore.getState().bumpFontsVersion()
+    if (headFonts) void Promise.all(headFonts.split('|').map(ensureFontLoaded)).then(bump)
+    if (daysFont) void ensureFontLoaded(daysFont).then(bump)
+    if (stamps) void Promise.all(STAMP_FONTS.map(ensureFontLoaded)).then(bump)
+    if (board) void ensureFontLoaded(BOARD_FONT).then(bump)
+    // Part of the interface already, but its Polish letters load only when some text needs them.
+    if (poster) void document.fonts.load(`900 40px "${POSTER_FONT}"`, 'AaĄąŁłŚśŻż0123').then(bump)
+  }, [headFonts, daysFont, poster, board, stamps])
+  const trip = useTripSource()
   const mountains = {
     data: useSceneryData(),
     gradient: collage.gradient,
@@ -64,7 +83,12 @@ export default function useSlideScene(): Omit<SlideScene, 'look'> & { projectLoo
     movingMs: stats?.movingMs ?? null,
     durationMs: stats?.durationMs ?? null,
     gainM: stats?.elevationGainM ?? null,
-    days,
+    days: trackDays.length,
+    dataFont: statsStyle.fontFamily,
+    titleUppercase: titleStyle.uppercase,
+    gradient: collage.bgKind === 'gradient' ? collage.gradient : null,
+    trip,
+    fontsVersion,
     projectLook: projectLook({ collage, titleStyle, routeStyle, statsStyle }),
   }
 }

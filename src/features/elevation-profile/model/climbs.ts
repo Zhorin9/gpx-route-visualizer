@@ -57,6 +57,7 @@ export function detectClimbs(
   cumKm: ArrayLike<number>,
   from: number,
   to: number,
+  breaks: readonly number[] = [],
   { minGainM, minGradePct }: ClimbThresholds = DEFAULT_CLIMB_THRESHOLDS,
 ): Climb[] {
   const climbs: Climb[] = []
@@ -69,14 +70,20 @@ export function detectClimbs(
     if (gainM >= minGainM && avgGrade >= minGradePct) climbs.push({ startIdx: start, endIdx: peak, gainM, lengthKm, avgGrade })
   }
 
+  const legStarts = new Set(breaks)
   let low = from
   let start = -1
   let peak = -1
   for (let i = from; i <= to; i++) {
+    if (i > from && legStarts.has(i)) {
+      if (start >= 0) finish(start, peak)
+      start = -1
+      low = i
+    }
     const e = ele[i]
     if (!Number.isFinite(e)) continue
     if (start < 0) {
-      if (e <= ele[low]) low = i
+      if (!(e > ele[low])) low = i
       else if (e - ele[low] >= DIP_TOLERANCE_M) {
         start = low
         peak = i

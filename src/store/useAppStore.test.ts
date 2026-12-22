@@ -714,6 +714,28 @@ describe('multi-day routes', () => {
       `${name}.gpx`,
     )
 
+  it('forgets the days of the trip before when a new route is loaded, and undo brings them back', async () => {
+    vi.useRealTimers()
+    const written = { layout: 'board' as const, title: 'Bieszczady', band: '2026', firstDate: '2026-06-11', extra: [{ key: 'x1', date: '2026-06-15' }], edits: { p1: { name: 'Prom' } } }
+    get().addSeriesSlide('summary')
+    get().updateSlide(1, { summaryStyle: 'days', days: written, ownLook: { paper: '#ffffff', ink: '#000000', accent: '#aa0000' } })
+    await get().loadGpxFile(gpx(50, 'Pierwszy'))
+    await get().loadGpxFile(gpx(51, 'Drugi'), true)
+    expect(get().slides[1].days).toEqual(written)
+    get().removePart(2)
+    get().updateDays(1, 'p2', (s) => ({ days: { ...s.days, page: 0 } }))
+    await get().loadGpxFile(gpx(52, 'Trzeci'))
+    expect(get().slides[1].days).toEqual({ layout: 'board', page: undefined, trip: undefined, edits: {} })
+    expect(get().slides[1].ownLook?.paper).toBe('#ffffff')
+    get().undo()
+    expect(get().slides[1].days).toMatchObject(written)
+
+    get().setAspectKey('16:9')
+    await get().loadGpxFile(gpx(53, 'Czwarty'))
+    const all = [...get().slides, ...get().parkedSlides].flatMap((s) => s.days ?? [])
+    expect(all).toEqual([{ layout: 'board', page: undefined, trip: undefined, edits: {} }])
+  })
+
   it('joins files into one track with a day each and removes a day again', async () => {
     vi.useRealTimers()
     await get().loadGpxFile(gpx(50, 'Pierwszy'))

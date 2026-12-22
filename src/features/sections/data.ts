@@ -4,7 +4,7 @@ import { useDayBreaks, useTrackCumKm } from '../../store/selectors'
 import { selectTrack } from '../../store/derived'
 import { useAppStore } from '../../store/useAppStore'
 import { memoOne } from '../../utils/memo'
-import { climbCategory, DEFAULT_CLIMB_THRESHOLDS, detectClimbs, type Climb, type ClimbCategory } from '../elevation-profile/model/climbs'
+import { climbCategory, detectClimbs, type Climb, type ClimbCategory } from '../elevation-profile/model/climbs'
 import { sectionStats, type SectionStats, type TrackSection } from './model'
 import type { GpxPoint, GpxTrack } from '../../types'
 
@@ -25,13 +25,13 @@ export interface SectionData {
 
 // Same heights as the elevation chart, so a climb added here keeps the chart's figures.
 const sectionData = memoOne((track: GpxTrack, cumKm: Float64Array, breaks: readonly number[]): SectionData => {
-  const ele = dataSeries(track, cumKm, 'elevation')
+  const ele = dataSeries(track, cumKm, breaks, 'elevation')
   const hasElevation = track.points.some((p) => Number.isFinite(p.ele) && p.ele !== 0)
-  const climbs = hasElevation ? detectClimbs(ele, cumKm, 0, track.points.length - 1, DEFAULT_CLIMB_THRESHOLDS) : []
+  const climbs = hasElevation ? detectClimbs(ele, cumKm, 0, track.points.length - 1, breaks) : []
   return {
     points: track.points,
     ele,
-    grade: dataSeries(track, cumKm, 'grade'),
+    grade: dataSeries(track, cumKm, breaks, 'grade'),
     cumKm,
     breaks,
     hasElevation,

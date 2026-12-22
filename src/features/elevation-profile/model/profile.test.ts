@@ -38,6 +38,18 @@ describe('detectClimbs', () => {
     expect(detectClimbs(drag, km(60), 0, 59)).toEqual([])
   })
 
+  it('takes the height between two files for no climb, and keeps the climbs of each', () => {
+    const up = (from: number) => Array.from({ length: 11 }, (_, i) => from + i * 8)
+    const flat = [...Array(20).fill(300), ...Array(20).fill(900)]
+    expect(detectClimbs(flat, km(40), 0, 39, [20])).toEqual([])
+    const two = [...up(300), ...up(900)]
+    expect(detectClimbs(two, km(22), 0, 21, [11]).map((c) => [c.startIdx, c.endIdx, c.gainM])).toEqual([
+      [0, 10, 80],
+      [11, 21, 80],
+    ])
+    expect(detectClimbs(two, km(22), 0, 21)).toHaveLength(1)
+  })
+
   it('looks only inside the range', () => {
     const ele = Array.from({ length: 40 }, (_, i) => i * 8)
     const [climb] = detectClimbs(ele, km(40), 10, 20)

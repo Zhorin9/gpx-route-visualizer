@@ -31,6 +31,23 @@ export function windowMean(values: ArrayLike<number>, axis: ArrayLike<number>, h
   return out
 }
 
+// Runs a window over each file on its own: cumulative distance doesn't grow between files, so one window would
+// blend the end of a day with the start of the next, somewhere else.
+export function perLeg(
+  values: ArrayLike<number>,
+  axis: ArrayLike<number>,
+  breaks: readonly number[],
+  run: (values: ArrayLike<number>, axis: ArrayLike<number>) => Float32Array,
+): Float32Array {
+  if (!breaks.length) return run(values, axis)
+  const v = Float64Array.from(values)
+  const a = Float64Array.from(axis)
+  const out = new Float32Array(v.length)
+  const cuts = [0, ...breaks, v.length]
+  for (let i = 0; i + 1 < cuts.length; i++) out.set(run(v.subarray(cuts[i], cuts[i + 1]), a.subarray(cuts[i], cuts[i + 1])), cuts[i])
+  return out
+}
+
 // Measured across ±halfWindow so single noisy points don't spike. NaN where the window has no length.
 export function windowSlope(values: ArrayLike<number>, axis: ArrayLike<number>, halfWindow: number): Float32Array {
   const n = values.length

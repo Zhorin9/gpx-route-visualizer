@@ -10,7 +10,7 @@ import SlideBackdrop from './SlideBackdrop'
 import LayoutCells from './LayoutCells'
 import StoryTemplatesDialog from './StoryTemplatesDialog'
 import { drawDataSlide } from '../utils/drawSlide'
-import { LIMIT_MESSAGE, kindBlocker, roomForSlide, slideKind, slideLabel, slideNumbers } from '../utils/series'
+import { LIMIT_MESSAGE, kindBlocker, roomForSlide, slideKind, slideLabel, slideLook, slideNumbers } from '../utils/series'
 import useSlideScene from '../hooks/useSlideScene'
 import type { AddedSlide } from '../store/types'
 import type { Slide } from '../types'
@@ -38,7 +38,7 @@ function DataThumb({ slide, width, height }: { slide: Slide; width: number; heig
     if (!ctx) return
     const k = width / scene.w
     ctx.setTransform(k, 0, 0, k, 0, 0)
-    drawDataSlide(ctx, slide, { ...scene, look: slide.ownLook ?? projectLook })
+    drawDataSlide(ctx, slide, { ...scene, look: slideLook(slide, projectLook) })
   })
   return <canvas ref={ref} width={width} height={height} />
 }
@@ -228,7 +228,7 @@ export default function SlideStrip({ vertical }: { vertical: boolean }) {
       <div className="slide-strip-list">
         {slides.map((slide, index) => {
           const n = numbers[index]
-          const classes = ['slide-thumb', index === activeSlide && 'active', slide.skipped && 'skipped', dropAt === index && 'drop-before', dropAt === index + 1 && index === slides.length - 1 && 'drop-after']
+          const classes = ['slide-thumb', index === activeSlide && 'active', n == null && 'skipped', dropAt === index && 'drop-before', dropAt === index + 1 && index === slides.length - 1 && 'drop-after']
           return (
             <div
               key={index}
