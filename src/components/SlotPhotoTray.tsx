@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '../store/useAppStore'
+import useTripSource from '../features/days/useTripSource'
 import { photoUsage } from '../features/session/model'
 import { IconUpload } from './icons'
 import Button from './ui/Button'
@@ -12,11 +13,11 @@ export default function SlotPhotoTray({ slide, index }: { slide: number; index: 
   const { t } = useTranslation()
   const photos = useAppStore((s) => s.photos)
   const slides = useAppStore((s) => s.slides)
-  const waypoints = useAppStore((s) => s.waypoints)
+  const trip = useTripSource()
   const assignPhoto = useAppStore((s) => s.assignPhoto)
   const requestPhoto = useAppStore((s) => s.requestPhoto)
   const current = slides[slide]?.slots[index]?.photoId
-  const usage = photoUsage(slides, waypoints)
+  const usage = photoUsage(slides, trip)
   const usable = photos.filter((p) => !p.missing)
 
   useEffect(() => {

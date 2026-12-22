@@ -2,6 +2,7 @@ import { canvasElement } from '../../core/canvas/registry'
 import { INITIAL_DOCUMENT } from '../document'
 import { MODE_LABELS } from '../../utils/modeChange'
 import { hidesRouteTab } from '../../utils/panelTabs'
+import { showsDaysTab } from '../../features/days/tab'
 import { sceneryHidesRoute } from '../selectors'
 import i18n from '../../i18n'
 import type { SliceContext, UiSlice } from '../types'
@@ -27,7 +28,7 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
   return {
     // A collage starts from its photos, a map project from Mapa (on its first page unless asked otherwise).
     startProject: (mode, page) =>
-      set({ mode, activeTab: mode === 'collage' ? 'media' : 'route', subTabs: page ? { route: page } : {}, centerView: 'map' }),
+      set({ mode, leftDaysTab: false, activeTab: mode === 'collage' ? 'media' : 'route', subTabs: page ? { route: page } : {}, centerView: 'map' }),
     // Photos, texts and the look always stay; a collage drops the route, its places and a background made of it (a map, the mountains).
     changeMode: (mode) => {
       const s = get()
@@ -49,6 +50,11 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
       get().showToast(i18n.t('uiSlice.modeChanged', { mode: i18n.t(MODE_LABELS[mode]) }), 'undo')
     },
     activeTab: 'media',
+    openDay: null,
+    daysField: null,
+    tabBeforeDays: 'media',
+    followedTab: null,
+    leftDaysTab: false,
     subTabs: {},
     previewBackdrop: 'checkerboard',
     sheetMap: 'dim',
@@ -99,7 +105,25 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
     setActiveTab: (tab) => {
       get().keepPreview()
       // The route's settings belong to the first slide, so asking for them goes there.
-      set((s) => ({ activeTab: tab, centerView: 'map', markerMode: null, ...(tab === 'route' && hidesRouteTab(s) ? { activeSlide: 0 } : null) }))
+      set((s) => {
+        const toRoute = tab === 'route' && hidesRouteTab(s)
+        return { activeTab: tab, followedTab: null, centerView: 'map', markerMode: null, ...(toRoute ? { activeSlide: 0 } : showsDaysTab(s) && { leftDaysTab: tab !== 'days' }) }
+      })
+    },
+    // Going back from a day leads to the list it belongs to.
+    setOpenDay: (key) => set((s) => ({ openDay: key, subTabs: { ...s.subTabs, days: 'list' } })),
+    // The slide first: changing it closes the open day.
+    showDay: (slide, key) => {
+      get().keepPreview()
+      set({ activeSlide: slide, selection: null, markerStroke: null })
+      get().setOpenDay(key)
+      set({ activeTab: 'days', leftDaysTab: false, daysField: null })
+    },
+    showDaysField: (slide, field) => {
+      if (!field) return set({ daysField: null })
+      get().keepPreview()
+      set({ activeSlide: slide, selection: null, markerStroke: null })
+      set((s) => ({ activeTab: 'days', leftDaysTab: false, openDay: null, daysField: field, subTabs: { ...s.subTabs, days: 'look' } }))
     },
     setCenterView: (view) => set({ centerView: view }),
     setSubTab: (tab, page) => {

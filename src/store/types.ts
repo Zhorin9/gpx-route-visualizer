@@ -71,6 +71,8 @@ import type { TravelSlice } from '../features/travel/store'
 import type { StoryTemplateId } from '../utils/storyTemplates'
 import type { CameraClocks } from '../utils/photoClock'
 
+export type DaysField = 'title' | 'band' | 'note' | 'closing'
+
 export interface PhotoRequest {
   slide: number
   index: number
@@ -206,6 +208,19 @@ export interface UiSlice {
   setCenterView: (view: 'map' | 'frame') => void
   setExporting: (value: boolean) => void
   setActiveTab: (tab: PanelTab) => void
+  // The day open in Dni, by its key; null: the list.
+  openDay: string | null
+  // A field of Dni → Wygląd to put the cursor in, after a click on it on the slide.
+  daysField: DaysField | null
+  // The tab to go back to when the slide with the days is left.
+  tabBeforeDays: PanelTab
+  // The last tab the panel turned to by itself, following the slide; a new object each time.
+  followedTab: { tab: PanelTab } | null
+  // The user chose another tab on that slide, so coming back doesn't open Dni again.
+  leftDaysTab: boolean
+  setOpenDay: (key: string | null) => void
+  showDay: (slide: number, key: string) => void
+  showDaysField: (slide: number, field: DaysField | null) => void
   setSubTab: (tab: TabKey, page: string) => void
   setPreviewBackdrop: (value: string) => void
   select: (selection: Selection | null) => void
@@ -285,6 +300,9 @@ export interface SeriesSlice {
   moveSlide: (from: number, to: number) => void
   toggleSkipSlide: (index: number) => void
   updateSlide: (index: number, patch: Partial<Slide>) => void
+  // Changes a slide of the days together with the slides that carry the rest of them.
+  updateDays: (index: number, step: string, change: (slide: Slide) => Pick<Partial<Slide>, 'days' | 'ownLook' | 'background'>) => void
+  addRestOfDays: (index: number, pages: number) => void
   // Copies the chosen overlays (and crop) of one photo slide to the others, in one undo step.
   applyToPhotoSlides: (from: number, choice: ApplyChoice) => void
   // Gives the other slides of the same kind this slide's background; their own looks stay.
@@ -435,7 +453,7 @@ export interface TemplatesSlice {
   restoreStyleFonts: () => void
   toggleFavoriteTemplate: (id: string) => void
   // The colours proposed from the photos, as one undo step; afterwards they are plain style values.
-  applyPhotoTheme: (theme: PhotoTheme) => void
+  applyPhotoTheme: (theme: PhotoTheme, step?: string) => void
   /** Every text on the card in one colour: headings, notes, places and the stats; a palette map follows it. */
   setTextColor: (color: string) => void
   // Empty fields are filled from the route.

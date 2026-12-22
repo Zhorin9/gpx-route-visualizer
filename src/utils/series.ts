@@ -112,6 +112,8 @@ export const slideKind = (slide: Slide): SlideKind => slide.kind ?? 'photos'
 
 export const isMountainSlide = (slide: Slide): boolean => slide.kind === 'profile' && slide.profileStyle === 'scenery'
 
+export const isDaysSlide = (slide: Slide): boolean => slide.kind === 'summary' && slide.summaryStyle === 'days'
+
 export function slideLabel(slide: Slide, index: number, mode: ProjectMode | null): string {
   if (index === 0) return i18n.t(mode === 'collage' ? 'series.collage' : 'series.map')
   const kind = slideKind(slide)
@@ -120,7 +122,7 @@ export function slideLabel(slide: Slide, index: number, mode: ProjectMode | null
   return i18n.t(layoutDef(slide.layoutKey).cells.length > 1 ? 'series.collage' : 'series.photo')
 }
 
-export const isExported = (slide: Slide) => !slide.skipped
+export const isExported = (slide: Slide) => !slide.skipped && !slide.blank
 
 export function slideNumbers(slides: Slide[]): (number | null)[] {
   let n = 0
@@ -238,6 +240,20 @@ export function photoPlace(points: GpxPoint[], geo: PhotoGeo | undefined, clocks
   return place
 }
 
+// The photo a data slide has behind it; null when it asks for none or there is none.
+export function backgroundPhoto(slide: Pick<Slide, 'background'>, scene: { slides: Slide[]; photos: Map<number, Photo> }): Photo | null {
+  if (slide.background?.source !== 'photo') return null
+  const from = slide.background.fromSlide
+  const owners = from != null && scene.slides[from] ? [scene.slides[from]] : scene.slides
+  for (const owner of owners) {
+    for (const a of Object.values(owner.slots)) {
+      const photo = scene.photos.get(a.photoId)
+      if (photo) return photo
+    }
+  }
+  return null
+}
+
 export function slidePlace(slide: Slide, photos: Map<number, Photo>, points: GpxPoint[] | null, clocks: CameraClocks = NO_CLOCKS): SlidePlace | null {
   if (!points?.length || slideKind(slide) !== 'photos') return null
   if (slide.place != null) return { index: Math.min(slide.place, points.length - 1), source: 'manual' }
@@ -258,6 +274,9 @@ export function mapDots(slides: Slide[], photos: Map<number, Photo>, points: Gpx
 }
 
 // White stats made for photos don't read on paper, so the ink falls back.
+export const slideLook = (slide: Pick<Slide, 'ownLook'>, project: SlideLook): SlideLook =>
+  slide.ownLook ? { ...slide.ownLook, font: slide.ownLook.font ?? project.font } : project
+
 export function projectLook(s: { collage: CollageStyle; titleStyle: TitleStyle; routeStyle: RouteStyle; statsStyle: Pick<StatsStyle, 'color'> }): SlideLook {
   const { collage } = s
   const paper = collage.bgKind === 'color' ? collage.bgColor : collage.bgKind === 'gradient' ? collage.gradient.from : collage.bgKind === 'scenery' ? sceneryGround(collage) : '#ede6d6'
@@ -265,15 +284,16 @@ export function projectLook(s: { collage: CollageStyle; titleStyle: TitleStyle; 
   return { paper, ink, accent: s.routeStyle.color, font: s.titleStyle.fontFamily }
 }
 
-export function seriesWarnings(slides: Slide[], photos: Map<number, Photo>, points: GpxPoint[] | null, clocks: CameraClocks = NO_CLOCKS): string[] {
+export function seriesWarnings(slides: Slide[], photos: Map<number, Photo>, points: GpxPoint[] | null, clocks: CameraClocks = NO_CLOCKS, noDays: (slide: Slide) => boolean = () => false): string[] {
   const numbers = slideNumbers(slides)
   return slides.flatMap((slide, i) => {
     const n = numbers[i]
     if (i === 0 || n == null) return []
     const kind = slideKind(slide)
-    // Without a route a hero summary shows the number typed in.
-    const typedHero = kind === 'summary' && slide.summaryStyle === 'hero' && (slide.heroFigure ?? 'custom') === 'custom'
-    if (kind !== 'photos') return points || typedHero ? [] : [i18n.t(isMountainSlide(slide) ? 'scenery.slideNoRoute' : kind === 'profile' ? 'series.profileNoRoute' : 'series.summaryNoRoute', { n })]
+    if (noDays(slide)) return [i18n.t('series.noDays', { n })]
+    // Without a route a hero summary shows the number typed in, and the days are typed in too.
+    const typedIn = isDaysSlide(slide) || (kind === 'summary' && slide.summaryStyle === 'hero' && (slide.heroFigure ?? 'custom') === 'custom')
+    if (kind !== 'photos') return points || typedIn ? [] : [i18n.t(isMountainSlide(slide) ? 'scenery.slideNoRoute' : kind === 'profile' ? 'series.profileNoRoute' : 'series.summaryNoRoute', { n })]
     const out: string[] = []
     if (Object.keys(slide.slots).length < layoutDef(slide.layoutKey).cells.length) out.push(i18n.t('series.emptySlot', { n }))
     const overlays = slide.overlays ?? DEFAULT_OVERLAYS

@@ -15,7 +15,7 @@ import { slotCount, takesOverride } from '../../utils/layouts'
 import { MountainSlideStyle } from '../../features/scenery/panel/SlidePanels'
 import PhotoSlideStyle from './PhotoSlideStyle'
 import { DEFAULT_BACKGROUND, isMountainSlide, slideLabel, slideKind, slideNumbers } from '../../utils/series'
-import type { SlideBackground } from '../../types'
+import type { SlideBackground, SlideLook } from '../../types'
 import type { TKey } from '../../i18n'
 
 const BACKGROUND_OPTIONS: { value: SlideBackground['source']; label: TKey }[] = [
@@ -43,6 +43,8 @@ export default function SlideStylePage() {
   if (isMountainSlide(slide)) return <MountainSlideStyle slide={slide} index={index} />
   const bg = slide.background ?? DEFAULT_BACKGROUND
   const look = slide.ownLook
+  // A colour set by hand leaves the ready-made set it came from.
+  const setLook = (patch: Partial<SlideLook>) => look && updateSlide(index, { ownLook: { ...look, preset: undefined, ...patch } })
   const setBg = (patch: Partial<SlideBackground>) => updateSlide(index, { background: { ...bg, ...patch } })
   const sameKind = slides.filter((s, i) => i > 0 && i !== index && slideKind(s) === slideKind(slide) && !isMountainSlide(s)).length
   const photoSlides = slides.flatMap((s, i) => (i > 0 && slotCount(s) && Object.keys(s.slots).length ? [i] : []))
@@ -90,10 +92,10 @@ export default function SlideStylePage() {
         />
         {look ? (
           <>
-            <ColorField label={t('slideStylePage.paper')} value={look.paper} onChange={(paper) => updateSlide(index, { ownLook: { ...look, paper } })} />
-            <ColorField label={t('slideStylePage.text')} value={look.ink} onChange={(ink) => updateSlide(index, { ownLook: { ...look, ink } })} />
-            <ColorField label={t('slideStylePage.accent')} value={look.accent} onChange={(accent) => updateSlide(index, { ownLook: { ...look, accent } })} />
-            <FontField value={look.font} onChange={(font) => updateSlide(index, { ownLook: { ...look, font } })} />
+            <ColorField label={t('slideStylePage.paper')} value={look.paper} onChange={(paper) => setLook({ paper })} />
+            <ColorField label={t('slideStylePage.text')} value={look.ink} onChange={(ink) => setLook({ ink })} />
+            <ColorField label={t('slideStylePage.accent')} value={look.accent} onChange={(accent) => setLook({ accent })} />
+            <FontField value={look.font ?? projectLook.font} onChange={(font) => setLook({ preset: look.preset, font })} />
           </>
         ) : (
           <p className="hint">{t('slideStylePage.projectLookHint')}</p>

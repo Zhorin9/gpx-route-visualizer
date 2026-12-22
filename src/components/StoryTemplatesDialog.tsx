@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { FORMATS } from '../core/formats/registry'
 import { chatKind } from '../features/chat-sticker/model'
 import { drawingCentre } from '../features/marker/model'
-import { selectTrack } from '../store/derived'
-import { useDayBreaks } from '../store/selectors'
+import { recordedDays, selectRouteParts, selectTrack } from '../store/derived'
+import { useDayBreaks, useTrackDays } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { layoutDef } from '../utils/layouts'
-import { seriesRoute, slideKind } from '../utils/series'
+import { isDaysSlide, seriesRoute, slideKind } from '../utils/series'
 import { STORY_TEMPLATES, planStory, type StoryPlan, type StoryTemplateId } from '../utils/storyTemplates'
 import type { TKey } from '../i18n'
 import type { Slide } from '../types'
@@ -21,7 +21,8 @@ function BeatThumb({ slide, frame, w, h }: { slide: Slide; frame: boolean; w: nu
   const { t } = useTranslation()
   const kind = slideKind(slide)
   const hero = kind === 'summary' && slide.summaryStyle === 'hero'
-  const label: TKey = frame ? 'story.beatFrame' : kind === 'profile' ? 'story.beatProfile' : hero ? 'story.beatHero' : kind === 'summary' ? 'story.beatSummary' : 'story.beatPhotos'
+  const days = isDaysSlide(slide)
+  const label: TKey = frame ? 'story.beatFrame' : kind === 'profile' ? 'story.beatProfile' : hero ? 'story.beatHero' : days ? 'story.beatDays' : kind === 'summary' ? 'story.beatSummary' : 'story.beatPhotos'
   const cells = kind === 'photos' ? layoutDef(slide.layoutKey).cells : []
   return (
     <svg className={`story-beat ${frame ? 'frame' : kind}`} viewBox="0 0 100 100" preserveAspectRatio="none" style={{ height: THUMB_H, width: (THUMB_H * w) / h }} role="img" aria-label={t(label)}>
@@ -38,7 +39,8 @@ function BeatThumb({ slide, frame, w, h }: { slide: Slide; frame: boolean; w: nu
         />
       ))}
       {kind === 'profile' && <path d="M8 78 L28 58 L42 66 L62 30 L78 46 L92 38" vectorEffect="non-scaling-stroke" />}
-      {kind === 'summary' && !hero && [26, 48, 70].map((y) => <rect key={y} x={22} y={y - 5} width={56} height={9} />)}
+      {kind === 'summary' && !hero && !days && [26, 48, 70].map((y) => <rect key={y} x={22} y={y - 5} width={56} height={9} />)}
+      {days && [32, 48, 64, 80].map((y) => <rect key={y} x={10} y={y - 5} width={80} height={10} />)}
       {hero && <rect x={20} y={34} width={60} height={32} />}
       {frame && <rect className="title" x={14} y={14} width={72} height={10} />}
     </svg>
@@ -70,6 +72,7 @@ export default function StoryTemplatesDialog({ onClose }: { onClose: () => void 
   const applyStoryTemplate = useAppStore((s) => s.applyStoryTemplate)
   const showToast = useAppStore((s) => s.showToast)
   const breaks = useDayBreaks()
+  const dayCount = recordedDays(useAppStore(selectRouteParts), useTrackDays()).length
   const clocks = useAppStore((s) => s.cameraClocks)
   const route = seriesRoute(useAppStore((s) => selectTrack(s)?.points ?? null), breaks)
   const [picked, setPicked] = useState<StoryTemplateId>('activity')
@@ -77,7 +80,7 @@ export default function StoryTemplatesDialog({ onClose }: { onClose: () => void 
 
   // A format without a carousel switches to the feed's 4:5 on apply, so the preview already shows it.
   const { w, h } = FORMATS[FORMATS[aspectKey].carousel ? aspectKey : '4:5']
-  const plans = new Map(STORY_TEMPLATES.map((tpl) => [tpl.id, planStory(tpl, { photos, frame: slides[0], mode, route, dayBreaks: breaks, clocks, w, h })]))
+  const plans = new Map(STORY_TEMPLATES.map((tpl) => [tpl.id, planStory(tpl, { photos, frame: slides[0], mode, route, dayBreaks: breaks, dayCount, clocks, w, h })]))
   const replacing = slides.length > 1
 
   return (

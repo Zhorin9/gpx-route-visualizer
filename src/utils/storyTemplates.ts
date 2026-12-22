@@ -21,6 +21,8 @@ export interface StoryBeat {
   repeat?: { min: number; max: number }
   // One run of one or two slides per day of the trip.
   byDay?: boolean
+  // Only for a route of two days or more.
+  manyDays?: boolean
   figures?: SummaryFigure[]
   summaryStyle?: SummaryStyle
   question?: TKey
@@ -53,6 +55,7 @@ export const STORY_TEMPLATES: StoryTemplate[] = [
       { kind: 'photos', photos: 'chronological', repeat: { min: 1, max: 16 }, byDay: true },
       { kind: 'summary', photos: 'none', figures: ['distance', 'days', 'gain'], question: 'story.question' },
       { kind: 'photos', photos: 'last' },
+      { kind: 'summary', summaryStyle: 'days', photos: 'none', manyDays: true },
     ],
   },
   {
@@ -177,6 +180,8 @@ export interface StoryInput {
   mode: ProjectMode | null
   route: SeriesRoute | null
   dayBreaks: readonly number[]
+  // The calendar days in the route, which one file may have several of.
+  dayCount: number
   // The cameras' clocks set right; unset: as the files say.
   clocks?: CameraClocks
   w: number
@@ -212,7 +217,7 @@ export function planStory(template: StoryTemplate, input: StoryInput): StoryPlan
   }
 
   // Data beats without a route are left out rather than made empty; the last photo is taken before the rest.
-  const beats = template.beats.filter((beat) => beat.kind === 'photos' || (input.route && !kindBlocker(beat.kind, input.route)))
+  const beats = template.beats.filter((beat) => beat.kind === 'photos' || (input.route && !kindBlocker(beat.kind, input.route) && (!beat.manyDays || input.dayBreaks.length > 0 || input.dayCount > 1)))
   const wantsLast = beats.some((b) => b.photos === 'last')
   const last = wantsLast && pool.length ? pool[pool.length - 1] : null
   const middle = last ? pool.slice(0, -1) : pool

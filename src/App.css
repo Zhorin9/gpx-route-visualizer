@@ -960,6 +960,7 @@ canvas {
 
 .field input[type='text'],
 .field input[type='datetime-local'],
+.field input[type='date'],
 .field textarea,
 .field select {
   width: 100%;
@@ -1289,6 +1290,10 @@ canvas {
 .segmented.wrap {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.segmented.pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .segmented.wrap .segment {

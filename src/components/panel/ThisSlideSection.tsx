@@ -7,6 +7,7 @@ import TextField from '../fields/TextField'
 import Button from '../ui/Button'
 import Dialog from '../ui/Dialog'
 import Section from '../ui/Section'
+import { IconCalendar } from '../icons'
 import Segmented from '../ui/Segmented'
 import useReceiptHead from '../../hooks/useReceiptHead'
 import useSlideScene from '../../hooks/useSlideScene'
@@ -174,6 +175,7 @@ const STYLE_OPTIONS: { value: SummaryStyle; label: TKey }[] = [
   { value: 'figures', label: 'thisSlideSection.styleFigures' },
   { value: 'receipt', label: 'thisSlideSection.styleReceipt' },
   { value: 'hero', label: 'thisSlideSection.styleHero' },
+  { value: 'days', label: 'thisSlideSection.styleDays' },
 ]
 
 const ALIGN_OPTIONS: { value: HeroAlign; label: TKey }[] = [
@@ -265,6 +267,7 @@ function ReceiptFields({ slide, index }: { slide: Slide; index: number }) {
 
 function SummaryFields({ slide, index }: { slide: Slide; index: number }) {
   const { t } = useTranslation()
+  const setActiveTab = useAppStore((s) => s.setActiveTab)
   const updateSlide = useAppStore((s) => s.updateSlide)
   const figures = slide.figures ?? DEFAULT_FIGURES
   const style = slide.summaryStyle ?? 'figures'
@@ -272,16 +275,22 @@ function SummaryFields({ slide, index }: { slide: Slide; index: number }) {
   const fromStats = style === 'receipt' && !!slide.receiptFromStats
   // A receipt taken from the stats header has its numbers there, not in these checkboxes; a header with
   // no numbers in it falls back to them.
-  const ownFigures = style !== 'hero' && (!fromStats || !statsHaveFigures)
+  const ownFigures = style !== 'hero' && style !== 'days' && (!fromStats || !statsHaveFigures)
   return (
     <>
       <Segmented
         label={t('thisSlideSection.style')}
         showLabel
+        pairs
         value={style}
         options={STYLE_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
         onChange={(summaryStyle) => updateSlide(index, { summaryStyle })}
       />
+      {style === 'days' && (
+        <Button block icon={<IconCalendar />} onClick={() => setActiveTab('days')}>
+          {t('thisSlideSection.setDays')}
+        </Button>
+      )}
       {style === 'receipt' && <ReceiptFields slide={slide} index={index} />}
       {style === 'hero' && <HeroFields slide={slide} index={index} />}
       {fromStats && !statsHaveFigures && <p className="hint">{t('thisSlideSection.statsNoFigures')}</p>}
@@ -308,7 +317,7 @@ function SummaryFields({ slide, index }: { slide: Slide; index: number }) {
         />
       )}
       {style === 'figures' && figures.length > 4 && <p className="hint">{t('thisSlideSection.figuresHint')}</p>}
-      <TextField label={t('thisSlideSection.question')} multiline value={slide.question ?? ''} placeholder={t('thisSlideSection.questionPlaceholder')} onChange={(question) => updateSlide(index, { question })} />
+      {style !== 'days' && <TextField label={t('thisSlideSection.question')} multiline value={slide.question ?? ''} placeholder={t('thisSlideSection.questionPlaceholder')} onChange={(question) => updateSlide(index, { question })} />}
     </>
   )
 }

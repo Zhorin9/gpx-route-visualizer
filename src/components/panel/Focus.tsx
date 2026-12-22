@@ -15,6 +15,8 @@ export function FocusBar({
   deleteLabel,
   deleteTitle,
   inline = false,
+  onBack,
+  children,
 }: {
   backLabel: string
   backTitle: string
@@ -25,6 +27,9 @@ export function FocusBar({
   deleteTitle?: string
   // Opened under its row in the list: the way out folds it away instead of going back.
   inline?: boolean
+  // For a thing that is not the selection.
+  onBack?: () => void
+  children?: ReactNode
 }) {
   const { t } = useTranslation()
   const select = useAppStore((s) => s.select)
@@ -37,12 +42,13 @@ export function FocusBar({
           <span>{t('focus.fold')}</span>
         </button>
       ) : (
-        <button type="button" className="focus-back" title={`${backTitle} (Esc)`} onClick={() => select(null)}>
+        <button type="button" className="focus-back" title={`${backTitle} (Esc)`} onClick={onBack ?? (() => select(null))}>
           <IconArrowLeft />
           <span>{backLabel}</span>
         </button>
       )}
       <div className="focus-actions">
+        {children}
         {onDuplicate && (
           <button type="button" className="element-row-action" aria-label={duplicateLabel} title={`${duplicateLabel} (Ctrl+D)`} onClick={onDuplicate}>
             <IconDuplicate />

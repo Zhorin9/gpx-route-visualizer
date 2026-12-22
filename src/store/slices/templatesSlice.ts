@@ -311,8 +311,8 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
     },
 
     // The accent outlines the route (the glow decides whether the outline shows) and is the map's water.
-    applyPhotoTheme: (theme) =>
-      commit('photoTheme', (s) => {
+    applyPhotoTheme: (theme, step = 'photoTheme') =>
+      commit(step, (s) => {
         const look = recolor(s, { ...s.collage.gradient, from: theme.bg, to: theme.bg }, theme.text)
         return {
           ...look,

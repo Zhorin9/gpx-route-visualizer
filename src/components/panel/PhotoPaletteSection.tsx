@@ -1,11 +1,11 @@
-import { useEffect, useReducer, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from '../ui/Button'
 import Section from '../ui/Section'
+import usePhotoPalette from '../../hooks/usePhotoPalette'
 import { useAppStore } from '../../store/useAppStore'
 import { paletteFrom } from '../../features/map/model/styles'
-import { photoPalette, photoTheme, THEME_VARIANTS, type PhotoPalette, type PhotoTheme } from '../../utils/photoPalette'
-import type { Photo } from '../../types'
+import { photoTheme, THEME_VARIANTS, type PhotoTheme } from '../../utils/photoPalette'
 import type { TKey } from '../../i18n'
 import './PhotoPaletteSection.css'
 
@@ -15,9 +15,6 @@ const ROLES: { key: keyof PhotoTheme; label: TKey }[] = [
   { key: 'text', label: 'photoPaletteSection.text' },
   { key: 'accent', label: 'photoPaletteSection.accent' },
 ]
-
-// The last result, kept while the tab is closed: the library only changes when photos are added or removed.
-let cached: { photos: Photo[]; palette: PhotoPalette } | null = null
 
 function MapThumb({ theme }: { theme: PhotoTheme }) {
   const { t } = useTranslation()
@@ -43,20 +40,9 @@ export default function PhotoPaletteSection() {
   const photos = useAppStore((s) => s.photos)
   const applyPhotoTheme = useAppStore((s) => s.applyPhotoTheme)
   const [variant, setVariant] = useState(0)
-  const [, refresh] = useReducer((n: number) => n + 1, 0)
-  const palette = cached?.photos === photos ? cached.palette : null
+  const palette = usePhotoPalette(photos, () => setVariant(0))
   const theme = palette && photoTheme(palette, variant)
   const applied = useAppStore((s) => theme != null && s.routeStyle.color === theme.route && s.routeStyle.glowColor === theme.accent && s.statsStyle.color === theme.text && s.collage.gradient.from === theme.bg)
-
-  useEffect(() => {
-    if (!photos.length || cached?.photos === photos) return
-    const timer = setTimeout(() => {
-      cached = { photos, palette: photoPalette(photos.map((p) => p.image)) }
-      setVariant(0)
-      refresh()
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [photos])
 
   if (!photos.length)
     return (

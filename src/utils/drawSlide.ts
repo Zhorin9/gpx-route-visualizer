@@ -7,9 +7,10 @@ import { fitMercator, projectWithFit } from './gpx'
 import { coverLayout } from './image'
 import { percentile } from '../core/data/smoothing'
 import { distanceIn, distanceUnit, formatDistance, formatGain, formatHeight, type Units } from '../core/units'
-import { DEFAULT_BACKGROUND, DEFAULT_FIGURES, FIGURE_LABELS, figureValue, figuresFromStats, isMountainSlide, slideKind, type SeriesRoute } from './series'
+import { DEFAULT_BACKGROUND, DEFAULT_FIGURES, backgroundPhoto, FIGURE_LABELS, figureValue, figuresFromStats, isDaysSlide, isMountainSlide, slideKind, type SeriesRoute } from './series'
 import { drawMountainSlide, type MountainScene } from '../features/scenery/slide'
 import { drawHero, heroFigure } from './heroFigure'
+import { drawDays, type DaysScene } from '../features/days/draw'
 import { RECEIPT_MAX_LINES, RECEIPT_MONO, drawReceipt, receiptInk, seedDigits, type ReceiptContent } from './receipt'
 import type { FigureSize, Photo, Slide, SlideLook, StatKey } from '../types'
 import i18n from '../i18n'
@@ -18,7 +19,7 @@ import i18n from '../i18n'
 const SAFE_BAND = 0.08
 
 // Sizes in frame pixels; the caller scales the context.
-export interface SlideScene {
+export interface SlideScene extends Pick<DaysScene, 'dataFont' | 'titleUppercase' | 'gradient' | 'trip' | 'fontsVersion'> {
   w: number
   h: number
   look: SlideLook
@@ -55,18 +56,6 @@ function drawCover(ctx: CanvasRenderingContext2D, img: HTMLCanvasElement, r: Box
   ctx.drawImage(img, r.x + c.x, r.y + c.y, c.width, c.height)
 }
 
-function backgroundPhoto(slide: Slide, scene: Pick<SlideScene, 'slides' | 'photos'>): HTMLCanvasElement | null {
-  const from = slide.background?.fromSlide
-  const owners = from != null && scene.slides[from] ? [scene.slides[from]] : scene.slides
-  for (const owner of owners) {
-    for (const a of Object.values(owner.slots)) {
-      const photo = scene.photos.get(a.photoId)
-      if (photo) return photo.image
-    }
-  }
-  return null
-}
-
 function drawBackgroundAndPickInk(ctx: CanvasRenderingContext2D, slide: Slide, scene: SlideScene): string {
   const { look } = scene
   const bg = slide.background ?? DEFAULT_BACKGROUND
@@ -75,7 +64,7 @@ function drawBackgroundAndPickInk(ctx: CanvasRenderingContext2D, slide: Slide, s
     ctx.fillRect(0, 0, scene.w, scene.h)
     return toneOf(bg.color) === 'dark' ? PAPER : INK
   }
-  const img = bg.source === 'photo' ? backgroundPhoto(slide, scene) : null
+  const img = backgroundPhoto(slide, scene)?.image
   if (!img) {
     ctx.fillStyle = look.paper
     ctx.fillRect(0, 0, scene.w, scene.h)
@@ -251,7 +240,8 @@ export function drawDataSlide(ctx: CanvasRenderingContext2D, slide: Slide, scene
   const ink = drawBackgroundAndPickInk(ctx, slide, scene)
   // On a photo or a colour the look's accent may vanish; the ink always reads.
   const accent = (slide.background ?? DEFAULT_BACKGROUND).source === 'style' ? scene.look.accent : ink
-  if (slideKind(slide) === 'profile') drawProfile(ctx, slide, scene, ink, accent)
+  if (isDaysSlide(slide)) drawDays(ctx, slide, scene)
+  else if (slideKind(slide) === 'profile') drawProfile(ctx, slide, scene, ink, accent)
   else drawSummary(ctx, slide, scene, ink)
   ctx.restore()
 }

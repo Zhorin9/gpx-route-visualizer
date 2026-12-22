@@ -57,6 +57,9 @@ export const trackCumKm = memoOne((track: GpxTrack | null, breaks: readonly numb
 
 export const trackDays = memoOne((track: GpxTrack | null): TrackDay[] => (track ? splitIntoDays(track.points) : []))
 
+// A planned leg's clock starts at a made-up moment, so passing midnight on it makes no second day.
+export const recordedDays = (parts: RoutePart[], days: TrackDay[]) => (parts.length === 1 && parts[0].estimatedTime ? [] : days)
+
 const ROUTE_PADDING = 80
 
 // Fitted to a box at the frame's top-left corner (the whole carousel ribbon, or the route area),

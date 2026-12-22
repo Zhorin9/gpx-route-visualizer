@@ -20,6 +20,8 @@ import useStoreAtRest from '../hooks/useStoreAtRest'
 import type { AspectKey, ExportFormat, SelectOption } from '../types'
 import './ExportDialog.css'
 import { iconById } from './place/icons'
+import { isBlank } from '../features/days/model'
+import useTripSource from '../features/days/useTripSource'
 import { missingInUse } from '../features/session/model'
 
 type Scale = '1' | '2'
@@ -161,10 +163,10 @@ function ImageExport() {
   const canExport = hasContent && formats.length > 0 && !exporting
   const proofsDone = FORMAT_ORDER.filter((f) => proofs[f]).length
   const proofing = exporting && !downloading && proofsDone < FORMAT_ORDER.length
-  const waypoints = useAppStore((s) => s.waypoints)
+  const trip = useTripSource()
   const clocks = useAppStore((s) => s.cameraClocks)
-  const missing = missingInUse(photos, slides, waypoints).length
-  const warnings = [...(missing ? [t('session.exportMissing', { count: missing })] : []), ...seriesWarnings(slides, new Map(photos.map((p) => [p.id, p])), points, clocks)]
+  const missing = missingInUse(slides, trip).length
+  const warnings = [...(missing ? [t('session.exportMissing', { count: missing })] : []), ...seriesWarnings(slides, new Map(photos.map((p) => [p.id, p])), points, clocks, (slide) => isBlank(slide, trip))]
   const zipped = fileNames.length > 1
   const summary = !hasContent
     ? t('exportTab.noContent')

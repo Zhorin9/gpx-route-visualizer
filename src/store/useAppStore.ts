@@ -17,6 +17,7 @@ import { createRouteSourceSlice } from './slices/routeSourceSlice'
 import { createStatsSlice } from './slices/statsSlice'
 import { createTemplatesSlice } from './slices/templatesSlice'
 import { createUiSlice } from './slices/uiSlice'
+import { watchBlankPages, watchDaysTab } from '../features/days/tab'
 import type { AppState, SetState } from './types'
 import type { StatKey, StyleTemplate } from '../types'
 
@@ -181,3 +182,6 @@ export const useAppStore = create<AppState>()(
     },
   ),
 )
+
+watchDaysTab(useAppStore)
+watchBlankPages(useAppStore)

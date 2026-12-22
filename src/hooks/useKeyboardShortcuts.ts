@@ -75,7 +75,8 @@ export default function useKeyboardShortcuts(): void {
           s.setActiveSlide(clamp(slide + (e.key === 'ArrowLeft' ? -1 : 1), 0, s.slides.length - 1))
           return
         }
-        if (e.key === 'Delete' && slide > 0 && !s.markerMode) {
+        // With a day open Delete reads as "this day", not the whole slide.
+        if (e.key === 'Delete' && slide > 0 && !s.markerMode && !(s.openDay && s.activeTab === 'days')) {
           e.preventDefault()
           s.removeSlide(slide)
           return
@@ -86,6 +87,7 @@ export default function useKeyboardShortcuts(): void {
         else if (s.templatePreview) s.endPreview()
         else if (s.addingWaypoint) s.setAddingWaypoint(false)
         else if (s.routeEditable) s.setRouteEditable(false)
+        else if (s.openDay && s.activeTab === 'days' && !s.selection) s.setOpenDay(null)
         else s.select(null)
         return
       }

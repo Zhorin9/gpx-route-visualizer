@@ -10,15 +10,17 @@ export interface SegmentedProps<T extends string> {
   disabled?: boolean
   // Too many options for one row: they wrap in a grid of three.
   wrap?: boolean
+  // Four long labels: two rows of two.
+  pairs?: boolean
   // Icons stand in for the labels, which stay for screen readers and the tooltip.
   iconOnly?: boolean
 }
 
-export default function Segmented<T extends string>({ label, value, options, onChange, showLabel = false, disabled, wrap, iconOnly }: SegmentedProps<T>) {
+export default function Segmented<T extends string>({ label, value, options, onChange, showLabel = false, disabled, wrap, pairs, iconOnly }: SegmentedProps<T>) {
   return (
     <div className="field">
       {showLabel && <span className="field-label">{label}</span>}
-      <div className={wrap ? 'segmented wrap' : 'segmented'} role="radiogroup" aria-label={label}>
+      <div className={wrap ? 'segmented wrap' : pairs ? 'segmented wrap pairs' : 'segmented'} role="radiogroup" aria-label={label}>
         {options.map((opt) => (
           <button
             key={opt.value}

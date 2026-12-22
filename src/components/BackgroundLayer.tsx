@@ -1,17 +1,14 @@
 import { memo } from 'react'
 import { Group, Layer, Rect, Shape } from 'react-konva'
-import type Konva from 'konva'
 import { selectSeed } from '../store/derived'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS } from '../core/formats/registry'
 import { backgroundKind } from '../core/background/registry'
+import { drawPattern } from '../utils/backgroundPattern'
 import { gradientLine } from '../utils/color'
 import { noiseTile } from '../utils/image'
 import { takesOverride } from '../utils/layouts'
 import type { BackgroundPattern, CollageStyle } from '../types'
-
-const GRID_STEP = 72
-const CONTOUR_STEP = 60
 
 // The part of a collage style that paints a background; a slide's own background has the same shape.
 type Bg = Pick<CollageStyle, 'bgKind' | 'bgColor' | 'gradient'>
@@ -19,35 +16,7 @@ type Bg = Pick<CollageStyle, 'bgKind' | 'bgColor' | 'gradient'>
 function Pattern({ kind, width, height, slideWidth }: { kind: BackgroundPattern; width: number; height: number; slideWidth: number }) {
   const color = useAppStore((s) => s.statsStyle.color)
   if (kind === 'none') return null
-  function sceneFunc(context: Konva.Context) {
-    const ctx = context._context
-    ctx.strokeStyle = color
-    ctx.beginPath()
-    if (kind === 'grid') {
-      ctx.globalAlpha = 0.1
-      ctx.lineWidth = 1.5
-      for (let x = 0; x <= width; x += GRID_STEP) {
-        ctx.moveTo(x, 0)
-        ctx.lineTo(x, height)
-      }
-      for (let y = 0; y <= height; y += GRID_STEP) {
-        ctx.moveTo(0, y)
-        ctx.lineTo(width, y)
-      }
-    } else {
-      ctx.globalAlpha = 0.14
-      ctx.lineWidth = 3
-      const reach = Math.hypot(slideWidth, height)
-      for (let left = 0; left < width; left += slideWidth) {
-        for (let r = CONTOUR_STEP; r < reach; r += CONTOUR_STEP) {
-          ctx.moveTo(left + slideWidth * 0.3 + r, height * 0.7)
-          ctx.arc(left + slideWidth * 0.3, height * 0.7, r, 0, Math.PI * 2)
-        }
-      }
-    }
-    ctx.stroke()
-  }
-  return <Shape sceneFunc={sceneFunc} perfectDrawEnabled={false} />
+  return <Shape sceneFunc={(context) => drawPattern(context._context, kind, width, height, slideWidth, color)} perfectDrawEnabled={false} />
 }
 
 // A colour or gradient filling a rectangle from its own origin; a gradient runs across this rectangle only.

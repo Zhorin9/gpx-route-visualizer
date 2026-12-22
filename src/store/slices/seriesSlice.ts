@@ -1,12 +1,13 @@
 import { FORMATS } from '../../core/formats/registry'
 import i18n from '../../i18n'
 import { LIMIT_MESSAGE, MAX_EXPORT_SLIDES, applyToPhotoSlides, exportedSlides, followSlides, insertIndex, isExported, moveOrder, newSlide, roomForSlide, seriesRoute, slideKind, slidePlace } from '../../utils/series'
-import { dayBreaks, selectRouteDays, selectTrack } from '../derived'
+import { dayBreaks, recordedDays, selectRouteDays, selectRouteParts, selectTrack, trackDays } from '../derived'
 import { planStory, storyTemplate } from '../../utils/storyTemplates'
 import { newSlideScenery } from '../../features/scenery/slide'
 import { asTexts } from '../../features/annotation-arrow/placement'
 import { chatsAsTexts } from '../../features/chat-sticker/placement'
 import { markersAsTexts } from '../../features/marker/placement'
+import { nextTrip, tripSlides } from '../../features/days/tab'
 import { DEFAULT_SLOT_CROP } from '../defaults'
 import { readPhotoFiles, takePhotoIds } from './mediaSlice'
 import type { AppState, SeriesSlice, SliceContext } from '../types'
@@ -71,7 +72,7 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
         const copy: Slide =
           index === 0
             ? { layoutKey: source.layoutKey, slots: source.slots, kind: 'photos', ...(source.collageOverride && { collageOverride: source.collageOverride }) }
-            : { ...source, skipped: false }
+            : { ...source, skipped: false, ...(source.days?.trip && { days: { ...source.days, trip: undefined } }) }
         const order = s.slides.map((_, i) => i)
         order.splice(index + 1, 0, -1)
         return reorder(s, [...s.slides.slice(0, index + 1), copy, ...s.slides.slice(index + 1)], order, index + 1)
@@ -115,6 +116,31 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
 
     updateSlide: (index, patch) =>
       commit(`slide:${Object.keys(patch).join()}`, (s) => ({ slides: s.slides.map((sl, i) => (i === index ? { ...sl, ...patch } : sl)) })),
+
+    updateDays: (index, step, change) =>
+      commit(`slide:days:${step}`, (s) => {
+        const source = s.slides[index]
+        const patch = change(source)
+        const chain = new Set(tripSlides(s.slides, index))
+        return { slides: s.slides.map((sl, i) => (chain.has(i) ? { ...sl, ...patch, ...('days' in patch && { days: { ...patch.days, page: sl.days?.page, trip: sl.days?.trip } }) } : sl)) }
+      }),
+
+    addRestOfDays: (index, pages) => {
+      const have = new Set(tripSlides(get().slides, index).map((i) => get().slides[i].days?.page ?? 0))
+      const missing = Array.from({ length: pages }, (_, p) => p).filter((p) => !have.has(p))
+      const room = missing.slice(0, MAX_EXPORT_SLIDES - exportedSlides(get().slides).length)
+      if (!missing.length || !prepareSeries()) return
+      commit('slide:rest', (s) => {
+        const at = Math.max(...tripSlides(s.slides, index)) + 1
+        const source = s.slides[index]
+        const trip = source.days?.trip ?? nextTrip([...s.slides, ...s.parkedSlides])
+        const slides = s.slides.map((sl, i) => (i === index ? { ...sl, days: { ...sl.days, trip } } : sl))
+        const made = room.map((page): Slide => ({ ...source, skipped: false, blank: undefined, slots: {}, days: { ...source.days, page, trip } }))
+        const order = s.slides.map((_, i) => i)
+        order.splice(at, 0, ...made.map(() => -1))
+        return reorder(s, [...slides.slice(0, at), ...made, ...slides.slice(at)], order, at)
+      })
+    },
 
     applyBackgroundToKind: (from) =>
       commit('slide:apply:bg', (s) => {
@@ -176,6 +202,7 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
           mode: st.mode,
           route: seriesRoute(selectTrack(st)?.points ?? null, breaks),
           dayBreaks: breaks,
+          dayCount: recordedDays(selectRouteParts(st), trackDays(selectTrack(st))).length,
           clocks: st.cameraClocks,
           w,
           h,

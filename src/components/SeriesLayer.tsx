@@ -4,7 +4,8 @@ import useSlideScene from '../hooks/useSlideScene'
 import { useAppStore } from '../store/useAppStore'
 import { useRibbon } from '../store/selectors'
 import { drawDataSlide, drawOverlays } from '../utils/drawSlide'
-import { slideKind, slidePlace } from '../utils/series'
+import { isDaysSlide, slideKind, slideLook, slidePlace } from '../utils/series'
+import DaysHits from '../features/days/DaysHits'
 import SlideBox from './SlideBox'
 import type { Slide } from '../types'
 
@@ -26,15 +27,22 @@ function SeriesLayer() {
   if (panorama || scene.slides.length < 2) return null
   const points = scene.route?.points ?? null
 
+  const days = scene.slides.some((slide, i) => i > 0 && isDaysSlide(slide))
+
   const drawn = (slide: Slide, i: number) => {
-    const full = { ...scene, look: slide.ownLook ?? look }
+    const full = { ...scene, look: slideLook(slide, look) }
     if (slideKind(slide) !== 'photos') return <SlideShape key={i} index={i} x={i * scene.w} draw={(ctx) => drawDataSlide(ctx, slide, full)} />
     const place = slide.overlays ? slidePlace(slide, scene.photos, points, clocks) : null
     if (!place || (!slide.overlays?.marker && slide.overlays?.miniMap === 'off')) return null
     return <SlideShape key={i} index={i} x={i * scene.w} draw={(ctx) => drawOverlays(ctx, slide, full, place.index)} />
   }
 
-  return <Layer listening={false}>{scene.slides.map((slide, i) => (i > 0 ? drawn(slide, i) : null))}</Layer>
+  return (
+    <Layer listening={days}>
+      {scene.slides.map((slide, i) => (i > 0 ? drawn(slide, i) : null))}
+      {days && scene.slides.map((slide, i) => (i > 0 && isDaysSlide(slide) ? <DaysHits key={i} slide={slide} index={i} scene={{ ...scene, look: slideLook(slide, look) }} /> : null))}
+    </Layer>
+  )
 }
 
 export default memo(SeriesLayer)

@@ -483,7 +483,66 @@ export interface SlideOverlays {
   marker: boolean
 }
 
-export type SummaryStyle = 'figures' | 'receipt' | 'hero'
+export type SummaryStyle = 'figures' | 'receipt' | 'hero' | 'days'
+
+export type DaysLayout = 'bars' | 'board' | 'stamps'
+export type StampShape = 'circle' | 'hexagon' | 'triangle' | 'oval' | 'rect'
+export type DateFormat = 'date' | 'weekday' | 'number'
+
+// Only what the user changed; an absent field follows the route, the photos and the places.
+export interface DayEdit {
+  // YYYY-MM-DD, never a timestamp: a day must not move with the time zone.
+  date?: string
+  name?: string
+  // Empty: left off the slide.
+  from?: string
+  to?: string
+  // Metric; null: left off the slide.
+  km?: number | null
+  gain?: number | null
+  // A photo's id, or the route's shape in its place.
+  picture?: number | 'route'
+  // Offsets are fractions of the picture's box, so the crop survives another format.
+  crop?: Pick<SlotAssignment, 'zoom' | 'offsetX' | 'offsetY'>
+  hidden?: boolean
+  // The name on the board and on the stamp.
+  short?: string
+  stamp?: StampShape
+  stampText?: string
+}
+
+// A day without a route: a rest or a transfer.
+export interface ExtraDay {
+  key: string
+  // Given when it was added; moves with the trip's first day, unlike a date typed in (DayEdit.date).
+  date?: string
+}
+
+// Colours of the lettering picked by hand: the title, the text of the days, their dates and the ink of the stamps.
+export type DaysInks = Partial<Record<'title' | 'text' | 'dates' | 'stamps', string>>
+
+export interface DaysPoster {
+  layout?: DaysLayout
+  title?: string
+  band?: string
+  // The line over the title.
+  note?: string
+  // Stamps: the user's own line in the totals.
+  closing?: string
+  fonts?: 'style' | 'poster'
+  // Each layout has its own: what reads on light cards vanishes on a board's dark tiles.
+  inks?: Partial<Record<DaysLayout, DaysInks>>
+  dateFormat?: DateFormat
+  firstDate?: string
+  hide?: ('profile' | 'places' | 'gain')[]
+  // By the day's key, not its row number, so another file doesn't move a name to another day.
+  edits?: Record<string, DayEdit>
+  extra?: ExtraDay[]
+  // Which seven days this slide shows, from 0; the slides of one trip share everything else.
+  page?: number
+  // The same on every slide of a trip too long for one; a copied slide is a trip of its own.
+  trip?: number
+}
 
 export type HeroAlign = 'left' | 'center'
 
@@ -516,7 +575,11 @@ export interface SlideLook {
   ink: string
   accent: string
   font: string
+  // A ready-made colour set, whose other roles are picked by hand; changing a colour drops it.
+  preset?: string
 }
+
+export type OwnLook = Omit<SlideLook, 'font'> & { font?: string }
 
 // Fields past the layout belong to a series; a slide without them is a plain photo slide.
 export interface Slide {
@@ -525,12 +588,15 @@ export interface Slide {
   kind?: SlideKind
   // Left out of the export and of the numbers on the map.
   skipped?: boolean
+  // A further page of days with no day left on it: left out too, but by itself (watchBlankPages).
+  blank?: boolean
   overlays?: SlideOverlays
   // A place on the route set by hand (track index); otherwise the first photo's EXIF decides.
   place?: number
   background?: SlideBackground
   // A style exception: the project's look doesn't reach this slide.
-  ownLook?: SlideLook
+  // Without a font of its own the slide keeps to the project's.
+  ownLook?: OwnLook
   // Profile: the steepest climb drawn over the line.
   climb?: boolean
   // Profile: a chart, or the route as mountains in a look of the slide's own.
@@ -541,8 +607,9 @@ export interface Slide {
   figures?: SummaryFigure[]
   figureSize?: FigureSize
   question?: string
-  // figures: big numbers; receipt: the same numbers printed as a till receipt; hero: one huge number.
+  // figures: big numbers; receipt: the same numbers printed as a till receipt; hero: one huge number; days: the trip day by day.
   summaryStyle?: SummaryStyle
+  days?: DaysPoster
   // Hero: a figure from the route, or a number typed in (`heroValue` and `heroUnit`), which needs no route.
   heroFigure?: SummaryFigure | 'custom'
   heroValue?: string
@@ -659,8 +726,8 @@ export interface FormatOverrides {
 
 export type ExportFormat = 'png' | 'jpg'
 
-// The side panel's tabs; 'route' is Mapa.
-export type PanelTab = 'route' | 'media' | 'texts' | 'style' | 'animation'
+// The side panel's tabs; 'route' is Mapa, 'days' shows only on a slide of the trip day by day.
+export type PanelTab = 'days' | 'route' | 'media' | 'texts' | 'style' | 'animation'
 // Anything with sub-tabs features can add pages to: a tab, or the export window.
 export type TabKey = PanelTab | 'export'
 
