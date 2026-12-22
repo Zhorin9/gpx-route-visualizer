@@ -39,6 +39,17 @@ export function stageOverlays(): readonly ComponentType<{ previewScale: number }
   return over
 }
 
+// Konva nodes over everything on the frame but the wrapper; exported with it.
+const onFrame: ComponentType[] = []
+
+export function addFrameOverlay(component: ComponentType) {
+  if (!onFrame.includes(component)) onFrame.push(component)
+}
+
+export function frameOverlays(): readonly ComponentType[] {
+  return onFrame
+}
+
 // Shown instead of the frame (Podróż → a large map); it gets the frame, small, as a live preview.
 export interface Workspace {
   tab: PanelTab

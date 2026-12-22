@@ -23,11 +23,13 @@ export default function Film({ photo, width, color, crop, onCrop, tilt }: Marker
           <Rect y={h - HOLE_EDGE - HOLE} width={HOLE} height={HOLE} fill={color} cornerRadius={1} />
         </Group>
       ))}
-      <CoverPicture photo={photo} crop={crop} onCrop={onCrop} x={SIDE} y={BORDER} w={w - SIDE * 2} h={h - BORDER * 2} />
+      <CoverPicture photo={photo} crop={crop} onCrop={onCrop} {...Film.picture(width)} />
     </Group>
   )
 }
 
 Film.size = (w: number) => ({ w, h: w * 0.7 })
+
+Film.picture = (w: number) => ({ x: SIDE, y: BORDER, w: w - SIDE * 2, h: Film.size(w).h - BORDER * 2 })
 
 Film.defaultTilt = 0

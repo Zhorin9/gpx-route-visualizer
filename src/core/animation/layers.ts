@@ -20,6 +20,10 @@ interface AnimationHooks {
   ghost: () => boolean
   // How many of a typed text's characters show; all of them outside a video.
   typed: (length: number, cps: number) => number
+  // The photo of a place the film stops at: hidden until the photo shown there comes back to it. null: it goes with its place.
+  placePhoto: (waypointId: number) => number | null
+  // Opacity of everything but the map and the route: it steps back while a photo is shown. null: the film has no stops.
+  others: () => number | null
   reportCommit: () => void
   // The animation plays on the frame: editing by hand waits.
   playing: () => boolean
@@ -32,6 +36,8 @@ let hooks: AnimationHooks = {
   countHead: () => null,
   ghost: () => false,
   typed: (length) => length,
+  placePhoto: () => null,
+  others: () => null,
   reportCommit: () => {},
   playing: () => false,
 }
@@ -43,6 +49,8 @@ export function provideAnimation(value: AnimationHooks) {
 export const useLayerAnimation = (track: AnimationTrackId) => hooks.layer(track)
 export const usePointAnimation = (trackPos: number) => hooks.point(trackPos)
 export const usePhotoAnimation = (order: number, count: number) => hooks.photo(order, count)
+export const usePlacePhotoAnimation = (waypointId: number) => hooks.placePhoto(waypointId)
+export const useOthersOpacity = () => hooks.others()
 export const useCountHead = () => hooks.countHead()
 export const useForcedGhost = () => hooks.ghost()
 export const useAnimationPlaying = () => hooks.playing()

@@ -13,10 +13,10 @@ import { archiveBaseName, downloadFiles, type ExportFile } from '../../../utils/
 import { formatNumber } from '../../../utils/format'
 import { FORMATS, FORMAT_ORDER } from '../../../core/formats/registry'
 import { slideCountIn } from '../../../utils/reflow'
-import { selectDuration } from '../../animation/model/timeline'
 import { useCanAnimate } from '../../animation/hooks'
+import { selectPhotoStops } from '../../animation/filmClock'
 import { formatTime } from '../../animation/ui/formatTime'
-import { frameCount, outputSize, playsInFile, renderThumbnails, renderVideo, type VideoJob, type VideoProgress } from '../exportVideo'
+import { durationIn, frameCount, outputSize, playsInFile, renderThumbnails, renderVideo, type Thumbnail, type VideoJob, type VideoProgress } from '../exportVideo'
 import { selectTrack } from '../../../store/derived'
 import { DEFAULT_INSET, type CardInset, type InsetCorner } from '../cardInset'
 import type { SelectOption } from '../../../types'
@@ -59,7 +59,7 @@ function Thumbnails({ job }: { job: VideoJob }) {
   const track = useAppStore(selectTrack)
   // Set from this panel too, for a card.
   const wrapper = useAppStore((s) => s.wrapper)
-  const [thumbs, setThumbs] = useState<string[]>([])
+  const [thumbs, setThumbs] = useState<Thumbnail[]>([])
 
   // Re-rendered when what the frames show can change; not while another export is running.
   useEffect(() => {
@@ -77,13 +77,12 @@ function Thumbnails({ job }: { job: VideoJob }) {
   }, [job, animation, track, wrapper])
 
   if (!thumbs.length) return null
-  const total = selectDuration(useAppStore.getState())
   return (
     <div className="video-thumbs" aria-label={t('videoExport.frames')}>
-      {thumbs.map((src, i) => (
+      {thumbs.map(({ src, t: at }, i) => (
         <figure key={i} className={job.format === 'png' ? 'video-thumb see-through' : 'video-thumb'}>
           <img src={src} alt="" />
-          <figcaption>{formatTime((total * (i + 1)) / THUMBS)}</figcaption>
+          <figcaption>{formatTime(at)}</figcaption>
         </figure>
       ))}
     </div>
@@ -151,6 +150,7 @@ export default function VideoExportPanel() {
   const canAnimate = useCanAnimate()
   const collage = useAppStore((s) => s.mode === 'collage')
   const hasBackground = useHasBackground()
+  const stopLook = useAppStore((s) => (selectPhotoStops(s).length ? s.animation.photoStops : undefined))
   const inkIsDark = useInkIsDark()
   const onMap = useAppStore((s) => s.collage.bgKind === 'map')
   const currentAspect = useAppStore((s) => s.aspectKey)
@@ -164,7 +164,7 @@ export default function VideoExportPanel() {
 
   const { width, height } = outputSize(job)
   const support = useFormatSupport(width, height, job.fps)
-  const duration = useAppStore(selectDuration)
+  const duration = useAppStore((s) => durationIn(s, job.aspect))
   const length = duration * playsInFile(job)
   const tooLong = length > MAX_SECONDS
   const formatOk = support?.find((s) => s.format === job.format)?.supported ?? false
@@ -296,6 +296,7 @@ export default function VideoExportPanel() {
                   {hasBackground
                     ? t('videoExport.opaqueBackground')
                     : t('videoExport.pngHint')}
+                  {!hasBackground && stopLook && ` ${t(stopLook === 'full' ? 'photoStops.fullHint' : 'photoStops.printHint')}`}
                 </p>
               )}
             </>

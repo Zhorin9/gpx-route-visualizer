@@ -3,7 +3,10 @@ import { useTranslation } from 'react-i18next'
 import type { AnimationTrackId } from '../../../core/animation/layers'
 import { useAppStore } from '../../../store/useAppStore'
 import { formatNumber } from '../../../utils/format'
-import { selectDuration } from '../model/timeline'
+import { selectPhotoStops } from '../filmClock'
+import { useAtRideMoment } from '../hooks'
+import { filmTime, photoMoments } from '../model/stops'
+import { selectRideDuration } from '../model/timeline'
 import { usePlayback } from '../playback'
 import { TRACK_LABELS, tracksFor, type TrackClip } from '../types'
 import { formatTime } from '../ui/formatTime'
@@ -77,17 +80,50 @@ function TimelineTrack({ track, scale }: { track: AnimationTrackId; scale: numbe
 }
 
 function Playhead({ scale }: { scale: number }) {
-  const t = usePlayback((s) => s.t)
-  const previewing = usePlayback((s) => s.previewing)
-  if (!previewing) return null
+  const t = useAtRideMoment<number | null>(true, (m) => m.t, null)
+  if (t == null) return null
   return <span className="timeline-playhead" style={{ left: `calc(var(--timeline-label) + (100% - var(--timeline-label)) * ${Math.min(t, scale) / scale})` }} />
+}
+
+// The bars run on riding time, where a stop takes none: it is a pin over the route's bar.
+function StopPins({ scale }: { scale: number }) {
+  const { t } = useTranslation()
+  const stops = useAppStore(selectPhotoStops)
+  const waypoints = useAppStore((s) => s.waypoints)
+  const seek = usePlayback((s) => s.seek)
+  const pause = usePlayback((s) => s.pause)
+  if (!stops.length) return null
+  const moments = photoMoments(stops)
+  return (
+    <div className="timeline-pins">
+      {stops.map((stop, i) => {
+        const name = waypoints.find((w) => w.id === stop.waypointId)?.text.trim() || t('photoStops.unnamed')
+        const label = t('photoStops.pin', { name, seconds: formatNumber(stop.seconds, 1) })
+        return (
+          <button
+            key={stop.waypointId}
+            type="button"
+            className="timeline-pin"
+            style={{ left: `${(stop.at / scale) * 100}%` }}
+            title={label}
+            aria-label={label}
+            onClick={() => {
+              pause()
+              seek(moments[i])
+            }}
+          />
+        )
+      })}
+    </div>
+  )
 }
 
 export default function TimelineEditor() {
   const { t: tr } = useTranslation()
   const seek = usePlayback((s) => s.seek)
   const pause = usePlayback((s) => s.pause)
-  const total = useAppStore(selectDuration)
+  const total = useAppStore(selectRideDuration)
+  const stops = useAppStore(selectPhotoStops)
   const tracks = tracksFor(useAppStore((s) => s.mode))
   // A little room after the end, so the last bar can still be stretched.
   const scale = Math.max(4, Math.ceil(total + 1))
@@ -96,7 +132,7 @@ export default function TimelineEditor() {
   function seekFromRuler(e: PointerEvent<HTMLDivElement>) {
     const r = e.currentTarget.getBoundingClientRect()
     pause()
-    seek(((e.clientX - r.left) / r.width) * scale)
+    seek(filmTime(stops, ((e.clientX - r.left) / r.width) * scale))
   }
 
   return (
@@ -112,6 +148,7 @@ export default function TimelineEditor() {
           <span className="timeline-end" style={{ left: `${(total / scale) * 100}%` }} title={tr('animation.timeline.end', { time: formatTime(total) })} />
         </div>
       </div>
+      <StopPins scale={scale} />
       {tracks.map((track) => (
         <TimelineTrack key={track} track={track} scale={scale} />
       ))}

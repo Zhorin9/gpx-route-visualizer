@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { canvasElements, type CanvasElementDefinition } from '../core/canvas/registry'
 import { ROUTE_LAYER, elementLayer, orderedLayers, slotLayer, textLayer, type LayerKey } from '../core/canvas/layers'
 import { useShownSlots } from '../components/PhotoLayer'
-import { sceneryHidesRoute, useHasRoute } from '../store/selectors'
+import { routeHidden as selectRouteHidden, useHasRoute } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 
 function useElementLayers(def: CanvasElementDefinition): LayerKey[] {
@@ -16,7 +16,7 @@ function useElementLayers(def: CanvasElementDefinition): LayerKey[] {
 export default function useLayerOrder(): LayerKey[] {
   const shown = useShownSlots()
   const hasRoute = useHasRoute()
-  const routeHidden = useAppStore((s) => sceneryHidesRoute(s) || s.mapStickers.some((m) => !m.routeOutside))
+  const routeHidden = useAppStore(selectRouteHidden)
   const textIds = useAppStore(useShallow((s) => s.texts.map((t) => t.id)))
   const stored = useAppStore((s) => s.layerOrder)
   // Every feature registers its elements once, at start-up, so this calls the same hooks in the same order on

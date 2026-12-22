@@ -240,6 +240,8 @@ export interface Waypoint {
   // Put on the route by "pin photos to the route": by the photo's time (moves when the camera's clock is set) or its GPS.
   // Moving the dot or swapping the photo by hand takes it off.
   pinnedBy?: 'time' | 'gps'
+  // The film's stop at this place's photo, where it differs from the others. `seconds` is kept while it is off.
+  filmStop?: { off?: true; seconds?: number }
 }
 
 // 'label': no photo, the name alone over a rule.

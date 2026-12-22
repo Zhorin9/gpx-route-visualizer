@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import type { Photo, PhotoMarker, PointStyle, Waypoint } from '../../../types'
+import type { Box } from '../../../utils/geometry'
 import Film from './Film'
 import Polaroid from './Polaroid'
 import Round from './Round'
@@ -30,6 +31,8 @@ export interface NameArea extends Size {
 
 export type Marker = ((props: MarkerProps) => ReactElement) & {
   size: (width: number) => Size
+  // Where the photo lies on the marker.
+  picture: (width: number) => Box
   nameArea?: (width: number, tilt: number) => NameArea
   // Unset: the marker cannot lean (a circle).
   defaultTilt?: number

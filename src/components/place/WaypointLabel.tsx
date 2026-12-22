@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Circle, Group } from 'react-konva'
 import type Konva from 'konva'
-import { useAnimationPlaying, usePointAnimation } from '../../core/animation/layers'
+import { useAnimationPlaying, usePlacePhotoAnimation, usePointAnimation } from '../../core/animation/layers'
 import { useAppStore } from '../../store/useAppStore'
 import { useStickerColor } from '../../store/selectors'
 import { STICKER_INK } from '../../utils/sticker'
@@ -41,6 +41,7 @@ export default function WaypointLabel({ waypoint, projected, transform, range }:
   const select = useAppStore((s) => s.select)
   const updateWaypoint = useAppStore((s) => s.updateWaypoint)
   const animation = usePointAnimation(waypoint.trackPos)
+  const photoOpacity = usePlacePhotoAnimation(waypoint.id) ?? animation.opacity
   const sticker = useStickerColor(0)
   const [dragged, setDragged] = useState<{ x: number; y: number } | null>(null)
   // Where the dot is while it is dragged; the store hears of it once, when it is let go.
@@ -77,9 +78,12 @@ export default function WaypointLabel({ waypoint, projected, transform, range }:
   }
 
   return (
-    <Group ref={groupRef} x={anchor.x} y={anchor.y + animation.offsetY} opacity={animation.opacity}>
-      <LeaderLine element={layout.leader} offset={offset} color={sticker ? STICKER_INK : waypoint.color} shadow={waypoint.shadowEnabled ?? true} />
+    <Group ref={groupRef} x={anchor.x} y={anchor.y + animation.offsetY}>
+      <Group opacity={animation.opacity}>
+        <LeaderLine element={layout.leader} offset={offset} color={sticker ? STICKER_INK : waypoint.color} shadow={waypoint.shadowEnabled ?? true} />
+      </Group>
       <Group
+        opacity={animation.opacity}
         listening={movable}
         draggable={movable}
         onMouseDown={selectThis}
@@ -120,12 +124,18 @@ export default function WaypointLabel({ waypoint, projected, transform, range }:
           setDragged(null)
         }}
       >
-        {layout.marker && <PinnedPhoto pinned={layout.marker} waypoint={waypoint} />}
-        {labelIcon ? (
-          <LabelIcon icon={labelIcon} size={layout.name.w} color={sticker ?? waypoint.color} selected={selected} />
-        ) : (
-          <PlaceName waypoint={waypoint} layout={layout} selected={selected} />
+        {layout.marker && (
+          <Group opacity={photoOpacity}>
+            <PinnedPhoto pinned={layout.marker} waypoint={waypoint} />
+          </Group>
         )}
+        <Group opacity={animation.opacity}>
+          {labelIcon ? (
+            <LabelIcon icon={labelIcon} size={layout.name.w} color={sticker ?? waypoint.color} selected={selected} />
+          ) : (
+            <PlaceName waypoint={waypoint} layout={layout} selected={selected} />
+          )}
+        </Group>
       </Group>
     </Group>
   )

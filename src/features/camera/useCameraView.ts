@@ -5,10 +5,10 @@ import { useAppStore } from '../../store/useAppStore'
 import { applyTransform, pointAt, posAtDistance } from '../../utils/geometry'
 import { memoOne } from '../../utils/memo'
 import { clamp01 } from '../../utils/math'
-import { usePlayback } from '../animation/playback'
+import { useAtRideMoment } from '../animation/hooks'
 import { headFor } from '../animation/model/pacing'
 import { tripSchedule } from '../animation/model/schedule'
-import { clipProgress, selectDuration } from '../animation/model/timeline'
+import { clipProgress, selectRideDuration } from '../animation/model/timeline'
 import type { RouteRange, RouteTransform } from '../../types'
 import { cameraFor } from './model/camera'
 
@@ -25,12 +25,12 @@ function kmAt(cumKm: Float64Array, pos: number): number {
 export function useCameraView(): CameraView | null {
   const settings = useAppStore((s) => s.camera)
   const animation = useAppStore((s) => s.animation)
-  const total = useAppStore(selectDuration)
+  const total = useAppStore(selectRideDuration)
   const carousel = useAppStore((s) => s.slides.length > 1)
   const track = useAppStore(selectTrack)
   const range = useAppStore((s) => s.range)
   const transform = useAppStore((s) => s.routeTransform)
-  const t = usePlayback((s) => (settings.mode !== 'static' && animation.enabled && s.previewing ? s.t : null))
+  const t = useAtRideMoment<number | null>(settings.mode !== 'static' && animation.enabled, (m) => m.t, null)
   const projected = useProjectedTrack()
   const cumKm = useTrackCumKm()
   const breaks = useDayBreaks()
