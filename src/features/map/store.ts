@@ -21,7 +21,7 @@ export function drawnTone(map: MapSettings): Tone {
   if (map.dim >= 0.35) return 'dark'
   if (map.dim <= -0.35) return 'light'
   const style = mapStyle(map.styleId)
-  return map.palette && typeof style.url === 'string' ? toneOf(map.palette.land) : style.tone
+  return map.palette && typeof style.url === 'string' && !style.fixedPalette ? toneOf(map.palette.land) : style.tone
 }
 
 // A faded map takes on the tone of the ground under it.

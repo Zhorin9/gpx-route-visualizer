@@ -13,6 +13,7 @@ import type { TKey } from '../../i18n'
 import './Legend.css'
 import './StyleHead.css'
 import { sceneryGround } from '../../features/scenery/model/colors'
+import { mapColors } from '../../features/map/model/styles'
 
 // Kolory i tło: a colour in the head opens it.
 const COLORS_PAGE = 'colors'
@@ -33,7 +34,7 @@ function useGround(): string | null {
     if (bgKind === 'color') return bgColor
     if (bgKind === 'gradient') return gradient.from
     // Under a map the card shows the map's land: its palette's when it has one, else the style's own ground.
-    if (bgKind === 'map') return s.map.palette?.land ?? gradient.from
+    if (bgKind === 'map') return mapColors(s.map)?.land ?? gradient.from
     if (bgKind === 'scenery') return sceneryGround(s.collage)
     return null
   })
@@ -44,7 +45,7 @@ function useLiveLook(base: StyleTemplate | undefined, name: string): StyleTempla
   const look = useAppStore(
     useShallow((s) => ({
       collage: s.collage,
-      land: s.map.palette?.land,
+      land: mapColors(s.map)?.land,
       text: s.statsStyle.color,
       title: s.titleStyle.color,
       titleFont: s.titleStyle.fontFamily,

@@ -41,20 +41,25 @@ function MapStylePicker() {
   const kind = useAppStore((s) => s.map.kind)
   const styleId = useAppStore((s) => s.map.styleId)
   const updateMap = useAppStore((s) => s.updateMap)
+  // Shading a style brought on leaves with it; otherwise it stays as set.
+  const tiles = (id: string) => {
+    const shading = !!mapStyle(id).hillshade
+    updateMap({ kind: 'tiles', styleId: id, ...(shading || mapStyle(styleId).hillshade ? { hillshade: shading } : null) })
+  }
   const chosen = kind === 'sketch' ? SKETCH : styleId
-  const tiles: { id: string; label: TKey; swatch: MapSwatch }[] = [...MAP_STYLES, { id: SKETCH, label: 'map.kinds.sketch', swatch: SKETCH_SWATCH }]
+  const choices: { id: string; label: TKey; swatch: MapSwatch }[] = [...MAP_STYLES, { id: SKETCH, label: 'map.kinds.sketch', swatch: SKETCH_SWATCH }]
   return (
     <div className="field">
       <span className="field-label">{t('map.kind')}</span>
       <div className="preset-grid" role="radiogroup" aria-label={t('map.kind')}>
-      {tiles.map((tile) => (
+      {choices.map((tile) => (
         <button
           key={tile.id}
           type="button"
           role="radio"
           aria-checked={tile.id === chosen}
           className={tile.id === chosen ? 'preset-tile active' : 'preset-tile'}
-          onClick={() => updateMap(tile.id === SKETCH ? { kind: 'sketch' } : { kind: 'tiles', styleId: tile.id })}
+          onClick={() => (tile.id === SKETCH ? updateMap({ kind: 'sketch' }) : tiles(tile.id))}
         >
           <MapSwatchPicture swatch={tile.swatch} />
           <span>{t(tile.label)}</span>
@@ -89,6 +94,7 @@ export default function MapPanel() {
   const textColor = useAppStore((s) => s.statsStyle.color)
   const updateMap = useAppStore((s) => s.updateMap)
   const sketch = map.kind === 'sketch'
+  const fixed = !sketch && !!mapStyle(map.styleId).fixedPalette
   const scaleBar = scaleBarOf(map)
   const borders = bordersOf(map)
   // undefined while fetching, null when the features couldn't be fetched.
@@ -131,11 +137,15 @@ export default function MapPanel() {
             />
           </>
         )}
-        <CheckboxField label={t('map.paletteFromStyle')} checked={map.palette != null} onChange={(on) => updateMap({ palette: on ? paletteFrom(gradient, textColor) : null })} />
-        {map.palette && (
-          <Button size="sm" onClick={() => updateMap({ palette: paletteFrom(gradient, textColor) })}>
-            {t('map.refreshPalette')}
-          </Button>
+        {!fixed && (
+          <>
+            <CheckboxField label={t('map.paletteFromStyle')} checked={map.palette != null} onChange={(on) => updateMap({ palette: on ? paletteFrom(gradient, textColor) : null })} />
+            {map.palette && (
+              <Button size="sm" onClick={() => updateMap({ palette: paletteFrom(gradient, textColor) })}>
+                {t('map.refreshPalette')}
+              </Button>
+            )}
+          </>
         )}
         {sketch ? (
           <>
@@ -152,7 +162,7 @@ export default function MapPanel() {
           </>
         ) : (
           <>
-            <CheckboxField label={t('map.labels')} checked={map.labels} onChange={(labels) => updateMap({ labels })} />
+            {!mapStyle(map.styleId).noLabels && <CheckboxField label={t('map.labels')} checked={map.labels} onChange={(labels) => updateMap({ labels })} />}
             <CheckboxField label={t('map.hillshade')} checked={map.hillshade} onChange={(hillshade) => updateMap({ hillshade })} />
             <CheckboxField label={t('map.borders.toggle')} checked={borders.shown} onChange={(shown) => updateMap({ borders: { ...borders, shown } })} />
           </>

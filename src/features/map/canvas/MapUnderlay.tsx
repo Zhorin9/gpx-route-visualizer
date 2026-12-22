@@ -11,7 +11,7 @@ import { ensureFontLoaded } from '../../../utils/fonts'
 import { asStyle, loadMapLibre, publishMapScene, styleExtras, styleKey } from '../maplibre'
 import { mapCamera } from '../model/placement'
 import { grainCss, vignetteCss } from '../model/mood'
-import { buildStyle, mapFilter, setBorderScale, withBorderScale } from '../model/styles'
+import { buildStyle, mapColors, mapFilter, setBorderScale, withBorderScale } from '../model/styles'
 import { drawSketch } from '../sketch/draw'
 import { sketchFrame } from '../sketch/frame'
 import { drawnTone } from '../store'
@@ -128,7 +128,7 @@ function LiveMap({ previewScale }: { previewScale: number }) {
   return (
     <div
       className="map-underlay"
-      style={{ width: width * previewScale, height: h * previewScale, background: settings.palette?.land ?? (dark ? '#2b2c30' : '#ecebe7') }}
+      style={{ width: width * previewScale, height: h * previewScale, background: mapColors(settings)?.land ?? (dark ? '#2b2c30' : '#ecebe7') }}
       aria-hidden="true"
     >
       {/* Sized inline: MapLibre's own stylesheet makes its container relative. */}

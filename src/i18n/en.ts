@@ -2032,6 +2032,10 @@ const en: typeof pl = {
       dark: 'Dark',
       fiord: 'Fjord',
       satellite: 'Satellite',
+      vintage: 'Vintage',
+      blueprint: 'Blueprint',
+      night: 'Night',
+      ink: 'Ink',
     },
     terms: {
       openFreeMap: 'OpenFreeMap: no key and no limits, commercial use included; requires attribution.',

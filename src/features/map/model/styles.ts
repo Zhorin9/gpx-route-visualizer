@@ -6,6 +6,7 @@ import i18n, { type TKey } from '../../../i18n'
 import { borderColors, bordersOf, drawsBorders, drawsParks, parkColors, type BorderSettings } from '../../borders/types'
 import type { Country } from '../../borders/geo'
 import { parkNameFields } from '../../borders/parks'
+import { FIXED_LOOKS } from './styleTransforms'
 
 export interface MapStyleDef {
   id: string
@@ -17,6 +18,13 @@ export interface MapStyleDef {
   // Terms of use, reviewed if the app ever stops being free.
   terms: TKey
   swatch: MapSwatch
+  // A style with a character of its own: its layers are rewritten and no palette repaints them.
+  transform?: (style: StyleJson) => StyleJson
+  fixedPalette?: MapPalette
+  // It has no names to switch on.
+  noLabels?: boolean
+  // Terrain shading comes on with the style.
+  hillshade?: boolean
 }
 
 export interface MapSwatch {
@@ -30,6 +38,12 @@ export const OFM_TERMS: TKey = 'map.terms.openFreeMap'
 
 export function mapStyle(id: string): MapStyleDef {
   return MAP_STYLES.find((s) => s.id === id) ?? MAP_STYLES[0]
+}
+
+// The colours the map is drawn in where they are not the style's own: a fixed look's, else the chosen palette.
+export function mapColors(map: Pick<MapSettings, 'styleId' | 'palette'> & Partial<Pick<MapSettings, 'kind'>>): MapPalette | null {
+  // The sketch takes the palette whatever style the tiles had.
+  return (map.kind === 'sketch' ? undefined : mapStyle(map.styleId).fixedPalette) ?? map.palette
 }
 
 // Esri World Imagery: free with its credit for a non-commercial app; review if that changes.
@@ -61,7 +75,17 @@ export const MAP_STYLES: MapStyleDef[] = [
     terms: 'map.terms.esri',
     swatch: { land: '#566a3f', water: '#2e4850', road: '#bba982' },
   },
+  fixedStyle('vintage', 'light', { land: '#f1e6cb', water: '#b4c2b1', road: '#7a4f2a' }, { hillshade: true }),
+  fixedStyle('blueprint', 'dark', { land: '#1d4e89', water: '#17406f', road: '#ffffff' }),
+  fixedStyle('night', 'dark', { land: '#0e1422', water: '#05070d', road: '#ffb347' }),
+  fixedStyle('ink', 'light', { land: '#ffffff', water: '#d8d8d5', road: '#141414' }, { noLabels: true }),
 ]
+
+// Liberty is the richest of OpenFreeMap's styles, so the looks are cut from it.
+function fixedStyle(id: keyof typeof FIXED_LOOKS, tone: Tone, swatch: MapSwatch, extra: Partial<MapStyleDef> = {}): MapStyleDef {
+  const { palette, transform } = FIXED_LOOKS[id]
+  return { id, label: `map.styles.${id}`, url: 'https://tiles.openfreemap.org/styles/liberty', tone, credit: OFM_CREDIT, terms: OFM_TERMS, swatch, transform, fixedPalette: palette, ...extra }
+}
 
 // Terrain shading from elevation tiles in the Terrarium encoding (AWS open data, no key).
 const TERRARIUM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
@@ -86,7 +110,7 @@ export interface StyleJson {
   [key: string]: unknown
 }
 
-interface LayerJson {
+export interface LayerJson {
   id: string
   type: string
   'source-layer'?: string
@@ -180,7 +204,7 @@ const PARK_CLASSES = ['national_park', 'protected_area', 'nature_reserve']
 export function lightGround(settings: Pick<MapSettings, 'styleId' | 'palette'>): boolean {
   const style = mapStyle(settings.styleId)
   if (typeof style.url !== 'string') return true
-  return (settings.palette ? toneOf(settings.palette.land) : style.tone) === 'light'
+  return (settings.palette && !style.fixedPalette ? toneOf(settings.palette.land) : style.tone) === 'light'
 }
 
 function borderLayers(borders: BorderSettings, colors: { line: string; casing: string }): LayerJson[] {
@@ -258,10 +282,12 @@ export interface StyleExtras {
 }
 
 export async function buildStyle(settings: Pick<MapSettings, 'styleId' | 'palette' | 'labels' | 'hillshade'> & Partial<Pick<MapSettings, 'borders'>>, extras: StyleExtras = {}): Promise<StyleJson> {
-  const { url } = mapStyle(settings.styleId)
-  const base = typeof url === 'string' ? await fetchStyle(url) : url
-  // A photo of the ground has no layers to repaint.
-  const palette = typeof url === 'string' ? settings.palette : null
+  const { url, transform, fixedPalette } = mapStyle(settings.styleId)
+  const fetchedStyle = typeof url === 'string' ? await fetchStyle(url) : url
+  const base = transform ? transform(fetchedStyle) : fetchedStyle
+  // A photo of the ground has no layers to repaint, and a fixed look keeps its own colours.
+  const palette = typeof url === 'string' && !fixedPalette ? settings.palette : null
+  const shaded = fixedPalette ?? palette
   let layers = palette ? base.layers.flatMap((l) => repaint(l, palette) ?? []) : base.layers
   layers = settings.labels ? layers.map(inPolish) : layers.filter((l) => l.type !== 'symbol')
   const sources: Record<string, unknown> = { ...base.sources }
@@ -275,9 +301,9 @@ export async function buildStyle(settings: Pick<MapSettings, 'styleId' | 'palett
       source: 'terrain',
       paint: {
         'hillshade-exaggeration': 0.45,
-        'hillshade-shadow-color': palette ? mixHex(palette.land, '#000000', 0.45) : '#4a4a4a',
-        'hillshade-highlight-color': palette ? mixHex(palette.land, '#ffffff', 0.4) : '#ffffff',
-        'hillshade-accent-color': palette ? mixHex(palette.land, palette.label, 0.3) : '#5a5a5a',
+        'hillshade-shadow-color': shaded ? mixHex(shaded.land, '#000000', 0.45) : '#4a4a4a',
+        'hillshade-highlight-color': shaded ? mixHex(shaded.land, '#ffffff', 0.4) : '#ffffff',
+        'hillshade-accent-color': shaded ? mixHex(shaded.land, shaded.label, 0.3) : '#5a5a5a',
       },
     }
     layers = at < 0 ? [...layers, shade] : [...layers.slice(0, at), shade, ...layers.slice(at)]
