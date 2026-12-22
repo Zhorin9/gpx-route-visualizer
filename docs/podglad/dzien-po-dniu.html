@@ -1,0 +1,34 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><title>Podgląd: Dzień po dniu</title>
+<link rel="stylesheet" href="/node_modules/@fontsource-variable/archivo/wdth.css">
+<style>
+*{box-sizing:border-box;margin:0}body{background:#cfcbc2;display:grid;grid-template-columns:repeat(3,540px);gap:24px;padding:24px;width:max-content;font-family:'Archivo Variable'}
+.wrap{width:540px;height:675px;overflow:hidden}.card{width:1080px;height:1350px;transform:scale(.5);transform-origin:0 0;position:relative;overflow:hidden;background:var(--ground);color:var(--on)}
+.kick{position:absolute;left:48px;right:48px;top:46px;display:flex;justify-content:space-between;font-size:27px;font-weight:600;font-stretch:110%}
+.title{position:absolute;left:48px;top:0;white-space:nowrap;font-weight:900;font-stretch:62%;line-height:1;transform-origin:0 0}
+.echo{color:transparent;-webkit-text-stroke:2px var(--echo)}
+.band{position:absolute;left:-30px;width:1140px;top:436px;height:112px;background:var(--paper);color:var(--ink);transform:rotate(-2.6deg);display:flex;align-items:center;gap:34px;padding:0 78px;box-shadow:0 10px 0 var(--deep)}
+.band b{font-size:84px;font-weight:900;font-stretch:120%;color:var(--accent);line-height:1}.band span{font-size:37px;font-weight:800;font-stretch:112%;white-space:nowrap}
+.rows{position:absolute;left:48px;right:48px;top:606px;display:grid;gap:13px}
+.row{height:129px;display:grid;grid-template-columns:132px 1fr;background:var(--paper);color:var(--ink);position:relative;overflow:hidden}
+.date{background:var(--deep);color:var(--onDeep);display:grid;place-content:center;text-align:center;line-height:1;z-index:2}.date b{font-size:66px;font-weight:900;font-stretch:80%;display:block}.date i{font-style:normal;font-size:25px;font-weight:700;letter-spacing:.06em;margin-top:5px;display:block}
+.txt{padding:15px 0 0 26px;z-index:2;line-height:1.05}.txt b{font-size:47px;font-weight:850;font-stretch:72%;display:block;white-space:nowrap}.txt span{font-size:27px;font-weight:550;display:block;margin-top:9px;white-space:nowrap}
+.prof{position:absolute;left:132px;bottom:0;width:852px;height:129px;z-index:1}
+.pic{position:absolute;right:0;top:0;width:336px;height:129px;clip-path:polygon(58px 0,100% 0,100% 100%,0 100%);z-index:3}
+</style><body><script>
+const T={
+ 'Cegła':{ground:'#9a3a2d',on:'#fff6ec',echo:'#d98a78',paper:'#f7f2ea',ink:'#241313',deep:'#511827',onDeep:'#fff1e4',accent:'#8d1f33',prof:'#eadfd3'},
+ 'Las':{ground:'#24513d',on:'#f3f0dc',echo:'#6f9a7f',paper:'#f1eedb',ink:'#14251c',deep:'#10291f',onDeep:'#f4c65a',accent:'#2c6a4b',prof:'#dcdfc3'},
+ 'Morze':{ground:'#1f6f9c',on:'#f4fbff',echo:'#7fb8d6',paper:'#f3f8f9',ink:'#0e2738',deep:'#0d3350',onDeep:'#ffffff',accent:'#d2452f',prof:'#d6e6ec'},
+ 'Słońce':{ground:'#f4b81d',on:'#1c1814',echo:'#b98200',paper:'#fffaf0',ink:'#1c1814',deep:'#1c1814',onDeep:'#f4b81d',accent:'#c43a16',prof:'#f6e6bd'},
+ 'Noc':{ground:'#11131d',on:'#f3efe6',echo:'#4d5270',paper:'#232739',ink:'#f3efe6',deep:'#ff7a3a',onDeep:'#160d08',accent:'#ff9258',prof:'#333955'},
+ 'Malina':{ground:'#f0a9b8',on:'#4c1437',echo:'#c96c88',paper:'#fff6f4',ink:'#3a0f2a',deep:'#5a1741',onDeep:'#ffd7dc',accent:'#b3224f',prof:'#f8dcdf'}}
+const D=[['12','CZE','Przez Połoninę Wetlińską','17 km · ↑ 890 m · Wetlina – Brzegi Górne',[.2,.5,.8,.9,.7,.85,.4,.2]],['13','CZE','Najwyżej, czyli Tarnica','21 km · ↑ 1 120 m · Wołosate – Ustrzyki Górne',[.1,.3,.7,1,.8,.9,.5,.2]],['14','CZE','Deszcz i pierogi','9 km · ↑ 240 m · Ustrzyki Górne – Cisna',[.2,.25,.35,.3,.3,.35,.25,.2]],['15','CZE','Smerek o świcie','14 km · ↑ 710 m · Smerek – Kalnica',[.15,.45,.75,.8,.55,.4,.3,.15]],['16','CZE','Nad Solinę','26 km · ↑ 380 m · Polańczyk – Solina',[.3,.4,.3,.45,.35,.3,.2,.1]]]
+const curve=(p,w,h,k)=>{const n=p.length-1;let d=`M0 ${h}L0 ${h-p[0]*k}`;for(let i=0;i<n;i++){const x=w*i/n,X=w*(i+1)/n,m=(x+X)/2;d+=`C${m} ${h-p[i]*k} ${m} ${h-p[i+1]*k} ${X} ${h-p[i+1]*k}`}return d+`L${w} ${h}Z`}
+// Zastępniki zdjęć: malowane krajobrazy, każdy z inną porą dnia.
+const S=[['#8fc1e0','#eaf3ee','#7a9c86','#5b8a4c','#7fae4d'],['#f2b377','#fbe6c0','#a77b72','#7a5560','#4b3b4a'],['#aab4ba','#d9dedd','#87969a','#5f7468','#48604c'],['#f7a08c','#fde3b8','#b98ba0','#7d6a8c','#46506b'],['#6fb2d8','#e6f3f3','#6c93a0','#2f7ea3','#5fb0c4']]
+const pic=(i,c)=>{const s=S[i],r=(a,y)=>Array.from({length:8},(_,k)=>y+a*Math.sin(k*1.7+i*2.1+y*9)+a*.5*Math.sin(k*3.1+i))
+ if(i===2)return`<svg class="pic" viewBox="0 0 336 129"><rect width="336" height="129" fill="${c.accent}"/><path d="M96 92C128 30 150 104 184 62S236 28 262 54S284 98 312 36" fill="none" stroke="${c.paper}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="96" cy="92" r="11" fill="${c.paper}"/><circle cx="312" cy="36" r="11" fill="${c.deep}" stroke="${c.paper}" stroke-width="6"/></svg>`
+ return`<svg class="pic" viewBox="0 0 336 129" preserveAspectRatio="none"><defs><linearGradient id="g${i}" x2="0" y2="1"><stop stop-color="${s[0]}"/><stop offset=".7" stop-color="${s[1]}"/></linearGradient></defs><rect width="336" height="129" fill="url(#g${i})"/><path d="${curve(r(.13,.55),336,129,129)}" fill="${s[2]}"/><path d="${curve(r(.1,.36),336,129,129)}" fill="${s[3]}"/><path d="${curve(r(.05,.17),336,129,129)}" fill="${s[4]}"/></svg>`}
+for(const[n,c]of Object.entries(T)){const w=document.createElement('div');w.className='wrap';w.innerHTML=`<div class="card" style="${Object.entries(c).map(([k,v])=>`--${k}:${v}`).join(';')}"><div class="kick"><span>Pieszo z plecakiem</span><span>12–16 czerwca</span></div>${`<div class="title echo">BIESZCZADY</div>`.repeat(4)}<div class="title">BIESZCZADY</div><div class="band"><b>2026</b><span>5 dni · 87 km · ↑ 3 340 m</span></div><div class="rows">${D.map((d,i)=>`<div class="row"><div class="date"><b>${d[0]}</b><i>${d[1]}</i></div><svg class="prof" viewBox="0 0 852 129" preserveAspectRatio="none"><path d="${curve(d[4],852,129,112)}" fill="${c.prof}"/></svg><div class="txt"><b>${d[2]}</b><span>${d[3]}</span></div>${pic(i,c)}</div>`).join('')}</div></div>`;document.body.append(w)}
+document.fonts.load("900 100px 'Archivo Variable'").then(()=>document.fonts.ready).then(()=>document.querySelectorAll('.card').forEach(c=>{c.querySelectorAll('.txt span').forEach(t=>{const g=document.createRange();g.selectNodeContents(t);if(g.getBoundingClientRect().width*2>478)t.textContent=t.textContent.split(' · ').slice(0,2).join(' · ')});c.querySelectorAll('.title').forEach((t,i)=>{t.style.fontSize='100px';const f=100*984/t.offsetWidth;t.style.fontSize=f+'px';t.style.top=436-f*.84-[148,111,74,37,0][i]+'px'})}))
+</script></body></html>

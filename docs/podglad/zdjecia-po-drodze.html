@@ -1,0 +1,68 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Podgląd: zdjęcia po drodze</title>
+<link rel="stylesheet" href="/node_modules/@fontsource-variable/archivo/wdth.css">
+<style>
+body{margin:0;padding:28px;background:#eceeed;color:#1d2422;font:500 17px/1.4 'Archivo Variable',sans-serif;width:1720px;box-sizing:border-box}
+h2{font-size:26px;font-weight:750;margin:0 0 14px}section{margin-bottom:34px}.row{display:grid;grid-template-columns:repeat(6,262px);gap:18px}
+figure{margin:0}figure svg{width:262px;height:466px;display:block;border-radius:6px}figcaption{margin-top:9px;line-height:1.35}figcaption b{font-weight:750}
+.pairs{display:grid;grid-template-columns:repeat(3,542px);gap:18px}.pair div{display:flex;gap:18px}.pair p{margin:10px 0 0}.pair b{font-weight:750}
+#line{display:flex;height:58px;border-radius:6px;overflow:hidden;font-size:15px}#line div{display:flex;align-items:center;justify-content:center;border-right:2px solid #eceeed;box-sizing:border-box;white-space:nowrap}
+.film{display:flex;gap:24px}.film figure{flex:0 1 372px;min-width:0}.film figure svg{width:100%;height:auto}body:has(.film){width:auto;padding:16px}
+</style></head><body><script type="module">
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+let uid=0
+const noise=(r,n)=>{const w=[1,2,4,9,19].map((f,i)=>[f*(.8+r()*.5),r()*6.3,1/(1.7**i)]);return Array.from({length:n+1},(_,k)=>w.reduce((v,[f,p,a])=>v+a*Math.sin(k/n*f*3.1+p),0)/2.4)}
+// Zastępnik zdjęcia: warstwowe góry z mgłą, inna pora dnia i pogoda dla każdego dnia.
+const SC=[{sky:['#4f9bd0','#d9edf2'],far:'#a9c6cf',near:'#2f5b34',s:3},{sky:['#e8804b','#fde2ae'],far:'#d99a7a',near:'#33283f',s:11,sun:[.68,.42,'#fff3cf'],peak:1},{sky:['#7f8d95','#c9d1d2'],far:'#aab5b6',near:'#33453b',s:7,rain:1},{sky:['#6f6fa8','#ffc7a6'],far:'#c69bb0',near:'#2c2f4d',s:23,sun:[.3,.55,'#fff0d8']},{sky:['#3d8fc6','#cfeaf0'],far:'#8db9c6',near:'#1f5560',s:31,lake:1}]
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(a,b,t)=>'#'+hex(a).map((v,i)=>Math.round(v+(hex(b)[i]-v)*t).toString(16).padStart(2,'0')).join('')
+const scene=(i,x,y,w,h,extra='')=>{const c=SC[i],r=rng(c.s),id='s'+uid++,W=400,H=600,L=6;let o=''
+ for(let l=0;l<L;l++){const t=l/(L-1),n=noise(r,90),b=H*(.46+t*.42),a=H*(.17-t*.07);const pts=n.map((v,k)=>{const u=k/90,pk=c.peak&&l===2?-H*.24*Math.max(0,1-Math.abs(u-.46)*3.6)**1.15:0;return`${(u*W).toFixed(1)} ${(b+v*a+pk).toFixed(1)}`});const col=mix(c.far,c.near,t**.9)
+  o+=`<linearGradient id="${id}l${l}" x2="0" y2="1"><stop stop-color="${col}"/><stop offset="1" stop-color="${mix(col,c.sky[1],.42*(1-t))}"/></linearGradient><path d="M0 ${H}L${pts.join('L')}L${W} ${H}Z" fill="url(#${id}l${l})"/>`
+  if(l===L-1&&!c.lake){let q='';for(let k=0;k<70;k++){const u=r()*W,z=7+r()*16,yy=b+n[Math.min(90,Math.round(u/W*90))]*a+3;q+=`M${u} ${yy-z}L${u+z*.24} ${yy+2}L${u-z*.24} ${yy+2}Z`}o+=`<path d="${q}" fill="${mix(c.near,'#000000',.12)}"/>`}}
+ if(c.lake){o+=`<rect y="${H*.74}" width="${W}" height="${H*.3}" fill="#5fb0c9"/>`;for(let k=0;k<26;k++)o+=`<rect x="${r()*W}" y="${H*(.76+r()*.24)}" width="${20+r()*70}" height="1.600" fill="#d8f1f4" opacity="${.25+r()*.5}"/>`}
+ if(c.rain){let q='';for(let k=0;k<110;k++){const u=r()*W*1.1,v=r()*H;q+=`M${u} ${v}l-4 15`}o+=`<path d="${q}" stroke="#eef3f3" stroke-width=".9" opacity=".6"/>`}
+ return`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" ${extra}><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${c.sky[0]}"/><stop offset=".62" stop-color="${c.sky[1]}"/></linearGradient><rect width="${W}" height="${H}" fill="url(#${id})"/>${c.sun?`<circle cx="${c.sun[0]*W}" cy="${c.sun[1]*H}" r="${Math.min(W,H)*.07}" fill="${c.sun[2]}"/>`:''}${o}</svg>`}
+
+const F="'Archivo Variable'",O='#e4572e',W=1080,H=1920
+const PTS=[[250,1700],[430,1500],[330,1270],[560,1130],[770,980],[650,770],[410,650],[500,430],[780,330]].map(([x,y])=>[x,Math.round(y*.76+370)])
+const dRoute=PTS.reduce((d,p,i)=>{if(!i)return`M${p}`;const a=PTS[i-2]??PTS[i-1],b=PTS[i-1],n=PTS[i+1]??p;return d+`C${b[0]+(p[0]-a[0])/6} ${b[1]+(p[1]-a[1])/6} ${p[0]-(n[0]-b[0])/6} ${p[1]-(n[1]-b[1])/6} ${p[0]} ${p[1]}`},'')
+// Mapa: poziomice wokół szczytów, las i jezioro.
+const mapArt=()=>{const r=rng(5);let o=`<rect width="${W}" height="${H}" fill="#e9ecdc"/>`;const blob=(x,y,R,a,ph)=>{const p=Array.from({length:40},(_,k)=>{const u=k/40*Math.PI*2,q=R*(1+a*Math.sin(u*2+ph)+a*.6*Math.sin(u*3+ph*2)+a*.3*Math.sin(u*5+ph*3));return[x+Math.cos(u)*q,y+Math.sin(u)*q*1.15]});return p.map((c,i)=>{const n=p[(i+1)%40],m=[(c[0]+n[0])/2,(c[1]+n[1])/2];return i?`Q${c} ${m}`:`M${m}`}).join('')+`Q${p[0]} ${(p[0][0]+p[1][0])/2} ${(p[0][1]+p[1][1])/2}Z`}
+ for(const[x,y,R,ph]of[[170,900,330,1],[900,1420,360,2.2],[420,300,260,4],[960,640,230,5.1],[120,1800,240,3.3]])o+=`<path d="${blob(x,y,R,.13,ph)}" fill="#cbdcb8"/>`
+ for(const[x,y,N,ph]of[[330,930,11,.6],[800,1300,12,2],[700,560,9,3.1],[180,1500,7,4.4],[880,200,7,5.5]])for(let k=1;k<=N;k++)o+=`<path d="${blob(x,y,k*42,.12,ph+k*.05)}" fill="none" stroke="#a98f63" stroke-opacity="${k%4?.28:.55}" stroke-width="${k%4?1.6:2.6}"/>`
+ return o+`<path d="${blob(925,520,140,.2,1.4)}" fill="#8cc3d6"/><path d="${blob(925,520,140,.2,1.4)}" fill="none" stroke="#5d9fb6" stroke-width="3"/>`}
+document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute"><defs><g id="map">${mapArt()}</g>${[0,1,4].map((k,i)=>`<symbol id="ph${i}" viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice">${scene(k,0,0,400,600)}</symbol>`).join('')}</defs><path id="probe" d="${dRoute}"/></svg>`)
+const probe=document.getElementById('probe'),LEN=probe.getTotalLength(),at=u=>probe.getPointAtLength(LEN*u)
+const STOPS=[{u:.29,n:'Połonina Wetlińska',side:1,dy:70},{u:.6,n:'Tarnica',side:-1,dy:40},{u:1,n:'Solina',side:-1,dy:-70}],IN=.6,HOLD=1.3,OUT=.6,STOP=IN+HOLD+OUT,DRAW=2,T0=1
+STOPS.forEach((s,i)=>{s.at=T0+DRAW*(i+1)+STOP*i})
+const END=STOPS[2].at+STOP,TOTAL=END+2.4,cl=v=>Math.max(0,Math.min(1,v)),io=p=>p<.5?4*p**3:1-(-2*p+2)**3/2,lerp=(a,b,k)=>a+(b-a)*k
+const shareAt=t=>{let u=0;STOPS.forEach((s,i)=>{const from=i?STOPS[i-1].u:0,p=cl((t-(s.at-DRAW))/DRAW);if(t>=s.at-DRAW)u=lerp(from,s.u,p<.5?2*p*p:1-(-2*p+2)**2/2)});return u}
+const text=(x,y,s,z,c,w=750,a='start',st=92)=>`<text x="${x}" y="${y}" font-family="${F}" font-size="${z}" font-weight="${w}" fill="${c}" text-anchor="${a}" style="font-stretch:${st}%">${s}</text>`
+let nid=0
+// Cała klatka wynika z chwili t, tak samo jak w aplikacji.
+const frame=(t,v)=>{const id='f'+nid++,u=shareAt(t),h=at(u),z=lerp(1,2.1,io(cl(t/1.3))*(1-io(cl((t-END)/1.2))))
+ const live=STOPS.findIndex(s=>t>=s.at&&t<s.at+STOP),dt=live<0?0:t-STOPS[live].at,g=live<0?0:dt<IN+HOLD?io(cl(dt/IN)):1-io(cl((dt-IN-HOLD)/OUT)),back=live>=0&&dt>=IN+HOLD
+ const half=v==='C'?g:0,fy=lerp(H/2,H*.25,half)
+ const cx=Math.max(W/2/z,Math.min(W-W/2/z,h.x)),cy=Math.max(fy/z,Math.min(H-(H-fy)/z,h.y)),sx=x=>(x-cx)*z+W/2,sy=y=>(y-cy)*z+fy
+ let o=`<g transform="translate(${W/2-cx*z} ${fy-cy*z}) scale(${z})"><use href="#map"/><path d="${dRoute}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="${26/z}" stroke-linecap="round"/><path d="${dRoute}" fill="none" stroke="${O}" stroke-opacity=".28" stroke-width="${14/z}" stroke-linecap="round"/><path d="${dRoute}" fill="none" stroke="${O}" stroke-width="${15/z}" stroke-linecap="round" stroke-dasharray="${LEN*u} ${LEN*2}"/></g>`
+ const slot=(s)=>{const p=at(s.u),w=232,hh=290;return{x:sx(p.x)+s.side*(w/2+44),y:sy(p.y)+s.dy,w,h:hh,r:s.side*4}}
+ const pic=(i,b,r,brd,rad)=>`<g transform="translate(${b.x} ${b.y}) rotate(${r})"><rect x="${-b.w/2-brd+5}" y="${-b.h/2-brd+12}" width="${b.w+brd*2}" height="${b.h+brd*2}" rx="${rad}" fill="#14201c" opacity="${brd?.28:0}"/><rect x="${-b.w/2-brd}" y="${-b.h/2-brd}" width="${b.w+brd*2}" height="${b.h+brd*2}" rx="${rad}" fill="#fff"/><use href="#ph${i}" x="${-b.w/2}" y="${-b.h/2}" width="${b.w}" height="${b.h}"/></g>`
+ STOPS.forEach((s,i)=>{if(t<s.at+(i===live?0:STOP))return;if(i!==live){const b=slot(s);o+=pic(i,b,b.r,12,4)}})
+ STOPS.forEach((s,i)=>{if(u>=s.u-.002){const p=at(s.u);o+=`<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="19" fill="#fff" stroke="${O}" stroke-width="10"/>`}})
+ if(live<0&&t<END)o+=`<circle cx="${sx(h.x)}" cy="${sy(h.y)}" r="26" fill="${O}" stroke="#fff" stroke-width="9"/>`
+ const wide=1-io(cl(t/.9)),fin=io(cl((t-END-.5)/.7)),top=Math.max(wide,fin)
+ if(top>0)o+=`<g opacity="${top}"><rect width="${W}" height="330" fill="#1d2422"/>${text(64,190,'Bieszczady',164,'#fff',820,'start',100)}${text(70,268,fin?'87 km w trzech przystankach':'12–16 czerwca 2026',50,'#d5ddd6',550)}</g>`
+ const cnt=(1-g)*(1-fin)*(1-wide);if(cnt>.01)o+=`<g opacity="${cnt}"><rect x="64" y="110" width="330" height="150" rx="10" fill="#1d2422"/>${text(96,219,Math.round(u*87)+' km',100,'#fff',800)}</g>`
+ if(live>=0){const s=STOPS[live],p=at(s.u),home=back?slot(s):{x:sx(p.x),y:sy(p.y),w:36,h:36,r:0},drift=1+.05*cl(dt/STOP)
+  const big=v==='A'?{x:W/2,y:H/2,w:W*1.002,h:H*1.002,r:0,b:0}:v==='B'?{x:W/2,y:H*.46,w:800,h:1000,r:-3,b:36}:{x:W/2,y:H*.75+4,w:W,h:H*.5+8,r:0,b:0}
+  if(v==='C'){const b=back?{x:lerp(home.x,big.x,g),y:lerp(home.y,big.y,g),w:lerp(home.w,big.w,g),h:lerp(home.h,big.h,g)}:{...big,y:big.y+(1-g)*H*.52};o+=pic(live,b,back?lerp(home.r,0,g):0,back?12*(1-g):0,0)}
+  else{const b={x:lerp(home.x,big.x,g),y:lerp(home.y,big.y,g),w:lerp(home.w,big.w,g),h:lerp(home.h,big.h,g)};o+=pic(live,b,lerp(home.r,big.r,g),lerp(12,big.b,g),lerp(v==='A'&&!back?18:4,v==='A'?0:6,g))}
+  const c=cl((dt-IN*.8)/.35)*(1-cl((dt-IN-HOLD+.1)/.2)),km=Math.round(s.u*87)+' km trasy'
+  if(c>0){const y=v==='A'?1700:v==='B'?1600:1700;if(v==='A'||v==='C')o+=`<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#0c1512" stop-opacity="0"/><stop offset="1" stop-color="#0c1512" stop-opacity=".82"/></linearGradient><rect y="1400" width="${W}" height="520" fill="url(#${id})" opacity="${c}"/>`
+   else o+=`<rect y="${y-112}" width="${W}" height="230" fill="#1d2422" opacity="${c}"/>`
+   o+=`<g opacity="${c}" transform="translate(0 ${(1-c)*24})">${text(70,y,s.n,s.n.length>12?104:132,'#fff',800,'start',88)}${text(74,y+74,km,54,'#ffd9c9',600)}</g>`}}
+ return`<svg viewBox="0 0 ${W} ${H}">${o}</svg>`}
+const S=STOPS[0].at,root=document.body.appendChild(document.createElement('main')),fig=(t,v,c='')=>`<figure>${frame(t,v)}${c?`<figcaption>${c}</figcaption>`:''}</figure>`,sec=t=>(t.toFixed(1)+' s').replace('.',',')
+if(location.search.includes('film')){root.innerHTML='<div class="film">'+['A','B','C'].map(v=>`<figure><div id="v${v}"></div><figcaption><b>${{A:'A. Cały kadr',B:'B. Odbitka',C:'C. Pół na pół'}[v]}</b></figcaption></figure>`).join('')+'</div>';const t0=performance.now(),go=n=>{const t=((n-t0)/1000)%TOTAL;nid=0;for(const v of'ABC')document.getElementById('v'+v).innerHTML=frame(t,v);requestAnimationFrame(go)};requestAnimationFrame(go)}
+else{const A=[[.05,'Tytuł i cała trasa'],[2.3,'Kamera schodzi do linii i jedzie za kropką'],[S+.33,'Kropka staje, zdjęcie rośnie z tego miejsca'],[S+1.5,'Zdjęcie na cały kadr, nazwa i kilometr'],[S+STOP-.17,'Zdjęcie maleje i zostaje przy trasie'],[TOTAL-.4,'Finał: cała trasa z Twoimi zdjęciami']]
+ root.innerHTML=`<section><h2>Jeden przystanek od początku do końca (wersja A)</h2><div class="row">${A.map(([t,c])=>fig(t,'A',`<b>${sec(t)}</b><br>${c}`)).join('')}</div></section><section><h2>Trzy sposoby pokazania zdjęcia</h2><div class="pairs">${[['A','A. Cały kadr','Najmocniejszy efekt, zdjęcie gra główną rolę. Mapa na chwilę znika.'],['B','B. Odbitka','Zdjęcie ląduje na mapie jak odbitka. Poziome mieści się bez przycinania.'],['C','C. Pół na pół','Trasa cały czas widoczna. Zdjęcie jest mniejsze i mocniej przycięte.']].map(([v,n,d])=>`<div class="pair"><div>${fig(S+.36,v)}${fig(S+1.5,v)}</div><p><b>${n}</b><br>${d}</p></div>`).join('')}</div></section><section><h2>Oś czasu: ${sec(TOTAL)}</h2><div id="line">${[[T0,'Wejście','#1d2422','#fff'],...STOPS.flatMap((s,i)=>[[DRAW,'jazda','#f3b9a6','#1d2422'],[STOP,s.n,O,'#1d1210']]),[TOTAL-END,'Finał','#1d2422','#fff']].map(([w,l,b,c])=>`<div style="flex:${w} 0 0;background:${b};color:${c}">${l}</div>`).join('')}</div></section>`}
+</script></body></html>
