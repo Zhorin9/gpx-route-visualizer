@@ -206,7 +206,7 @@
 .route-specimen-plan {
   position: absolute;
   bottom: 5px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-muted);
 }
 
@@ -216,7 +216,9 @@
 
 .route-specimen-file .link-btn,
 .route-specimen-plan {
-  font-size: 11px;
+  margin: -6px;
+  padding: 6px;
+  font-size: var(--text-xs);
   color: var(--text-muted);
 }
 
@@ -311,7 +313,7 @@
 .line-look-label {
   max-width: 100%;
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
   font-stretch: var(--stretch-condensed);
   text-overflow: ellipsis;

@@ -224,9 +224,14 @@ canvas {
   background: var(--panel-bg);
 }
 
+.tab svg {
+  width: 20px;
+  height: 20px;
+}
+
 .tab-label {
   max-width: 100%;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   line-height: 1.2;
   text-align: center;
 }
@@ -857,11 +862,18 @@ canvas {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0;
+  min-width: 0;
+  /* Reaches past the text, so the whole strip between the rules can be clicked. */
+  margin: -11px 0;
+  padding: 11px 0;
   color: inherit;
   cursor: pointer;
   background: none;
   border: none;
+}
+
+.section-toggle h2 {
+  flex: none;
 }
 
 .section-toggle .chevron {
@@ -906,53 +918,95 @@ canvas {
   margin: 0 0 var(--space-3);
 }
 
+/* One strip on a shared line, not boxes: the boxed keys in Teksty add things, these only switch the page. */
 .subtabs-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 160px);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.subtab-page,
+.panel-fieldset {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.subtabs + [role='tabpanel'] > .section:first-child,
+.subtab-page > .section:first-child {
+  padding-top: 0;
+  border-top: none;
 }
 
 .subtab {
-  padding: 5px 10px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 4px 2px 9px;
   font: inherit;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text);
   cursor: pointer;
   background: none;
   border: none;
-  border-radius: 999px;
 }
 
-.subtab:hover {
-  color: var(--text);
+.subtab::after {
+  position: absolute;
+  right: 6px;
+  bottom: -1px;
+  left: 6px;
+  height: 3px;
+  content: '';
+  background: var(--family, var(--text));
+  transform: scaleX(0);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .subtab.active {
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 9%, transparent);
+  font-weight: 700;
 }
 
-.subtab:has(.subtab-icon) {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px 5px 6px;
+.subtab.active::after {
+  transform: none;
 }
 
 .subtab-icon {
   display: grid;
-  flex: none;
   place-items: center;
-  width: calc(20px * var(--key-scale));
-  height: calc(20px * var(--key-scale));
-  color: var(--family);
-  background: color-mix(in srgb, var(--family) 18%, var(--panel-bg));
-  border-radius: 999px;
+  width: calc(34px * var(--key-scale));
+  height: calc(34px * var(--key-scale));
+  color: var(--family, var(--text));
+  background: color-mix(in srgb, var(--family, var(--text)) 12%, var(--panel-bg));
+  border-radius: 50%;
+  transition: color var(--transition), background var(--transition);
+}
+
+.subtab:hover .subtab-icon {
+  background: color-mix(in srgb, var(--family, var(--text)) 24%, var(--panel-bg));
+}
+
+.subtab.active .subtab-icon {
+  color: var(--panel-bg);
+  background: var(--family, var(--text));
 }
 
 .subtab-icon svg {
-  width: calc(13px * var(--key-scale));
-  height: calc(13px * var(--key-scale));
+  width: calc(19px * var(--key-scale));
+  height: calc(19px * var(--key-scale));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subtab::after {
+    transition: none;
+  }
 }
 
 /* ---------- Small screens: canvas on top, panel below ---------- */
@@ -1017,11 +1071,6 @@ canvas {
 
   .segment {
     min-height: 40px;
-  }
-
-  .subtab {
-    min-height: 36px;
-    padding: 8px 12px;
   }
 }
 

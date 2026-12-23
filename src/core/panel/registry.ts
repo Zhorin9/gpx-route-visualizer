@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type { ProjectMode, TabKey } from '../../types'
 import type { TKey } from '../../i18n'
+import type { AppState } from '../../store/types'
 
 // Follows the tab's own pages, in `order`.
 export interface PanelSection {
@@ -9,6 +10,8 @@ export interface PanelSection {
   tab: TabKey
   // The project modes it shows in; every mode when unset.
   modes?: ProjectMode[]
+  // Left out of the tab while this says no: a page with nothing to set yet.
+  shownWhen?: (state: AppState) => boolean
   insidePage?: string
   order: number
   Component: ComponentType

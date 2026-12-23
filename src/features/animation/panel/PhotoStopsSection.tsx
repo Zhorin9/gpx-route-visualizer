@@ -93,28 +93,22 @@ export default function PhotoStopsSection() {
   const seeThrough = !useHasBackground()
   const places = stopPlaces(waypoints, photos, range)
 
-  const reason = !settings.enabled ? 'photoStops.needsAnimation' : carousel ? 'photoStops.offInCarousel' : noRoute ? 'photoStops.routeHidden' : !places.length ? 'photoStops.empty' : null
+  const reason = carousel ? 'photoStops.offInCarousel' : noRoute ? 'photoStops.routeHidden' : !places.length ? 'photoStops.empty' : null
   if (reason) {
     return (
       <Section title={t('photoStops.title')}>
         <p className="hint">{t(reason)}</p>
-        {!settings.enabled ? (
+        {reason === 'photoStops.empty' && (
           <div>
-            <Button onClick={() => updateAnimation({ enabled: true })}>{t('animation.panel.animateRoute')}</Button>
+            <Button
+              onClick={() => {
+                setSubTab('route', 'onRoute')
+                setActiveTab('route')
+              }}
+            >
+              {t('photoStops.toPlaces')}
+            </Button>
           </div>
-        ) : (
-          reason === 'photoStops.empty' && (
-            <div>
-              <Button
-                onClick={() => {
-                  setSubTab('route', 'onRoute')
-                  setActiveTab('route')
-                }}
-              >
-                {t('photoStops.toPlaces')}
-              </Button>
-            </div>
-          )
         )}
       </Section>
     )

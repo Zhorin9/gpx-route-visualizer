@@ -15,12 +15,17 @@ export interface OwnPage {
   family?: KeyFamily
 }
 
+export type PageLooks = Partial<Record<TKey, { icon: ReactNode; family: KeyFamily }>>
+
 // The open page is remembered per tab, so leaving and coming back keeps it.
 // `moved`: old page ids folded into another page.
-export default function SubTabs({ tab, own, moved }: { tab: TabKey; own: OwnPage[]; moved?: Record<string, string> }) {
+// `looks`: symbols for the pages that come without one (the registered sections), by label.
+export default function SubTabs({ tab, own, moved, looks }: { tab: TabKey; own: OwnPage[]; moved?: Record<string, string>; looks?: PageLooks }) {
   const { t } = useTranslation()
   const mode = useAppStore((s) => s.mode)
-  const groups = [own, panelSections(tab, mode).filter((s) => !s.insidePage)]
+  const sections = panelSections(tab, mode).filter((s) => !s.insidePage)
+  const hidden = useAppStore((s) => sections.filter((p) => p.shownWhen?.(s) === false).map((p) => p.id).join())
+  const groups = [own, sections.filter((p) => !hidden.split(',').includes(p.id))]
   const pages = groups.flat()
   const rows = pages.length > 4 && groups.every((group) => group.length > 0) ? groups : [pages]
   const chosen = useAppStore((s) => s.subTabs[tab])
@@ -35,25 +40,28 @@ export default function SubTabs({ tab, own, moved }: { tab: TabKey; own: OwnPage
         <div className="subtabs" role="tablist" aria-label={t('subTabs.label')}>
           {rows.map((row) => (
             <div key={row[0].id} className="subtabs-row" role="presentation">
-              {row.map((page) => (
-                <button
-                  key={page.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={page.id === active.id}
-                  data-family={'family' in page ? page.family : undefined}
-                  className={page.id === active.id ? 'subtab active' : 'subtab'}
-                  onClick={() => setSubTab(tab, page.id)}
-                >
-                  {'icon' in page && page.icon && <span className="subtab-icon">{page.icon}</span>}
-                  {t(page.label)}
-                </button>
-              ))}
+              {row.map((page) => {
+                const look: { icon?: ReactNode; family?: KeyFamily } | undefined = 'icon' in page && page.icon ? page : looks?.[page.label]
+                return (
+                  <button
+                    key={page.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={page.id === active.id}
+                    data-family={look?.family}
+                    className={page.id === active.id ? 'subtab active' : 'subtab'}
+                    onClick={() => setSubTab(tab, page.id)}
+                  >
+                    {look?.icon && <span className="subtab-icon">{look.icon}</span>}
+                    {t(page.label)}
+                  </button>
+                )
+              })}
             </div>
           ))}
         </div>
       )}
-      <div role="tabpanel" aria-label={t(active.label)}>
+      <div className="subtab-page" role="tabpanel" aria-label={t(active.label)}>
         <active.Component />
       </div>
     </>

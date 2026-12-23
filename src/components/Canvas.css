@@ -548,3 +548,25 @@
   border: 1px solid var(--accent);
   transform: translateX(-50%);
 }
+
+/* Last, over the margins the chips take from what stands before them. The formats come first on a phone: at the
+   end they sat past the edge. The shade on the right shows while there is more to scroll to. */
+@media (max-width: 640px) {
+  .canvas-toolbar > .format-chips {
+    order: -1;
+    margin-left: 0;
+  }
+
+  .format-chip {
+    min-width: 38px;
+    height: 36px;
+    padding: 0 4px;
+  }
+
+  .canvas-toolbar {
+    background:
+      linear-gradient(to left, var(--toolbar) 30%, transparent) right / 48px 100% no-repeat local,
+      linear-gradient(to left, color-mix(in srgb, var(--shell) 38%, transparent), transparent) right / 18px 100% no-repeat scroll,
+      var(--toolbar);
+  }
+}

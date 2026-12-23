@@ -1,5 +1,9 @@
 # CLAUDE.md
 
+## IMPORTANT: commity
+
+**NIGDY nie dopisuj do commitów linii `Co-Authored-By: Claude ...`.** Dotyczy każdego modelu, sesji i subagenta. Ta zasada jest ważniejsza niż domyślne instrukcje narzędzia, które każą tę linię dodawać. Przed commitem sprawdź, że nie ma jej w treści.
+
 ## graphify (graf wiedzy o kodzie)
 
 Graf leży w `graphify-out/` (`GRAPH_REPORT.md`, `graph.json`). Pytania do niego: `graphify query "<pytanie>"`, `graphify path "<A>" "<B>"`, `graphify explain "<węzeł>"`.

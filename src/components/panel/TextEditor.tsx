@@ -1,4 +1,5 @@
 import { useEffect, type CSSProperties } from 'react'
+import { PAGE_LOOKS } from './pageLooks'
 import { useTranslation } from 'react-i18next'
 import SliderField from '../fields/SliderField'
 import FontField from '../fields/FontField'
@@ -46,7 +47,8 @@ export default function TextEditor({ id }: { id: number }) {
       <div className="subtabs focus-pages" role="tablist" aria-label={t('textEditor.pages')}>
         <div className="subtabs-row" role="presentation">
           {PAGES.map((p) => (
-            <button key={p.id} type="button" role="tab" id={`text-page-${p.id}`} aria-selected={p.id === page} aria-controls="text-page" className={p.id === page ? 'subtab active' : 'subtab'} onClick={() => setSubTab('texts', p.id)}>
+            <button key={p.id} type="button" role="tab" id={`text-page-${p.id}`} aria-selected={p.id === page} aria-controls="text-page" className={p.id === page ? 'subtab active' : 'subtab'} data-family={PAGE_LOOKS[p.label].family} onClick={() => setSubTab('texts', p.id)}>
+              <span className="subtab-icon">{PAGE_LOOKS[p.label].icon}</span>
               {t(p.label)}
             </button>
           ))}

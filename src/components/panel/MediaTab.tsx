@@ -1,4 +1,5 @@
 import CameraClockSection from './CameraClockSection'
+import { PAGE_LOOKS } from './pageLooks'
 import { useState } from 'react'
 import SliderField from '../fields/SliderField'
 import ColorField from '../fields/ColorField'
@@ -318,7 +319,8 @@ function MediaPages() {
       <div className="subtabs media-pages" role="tablist" aria-label={t('mediaTab.pages')}>
         <div className="subtabs-row" role="presentation">
           {PAGES.map((p) => (
-            <button key={p.id} type="button" role="tab" id={`media-page-${p.id}`} aria-selected={p.id === page} aria-controls="media-page" className={p.id === page ? 'subtab active' : 'subtab'} onClick={() => setSubTab('media', p.id)}>
+            <button key={p.id} type="button" role="tab" id={`media-page-${p.id}`} aria-selected={p.id === page} aria-controls="media-page" className={p.id === page ? 'subtab active' : 'subtab'} data-family={PAGE_LOOKS[p.label].family} onClick={() => setSubTab('media', p.id)}>
+              <span className="subtab-icon">{PAGE_LOOKS[p.label].icon}</span>
               {t(p.label)}
             </button>
           ))}
