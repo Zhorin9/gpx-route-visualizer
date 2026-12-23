@@ -268,7 +268,7 @@ export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
       {otherDaysOpacity > 0 && (
         <Group clipFunc={clip} opacity={otherDaysOpacity} listening={false}>
           {legs.filter((leg) => !leg.inFocus).map((leg) => (
-            <Line key={leg.id} points={leg.points} stroke={sticker.route} strokeWidth={routeWidth} dash={leg.dashed ? [routeWidth * 2, routeWidth * 1.6] : undefined} lineJoin="round" lineCap="round" perfectDrawEnabled={false} />
+            <Line key={leg.id} points={leg.points} stroke={sticker.route} strokeWidth={routeWidth} dash={leg.dashed ? [routeWidth * 4, routeWidth * 3] : undefined} lineJoin="round" lineCap="round" perfectDrawEnabled={false} />
           ))}
         </Group>
       )}
@@ -278,7 +278,7 @@ export default function MapStickerNode({ sticker }: { sticker: MapSticker }) {
           <Line key={`halo-${leg.id}`} points={leg.points} stroke={drawing.routeHalo ?? undefined} strokeWidth={routeWidth * 2.25} lineJoin="round" lineCap="round" listening={false} perfectDrawEnabled={false} />
         ))}
       {legs.filter((leg) => leg.inFocus).map((leg) => (
-        <Line key={leg.id} points={leg.points} stroke={sticker.route} strokeWidth={routeWidth} dash={leg.dashed ? [routeWidth * 2, routeWidth * 1.6] : undefined} lineJoin="round" lineCap="round" listening={false} perfectDrawEnabled={false} />
+        <Line key={leg.id} points={leg.points} stroke={sticker.route} strokeWidth={routeWidth} dash={leg.dashed ? [routeWidth * 4, routeWidth * 3] : undefined} lineJoin="round" lineCap="round" listening={false} perfectDrawEnabled={false} />
       ))}
       <Circle x={layout.start[0]} y={layout.start[1]} radius={W * 0.02} fill={sticker.start} stroke="#ffffff" strokeWidth={W * 0.007} listening={false} />
       {labels.map((label) => {

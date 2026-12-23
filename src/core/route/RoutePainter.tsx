@@ -3,7 +3,7 @@ import { Line } from 'react-konva'
 import type { RouteStyle } from '../../types'
 import type { RouteColoring } from './coloring'
 import type { RouteSegment } from './geometry'
-import { coreDash } from './dash'
+import { coreDash, longDash } from './dash'
 import GradientRouteShape from './GradientRouteShape'
 
 export interface RoutePainterProps {
@@ -24,7 +24,7 @@ function Ghost({ segment, style }: { segment: RouteSegment; style: RouteStyle })
       stroke={style.remainingColor}
       strokeWidth={w}
       opacity={style.remainingOpacity}
-      dash={style.remainingDashed ? [w * 4, w * 2] : undefined}
+      dash={style.remainingDashed ? longDash(w) : undefined}
       listening={false}
       perfectDrawEnabled={false}
       {...ROUND}
