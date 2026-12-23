@@ -1,5 +1,9 @@
 # CLAUDE.md
 
+## Commity
+
+- Nie dopisuj do commitów linii `Co-Authored-By: Claude ...` (dotyczy każdego modelu).
+
 ## graphify (graf wiedzy o kodzie)
 
 Graf leży w `graphify-out/` (`GRAPH_REPORT.md`, `graph.json`). Pytania do niego: `graphify query "<pytanie>"`, `graphify path "<A>" "<B>"`, `graphify explain "<węzeł>"`.
