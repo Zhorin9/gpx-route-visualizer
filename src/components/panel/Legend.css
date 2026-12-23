@@ -59,8 +59,8 @@
 .add-key-icon {
   display: grid;
   place-items: center;
-  width: calc(30px * var(--key-scale));
-  height: calc(26px * var(--key-scale));
+  width: calc(40px * var(--key-scale));
+  height: calc(32px * var(--key-scale));
   color: var(--family, var(--text));
   background: var(--family-tint, color-mix(in srgb, var(--family, var(--text)) 18%, var(--panel-bg)));
   border-radius: var(--radius-sm);
@@ -68,8 +68,8 @@
 }
 
 .add-key-icon svg {
-  width: calc(16px * var(--key-scale));
-  height: calc(16px * var(--key-scale));
+  width: calc(22px * var(--key-scale));
+  height: calc(22px * var(--key-scale));
 }
 
 .add-key:hover:not(:disabled) .add-key-icon {
@@ -105,8 +105,8 @@
   font-weight: 600;
   font-stretch: var(--stretch-condensed);
   line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .legend-extras {
