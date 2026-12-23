@@ -80,7 +80,7 @@ export function addTripLayers(map: MapLibreMap, data: ReturnType<typeof tripData
   map.addSource('trip-files', { type: 'geojson', data: files })
   map.addSource('trip', { type: 'geojson', data })
   const color = ['case', ['get', 'selected'], CHROME_ACCENT, INK] as unknown as string
-  const opacity = ['case', ['get', 'dim'], 0.35, 1] as unknown as number
+  const opacity = ['case', ['get', 'dim'], 0.55, 1] as unknown as number
   const width = (w: number) => ['case', ['get', 'selected'], w + 1.5, w] as unknown as number
   const layout = { 'line-cap': 'round', 'line-join': 'round' } as const
   map.addLayer({ id: 'trip-files', type: 'line', source: 'trip-files', paint: { 'line-color': FILE_LINE, 'line-width': 3.5 }, layout })
@@ -88,7 +88,7 @@ export function addTripLayers(map: MapLibreMap, data: ReturnType<typeof tripData
   map.addLayer({ id: 'trip-casing', type: 'line', source: 'trip', paint: { 'line-color': '#f3f2f2', 'line-width': width(7), 'line-opacity': ['case', ['get', 'dim'], 0.25, 0.7] as unknown as number }, layout })
   map.addLayer({ id: 'trip-solid', type: 'line', source: 'trip', filter: ['==', ['get', 'dash'], 'solid'], paint: { 'line-color': color, 'line-width': width(4), 'line-opacity': opacity }, layout })
   map.addLayer({ id: 'trip-dotted', type: 'line', source: 'trip', filter: ['==', ['get', 'dash'], 'dotted'], paint: { 'line-color': color, 'line-width': width(4), 'line-opacity': opacity, 'line-dasharray': [0.25, 2.25] }, layout })
-  map.addLayer({ id: 'trip-dashed', type: 'line', source: 'trip', filter: ['==', ['get', 'dash'], 'dashed'], paint: { 'line-color': color, 'line-width': width(3), 'line-opacity': opacity, 'line-dasharray': [3.7, 2.7] }, layout: { 'line-join': 'round' } })
+  map.addLayer({ id: 'trip-dashed', type: 'line', source: 'trip', filter: ['==', ['get', 'dash'], 'dashed'], paint: { 'line-color': color, 'line-width': width(4), 'line-opacity': opacity, 'line-dasharray': [4.5, 2.5] }, layout: { 'line-join': 'round' } })
   map.addLayer({ id: 'trip-hit', type: 'line', source: 'trip', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 } })
 }
 
