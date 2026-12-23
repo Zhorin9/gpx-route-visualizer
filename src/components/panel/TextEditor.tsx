@@ -126,7 +126,7 @@ function TextPage({ node: selected, update }: PageProps) {
           label={t('textEditor.size')}
           unit="px"
           min={12}
-          max={160}
+          max={400}
           value={selected.fontSize}
           defaultValue={48}
           onChange={(fontSize) => update({ fontSize })}
