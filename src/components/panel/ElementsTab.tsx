@@ -188,7 +188,7 @@ function ShowAgainKey({ def, show }: { def: CanvasElementDefinition; show: () =>
 }
 
 // Keys come and go with the project (a route brings the place, the map sticker, the scale bar), so the strip
-// sets its columns from how many there are: one row up to eight, then two even rows rather than a lone few.
+// sets its columns from how many there are: one row up to five, then two even rows, so the names fit.
 function AddStrip() {
   const { t } = useTranslation()
   const hasRoute = useHasRoute()
@@ -201,7 +201,7 @@ function AddStrip() {
     .map((def) => ({ def, show: def.useShowAgain?.() ?? null }))
     .filter((key): key is { def: CanvasElementDefinition; show: () => string | void | null } => key.show !== null)
   const count = 3 + offered.length
-  const columns = count <= 8 ? count : Math.ceil(count / 2)
+  const columns = count <= 5 ? count : Math.ceil(count / 2)
   return (
     <div className="add-strip" role="group" aria-label={t('elementsTab.add')} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
       <AddKey icon={<IconType />} family="text" label={t('elementsTab.text')} onClick={() => addText()} />
