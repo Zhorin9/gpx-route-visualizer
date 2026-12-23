@@ -2,6 +2,7 @@ import { Group, Rect } from 'react-konva'
 import { CAST_SHADOW } from '../../../core/canvas/shadows'
 import CoverPicture from './CoverPicture'
 import { tiltPlacement } from './tilt'
+import { DEFAULT_TILT } from '../../../utils/pointLook'
 import type { MarkerProps } from '.'
 
 const FILM = '#0a0a09'
@@ -32,4 +33,4 @@ Film.size = (w: number) => ({ w, h: w * 0.7 })
 
 Film.picture = (w: number) => ({ x: SIDE, y: BORDER, w: w - SIDE * 2, h: Film.size(w).h - BORDER * 2 })
 
-Film.defaultTilt = 0
+Film.defaultTilt = DEFAULT_TILT.film

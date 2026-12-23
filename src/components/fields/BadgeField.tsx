@@ -5,6 +5,7 @@ import { STICKER_COLORS } from '../../utils/sticker'
 import { badgeOutline } from '../../utils/badge'
 import type { BadgeShape, TextBadge } from '../../types'
 import type { TKey } from '../../i18n'
+import './fields.css'
 
 type Choice = BadgeShape | 'none'
 

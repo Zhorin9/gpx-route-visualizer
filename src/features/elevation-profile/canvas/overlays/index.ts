@@ -1,4 +1,4 @@
-import type { ProfileSettings } from '../../types'
+import type { ProfileSettings } from '../../../../core/model/profile'
 import type { ProfileChart } from '../chart'
 import { createLabelPlacer, type LabelPlacer } from '../labelPlacer'
 import type { SceneItem } from '../scene'

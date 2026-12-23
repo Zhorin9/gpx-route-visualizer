@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from './ui/Button'
 import { IconClose, IconMinus, IconPlus, IconReplace, IconTrash, IconType, IconFit } from './icons'
-import { usePanorama, useSlideBox, useSlideSlots } from '../store/selectors'
+import { usePanorama, useSlideBox, useSlideSlots, useSlidesInView } from '../store/selectors'
 import { intoBox } from '../utils/wrappers'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS } from '../core/formats/registry'
@@ -30,7 +30,7 @@ export default function SlotToolbar({ previewScale }: { previewScale: number }) 
   const addCaption = useAppStore((s) => s.addCaption)
   const select = useAppStore((s) => s.select)
   const panorama = usePanorama()
-  const slideCount = useAppStore((s) => s.slides.length)
+  const { from } = useSlidesInView()
   const slots = useSlideSlots(selection?.kind === 'slot' ? selection.slide : 0)
   const box = useSlideBox(selection?.kind === 'slot' ? selection.slide : 0)
   const { t } = useTranslation()
@@ -55,8 +55,7 @@ export default function SlotToolbar({ previewScale }: { previewScale: number }) 
   const rad = (slot.rotation * Math.PI) / 180
   const bh = Math.abs(slot.w * Math.sin(rad)) + Math.abs(slot.h * Math.cos(rad))
   // Over the slot's centre; the bar may stand past the card's edges (it is never exported), so it only keeps inside the editor.
-  const frameW = FORMATS[aspectKey].w * previewScale * (panorama ? slideCount : 1)
-  const cx = (slot.x + slot.w / 2) * previewScale + selection.slide * frameW
+  const cx = ((selection.slide - from) * w + slot.x + slot.w / 2) * previewScale
   const top = (slot.y + slot.h / 2 - bh / 2) * previewScale
   const bottom = top + bh * previewScale
   const { slide, index } = selection

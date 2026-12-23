@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SLIDES } from '../store/defaults'
 import type { DocumentState } from '../store/types'
-import { DEFAULT_ARROW } from '../features/annotation-arrow/model'
+import { DEFAULT_ARROW } from '../core/model/arrow'
 import { manualFlags, reflowTo, slideCountIn } from './reflow'
 
 type State = Parameters<typeof reflowTo>[0]
 
 const state = (over: Partial<State> = {}): State => ({
   aspectKey: '4:5',
-  texts: [{ id: 1, x: 100, y: 300, text: 'Napis', fontSize: 40 } as DocumentState['texts'][number]],
-  placements: { stats: { x: 0, y: 200 } },
+  texts: [{ id: 1, slide: 'first', x: 100, y: 300, text: 'Napis', fontSize: 40 } as DocumentState['texts'][number]],
+  placements: { stats: { slide: 'first', x: 0, y: 200 } },
   routeTransform: { x: 20, y: 40, scaleX: 1.2, scaleY: 1.2, rotation: 0 },
   sourceLayout: null,
   layoutOverrides: {},
@@ -24,7 +24,7 @@ const step = (s: State, key: State['aspectKey']): State => ({ ...s, ...reflowTo(
 
 describe('reflow between formats', () => {
   it('keeps an arrow on its slide in another format and brings it back', () => {
-    const arrow = { ...DEFAULT_ARROW, id: 1, x1: 1080 + 100, y1: 300, x2: 1080 + 400, y2: 500 }
+    const arrow = { ...DEFAULT_ARROW, id: 1, slide: 'first', x1: 100, y1: 300, x2: 400, y2: 500 }
     const tall = step(state({ arrows: [arrow] }), '9:16')
     expect(tall.arrows[0].x1).toBe(arrow.x1)
     expect(tall.arrows[0].y1).toBeGreaterThan(arrow.y1)
@@ -34,7 +34,7 @@ describe('reflow between formats', () => {
 
   it('shows one slide in a format without a carousel and brings the others back', () => {
     const photo = (photoId: number) => ({ photoId, offsetX: 0, offsetY: 0, zoom: 1 })
-    const slides = [1, 2, 3].map((id) => ({ layoutKey: 'g1' as const, slots: { 0: photo(id) } }))
+    const slides = [1, 2, 3].map((id) => ({ id: `s${id}`, layoutKey: 'g1' as const, slots: { 0: photo(id) } }))
     const wide = step(state({ slides }), '16:9')
     expect(wide.slides).toHaveLength(1)
     expect(slideCountIn(wide, '16:9')).toBe(1)
@@ -42,6 +42,14 @@ describe('reflow between formats', () => {
     const back = step(step(wide, '9:16'), '4:5')
     expect(back.slides.map((s) => s.slots[0].photoId)).toEqual([1, 2, 3])
     expect(back.parkedSlides).toEqual([])
+  })
+
+  it('forgets a place kept for another format once its slide is gone', () => {
+    const slides = ['first', 'b'].map((id) => ({ id, layoutKey: 'g1' as const, slots: {} }))
+    const onB = state({ slides, placements: { stats: { slide: 'b', x: 40, y: 200 } } })
+    const story = step(onB, '9:16')
+    const left = { ...story, slides: slides.slice(0, 1), placements: { stats: { slide: 'first', x: 10, y: 300 } } }
+    expect(step(left, '4:5').placements.stats).toMatchObject({ slide: 'first', x: 10 })
   })
 
   it('comes back to the same layout after a round trip', () => {
@@ -68,9 +76,9 @@ describe('reflow between formats', () => {
 })
 
 describe('reflow into the landscape format', () => {
-  const text = (id: number, y: number, extra = {}) => ({ id, x: 100, y, text: 'Napis', fontSize: 40, ...extra }) as DocumentState['texts'][number]
+  const text = (id: number, y: number, extra = {}) => ({ id, slide: 'first', x: 100, y, text: 'Napis', fontSize: 40, ...extra }) as DocumentState['texts'][number]
   const portrait = () =>
-    state({ texts: [text(1, 60, { role: 'title' }), text(2, 900), text(3, 500, { text: 'Dwie\nlinie' })], placements: { stats: { x: 0, y: 200 } } })
+    state({ texts: [text(1, 60, { role: 'title' }), text(2, 900), text(3, 500, { text: 'Dwie\nlinie' })], placements: { stats: { slide: 'first', x: 0, y: 200 } } })
 
   it('puts the title on top of the side column and stacks the texts at its foot in portrait order', () => {
     const wide = step(portrait(), '16:9')

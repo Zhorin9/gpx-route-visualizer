@@ -1,0 +1,249 @@
+.top-bar {
+  --focus: var(--focus-on-shell);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 18px;
+  color: var(--on-shell);
+  background: var(--shell);
+  border-bottom: 1px solid var(--shell-line);
+}
+
+.top-bar-brand {
+  flex: none;
+  padding-right: 16px;
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: 15px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  border-right: 1px solid var(--shell-line);
+}
+
+@media (max-width: 640px) {
+  .top-bar-brand {
+    display: none;
+  }
+}
+
+.project-menu {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.top-bar-name {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-stretch: var(--stretch-condensed);
+  font-size: 30px;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--on-shell);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.top-bar-name:hover,
+.top-bar-name[aria-expanded="true"] {
+  border-color: var(--shell-line);
+}
+
+.project-menu > .tag-outline {
+  font-weight: 600;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--on-shell-muted);
+  border-color: var(--toolbar-control-line);
+}
+
+.top-bar-actions > .btn-ghost {
+  color: var(--on-shell);
+}
+
+.top-bar-actions > .btn-ghost:hover:not(:disabled) {
+  background: var(--shell-line);
+}
+
+.top-bar-actions > .btn-primary {
+  font-weight: 800;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-route);
+  background: var(--route);
+  border-color: var(--route);
+}
+
+.top-bar-actions > .btn-primary:hover:not(:disabled),
+.top-bar-actions > .btn-primary:active:not(:disabled) {
+  background: var(--route-deep);
+  border-color: var(--route-deep);
+}
+
+.project-menu-list {
+  --focus: var(--accent);
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 50;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+}
+
+.project-menu-list button {
+  padding: 11px 16px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.project-menu-list button:last-child {
+  border-bottom: none;
+}
+
+.project-menu-list button:hover:not(:disabled) {
+  background: var(--menu-hover);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.project-menu-list button:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.top-bar-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings {
+  position: relative;
+}
+
+.settings-toggle {
+  display: flex;
+  padding: 7px 9px;
+  color: var(--on-shell);
+  background: none;
+  border: 1px solid var(--shell-line);
+  cursor: pointer;
+}
+
+.settings-toggle:hover,
+.settings-toggle.open {
+  color: var(--on-shell);
+  border-color: var(--on-shell-muted);
+}
+
+.settings-menu {
+  --focus: var(--accent);
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 50;
+  width: 300px;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+}
+
+.settings-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-label {
+  font-size: 12px;
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+@media (max-width: 860px) {
+  .top-bar {
+    padding: var(--space-2) var(--space-3);
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .top-bar {
+    padding: var(--space-1) var(--space-3);
+  }
+}
+
+@media (max-width: 640px) {
+  .top-bar {
+    gap: var(--space-2);
+  }
+
+  .top-bar-actions {
+    gap: var(--space-1);
+  }
+}
+
+@media (pointer: coarse) {
+  .settings-toggle {
+    padding: 10px 11px;
+  }
+}
+
+@media (max-width: 400px) {
+  .project-menu .tag {
+    display: none;
+  }
+}
+
+.top-bar-download svg {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .top-bar-name {
+    font-size: 24px;
+  }
+
+  .top-bar-actions > .top-bar-download {
+    padding-inline: 11px;
+  }
+
+  .top-bar-download svg {
+    display: block;
+  }
+
+  .top-bar-download-label {
+    display: none;
+  }
+}

@@ -11,7 +11,7 @@ import { FORMATS } from '../../core/formats/registry'
 import { DEFAULT_COLLAGE } from '../../store/defaults'
 import { useAppStore } from '../../store/useAppStore'
 import { contrastRatio, mixHex } from '../../utils/color'
-import { slideCovered, takesOverride } from '../../utils/layouts'
+import { slideCovered, slideException, takesOverride } from '../../utils/layouts'
 import { slideLabel, slideNumbers } from '../../utils/series'
 import type { FrameKind, SlideBgKind } from '../../types'
 import type { TKey } from '../../i18n'
@@ -43,15 +43,14 @@ export default function PhotoSlideStyle({ index }: { index: number }) {
   const clearSlideOverride = useAppStore((s) => s.clearSlideOverride)
   const applySlideOverrideToPhotoSlides = useAppStore((s) => s.applySlideOverrideToPhotoSlides)
 
-  const slide = slides[index]
-  const override = slide.collageOverride
+  // Other photo slides a copy of this exception would reach.
+  const scope = { slides, carouselKind, mode }
+  const override = slideException(scope, index)
   const bg = override?.background
   const frame = override?.frame
   const spacing = override?.spacing
   const numbers = slideNumbers(slides)
   const { w, h } = FORMATS[aspectKey]
-  // Other photo slides a copy of this exception would reach.
-  const scope = { slides, carouselKind, mode }
   const others = slides.filter((_, i) => i !== index && takesOverride(scope, i)).length
   // Text on a paint: warn when the colour is hard to read on it. A photo that covers the slide hides the paint, so no warning there.
   const paint = bg?.bgKind === 'color' ? bg.bgColor : bg?.bgKind === 'gradient' ? mixHex(bg.gradient.from, bg.gradient.to) : null
@@ -63,7 +62,7 @@ export default function PhotoSlideStyle({ index }: { index: number }) {
 
   return (
     <>
-      <Section title={t('photoSlideStyle.backgroundTitle', { n: numbers[index] ?? '—', label: slideLabel(slide, index, mode) })}>
+      <Section title={t('photoSlideStyle.backgroundTitle', { n: numbers[index] ?? '—', label: slideLabel(slides[index], index, mode) })}>
         <CheckboxField label={t('photoSlideStyle.ownBackground')} checked={!!bg} onChange={(on) => setSlideOverride(index, 'background', on)} />
         {!bg && <p className="hint">{t('photoSlideStyle.sharedBackgroundHint')}</p>}
         {bg && (
@@ -112,7 +111,7 @@ export default function PhotoSlideStyle({ index }: { index: number }) {
             <SliderField
               label={t('photoSlideStyle.thickness')}
               unit="px"
-              min={4}
+              min={0}
               max={60}
               value={frame.thickness}
               defaultValue={DEFAULT_COLLAGE.frame.thickness}

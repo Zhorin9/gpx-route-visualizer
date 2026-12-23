@@ -8,11 +8,10 @@ import { UI_ONLY } from '../utils/exportImage'
 export interface SelectionOutlineProps {
   targetRef: RefObject<Konva.Shape | null>
   visible: boolean
-  color?: string
 }
 
 // Copies the target's x/y/rotation, so it must sit in the target's parent.
-export default function SelectionOutline({ targetRef, visible, color = CHROME_ACCENT }: SelectionOutlineProps) {
+export default function SelectionOutline({ targetRef, visible }: SelectionOutlineProps) {
   const rectRef = useRef<Konva.Rect>(null)
 
   useEffect(() => {
@@ -42,7 +41,7 @@ export default function SelectionOutline({ targetRef, visible, color = CHROME_AC
     <Rect
       ref={rectRef}
       name={UI_ONLY}
-      stroke={color}
+      stroke={CHROME_ACCENT}
       {...SELECTION_OUTLINE}
       visible={false}
     />

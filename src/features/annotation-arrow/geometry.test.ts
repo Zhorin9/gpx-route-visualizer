@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { arrowFromCaption, arrowPath, bendFromHandle, bendHandle } from './geometry'
-import { DEFAULT_ARROW, type ArrowNode } from './model'
+import { DEFAULT_ARROW, type ArrowNode } from '../../core/model/arrow'
 
-const arrow = (over: Partial<ArrowNode> = {}): ArrowNode => ({ ...DEFAULT_ARROW, id: 7, x1: 100, y1: 100, x2: 500, y2: 300, ...over })
+const arrow = (over: Partial<ArrowNode> = {}): ArrowNode => ({ ...DEFAULT_ARROW, id: 7, slide: 'a', x1: 100, y1: 100, x2: 500, y2: 300, ...over })
 
 const pairs = (flat: number[]) => Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i], flat[2 * i + 1]] as const)
 

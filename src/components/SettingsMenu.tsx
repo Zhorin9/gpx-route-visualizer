@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { setPreferences, usePreferences } from '../store/preferences'
 import { useAppStore } from '../store/useAppStore'
 import { formatNumber } from '../utils/format'
 import { distanceUnit, type Units } from '../core/units'
@@ -33,8 +34,8 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
 
 function PreviewBackdropChoice() {
   const { t } = useTranslation()
-  const previewBackdrop = useAppStore((s) => s.previewBackdrop)
-  const setPreviewBackdrop = useAppStore((s) => s.setPreviewBackdrop)
+  const previewBackdrop = usePreferences((p) => p.previewBackdrop)
+  const setPreviewBackdrop = (value: string) => setPreferences({ previewBackdrop: value })
   const backdropIsColor = previewBackdrop !== 'checkerboard'
   return (
     <>
@@ -54,8 +55,7 @@ function PreviewBackdropChoice() {
 
 function SheetMapChoice() {
   const { t } = useTranslation()
-  const value = useAppStore((s) => s.sheetMap)
-  const setSheetMap = useAppStore((s) => s.setSheetMap)
+  const value = usePreferences((p) => p.sheetMap)
   return (
     <Choice<SheetMapMode>
       label={t('sheet.mapBehind')}
@@ -65,15 +65,14 @@ function SheetMapChoice() {
         { value: 'dim', label: t('sheet.mapDim') },
         { value: 'full', label: t('sheet.mapFull') },
       ]}
-      onChange={setSheetMap}
+      onChange={(sheetMap) => setPreferences({ sheetMap })}
     />
   )
 }
 
 function EditorPlacementChoice() {
   const { t } = useTranslation()
-  const value = useAppStore((s) => s.editorPlacement)
-  const setEditorPlacement = useAppStore((s) => s.setEditorPlacement)
+  const value = usePreferences((p) => p.editorPlacement)
   return (
     <>
       <Choice<EditorPlacement>
@@ -84,7 +83,7 @@ function EditorPlacementChoice() {
           { value: 'inline', label: t('topBar.placementInline') },
           { value: 'focus', label: t('topBar.placementFocus') },
         ]}
-        onChange={setEditorPlacement}
+        onChange={(editorPlacement) => setPreferences({ editorPlacement })}
       />
       <p className="hint">{t('topBar.editorPlacementHint')}</p>
     </>
@@ -98,8 +97,7 @@ export default function SettingsMenu() {
   const updateStatsContent = useAppStore((s) => s.updateStatsContent)
   const loop = useAppStore((s) => s.animation.loop)
   const updateAnimation = useAppStore((s) => s.updateAnimation)
-  const styleNewElements = useAppStore((s) => s.styleNewElements)
-  const setStyleNewElements = useAppStore((s) => s.setStyleNewElements)
+  const styleNewElements = usePreferences((p) => p.styleNewElements)
   return (
     <div className="settings-menu" role="dialog" aria-label={t('topBar.settings')}>
       <div className="settings-row">
@@ -125,7 +123,7 @@ export default function SettingsMenu() {
       <EditorPlacementChoice />
       <PreviewBackdropChoice />
       <CheckboxField label={t('topBar.loopPreview')} checked={loop} onChange={(on) => updateAnimation({ loop: on })} />
-      <CheckboxField label={t('topBar.styleNewElements')} checked={styleNewElements} onChange={setStyleNewElements} />
+      <CheckboxField label={t('topBar.styleNewElements')} checked={styleNewElements} onChange={(on) => setPreferences({ styleNewElements: on })} />
     </div>
   )
 }

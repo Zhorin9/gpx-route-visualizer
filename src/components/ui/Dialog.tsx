@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from './Button'
 import { IconClose } from '../icons'
+import './Dialog.css'
 
 interface Props {
   title: ReactNode

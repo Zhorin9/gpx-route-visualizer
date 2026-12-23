@@ -9,7 +9,7 @@ import type { DateFormat } from '../../../types'
 import { figuresText, gainText, kmText, nameText } from '../bars'
 import { dateLabel, dateLine } from '../dates'
 import { DAYS_PER_SLIDE, autoFirstDate, shownRows, tripTotals, withDayEdit, withExtraDay, withPhotoDays, type DayRow } from '../model'
-import { tripSlides } from '../tab'
+import { tripSlides, daysOf } from '../../../utils/series'
 import { AutoDateField } from './fields'
 import { PictureThumb } from './Pictures'
 import useDays, { type Days } from './useDays'
@@ -65,7 +65,7 @@ export default function DaysList() {
   const first = autoFirstDate(scene.trip, poster)
   const firstRow = shown[0]
   const pages = Math.ceil(shown.length / DAYS_PER_SLIDE)
-  const covered = new Set(tripSlides(slides, index).map((i) => slides[i].days?.page ?? 0))
+  const covered = new Set(tripSlides(slides, index).map((i) => daysOf(slides[i])?.page ?? 0))
   const uncovered = Array.from({ length: pages }, (_, p) => p).some((p) => !covered.has(p))
   const withPhotos = withPhotoDays(poster, scene.trip)
   const canUsePhotos = !scene.route && scene.trip.photos.length > 0

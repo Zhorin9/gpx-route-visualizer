@@ -2,10 +2,11 @@ import { Group, Rect } from 'react-konva'
 import { CAST_SHADOW } from '../../../core/canvas/shadows'
 import CoverPicture from './CoverPicture'
 import { inCornerFrame, tiltPlacement } from './tilt'
+import { DEFAULT_TILT } from '../../../utils/pointLook'
 import type { MarkerProps } from '.'
 
 export const PRINT = '#fbf8f1'
-const TILT = -3
+const TILT = DEFAULT_TILT.polaroid
 
 const margin = (w: number) => w * 0.05
 const pictureHeight = (w: number) => ((w - margin(w) * 2) * 3) / 4

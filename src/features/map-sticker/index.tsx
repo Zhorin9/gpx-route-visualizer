@@ -5,7 +5,7 @@ import { useHasRoute } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import MapStickerFields from './MapStickerFields'
 import MapStickerNode from './MapStickerNode'
-import { MAP_STICKER_KIND, stickerIdOf, stickerKind } from './model'
+import { MAP_STICKER_KIND, stickerIdOf, stickerKind } from '../../core/model/mapSticker'
 
 function useStickersShown() {
   const hasRoute = useHasRoute()

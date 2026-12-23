@@ -6,7 +6,8 @@ import { applyTransform, decimateIndexed, type Box } from '../../utils/geometry'
 import { isRibbon } from '../../utils/layouts'
 import { clamp } from '../../utils/math'
 import type { AspectKey, CarouselKind, Photo, PointStyle, Slide, Waypoint } from '../../types'
-import { iconLabel, labelBox, placeLayout, pointLook } from './placeLayout'
+import { iconLabel, labelBox, placeLayout } from './placeLayout'
+import { pointLook } from '../../utils/pointLook'
 import { spreadLabels, type SpreadItem } from './spread'
 
 // Kept clear of the slide's edge even where the format has no safe zone.

@@ -3,7 +3,7 @@ import { registerPanelSection } from '../../core/panel/registry'
 import { IconBarChart } from '../../components/icons'
 import { useHasRoute } from '../../store/selectors'
 import StatsHeaderNode from './canvas/StatsHeaderNode'
-import { STATS_KIND } from './model/header'
+import { STATS_KIND } from '../../core/stats/header'
 import StatsEditor from './panel/StatsEditor'
 
 export function registerStats() {

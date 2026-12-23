@@ -4,7 +4,8 @@ import { Stage, Layer } from 'react-konva'
 import type Konva from 'konva'
 import useGpxImport from '../hooks/useGpxImport'
 import useMapNavigation from '../hooks/useMapNavigation'
-import { useActiveSlide, useAllSlidesOpaque, useInkIsDark, usePanorama } from '../store/selectors'
+import { useActiveSlide, useAllSlidesOpaque, useInkIsDark, usePanorama, useSlidesInView, useSlidesOnStage } from '../store/selectors'
+import { usePreferences } from '../store/preferences'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS } from '../core/formats/registry'
 import { layoutDef, ribbonSlot, slideSlots, slotAt, slotCount } from '../utils/layouts'
@@ -33,9 +34,9 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
   const { t } = useTranslation()
   const aspectKey = useAppStore((s) => s.aspectKey)
   const allOpaque = useAllSlidesOpaque()
-  const previewBackdrop = useAppStore((s) => s.previewBackdrop)
+  const previewBackdrop = usePreferences((p) => p.previewBackdrop)
   const adding = useAppStore((s) => s.addingWaypoint)
-  const showSafeZones = useAppStore((s) => s.showSafeZones)
+  const showSafeZones = usePreferences((p) => p.showSafeZones)
   const select = useAppStore((s) => s.select)
   const slides = useAppStore((s) => s.slides)
   const collage = useAppStore((s) => s.collage)
@@ -60,6 +61,10 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
 
   const { w, h, safeZone } = FORMATS[aspectKey]
   const slideCount = slides.length
+  const view = useSlidesInView()
+  const onStage = useSlidesOnStage()
+  // Where the first slide in view starts, in the carousel's pixels.
+  const left = view.from * w
   const numbers = slideNumbers(slides)
   const slotsBySlide = panorama
     ? [[ribbonSlot(w, h, slideCount)]]
@@ -67,22 +72,22 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
   // Where each slide's content sits under the wrapper; null where it fills the slide.
   const boxes = slides.map((_, i) => slideBox({ wrapper, slides, carouselKind }, i, w, h))
   const first = boxes[0]
-  const mapNavigation = useMapNavigation(previewScale, first, w, h)
+  const mapNavigation = useMapNavigation(previewScale, first, w, h, left)
   const isCheckerboard = !allOpaque && previewBackdrop === 'checkerboard'
   const lightChecker = useInkIsDark()
-  const classes = ['stage-wrapper', isCheckerboard && 'checkerboard', lightChecker && 'light-checker', adding && 'is-adding', mapNavigation.navigable && 'map-navigable'].filter(Boolean).join(' ')
+  const classes = ['stage-wrapper', view.count < slideCount && 'one-slide', isCheckerboard && 'checkerboard', lightChecker && 'light-checker', adding && 'is-adding', mapNavigation.navigable && 'map-navigable'].filter(Boolean).join(' ')
 
   function deselectAndPickSlide(e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
     const stage = e.target.getStage()
     if (e.target !== stage) return
     select(null)
     const x = stage?.getPointerPosition()?.x
-    if (x != null && !panorama && slideCount > 1) setActiveSlide(Math.min(slideCount - 1, Math.floor(x / previewScale / w)))
+    if (x != null && !panorama && slideCount > 1) setActiveSlide(Math.min(slideCount - 1, view.from + Math.floor(x / previewScale / w)))
   }
 
   function stagePoint(e: DragEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect()
-    return { x: (e.clientX - rect.left) / previewScale, y: (e.clientY - rect.top) / previewScale }
+    return { x: left + (e.clientX - rect.left) / previewScale, y: (e.clientY - rect.top) / previewScale }
   }
 
   // A place's photo or the route under the pointer; the first slide's content holds both.
@@ -100,7 +105,7 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
     return slot ? { slide, slot } : null
   }
 
-  function slotOnRibbon(slot: SlotRect, slide: number) {
+  function slotInCarousel(slot: SlotRect, slide: number) {
     const box = boxes[slide]
     if (!box) return { ...slot, x: slot.x + slide * w }
     const scale = box.w / w
@@ -173,7 +178,7 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
     } else void loadPhotoFiles([images[0]], { trackPos: onMap.pos })
   }
 
-  const dragRect = dragSlot ? slotOnRibbon(slotsBySlide[dragSlot.slide][dragSlot.index], dragSlot.slide) : null
+  const dragRect = dragSlot ? slotInCarousel(slotsBySlide[dragSlot.slide][dragSlot.index], dragSlot.slide) : null
 
   return (
     <div
@@ -184,7 +189,7 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
       }}
       onDrop={handleDrop}
       style={{
-        width: w * slideCount * previewScale,
+        width: w * view.count * previewScale,
         height: h * previewScale,
         ...(!allOpaque && !isCheckerboard ? { background: previewBackdrop } : null),
       }}
@@ -195,7 +200,7 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
         style={
           first
             ? {
-                transformOrigin: `${(w / 2) * previewScale}px ${(h / 2) * previewScale}px`,
+                transformOrigin: `${(w / 2 - left) * previewScale}px ${(h / 2) * previewScale}px`,
                 transform: `translate(${(first.x + first.w / 2 - w / 2) * previewScale}px, ${(first.y + first.h / 2 - h / 2) * previewScale}px) rotate(${first.rotation}deg) scale(${first.w / w})`,
               }
             : undefined
@@ -210,7 +215,8 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
         ref={(stage) => {
           stageHandle.current = stage
         }}
-        width={w * slideCount * previewScale}
+        x={-onStage.from * w * previewScale}
+        width={w * onStage.count * previewScale}
         height={h * previewScale}
         scaleX={previewScale}
         scaleY={previewScale}
@@ -243,7 +249,7 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
         <div
           className="drop-slot"
           style={{
-            left: dragRect.x * previewScale,
+            left: (dragRect.x - left) * previewScale,
             top: dragRect.y * previewScale,
             width: dragRect.w * previewScale,
             height: dragRect.h * previewScale,
@@ -253,24 +259,27 @@ export default memo(function CanvasStage({ previewScale, thumbnail = false }: { 
           {t('canvasStage.dropToAdd')}
         </div>
       )}
-      {mapTarget && !thumbnail && <MapDropHint target={mapTarget} box={first} w={w} h={h} previewScale={previewScale} />}
+      {mapTarget && !thumbnail && <MapDropHint target={mapTarget} box={first} w={w} h={h} left={left} previewScale={previewScale} />}
       {slideCount > 1 && !thumbnail && (
         <div className="slide-dividers" aria-hidden="true">
-          {slides.map((_, i) => (
-            <div key={i} className={i === activeSlide ? 'slide-divider active' : 'slide-divider'} style={{ width: w * previewScale }}>
-              <span>{numbers[i] == null ? t('canvasStage.skippedSlide') : t('canvasStage.slide', { n: numbers[i] })}</span>
-            </div>
-          ))}
+          {numbers.slice(view.from, view.from + view.count).map((n, k) => {
+            const i = view.from + k
+            return (
+              <div key={i} className={['slide-divider', i === activeSlide && 'active', i === slideCount - 1 && 'last'].filter(Boolean).join(' ')} style={{ width: w * previewScale }}>
+                <span>{n == null ? t('canvasStage.skippedSlide') : t('canvasStage.slide', { n })}</span>
+              </div>
+            )
+          })}
         </div>
       )}
       {!thumbnail && previewLayoutKey && previewLayoutKey !== currentLayoutKey && (
         <>
           <div
             className="layout-preview-outline"
-            style={{ left: activeSlide * w * previewScale + 6, width: w * previewScale - 12 }}
+            style={{ left: (activeSlide - view.from) * w * previewScale + 6, width: w * previewScale - 12 }}
             aria-hidden="true"
           />
-          <span className="layout-preview-tag" style={{ left: (activeSlide + 0.5) * w * previewScale }}>{t('canvasStage.layoutPreview', { layout: t(layoutDef(previewLayoutKey).label) })}</span>
+          <span className="layout-preview-tag" style={{ left: (activeSlide - view.from + 0.5) * w * previewScale }}>{t('canvasStage.layoutPreview', { layout: t(layoutDef(previewLayoutKey).label) })}</span>
         </>
       )}
       {safeZone && showSafeZones && !thumbnail && (

@@ -134,7 +134,7 @@ const sp = (gap: number, margin: number) => ({ ...DEFAULT_COLLAGE, gap, margin }
 
 describe('photoCoversFrame', () => {
   it('is false when nothing but a profile stands beside a slide without photos', () => {
-    const slides: Slide[] = [{ layoutKey: 'g0', slots: {} }, { layoutKey: 'g1', slots: {}, kind: 'profile' }]
+    const slides: Slide[] = [{ id: 'a', layoutKey: 'g0', slots: {} }, { id: 'b', layoutKey: 'g1', slots: {}, kind: 'profile' }]
     expect(photoCoversFrame({ slides, carouselKind: 'slides', mode: 'map' }, W, H, sp(0, 0))).toBe(false)
   })
 
@@ -147,6 +147,7 @@ describe('photoCoversFrame', () => {
   })
 
   const slide = (layoutKey: LayoutKey, slots: number[]): Slide => ({
+    id: 'a',
     layoutKey,
     slots: Object.fromEntries(slots.map((i) => [i, { photoId: 1, zoom: 1, offsetX: 0, offsetY: 0 }])),
   })
@@ -170,7 +171,7 @@ describe('photoCoversFrame', () => {
 })
 
 describe('slide overrides', () => {
-  const photoSlide = (layoutKey: LayoutKey, extra: Partial<Slide> = {}): Slide => ({ layoutKey, slots: {}, ...extra })
+  const photoSlide = (layoutKey: LayoutKey, extra: Partial<Slide> = {}): Slide => ({ id: 'a', layoutKey, slots: {}, ...extra })
 
 
   it('spacing moves the slots of this slide only', () => {

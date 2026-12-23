@@ -10,7 +10,7 @@ import { useActiveSlide, useHasPhotos, usePanorama, useRibbon, useSlideSlots } f
 import { useAppStore } from '../../store/useAppStore'
 import { DEFAULT_COLLAGE } from '../../store/defaults'
 import { FORMATS } from '../../core/formats/registry'
-import { LAYOUTS, NO_PHOTO_LAYOUT, hasBackdrop, layoutDef, layoutFits, takesOverride, type LayoutDef } from '../../utils/layouts'
+import { LAYOUTS, NO_PHOTO_LAYOUT, hasBackdrop, layoutDef, layoutFits, slideException, type LayoutDef } from '../../utils/layouts'
 import { slideKind } from '../../utils/series'
 import ThisSlideSection from './ThisSlideSection'
 import { CROP_OPTIONS } from './cropOptions'
@@ -284,8 +284,8 @@ function MediaPages() {
   const setSlideCount = useAppStore((s) => s.setSlideCount)
   const panorama = usePanorama()
   const ribbon = useRibbon()
-  const ownSpacing = useAppStore((s) => s.slides.filter((sl, i) => takesOverride(s, i) && sl.collageOverride?.spacing).length)
-  const ownFrame = useAppStore((s) => s.slides.filter((sl, i) => takesOverride(s, i) && sl.collageOverride?.frame).length)
+  const ownSpacing = useAppStore((s) => s.slides.filter((_, i) => slideException(s, i)?.spacing).length)
+  const ownFrame = useAppStore((s) => s.slides.filter((_, i) => slideException(s, i)?.frame).length)
   const activeSlide = useActiveSlide()
   const slide = slides[activeSlide]
   const currentDef = layoutDef(slide.layoutKey)
@@ -382,7 +382,7 @@ function MediaPages() {
                     {showFrameControls && (
                       <>
                         <ColorField label={t('mediaTab.frameColor')} value={frame.color} onChange={(color) => updateFrame({ color })} />
-                        <SliderField label={t('mediaTab.thickness')} unit="px" min={4} max={60} value={frame.thickness} defaultValue={DEFAULT_COLLAGE.frame.thickness} onChange={(thickness) => updateFrame({ thickness })} />
+                        <SliderField label={t('mediaTab.thickness')} unit="px" min={0} max={60} value={frame.thickness} defaultValue={DEFAULT_COLLAGE.frame.thickness} onChange={(thickness) => updateFrame({ thickness })} />
                         <Segmented label={t('mediaTab.frameStyle')} value={frame.style} options={FRAME_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(style) => updateFrame({ style })} />
                       </>
                     )}

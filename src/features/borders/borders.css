@@ -1,3 +1,16 @@
+.filter-chip.dim-preset {
+  border-style: dashed;
+}
+
+.chip-route-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  border-radius: 50%;
+}
+
 /* ---------- Granice i parki: the section's groups ---------- */
 .border-fields {
   display: flex;

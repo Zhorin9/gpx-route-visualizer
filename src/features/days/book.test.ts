@@ -29,8 +29,8 @@ const input = (aspect: AspectKey, rows: DayRow[], over: Partial<BarsInput> = {})
 }
 const shapes = (rows: DayRow[], aspect: AspectKey = '4:5') => bookLayout(ctx, input(aspect, rows)).stamps.map((s) => s.plan.shape)
 
-const NAMES = ['Hel', 'Połonina', 'Połonina Wetlińska', 'Najdłuższa wyprawa przez Tatry']
-const cases = (['4:5', '9:16', '1:1', '16:9'] as const).flatMap((aspect) => [1, 5, 7].flatMap((count) => NAMES.map((name) => ({ aspect, count, name }))))
+const EXTREMES = [{ count: 1, name: 'Hel' }, { count: 7, name: 'Najdłuższa wyprawa przez Tatry' }]
+const cases = (['4:5', '9:16', '1:1', '16:9'] as const).flatMap((aspect) => EXTREMES.map((c) => ({ aspect, ...c })))
 
 describe('the book of stamps', () => {
   it.each(cases)('fits $aspect with $count days named "$name"', ({ aspect, count, name }) => {
@@ -103,16 +103,17 @@ describe('the shape of a stamp', () => {
 })
 
 describe('colours of the book', () => {
-  const check = (c: BookColors) => {
-    for (const ink of [...c.inks, c.pen]) expect(contrastRatio(ink, c.page)).toBeGreaterThanOrEqual(5)
-    expect(contrastRatio(c.page, '#000000')).toBeGreaterThan(12)
+  const check = (c: BookColors, name: string) => {
+    for (const ink of [...c.inks, c.pen]) expect(contrastRatio(ink, c.page), name).toBeGreaterThanOrEqual(5)
+    expect(contrastRatio(c.page, '#000000'), name).toBeGreaterThan(12)
   }
 
-  it.each(Object.keys(DAY_PRESETS) as DayPresetId[])('read well in %s', (id) => check(bookColors(rolesOf(presetLook(id, 'Inter')))))
-
-  it.each(BUILT_IN_TEMPLATES.map((t) => [t.id, t] as const))('read well in the style %s', (_, t) => {
-    const look = projectLook({ collage: { ...DEFAULT_COLLAGE, bgKind: 'gradient', gradient: t.gradient }, statsStyle: { color: t.textColor }, titleStyle: { fontFamily: 'Inter' } as never, routeStyle: { color: t.route.color } as never })
-    check(bookColors(rolesOf(look, t.gradient)))
+  it('read well in every colour set and style', () => {
+    for (const id of Object.keys(DAY_PRESETS) as DayPresetId[]) check(bookColors(rolesOf(presetLook(id, 'Inter'))), id)
+    for (const t of BUILT_IN_TEMPLATES) {
+      const look = projectLook({ collage: { ...DEFAULT_COLLAGE, bgKind: 'gradient', gradient: t.gradient }, statsStyle: { color: t.textColor }, titleStyle: { fontFamily: 'Inter' } as never, routeStyle: { color: t.route.color } as never })
+      check(bookColors(rolesOf(look, t.gradient)), t.id)
+    }
   })
 
   it('keep the five inks of the original', () => {

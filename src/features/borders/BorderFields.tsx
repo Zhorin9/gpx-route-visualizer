@@ -23,7 +23,7 @@ import {
   parkColors,
   type BorderSettings,
   type LabelLook,
-} from './types'
+} from '../../core/model/borders'
 
 interface BorderFieldsProps {
   borders: BorderSettings

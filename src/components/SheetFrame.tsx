@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { FORMATS } from '../core/formats/registry'
 import { useAppStore } from '../store/useAppStore'
-import { appliedTemplate } from '../store/slices/templatesSlice'
+import { useAppliedTemplate } from '../store/selectors'
 import { templateName } from '../utils/templates'
 import { useProfileData } from '../features/elevation-profile/useProfile'
 import { useAnimationHead } from '../features/animation/hooks'
 import { sheetTool } from './sheetTool'
+import './Sheet.css'
 
 // The strip is drawn at this many columns, whatever its width on screen.
 const STRIP_COLUMNS = 240
@@ -14,7 +15,7 @@ const STRIP_COLUMNS = 240
 export default function SheetFrame({ strip }: { strip: boolean }) {
   const { t } = useTranslation()
   const aspectKey = useAppStore((s) => s.aspectKey)
-  const template = useAppStore(appliedTemplate)
+  const template = useAppliedTemplate()
   const { w, h } = FORMATS[aspectKey]
   const tool = sheetTool.useActive()
   const Tool = sheetTool.Component

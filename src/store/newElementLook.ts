@@ -1,11 +1,12 @@
 import { FONTS_AND_EFFECTS, appliedTemplate, isStickerPiece, withProjectFonts, withTemplate } from './slices/templatesSlice'
+import { usePreferences } from './preferences'
 import { projectTextFont, textLevel } from '../utils/fontPairs'
 import type { StyleTemplate, TextNode, Waypoint } from '../types'
 import type { AppState } from './types'
 
 // The style in use, with the person's own role fonts kept.
 const templateForNew = (s: AppState): StyleTemplate | undefined => {
-  const template = s.styleNewElements ? appliedTemplate(s) : undefined
+  const template = usePreferences.getState().styleNewElements ? appliedTemplate(s) : undefined
   return template && withProjectFonts(s, template)
 }
 

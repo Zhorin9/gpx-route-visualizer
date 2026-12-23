@@ -8,7 +8,7 @@ import { distanceUnit } from '../../../core/units'
 import { useViewTransform } from '../../../core/route/view'
 import { useTrackFit } from '../../../store/selectors'
 import { useAppStore } from '../../../store/useAppStore'
-import { DEFAULT_SCALE_BAR, scaleBarOf, type ScaleBarSettings, type ScaleBarVariant } from '../types'
+import { DEFAULT_SCALE_BAR, scaleBarOf, type ScaleBarSettings, type ScaleBarVariant } from '../../../core/model/map'
 import { LARGE_AREA_SPREAD, scaleSpread, scaleText } from './model'
 import { scaleBarHeight, useScaleBarBox, useScaleLength } from './useScaleBar'
 

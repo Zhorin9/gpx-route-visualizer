@@ -11,16 +11,19 @@ import { ensureFontLoaded } from '../../../utils/fonts'
 import { asStyle, loadMapLibre, publishMapScene, styleExtras, styleKey } from '../maplibre'
 import { mapCamera } from '../model/placement'
 import { grainCss, vignetteCss } from '../model/mood'
-import { buildStyle, mapColors, mapFilter, setBorderScale, withBorderScale } from '../model/styles'
+import { buildStyle, mapFilter, setBorderScale, withBorderScale } from '../model/styles'
+import { mapColors } from '../../../core/model/mapColors'
 import { drawSketch } from '../sketch/draw'
 import { sketchFrame } from '../sketch/frame'
 import { drawnTone } from '../store'
-import { mapIsSeeThrough } from '../types'
+import { mapIsSeeThrough } from '../../../core/model/map'
+import { useSlidesInView } from '../../../store/selectors'
 import BorderOverlay from './BorderOverlay'
+import { useMapWindow } from './useMapWindow'
 import { parkKey, parksOnRoute } from '../../borders/parks'
 import { addParks, useParks } from '../../borders/scene'
 import { dimmedCodes, useBorderScene, useMapView, useRouteLonLat } from '../../borders/useBorderScene'
-import { bordersOf, drawsParks } from '../../borders/types'
+import { bordersOf, drawsParks } from '../../../core/model/borders'
 
 function LiveMap({ previewScale }: { previewScale: number }) {
   const { t } = useTranslation()
@@ -35,11 +38,11 @@ function LiveMap({ previewScale }: { previewScale: number }) {
   const [shown, setShown] = useState('')
   const [failed, setFailed] = useState('')
   const { w, h } = FORMATS[aspectKey]
-  const width = w * slideCount
+  const { x: left, width } = useMapWindow()
 
   const borders = bordersOf(settings)
   const route = useRouteLonLat()
-  const view = useMapView(fit, transform, width, h)
+  const view = useMapView(fit, transform, w * slideCount, h)
   const scene = useBorderScene(borders, route, view)
   const dimmedKey = JSON.stringify(dimmedCodes(borders, scene))
   const dimmed = useMemo(() => JSON.parse(dimmedKey) as string[], [dimmedKey])
@@ -117,7 +120,7 @@ function LiveMap({ previewScale }: { previewScale: number }) {
   useEffect(() => {
     if (map?.isStyleLoaded()) setBorderScale(map, previewScale)
   }, [map, previewScale])
-  const { center, zoom, bearing } = mapCamera(fit, transform, { x: width / 2, y: h / 2 }, previewScale)
+  const { center, zoom, bearing } = mapCamera(fit, transform, { x: left + width / 2, y: h / 2 }, previewScale)
   const [lon, lat] = center
   useEffect(() => {
     map?.jumpTo({ center: [lon, lat], zoom, bearing })
@@ -147,6 +150,7 @@ function SketchMap({ previewScale }: { previewScale: number }) {
   const fontsVersion = useAppStore((s) => s.fontsVersion)
   const fit = useTrackFit()
   const transform = useViewTransform()
+  const { x: left, width: shown } = useMapWindow()
   const ref = useRef<HTMLCanvasElement>(null)
   // The view transform is a new object at every render; its numbers say whether the drawing changed.
   const { x, y, scaleX, scaleY, rotation } = transform
@@ -167,7 +171,7 @@ function SketchMap({ previewScale }: { previewScale: number }) {
   useLayoutEffect(() => {
     const ctx = ref.current?.getContext('2d')
     if (!ctx) return
-    const width = Math.round(frame.width * ratio)
+    const width = Math.round(shown * ratio)
     const height = Math.round(frame.height * ratio)
     // A fresh context either way: sizing the canvas clears it, reset() does the same without reallocating it.
     if (ctx.canvas.width !== width || ctx.canvas.height !== height || typeof ctx.reset !== 'function') {
@@ -176,25 +180,26 @@ function SketchMap({ previewScale }: { previewScale: number }) {
     } else {
       ctx.reset()
     }
-    drawSketch(ctx, frame, ratio)
-  }, [frame, ratio, fontsVersion])
+    drawSketch(ctx, frame, ratio, left)
+  }, [frame, ratio, left, shown, fontsVersion])
 
-  return <canvas ref={ref} className="map-underlay" style={{ width: frame.width * previewScale, height: frame.height * previewScale }} aria-hidden="true" />
+  return <canvas ref={ref} className="map-underlay" style={{ width: shown * previewScale, height: frame.height * previewScale }} aria-hidden="true" />
 }
 
 export default function MapUnderlay({ previewScale }: { previewScale: number }) {
   const on = useAppStore((s) => s.collage.bgKind === 'map')
   const map = useAppStore((s) => s.map)
   const aspectKey = useAppStore((s) => s.aspectKey)
-  const slideCount = useAppStore((s) => s.slides.length)
+  const { from } = useSlidesInView()
+  const { x, width } = useMapWindow()
   const seed = useAppStore(selectSeed)
   if (!on) return null
   const { w, h } = FORMATS[aspectKey]
-  const vignette = vignetteCss(map, w * previewScale)
-  const grain = grainCss(map, previewScale, seed)
+  const vignette = vignetteCss(map, w, x, previewScale)
+  const grain = grainCss(map, x, previewScale, seed)
   // The mood wraps the map always, so turning it on doesn't rebuild the map under it.
   return (
-    <div className="map-underlay" style={{ width: w * slideCount * previewScale, height: h * previewScale, background: mapIsSeeThrough(map) ? undefined : map.ground }} aria-hidden="true">
+    <div className="map-underlay" style={{ left: (x - from * w) * previewScale, width: width * previewScale, height: h * previewScale, background: mapIsSeeThrough(map) ? undefined : map.ground }} aria-hidden="true">
       <div className="map-mood" style={{ opacity: map.opacity, filter: map.sepia > 0 ? `sepia(${map.sepia})` : undefined }}>
         {map.kind === 'sketch' ? <SketchMap previewScale={previewScale} /> : <LiveMap previewScale={previewScale} />}
       </div>

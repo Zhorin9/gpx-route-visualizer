@@ -12,6 +12,7 @@ import Button from './ui/Button'
 import SettingsMenu from './SettingsMenu'
 import SaveDialog from '../features/session/SaveDialog'
 import { useProjectStatus } from '../features/session/projects'
+import './TopBar.css'
 
 function useProjectKind(): TKey | null {
   return useAppStore((s) => {

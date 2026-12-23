@@ -4,8 +4,8 @@ import { useDayBreaks, useTrackCumKm } from '../../store/selectors'
 import { selectTrack } from '../../store/derived'
 import { useAppStore } from '../../store/useAppStore'
 import { memoOne } from '../../utils/memo'
-import { climbCategory, detectClimbs, type Climb, type ClimbCategory } from '../elevation-profile/model/climbs'
-import { sectionStats, type SectionStats, type TrackSection } from './model'
+import { climbCategory, detectClimbs, type Climb, type ClimbCategory } from '../../utils/climbs'
+import { sectionStats, type SectionStats, type TrackSection } from '../../core/model/sections'
 import type { GpxPoint, GpxTrack } from '../../types'
 
 export interface DetectedClimb extends Climb {

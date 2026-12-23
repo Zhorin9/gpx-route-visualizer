@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconChevron, IconMore, IconPlus } from './icons'
-import { sceneryHidesRoute, useActiveSlide } from '../store/selectors'
+import { useActiveSlide } from '../store/selectors'
+import { sceneryHidesRoute } from '../store/sceneryData'
 import { useAppStore } from '../store/useAppStore'
 import useDismiss from '../hooks/useDismiss'
 import { FORMATS } from '../core/formats/registry'
@@ -9,11 +10,11 @@ import { layoutDef, showsBareBackground } from '../utils/layouts'
 import SlideBackdrop from './SlideBackdrop'
 import LayoutCells from './LayoutCells'
 import StoryTemplatesDialog from './StoryTemplatesDialog'
-import { drawDataSlide } from '../utils/drawSlide'
-import { LIMIT_MESSAGE, kindBlocker, roomForSlide, slideKind, slideLabel, slideLook, slideNumbers } from '../utils/series'
+import { drawDataSlide } from './drawSlide'
+import { LIMIT_MESSAGE, isPhotoSlide, kindBlocker, roomForSlide, slideLabel, slideLook, slideNumbers } from '../utils/series'
 import useSlideScene from '../hooks/useSlideScene'
 import type { AddedSlide } from '../store/types'
-import type { Slide } from '../types'
+import type { Slide, DataSlide } from '../types'
 import type { TKey } from '../i18n'
 import './SlideStrip.css'
 
@@ -30,7 +31,7 @@ const ADD_KINDS: { kind: AddedSlide; label: TKey }[] = [
   { kind: 'summary', label: 'slideStrip.summary' },
 ]
 
-function DataThumb({ slide, width, height }: { slide: Slide; width: number; height: number }) {
+function DataThumb({ slide, width, height }: { slide: DataSlide; width: number; height: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const { projectLook, ...scene } = useSlideScene()
   useEffect(() => {
@@ -266,7 +267,7 @@ export default function SlideStrip({ vertical }: { vertical: boolean }) {
                 onClick={() => setActiveSlide(index)}
               >
                 <span className="slide-thumb-frame" style={thumb}>
-                  {slideKind(slide) === 'photos' ? <PhotoThumb slide={slide} index={index} {...thumb} /> : <DataThumb slide={slide} {...thumb} />}
+                  {isPhotoSlide(slide) ? <PhotoThumb slide={slide} index={index} {...thumb} /> : <DataThumb slide={slide} {...thumb} />}
                   <span className="slide-thumb-number">{n ?? '—'}</span>
                 </span>
                 <span className="slide-thumb-label">{labelOf(slide, index)}</span>

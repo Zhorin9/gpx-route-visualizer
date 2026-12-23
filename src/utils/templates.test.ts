@@ -25,9 +25,11 @@ function ranges(family: string): [number, number][] {
 describe('template fonts', () => {
   const families = [...new Set(BUILT_IN_TEMPLATES.flatMap((t) => Object.values(t.fonts)))]
 
-  it.each(families)('%s has every Polish letter', (family) => {
-    const covered = ranges(family)
-    const missing = [...POLISH].filter((ch) => !covered.some(([from, to]) => ch.codePointAt(0)! >= from && ch.codePointAt(0)! <= to))
+  it('have every Polish letter', () => {
+    const missing = families.flatMap((family) => {
+      const covered = ranges(family)
+      return [...POLISH].filter((ch) => !covered.some(([from, to]) => ch.codePointAt(0)! >= from && ch.codePointAt(0)! <= to)).map((ch) => `${family}: ${ch}`)
+    })
     expect(missing).toEqual([])
   })
 })

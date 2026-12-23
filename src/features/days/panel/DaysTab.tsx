@@ -1,7 +1,7 @@
 import { IconPalette, IconCalendar } from '../../../components/icons'
 import SubTabs, { type OwnPage } from '../../../core/panel/SubTabs'
 import { useAppStore } from '../../../store/useAppStore'
-import { showsDaysTab } from '../tab'
+import { showsDaysTab } from '../../../utils/series'
 import DayFocus from './DayFocus'
 import DaysList from './DaysList'
 import DaysLook from './DaysLook'

@@ -6,7 +6,7 @@ import { useAppStore } from '../../../store/useAppStore'
 import { toneOf } from '../../../utils/color'
 import { IMAGE_ONLY } from '../../../utils/exportImage'
 import { konvaFontStyle } from '../../../utils/fonts'
-import { SCALE_BAR_KIND, scaleBarOf, type ScaleBarVariant } from '../types'
+import { SCALE_BAR_KIND, scaleBarOf, type ScaleBarVariant } from '../../../core/model/map'
 import { formatScaleValue, metresPerPixel, scaleLength, type ScaleLength } from './model'
 import { scaleBarHeight, useScaleBarBox } from './useScaleBar'
 

@@ -55,17 +55,19 @@ describe('photo at a stop', () => {
     }
   })
 
-  it.each(FORMAT_ORDER.flatMap((key) => Object.entries(SHAPES).map(([shape, size]) => [key, shape, size] as const)))('keeps a whole print on the frame above the caption: %s, %s', (key, _shape, size) => {
+  it.each(FORMAT_ORDER)('keeps a whole print on the frame above the caption: %s', (key) => {
     const { w, h, safeZone } = FORMATS[key]
     const floor = h - bottomInset(key) - 230
-    const card = printCard({ w, h, top: safeZone?.top ?? 0, floor }, size, 1)
-    expect(card.w / card.h).toBeCloseTo(size.width / size.height)
-    const a = (card.rotation * Math.PI) / 180
-    const halfW = ((card.w + card.left * 2) * Math.cos(a) + (card.h + card.top * 2) * Math.sin(a)) / 2
-    const halfH = ((card.h + card.top * 2) * Math.cos(a) + (card.w + card.left * 2) * Math.sin(a)) / 2
-    expect(card.x - halfW).toBeGreaterThan(0)
-    expect(card.y - halfH).toBeGreaterThan(0)
-    expect(card.y + halfH).toBeLessThanOrEqual(floor + 0.01)
+    for (const [shape, size] of Object.entries(SHAPES)) {
+      const card = printCard({ w, h, top: safeZone?.top ?? 0, floor }, size, 1)
+      expect(card.w / card.h, shape).toBeCloseTo(size.width / size.height)
+      const a = (card.rotation * Math.PI) / 180
+      const halfW = ((card.w + card.left * 2) * Math.cos(a) + (card.h + card.top * 2) * Math.sin(a)) / 2
+      const halfH = ((card.h + card.top * 2) * Math.cos(a) + (card.w + card.left * 2) * Math.sin(a)) / 2
+      expect(card.x - halfW, shape).toBeGreaterThan(0)
+      expect(card.y - halfH, shape).toBeGreaterThan(0)
+      expect(card.y + halfH, shape).toBeLessThanOrEqual(floor + 0.01)
+    }
   })
 
   it('shows the marker whole before the photo over it starts to fade', () => {

@@ -7,7 +7,7 @@ import { downloadBlob } from '../../utils/exportImage'
 import { clamp } from '../../utils/math'
 import type { AppState } from '../../store/types'
 import type { Photo } from '../../types'
-import { PROJECT_FILE_FORMAT, PROJECT_VERSION, parseProjectFile, projectFileName, projectRecord, restoredDocument, type ProjectFile, type ProjectMeta, type ProjectRecord } from './model'
+import { PROJECT_FILE_FORMAT, PROJECT_VERSION, checkVersion, parseProjectFile, projectFileName, projectRecord, restoredDocument, type ProjectFile, type ProjectMeta, type ProjectRecord } from './model'
 import { deletePhotoBlobs, deleteProject as deleteStored, listMeta, photoKeys, readPhotoBlob, readProject, writePhotoBlob, writeProject } from './storage'
 
 // The open project as the browser knows it: which saved project it is (if any) and whether it changed since.
@@ -222,7 +222,8 @@ async function applyRecord(record: ProjectRecord, fileOf: (photo: number) => Pro
 
 export async function openProject(id: string): Promise<void> {
   const record = await readProject(id)
-  if (!record || record.version > PROJECT_VERSION) throw new Error('unreadable')
+  if (!record) throw new Error('unreadable')
+  checkVersion(record.version)
   const keys = new Set(await photoKeys(id))
   const sizes = new Map<number, number>()
   const photos = await applyRecord(record, async (photo) => {

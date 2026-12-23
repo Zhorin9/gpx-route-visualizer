@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import { addStageOverlay } from '../../core/canvas/chrome'
 import { registerCanvasElement } from '../../core/canvas/registry'
-import { FORMATS } from '../../core/formats/registry'
+import { slideIndex } from '../../core/model/place'
 import { useAppStore } from '../../store/useAppStore'
 import MarkerCanvas from './MarkerCanvas'
 import MarkerDrawing from './MarkerDrawing'
@@ -10,7 +10,7 @@ import MarkerFields from './MarkerFields'
 import { useMarkerTakesPanel } from './hooks'
 import StrokeBar from './StrokeBar'
 import { IconMarker } from './icon'
-import { MARKER_KIND, drawingCentre, markerIdOf, markerKind } from './model'
+import { MARKER_KIND, markerIdOf, markerKind } from '../../core/model/marker'
 
 function useMarkerKinds() {
   return useAppStore(useShallow((s) => s.markers.map((d) => markerKind(d.id))))
@@ -40,13 +40,9 @@ function useStrokeCount(instance: string) {
 function DrawMore({ instance }: { instance: string }) {
   const { t } = useTranslation()
   // The slide the drawing sits on, where drawing goes on.
-  const slide = useAppStore((s) => {
-    const drawing = s.markers.find((d) => d.id === markerIdOf(instance))
-    const x = drawing && drawingCentre(drawing)?.x
-    return x == null ? null : Math.min(Math.max(Math.floor(x / FORMATS[s.aspectKey].w), 0), s.slides.length - 1)
-  })
+  const slide = useAppStore((s) => slideIndex(s.slides, s.markers.find((d) => d.id === markerIdOf(instance))?.slide))
   const startMarker = useAppStore((s) => s.startMarker)
-  if (slide == null) return null
+  if (slide < 0) return null
   return (
     <button type="button" className="element-row-extra" onClick={() => startMarker(slide)}>
       {t('marker.drawMore')}

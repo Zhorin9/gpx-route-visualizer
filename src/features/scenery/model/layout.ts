@@ -1,4 +1,4 @@
-import type { SceneryData } from './bands'
+import type { SceneryData } from '../../../core/model/sceneryBands'
 
 // Every band shows over at least this share of the width.
 export const MIN_VISIBLE = 0.45

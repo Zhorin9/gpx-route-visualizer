@@ -1,6 +1,6 @@
 import { countryShape, inside, type CountryTopology, type LonLat } from '../countries'
 import { sampledByDistance } from '../sampling'
-import type { MapStickerRegionPart } from '../model'
+import type { MapStickerRegionPart } from '../../../core/model/mapSticker'
 import { fetchRegionAt, type FetchRegion } from './nominatim'
 import { SAMPLES, regionHas, regionShapeIn, type RegionShape } from './shape'
 import { keepRegion, keptRegions, touchRegions } from './store'

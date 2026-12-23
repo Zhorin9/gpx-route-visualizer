@@ -20,27 +20,29 @@ const half: Record<string, (y: number) => number> = {
   rect: () => 180,
 }
 
-function check(p: StampPlan) {
+function check(p: StampPlan, text: string) {
   if (p.shape === 'circle') {
-    if (p.arc) expect(p.arc.span).toBeLessThan((255 * Math.PI) / 180)
+    if (p.arc) expect(p.arc.span, text).toBeLessThan((255 * Math.PI) / 180)
     return
   }
   const lines = [...p.name, ...(p.peak ? [p.peak] : []), p.date]
-  for (const l of lines) for (const y of [l.y, l.y - l.size * 0.7]) expect(l.width / 2).toBeLessThan(half[p.shape](y))
+  for (const l of lines) for (const y of [l.y, l.y - l.size * 0.7]) expect(l.width / 2, text).toBeLessThan(half[p.shape](y))
   const down = [...(p.peak ? [p.peak] : []), ...p.name, p.date]
-  down.slice(1).forEach((l, i) => expect(l.y - l.size * 0.7).toBeGreaterThan(down[i].y))
+  down.slice(1).forEach((l, i) => expect(l.y - l.size * 0.7, text).toBeGreaterThan(down[i].y))
 }
 
 const NAMES = ['Hel', 'Żywiec', 'Połonina', 'Połonina Wetlińska', 'Szczyrzycko-Żywiec', 'Konstantynopolitańczykiewiczówna', 'Najdłuższa wyprawa przez Tatry', '']
 
 describe('stamps', () => {
-  it.each(STAMP_SHAPES.flatMap((shape) => NAMES.map((text) => ({ shape, text }))))('keep "$text" inside the $shape', ({ shape, text }) => {
-    const plan = planStamp(ctx, shape, { text, date: '12 WRZ 2026', peak: '2499' })
-    check(plan)
-    expect([shape, 'rect']).toContain(plan.shape)
-    const shown = plan.arc?.text ?? plan.name.map((l) => l.text).join(' ')
-    expect(shown.replace('- ', '-')).toBe(stampText(text))
-    if (plan.shape !== 'rect') for (const l of plan.name) expect(l.size).toBeGreaterThanOrEqual(STAMP_MIN)
+  it.each(STAMP_SHAPES)('keep every name inside the %s', (shape) => {
+    for (const text of NAMES) {
+      const plan = planStamp(ctx, shape, { text, date: '12 WRZ 2026', peak: '2499' })
+      check(plan, text)
+      expect([shape, 'rect'], text).toContain(plan.shape)
+      const shown = plan.arc?.text ?? plan.name.map((l) => l.text).join(' ')
+      expect(shown.replace('- ', '-')).toBe(stampText(text))
+      if (plan.shape !== 'rect') for (const l of plan.name) expect(l.size, text).toBeGreaterThanOrEqual(STAMP_MIN)
+    }
   })
 
   it('moves a name too long for a triangle to the rectangle', () => {

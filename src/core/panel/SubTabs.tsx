@@ -16,14 +16,11 @@ export interface OwnPage {
 }
 
 // The open page is remembered per tab, so leaving and coming back keeps it.
-// `first`: the page that leads and opens by default. `moved`: old page ids folded into another page.
-export default function SubTabs({ tab, own, first, moved }: { tab: TabKey; own: OwnPage[]; first?: string; moved?: Record<string, string> }) {
+// `moved`: old page ids folded into another page.
+export default function SubTabs({ tab, own, moved }: { tab: TabKey; own: OwnPage[]; moved?: Record<string, string> }) {
   const { t } = useTranslation()
   const mode = useAppStore((s) => s.mode)
-  const leads = (page: OwnPage) => Number(page.id === first)
   const groups = [own, panelSections(tab, mode).filter((s) => !s.insidePage)]
-    .map((group) => [...group].sort((a, b) => leads(b) - leads(a)))
-    .sort((a, b) => Math.max(0, ...b.map(leads)) - Math.max(0, ...a.map(leads)))
   const pages = groups.flat()
   const rows = pages.length > 4 && groups.every((group) => group.length > 0) ? groups : [pages]
   const chosen = useAppStore((s) => s.subTabs[tab])

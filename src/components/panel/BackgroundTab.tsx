@@ -8,12 +8,12 @@ import { useHasPhotos, usePhotoBackground } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { DEFAULT_COLLAGE } from '../../store/defaults'
 import GradientPresetGrid from './GradientPresetGrid'
-import { takesOverride } from '../../utils/layouts'
+import { slideException } from '../../utils/layouts'
 import { backgroundKind, backgroundKinds } from '../../core/background/registry'
 import { useTranslation } from 'react-i18next'
 import type { BackgroundKind, BackgroundPattern } from '../../types'
 import type { TKey } from '../../i18n'
-import { mapColors } from '../../features/map/model/styles'
+import { mapColors } from '../../core/model/mapColors'
 import './BackgroundTab.css'
 
 const BACKGROUND_OPTIONS: { value: BackgroundKind; label: TKey }[] = [
@@ -84,7 +84,7 @@ export default function BackgroundTab() {
   const setActiveTab = useAppStore((s) => s.setActiveTab)
   // A collage has no map.
   const collageMode = useAppStore((s) => s.mode === 'collage')
-  const ownBackgrounds = useAppStore((s) => s.slides.filter((sl, i) => takesOverride(s, i) && sl.collageOverride?.background).length)
+  const ownBackgrounds = useAppStore((s) => s.slides.filter((_, i) => slideException(s, i)?.background).length)
   const { gradient, bgKind } = collage
   // Kinds added by features (the map) follow the built-in ones and bring their own settings.
   const kindOptions = (collageMode ? BACKGROUND_OPTIONS : [...BACKGROUND_OPTIONS, ...backgroundKinds().map((k) => ({ value: k.kind, label: k.label }))]).map((o) => ({ ...o, label: t(o.label) }))

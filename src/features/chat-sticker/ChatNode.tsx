@@ -4,7 +4,7 @@ import { useAppStore } from '../../store/useAppStore'
 import { konvaFontStyle } from '../../utils/fonts'
 import { measureTextWidth } from '../../utils/measureText'
 import { METRICS, layoutChat } from './layout'
-import { CHAT_THEMES, chatIdOf, chatKind, type ChatSticker } from './model'
+import { CHAT_THEMES, chatIdOf, chatKind, type ChatSticker } from '../../core/model/chat'
 
 // Bubbles are drawn in the sticker's own frame: the sticker's box is the widest bubble's width.
 export default function ChatBubbles({ sticker }: { sticker: ChatSticker }) {
@@ -17,7 +17,7 @@ export default function ChatBubbles({ sticker }: { sticker: ChatSticker }) {
   const padY = METRICS.padY * f
   const lineH = METRICS.line * f
   return (
-    <DraggableElement kind={chatKind(sticker.id)} width={sticker.width} height={layout.height} defaultX={sticker.x} defaultY={sticker.y} rotation={sticker.rotation}>
+    <DraggableElement kind={chatKind(sticker.id)} width={sticker.width} height={layout.height} slide={sticker.slide} defaultX={sticker.x} defaultY={sticker.y} rotation={sticker.rotation}>
       <Group opacity={sticker.opacity}>
         {layout.label && sticker.replyLabel && (
           <Text text={sticker.replyLabel} x={0} y={layout.label.y} fontSize={f * 0.85} fontFamily={sticker.fontFamily} fontStyle={fontStyle} fill={colors.label} listening={false} perfectDrawEnabled={false} />

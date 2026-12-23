@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { parseExif, parseExifDate } from './exif'
 import { exportFileNames } from './exportImage'
-import { applyToPhotoSlides, figuresFromStats, followSlides, insertIndex, mapDots, matchGeo, moveOrder, newSlide, projectLook, roomForSlide, seriesWarnings, slideLabel, slideNumbers } from './series'
+import { applyToPhotoSlides, figuresFromStats, insertIndex, mapDots, matchGeo, moved, newSlide, projectLook, roomForSlide, seriesWarnings, slideLabel, slideNumbers, overlaysOf } from './series'
 import { DEFAULT_COLLAGE, DEFAULT_ROUTE_STYLE, DEFAULT_TITLE_STYLE } from '../store/defaults'
 import { INK } from './color'
 import type { GpxPoint, Photo, Slide, StatKey } from '../types'
 
 const photoSlide = (photoId?: number): Slide => ({ ...newSlide('photos'), slots: photoId ? { 0: { photoId, zoom: 1, offsetX: 0, offsetY: 0 } } : {} })
-const frame: Slide = { layoutKey: 'g1', slots: {} }
+const frame: Slide = { id: 'a', layoutKey: 'g1', slots: {} }
 const points: GpxPoint[] = Array.from({ length: 11 }, (_, i) => ({ lat: 46 + i * 0.01, lon: 10, ele: 1000 + i * 50, time: Date.UTC(2026, 6, 14, 6, i * 10) }))
 const photo = (id: number, geo: Photo['geo']): Photo => ({ id, name: `${id}.jpg`, image: null as unknown as HTMLCanvasElement, thumb: '', geo })
 
@@ -26,17 +26,11 @@ describe('series of slides', () => {
   })
 
   it('keeps the first slide first', () => {
-    expect(moveOrder(4, 0, 2)).toBeNull()
-    expect(moveOrder(4, 3, 0)).toEqual([0, 3, 1, 2])
-    expect(moveOrder(4, 1, 3)).toEqual([0, 2, 3, 1])
-  })
-
-  it('moves texts with their slide and drops them with a removed one', () => {
-    const texts = [{ x: 100 }, { x: 1180 }, { x: 2200 }]
-    expect(followSlides(texts, [0, 2, 1], 1080).map((t) => t.x)).toEqual([100, 2260, 1120])
-    expect(followSlides(texts, [0, 2], 1080).map((t) => t.x)).toEqual([100, 1120])
-    // The last of three slides removed: its text goes too.
-    expect(followSlides(texts, [0, 1], 1080, 3).map((t) => t.x)).toEqual([100, 1180])
+    const slides = ['a', 'b', 'c', 'd'].map((id): Slide => ({ ...frame, id }))
+    const order = (from: number, to: number) => moved(slides, from, to)?.map((sl) => sl.id).join('') ?? null
+    expect(order(0, 2)).toBeNull()
+    expect(order(3, 0)).toBe('adbc')
+    expect(order(1, 3)).toBe('acdb')
   })
 
   it('counts only exported slides against the limit and in the numbers', () => {
@@ -81,7 +75,7 @@ describe('apply to photo slides', () => {
     const look = { paper: '#fff', ink: '#000', accent: '#f00', font: 'Lora' }
     const slides = [frame, { ...photoSlide(1), overlays: { miniMap: 'large' as const, marker: true } }, photoSlide(2), { ...photoSlide(3), ownLook: look }, newSlide('profile')]
     const out = applyToPhotoSlides(slides, 1, { miniMap: true, marker: false, crop: false })
-    expect(out[2].overlays).toEqual({ miniMap: 'large', marker: false })
+    expect(overlaysOf(out[2])).toEqual({ miniMap: 'large', marker: false })
     expect(out[3]).toBe(slides[3])
     expect(out[4]).toBe(slides[4])
     expect(out[0]).toBe(slides[0])

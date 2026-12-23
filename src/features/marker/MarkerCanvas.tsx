@@ -3,34 +3,33 @@ import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import FloatingBar from '../../components/FloatingBar'
 import { FORMATS } from '../../core/formats/registry'
-import { useActiveSlide } from '../../store/selectors'
+import { useActiveSlide, useSlidesInView } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { slideBox } from '../../utils/wrappers'
 import { fromBox, rad, type ContentBox } from '../../utils/wrappers/box'
-import { closeLoop, defaultFontForSlide, drawingCentre, simplify, steady, tipSize, type MarkerPoint } from './model'
+import { closeLoop, defaultFontForSlide, simplify, steady, tipSize, type MarkerPoint } from '../../core/model/marker'
+import type { SlideId } from '../../types'
 import { outlinePoints, paintStroke } from './outline'
 import PenBar from './PenBar'
+import './marker.css'
 
 // The font a new stroke on this slide is drawn to: its drawing's, or the one the drawing would start with.
-function useSlideFont(slide: number): string {
+function useSlideFont(slide: SlideId): string {
   return useAppStore((s) => {
-    const w = FORMATS[s.aspectKey].w
-    const drawing = s.markers.find((d) => Math.floor((drawingCentre(d)?.x ?? -1) / w) === slide)
+    const drawing = s.markers.find((d) => d.slide === slide)
     // A font picked before the first stroke is the one the stroke will be saved with.
-    return drawing?.font ?? s.markerMode?.font ?? defaultFontForSlide(s.texts, slide, w)
+    return drawing?.font ?? s.markerMode?.font ?? defaultFontForSlide(s.texts, slide)
   })
 }
 
 // Maps the slide's content (frame pixels) onto the live canvas, as the card's SlideBox does.
-function contentTransform(ctx: CanvasRenderingContext2D, k: number, box: ContentBox | null, w: number, h: number, slide: number) {
+function contentTransform(ctx: CanvasRenderingContext2D, k: number, box: ContentBox | null, w: number, h: number) {
   ctx.setTransform(k, 0, 0, k, 0, 0)
-  if (box) {
-    ctx.translate(box.x + box.w / 2, box.y + box.h / 2)
-    ctx.rotate(rad(box.rotation))
-    ctx.scale(box.w / w, box.w / w)
-    ctx.translate(-w / 2, -h / 2)
-  }
-  ctx.translate(-slide * w, 0)
+  if (!box) return
+  ctx.translate(box.x + box.w / 2, box.y + box.h / 2)
+  ctx.rotate(rad(box.rotation))
+  ctx.scale(box.w / w, box.w / w)
+  ctx.translate(-w / 2, -h / 2)
 }
 
 // Live painting at most this often, in ms (about 120 a second).
@@ -54,11 +53,13 @@ export default function MarkerCanvas({ previewScale }: Props) {
 function DrawingInput({ previewScale }: Props) {
   const { t } = useTranslation()
   const slide = useActiveSlide()
+  const { from } = useSlidesInView()
+  const slideId = useAppStore((s) => s.slides[slide].id)
   const aspectKey = useAppStore((s) => s.aspectKey)
   const { w, h } = FORMATS[aspectKey]
   const box = useAppStore(useShallow((s) => slideBox(s, slide, w, h)))
   const pen = useAppStore((s) => s.pen)
-  const font = useSlideFont(slide)
+  const font = useSlideFont(slideId)
   const addStroke = useAppStore((s) => s.addMarkerStroke)
   const rootRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -71,6 +72,7 @@ function DrawingInput({ previewScale }: Props) {
 
   const width = w * previewScale
   const height = h * previewScale
+  const left = (slide - from) * width
   const boxScale = box ? box.w / w : 1
 
   // The map round the card dims, so the card is what the eye is on.
@@ -113,7 +115,7 @@ function DrawingInput({ previewScale }: Props) {
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     const stroke = live.current
     if (!stroke) return
-    contentTransform(ctx, canvas.width / w, box, w, h, slide)
+    contentTransform(ctx, canvas.width / w, box, w, h)
     const shape = { ...pen, pressure: stroke.pressure, points: stroke.points }
     const points = outlinePoints(shape, font)
     if (points.length < 2) return
@@ -144,13 +146,13 @@ function DrawingInput({ previewScale }: Props) {
     paint()
   }
 
-  // From the pointer to the slide's content, in ribbon coordinates (the stretch of a zoom under way included).
+  // From the pointer to the slide's content, in frame pixels (the stretch of a zoom under way included).
   function pointAt(e: { clientX: number; clientY: number; pressure: number }, pressure: boolean): MarkerPoint {
     const rect = rootRef.current!.getBoundingClientRect()
     const lx = ((e.clientX - rect.left) / rect.width) * w
     const ly = ((e.clientY - rect.top) / rect.height) * h
     const at = box ? fromBox(box, w, h, lx, ly) : { x: lx, y: ly }
-    return [slide * w + at.x, at.y, pressure ? Math.max(0.05, e.pressure) : 0.5]
+    return [at.x, at.y, pressure ? Math.max(0.05, e.pressure) : 0.5]
   }
 
   function moveTip(e: ReactPointerEvent) {
@@ -201,7 +203,7 @@ function DrawingInput({ previewScale }: Props) {
     let points = stroke.points
     if (pen.smooth) points = steady(points)
     if (pen.closeLoops && pen.pen !== 'highlighter') points = closeLoop(points)
-    addStroke(slide, { pen: pen.pen, color: pen.color, size: pen.size, points: simplify(points), ...(stroke.pressure ? { pressure: true } : null) })
+    addStroke(slideId, { pen: pen.pen, color: pen.color, size: pen.size, points: simplify(points), ...(stroke.pressure ? { pressure: true } : null) })
     // Cleared once the card has drawn the stroke, so it never blinks.
     schedule()
   }
@@ -219,7 +221,7 @@ function DrawingInput({ previewScale }: Props) {
       <div
         ref={rootRef}
         className="marker-input"
-        style={{ left: slide * width, width, height }}
+        style={{ left, width, height }}
         role="application"
         aria-label={t('marker.canvas')}
         onPointerDown={down}
@@ -231,10 +233,10 @@ function DrawingInput({ previewScale }: Props) {
         <canvas ref={canvasRef} width={Math.round(width * ratio)} height={Math.round(height * ratio)} />
         <div ref={tipRef} className="marker-tip" style={{ background: `${pen.color}${pen.pen === 'highlighter' ? '66' : 'cc'}` }} />
       </div>
-      <FloatingBar x={(slide + 0.5) * width} top={0} bottom={0} className="slot-toolbar marker-pen-bar" label={t('marker.penBar')}>
+      <FloatingBar x={left + width / 2} top={0} bottom={0} className="slot-toolbar marker-pen-bar" label={t('marker.penBar')}>
         <PenBar font={font} narrow={narrow} />
       </FloatingBar>
-      <FloatingBar x={(slide + 0.5) * width} top={height - MODE_TAG_INSET} bottom={height - MODE_TAG_INSET} side="below" role="status" className="marker-mode-tag" label={t('marker.modeDrawing')}>
+      <FloatingBar x={left + width / 2} top={height - MODE_TAG_INSET} bottom={height - MODE_TAG_INSET} side="below" role="status" className="marker-mode-tag" label={t('marker.modeDrawing')}>
         <b>{t('marker.modeDrawing')}</b> · <kbd>Esc</kbd> {t('marker.modeEsc')} · <kbd>Ctrl</kbd>+<kbd>Z</kbd> {t('marker.modeUndo')}
       </FloatingBar>
     </>

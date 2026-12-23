@@ -2,7 +2,8 @@ import { Circle, Line } from 'react-konva'
 import { SOFT_SHADOW } from '../../../core/canvas/shadows'
 import { clamp } from '../../../utils/math'
 import { useProfileMarkerPos } from '../useProfile'
-import { chartBottom, type ProfileChart } from './chart'
+import type { ProfileChart } from './chart'
+import { chartBottom } from './chartPainters'
 
 export default function PositionMarker({ chart, color }: { chart: ProfileChart; color: string }) {
   const trackPos = useProfileMarkerPos()

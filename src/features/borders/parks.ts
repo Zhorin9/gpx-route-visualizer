@@ -1,5 +1,6 @@
 import i18n from '../../i18n'
-import { haversineKm, inCountry, boxOf, routeKey, type LonLat } from './geo'
+import { boxOf } from '../map-sticker/countries'
+import { haversineKm, inCountry, routeKey, type LonLat } from './geo'
 import type { Park } from './marks'
 
 const uiLanguage = () => i18n.language?.slice(0, 2) || 'en'

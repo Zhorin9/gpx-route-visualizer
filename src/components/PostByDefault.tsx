@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useHasBackground, useHasRoute } from '../store/selectors'
+import { usePreferences } from '../store/preferences'
 import { useAppStore } from '../store/useAppStore'
 import { BUILT_IN_TEMPLATES, templateName } from '../utils/templates'
 
@@ -22,9 +23,9 @@ export default function PostByDefault() {
     if (decided || previewing) return
     decided = true
     if (hasBackground) return
-    const { updateMap, showMapBackground, applyTemplate, templateParts, showToast, updateCollage } = useAppStore.getState()
+    const { updateMap, showMapBackground, applyTemplate, showToast, updateCollage } = useAppStore.getState()
     showMapBackground()
-    applyTemplate(POST_TEMPLATE, templateParts)
+    applyTemplate(POST_TEMPLATE, usePreferences.getState().templateParts)
     updateMap({ labels: false })
     showToast(t('postByDefault.made', { name: templateName(POST_TEMPLATE) }), {
       label: t('postByDefault.keepTransparent'),

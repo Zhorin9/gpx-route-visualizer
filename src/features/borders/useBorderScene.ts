@@ -7,7 +7,7 @@ import type { RouteTransform } from '../../types'
 import { ensureCountries, placesSettled, placesToAsk, useCountries } from './countries'
 import type { LonLat } from './geo'
 import { borderScene, EMPTY_SCENE, viewOf, type BorderScene, type ViewBox } from './scene'
-import { bordersOf, isDimmed, type BorderSettings } from './types'
+import { isDimmed, type BorderSettings } from '../../core/model/borders'
 
 const NO_ROUTE: LonLat[] = []
 
@@ -68,8 +68,6 @@ export function useMapView(fit: MercatorFit | null, transform: RouteTransform, w
 }
 
 export const dimmedCodes = (borders: BorderSettings, scene: BorderScene) => scene.countries.filter((c) => isDimmed(borders, c.code, scene.visited.has(c.code))).map((c) => c.code)
-
-export const useMapBorders = () => bordersOf({ borders: useAppStore((s) => s.map.borders) })
 
 // Around the route, a third wider each way: what a sticker shows, near enough for its chips.
 export function routeView(route: LonLat[]): ViewBox | null {

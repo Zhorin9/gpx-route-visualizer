@@ -6,10 +6,10 @@ import { useAppStore } from '../../../store/useAppStore'
 import { useParks } from '../../borders/scene'
 import { useBorderScene, useMapView, useRouteLonLat } from '../../borders/useBorderScene'
 import { parkKey } from '../../borders/parks'
-import { bordersOf } from '../../borders/types'
+import { bordersOf } from '../../../core/model/borders'
 import { mapBorderMarks } from '../borderMarks'
 
-// The names and strokes over the background map, where they stand on the ribbon; the overlay draws them,
+// The names and strokes over the background map, where they stand on the whole carousel; the overlay draws them,
 // the handles over the stage move them.
 export function useMapBorderMarks() {
   const settings = useAppStore((s) => s.map)
@@ -35,5 +35,5 @@ export function useMapBorderMarks() {
   )
   const fonts = useMemo(() => ({ data: dataFont, title: titleFont }), [dataFont, titleFont])
   const shown = onMap && borders.shown && settings.kind === 'tiles'
-  return { settings, borders, marks, fonts, width, height: h, unit: w, shown }
+  return { settings, borders, marks, fonts, height: h, unit: w, shown }
 }

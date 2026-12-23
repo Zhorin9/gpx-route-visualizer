@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Circle, Group, Line } from 'react-konva'
 import type Konva from 'konva'
-import SlideBox from '../../components/SlideBox'
+import SlideBox from '../../core/canvas/SlideBox'
 import { CHROME_ACCENT, SELECTION_OUTLINE } from '../../core/canvas/chrome'
-import { useSlideAt } from '../../store/selectors'
+import { useSlideIndex } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { UI_ONLY } from '../../utils/exportImage'
 import { elementNodeId } from '../../utils/exportElement'
 import { arrowPath, bendFromHandle, bendHandle } from './geometry'
-import { arrowKind, type ArrowNode } from './model'
+import { arrowKind, type ArrowNode } from '../../core/model/arrow'
 
 const HANDLE_R = 11
 
@@ -21,7 +21,7 @@ export default function ArrowDrawing({ arrow }: { arrow: ArrowNode }) {
   const [preview, setPreview] = useState<ArrowNode | null>(null)
   const shown = preview ?? arrow
   const path = arrowPath(shown)
-  const slide = useSlideAt(arrow.x1)
+  const slide = useSlideIndex(arrow.slide)
   const kind = arrowKind(arrow.id)
   const [bx, by] = bendHandle(shown)
 

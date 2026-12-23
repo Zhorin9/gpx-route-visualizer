@@ -1,4 +1,4 @@
-import type { Pt } from './pen'
+import type { Pt } from '../../../utils/pen'
 
 export interface Rect {
   x0: number

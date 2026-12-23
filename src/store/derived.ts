@@ -1,6 +1,6 @@
 import { computeRangeStats, cumulativeDistanceKm, fitMercator, projectWithFit, splitIntoDays, type Span } from '../utils/gpx'
 import { memoOne } from '../utils/memo'
-import { routeSeed, wobble } from '../features/map/sketch/pen'
+import { routeSeed, wobble } from '../utils/pen'
 import type { GpxPoint, GpxTrack, RoutePart, RouteRange, RouteSource, TrackDay } from '../types'
 
 // Pure, memoized derivations shared by the canvas and the panel. Kept out of

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { MarkerPoint, PenKind } from './model'
+import type { MarkerPoint, PenKind } from '../../core/model/marker'
 import { paintStroke, strokeOutline } from './outline'
 
 interface Props {
@@ -9,7 +9,6 @@ interface Props {
   size?: number
   // Frame pixels the sample spans: a smaller span draws the pen larger.
   span?: number
-  className?: string
 }
 
 const SAMPLES = new Map<string, MarkerPoint[]>()
@@ -27,7 +26,7 @@ function wave(span: number, height: number): MarkerPoint[] {
 }
 
 // A short wave drawn with the pen itself, with the same outline the card uses.
-export default function PenSample({ pen, color, font, size = 1, span = 240, className }: Props) {
+export default function PenSample({ pen, color, font, size = 1, span = 240 }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current
@@ -47,5 +46,5 @@ export default function PenSample({ pen, color, font, size = 1, span = 240, clas
     paintStroke(ctx, stroke, font, strokeOutline(stroke, font))
     ctx.restore()
   }, [pen, color, font, size, span])
-  return <canvas ref={ref} className={className} aria-hidden="true" />
+  return <canvas ref={ref} aria-hidden="true" />
 }

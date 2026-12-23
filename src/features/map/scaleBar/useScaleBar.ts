@@ -1,8 +1,8 @@
 import { FORMATS, bottomInset } from '../../../core/formats/registry'
 import { useViewTransform } from '../../../core/route/view'
-import { useTrackFit } from '../../../store/selectors'
+import { useSlideIndex, useTrackFit } from '../../../store/selectors'
 import { useAppStore } from '../../../store/useAppStore'
-import { SCALE_BAR_KIND, scaleBarOf } from '../types'
+import { SCALE_BAR_KIND, scaleBarOf } from '../../../core/model/map'
 import { metresPerPixel, scaleLength, type ScaleLength } from './model'
 
 const MARGIN = 24
@@ -23,8 +23,9 @@ export function useScaleLength(): ScaleLength | null {
 export function useScaleBarBox(width: number, height: number) {
   const aspectKey = useAppStore((s) => s.aspectKey)
   const placement = useAppStore((s) => s.placements[SCALE_BAR_KIND])
-  const { h, safeZone } = FORMATS[aspectKey]
+  const slide = useSlideIndex(placement?.slide)
+  const { w, h, safeZone } = FORMATS[aspectKey]
   const defaultX = (safeZone?.left ?? 0) + MARGIN * 2
   const defaultY = h - Math.min(bottomInset(aspectKey), (safeZone?.bottom ?? 0) + MARGIN * 2) - height
-  return { defaultX, defaultY, x: placement?.x ?? defaultX, y: placement?.y ?? defaultY, width }
+  return { defaultX, defaultY, x: Math.max(0, slide) * w + (placement?.x ?? defaultX), y: placement?.y ?? defaultY, width }
 }

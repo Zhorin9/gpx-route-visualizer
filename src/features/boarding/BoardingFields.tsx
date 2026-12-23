@@ -13,7 +13,8 @@ import { formatDistance } from '../../core/units'
 import { useAppStore } from '../../store/useAppStore'
 import { legName } from '../travel/model/journey'
 import { usePassLeg } from './hooks'
-import { boardingIdOf, boardingKind, EMPTY_FIELDS, resolveFields, variantOf, type BoardingFields as Fields, type BoardingPass, type BoardingVariant } from './model'
+import { EMPTY_FIELDS, resolveFields, variantOf, type BoardingFields as Fields, type BoardingPass, type BoardingVariant } from './model'
+import { boardingIdOf, boardingKind } from '../../core/model/boarding'
 
 const MANUAL = 'manual'
 

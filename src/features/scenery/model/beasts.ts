@@ -1,5 +1,5 @@
 import { clamp, seededRandom } from '../../../utils/math'
-import { soften, type SceneryData } from './bands'
+import { soften, type SceneryData } from '../../../core/model/sceneryBands'
 
 export const MAX_BEASTS = 8
 // Two hills are two beasts only when the road drops at least this much between them.

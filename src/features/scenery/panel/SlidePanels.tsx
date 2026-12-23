@@ -4,13 +4,13 @@ import TextField from '../../../components/fields/TextField'
 import Section from '../../../components/ui/Section'
 import useSlideScene from '../../../hooks/useSlideScene'
 import { useAppStore } from '../../../store/useAppStore'
-import type { Slide } from '../../../types'
+import type { ProfileSlide } from '../../../types'
 import { autoCaption, slideSceneryText } from '../slide'
-import { sceneryOf, type Scenery, type SceneryText } from '../types'
+import { sceneryOf, type Scenery, type SceneryText } from '../../../core/model/scenery'
 import { ColorFields, StyleFields } from './SceneryFields'
 
 interface Props {
-  slide: Slide
+  slide: ProfileSlide
   index: number
 }
 

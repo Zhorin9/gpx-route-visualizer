@@ -1,5 +1,5 @@
 import { clamp } from '../../../../utils/math'
-import { chartBottom } from '../chart'
+import { chartBottom } from '../chartPainters'
 import type { SceneItem } from '../scene'
 import { text } from './items'
 import type { ProfileOverlay } from '.'

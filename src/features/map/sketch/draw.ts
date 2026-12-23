@@ -4,8 +4,8 @@ import { memoOne } from '../../../utils/memo'
 import { newCanvas } from '../../../utils/image'
 import { seededRandom } from '../../../utils/math'
 import type { RouteTransform } from '../../../types'
-import type { MapSettings, SketchSettings } from '../types'
-import { jitter, type Pt } from './pen'
+import type { MapSettings, SketchSettings } from '../../../core/model/map'
+import { jitter, type Pt } from '../../../utils/pen'
 import type { SketchShape } from './shape'
 import { settlementGlyph, type Settlement } from './glyphs'
 
@@ -29,7 +29,7 @@ export interface SketchFrame {
   ends: [Pt, Pt] | null
   // The view: the route's transform composed with the camera.
   transform: RouteTransform
-  // The ribbon, a slide's width and its shorter side, in frame pixels.
+  // The whole carousel, a slide's width and its shorter side, in frame pixels.
   width: number
   height: number
   slideWidth: number
@@ -140,8 +140,8 @@ function noiseTile(seed: number, color: string, cols: number, rows: number, alph
   return canvas
 }
 
-function toView(ctx: CanvasRenderingContext2D, t: RouteTransform, scale: number) {
-  ctx.setTransform(scale, 0, 0, scale, 0, 0)
+function toView(ctx: CanvasRenderingContext2D, t: RouteTransform, scale: number, left: number) {
+  ctx.setTransform(scale, 0, 0, scale, -left * scale, 0)
   ctx.translate(t.x, t.y)
   ctx.rotate((t.rotation * Math.PI) / 180)
   ctx.scale(t.scaleX, t.scaleY)
@@ -153,7 +153,8 @@ function trace(ctx: CanvasRenderingContext2D, pts: Pt[], close = false) {
   if (close) ctx.closePath()
 }
 
-export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale: number) {
+// `left`: where the canvas starts on the carousel, which is laid out whole.
+export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale: number, left = 0) {
   const { shape, transform: t, width, height, short, palette, settings, seed } = f
   const ink = inked(shape, f.ends, seed, settings.roughness, short, settings.lines, settings.shores, settings.marks !== 'dots')
   const colorOf = (c: Stroke['color']) => (c === 'ink' ? palette.ink : palette.water)
@@ -161,7 +162,7 @@ export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale:
   const k = Math.abs(t.scaleX) || 1
 
   ctx.save()
-  ctx.setTransform(scale, 0, 0, scale, 0, 0)
+  ctx.setTransform(scale, 0, 0, scale, -left * scale, 0)
   ctx.imageSmoothingEnabled = true
   ctx.imageSmoothingQuality = 'high'
   if (settings.paper) {
@@ -192,14 +193,14 @@ export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale:
   ctx.lineJoin = 'round'
 
   if (shape && shape.water.length && settings.water !== 'none') {
-    toView(ctx, t, scale)
+    toView(ctx, t, scale, left)
     if (settings.water === 'hatch') {
       ctx.save()
       ctx.beginPath()
       for (const ring of shape.water) trace(ctx, ring, true)
       ctx.clip('nonzero')
       // Hatching at 45° on the page, whatever the view's turn.
-      ctx.setTransform(scale, 0, 0, scale, 0, 0)
+      ctx.setTransform(scale, 0, 0, scale, -left * scale, 0)
       ctx.beginPath()
       const gap = short * 0.012
       for (let c = -height; c < width; c += gap) {
@@ -211,7 +212,7 @@ export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale:
       ctx.lineWidth = short * 0.0025
       ctx.stroke()
       ctx.restore()
-      toView(ctx, t, scale)
+      toView(ctx, t, scale, left)
       strokes(ink.ripples)
     } else {
       // A wash: uneven edge, soft, with a darker rim along the shore.
@@ -232,19 +233,19 @@ export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale:
     }
   }
 
-  toView(ctx, t, scale)
+  toView(ctx, t, scale, left)
   strokes(ink.strokes)
 
   const onFrame = (x: number, y: number) => x >= 0 && x <= width && y >= 0 && y <= height
   for (const mark of ink.marks) {
     const { x, y } = applyTransform({ x: mark.at[0], y: mark.at[1] }, t)
     if (!onFrame(x, y)) continue
-    ctx.setTransform(scale, 0, 0, scale, scale * x, scale * y)
+    ctx.setTransform(scale, 0, 0, scale, scale * (x - left), scale * y)
     strokes(mark.strokes, 1)
   }
 
   // Names upright on the page, beside their mark, turned back in at the slide's edge.
-  ctx.setTransform(scale, 0, 0, scale, 0, 0)
+  ctx.setTransform(scale, 0, 0, scale, -left * scale, 0)
   const size = short * 0.036
   ctx.textBaseline = 'alphabetic'
   for (const label of f.names ? ink.labels : []) {
@@ -272,12 +273,12 @@ export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale:
   }
 
   // Grain over everything, at the canvas's own pixels; without paper only over the ink.
-  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.setTransform(1, 0, 0, 1, -left * scale, 0)
   const grain = ctx.createPattern(noiseTile(seed, palette.ink, 256, 256, 0.08), 'repeat')
   if (grain) {
     if (!settings.paper) ctx.globalCompositeOperation = 'source-atop'
     ctx.fillStyle = grain
-    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+    ctx.fillRect(left * scale, 0, ctx.canvas.width, ctx.canvas.height)
   }
   ctx.restore()
 }

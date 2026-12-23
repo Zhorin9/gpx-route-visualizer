@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildStyle, lightGround, mapColors, mapStyle, paletteFrom, type StyleJson } from './styles'
+import { buildStyle, lightGround, mapStyle, type StyleJson } from './styles'
+import { mapColors, paletteFrom } from '../../../core/model/mapColors'
 import { FIXED_LOOKS } from './styleTransforms'
-import { DEFAULT_MAP } from '../types'
+import { DEFAULT_MAP } from '../../../core/model/map'
 
 const road = (id: string) => ({ id, type: 'line', 'source-layer': 'transportation', paint: { 'line-color': '#fea' } })
 const name = (id: string, from: string, layout = {}) => ({ id, type: 'symbol', 'source-layer': from, layout: { 'text-field': '{name}', 'text-font': ['Noto Sans Regular'], ...layout }, paint: { 'text-color': '#000' } })

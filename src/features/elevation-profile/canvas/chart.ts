@@ -1,7 +1,7 @@
 import type { Units } from '../../../core/units'
 import { clamp } from '../../../utils/math'
 import { distanceFraction } from '../model/profile'
-import type { ProfileSettings } from '../types'
+import type { ProfileSettings } from '../../../core/model/profile'
 import type { ProfileData } from '../useProfile'
 import type { ProfileBand } from '../bands'
 import { xAt, yAt, type ChartArea } from './chartPainters'
@@ -87,4 +87,3 @@ export function profileChart({ data, settings, width, height, colors, units, mea
   }
 }
 
-export const chartBottom = (chart: ProfileChart) => chart.area.top + chart.area.height

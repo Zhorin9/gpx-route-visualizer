@@ -3,7 +3,7 @@ import { useCountHead } from '../../core/animation/layers'
 import { rangeStats, selectRouteParts, selectTrack } from '../../store/derived'
 import { useDayBreaks } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
-import { buildChips } from './model/definitions'
+import { buildChips } from '../../core/stats/definitions'
 import type { StatChip } from '../../types'
 
 export function useStatsChips(): StatChip[] {

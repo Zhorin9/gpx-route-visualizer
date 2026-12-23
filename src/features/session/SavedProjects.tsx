@@ -7,6 +7,9 @@ import { deleteProject, listProjects, openProject, openProjectFile } from './pro
 import './session.css'
 import { pickerAccept } from '../../utils/fileAccept'
 
+const REASONS = { newer: 'session.fileNewer', older: 'session.fileOlder', notProject: 'session.fileNotProject' } as const
+const openFailure = (e: unknown) => (e instanceof ProjectFileError ? REASONS[e.reason] : 'session.restoreFailed')
+
 const PROJECT_FILE_ACCEPT = pickerAccept('.json,.tripcard,application/json')
 
 // A project without photos still gets a print: the sheet's terrain with a route across it.
@@ -74,8 +77,8 @@ export default function SavedProjects({ children }: { children: ReactNode }) {
     setError('')
     try {
       await openProject(id)
-    } catch {
-      setError(t('session.restoreFailed'))
+    } catch (e) {
+      setError(t(openFailure(e)))
       setBusy(null)
     }
   }
@@ -97,7 +100,7 @@ export default function SavedProjects({ children }: { children: ReactNode }) {
     try {
       await openProjectFile(file)
     } catch (e) {
-      setError(e instanceof ProjectFileError ? t(e.reason === 'newer' ? 'session.fileNewer' : 'session.fileNotProject') : t('session.restoreFailed'))
+      setError(t(openFailure(e)))
       setBusy(null)
     }
   }

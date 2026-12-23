@@ -1,5 +1,5 @@
 import { kmBetween } from '../../../utils/gpx'
-import type { SummitKind } from '../model'
+import type { SummitKind } from '../../../core/model/sections'
 
 // Names for the tops of climbs, from OpenStreetMap through Photon (komoot): the geocoder the trip
 // planner already asks, so no new service sees the route. Asked only when the Odcinki page opens,

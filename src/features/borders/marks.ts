@@ -1,7 +1,7 @@
 import type { Point2D } from '../../utils/geometry'
 import type { Country, Crossing, LonLat } from './geo'
 import { inCountry } from './geo'
-import { borderColors, haloColor, parkColors, type BorderSettings } from './types'
+import { borderColors, haloColor, parkColors, type BorderSettings } from '../../core/model/borders'
 
 // What is drawn over the map, in frame pixels: country names on both sides of a border, a stroke where the
 // route crosses one, and the names of the parks it passes through.

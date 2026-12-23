@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { pickDocument } from '../../store/document'
 import { useAppStore } from '../../store/useAppStore'
 import { FORMATS } from '../formats/registry'
@@ -6,7 +7,6 @@ import { reflowTo } from '../../utils/reflow'
 import i18n from '../../i18n'
 import { newCanvas } from '../../utils/image'
 import { exactPixelRatio } from '../../utils/math'
-import { slideBox } from '../../utils/wrappers'
 import type { AspectKey } from '../../types'
 
 // Owns the editor's export mode (no selection or handles, the format being saved) and restores it; knows no file formats.
@@ -15,8 +15,8 @@ export interface FrameSource {
   useFormat: (key: AspectKey) => Promise<void>
   // Moves time-based content (the animation) to `t` seconds and waits until the frame shows it.
   seek: (t: number) => Promise<void>
-  // The whole ribbon (all slides side by side) at output resolution.
-  render: (scale: number) => Promise<HTMLCanvasElement>
+  // One slide at output resolution.
+  render: (slide: number, scale: number) => Promise<HTMLCanvasElement>
   // Restores the document and the editor exactly as they were.
   end: () => void
 }
@@ -29,8 +29,8 @@ export interface FrameClock {
   release: () => void
 }
 
-// Drawn under the stage in files, e.g. a map rendered at the output resolution; null = nothing to add.
-export type FrameUnderlay = (width: number, height: number, scale: number) => Promise<HTMLCanvasElement | null>
+// Drawn under a slide in files, e.g. a map rendered at the output resolution; null = nothing to add.
+export type FrameUnderlay = (slide: number, scale: number) => Promise<HTMLCanvasElement | null>
 
 let clock: FrameClock | null = null
 let underlay: FrameUnderlay | null = null
@@ -78,36 +78,23 @@ export async function beginStageFrames({ video = false }: { video?: boolean } = 
     seek: async (t) => {
       await clock?.seek(t)
     },
-    render: async (scale) => {
+    render: async (slide, scale) => {
       const stage = stageHandle.current
       if (!stage) throw new Error(i18n.t('frameSource.noPreview'))
-      const { aspectKey, slides } = store.getState()
-      const below = await underlay?.(FORMATS[aspectKey].w * slides.length, FORMATS[aspectKey].h, scale)
+      const { w, h } = FORMATS[store.getState().aspectKey]
+      const size = { w: Math.round(w * scale), h: Math.round(h * scale) }
+      const below = await underlay?.(slide, scale)
+      // The stage's own commit takes everything waiting on the canvas with it, so the slide is drawn when this returns.
+      flushSync(() => store.setState({ frameSlide: slide }))
       const uiNodes = [...stage.find(`.${UI_ONLY}`), ...(video ? stage.find(`.${IMAGE_ONLY}`) : [])].filter((n) => n.visible())
       uiNodes.forEach((n) => n.hide())
-      // The stage is drawn at preview size; pixelRatio scales it back up to exactly the ribbon's pixels, so every
-      // slide starts on a whole pixel and callers crop it cleanly.
-      const pixelRatio = exactPixelRatio(
-        { w: stage.width(), h: stage.height() },
-        { w: Math.round(FORMATS[aspectKey].w * scale * slides.length), h: Math.round(FORMATS[aspectKey].h * scale) },
-      )
-      const canvas = stage.toCanvas({ pixelRatio })
+      // The stage is drawn at preview size; pixelRatio scales it back up to exactly the slide's pixels.
+      const canvas = stage.toCanvas({ pixelRatio: exactPixelRatio({ w: stage.width(), h: stage.height() }, size) })
       uiNodes.forEach((n) => n.show())
       if (!below) return canvas
-      const { canvas: out, ctx } = newCanvas(below.width, below.height)
+      const { canvas: out, ctx } = newCanvas(size.w, size.h)
       if (!ctx) return canvas
-      // Under a wrapper the map shrinks into the first slide's box, as the route on it does.
-      const { w, h } = FORMATS[aspectKey]
-      const box = slideBox(store.getState(), 0, w, h)
-      if (box) {
-        ctx.scale(scale, scale)
-        ctx.translate(box.x + box.w / 2, box.y + box.h / 2)
-        ctx.rotate((box.rotation * Math.PI) / 180)
-        ctx.scale(box.w / w, box.w / w)
-        ctx.translate(-w / 2, -h / 2)
-        ctx.drawImage(below, 0, 0, below.width / scale, below.height / scale)
-        ctx.setTransform(1, 0, 0, 1, 0, 0)
-      } else ctx.drawImage(below, 0, 0)
+      ctx.drawImage(below, 0, 0)
       ctx.drawImage(canvas, 0, 0, out.width, out.height)
       return out
     },

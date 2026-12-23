@@ -33,7 +33,7 @@ export function useMapNavigable(): boolean {
   return useHasRoute() && mapShown
 }
 
-export default function useMapNavigation(previewScale: number, box: ContentBox | null, w: number, h: number) {
+export default function useMapNavigation(previewScale: number, box: ContentBox | null, w: number, h: number, left: number) {
   const navigable = useMapNavigable()
   const setRouteTransform = useAppStore((s) => s.setRouteTransform)
   const inRouteSpace = (x: number, y: number) => (box ? fromBox(box, w, h, x, y) : { x, y })
@@ -43,7 +43,7 @@ export default function useMapNavigation(previewScale: number, box: ContentBox |
     // A plain wheel is scrolling, not zooming: the map would jump at every brush of the wheel. Ctrl (or Cmd, or a trackpad pinch) zooms.
     if (!navigable || e.evt.defaultPrevented || !pointer || !wantsZoom(e.evt)) return
     e.evt.preventDefault()
-    zoomNextFrame(Math.exp(-e.evt.deltaY * WHEEL_ZOOM_RATE), inRouteSpace(pointer.x / previewScale, pointer.y / previewScale))
+    zoomNextFrame(Math.exp(-e.evt.deltaY * WHEEL_ZOOM_RATE), inRouteSpace(left + pointer.x / previewScale, pointer.y / previewScale))
   }
 
   function startPan(e: Konva.KonvaEventObject<MouseEvent>) {

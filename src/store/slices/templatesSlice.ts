@@ -1,19 +1,21 @@
-import { DEFAULT_MAP_STICKER, stickerKind, type MapSticker, type MapStickerLookFields } from '../../features/map-sticker/model'
+import { DEFAULT_MAP_STICKER, stickerKind, type MapSticker, type MapStickerLookFields } from '../../core/model/mapSticker'
 import { elementLayer, framedPhotoLayers, stickersUnderPhotos } from '../../core/canvas/layers'
-import { paletteFrom } from '../../features/map/model/styles'
-import { scaleBarOf } from '../../features/map/types'
+import { paletteFrom } from '../../core/model/mapColors'
+import { scaleBarOf } from '../../core/model/map'
 import { frameStyleFor, layoutDef, layoutFits } from '../../utils/layouts'
 import { FORMATS } from '../../core/formats/registry'
 import { routeFields } from '../../utils/wrappers'
 import { joinTrack } from '../derived'
 import { pickDocument } from '../document'
+import { rememberTemplate, setPreferences, usePreferences } from '../preferences'
 import { NO_PHOTO_LOOK } from '../../utils/photoLook'
 import { BUILT_IN_TEMPLATES, templateTextFont } from '../../utils/templates'
 import i18n from '../../i18n'
-import { sceneryGround } from '../../features/scenery/model/colors'
+import { sceneryGround } from '../../core/model/sceneryColors'
 import type { CollageStyle, GradientStyle, Slide, SlideCollageOverride, StyleTemplate, TemplateParts, TextNode, WrapperField } from '../../types'
 import type { AppState, DocumentState, SliceContext, TemplatesSlice } from '../types'
 import { projectTextFont, textLevel } from '../../utils/fontPairs'
+import { isPhotoSlide } from '../../utils/series'
 
 type Look = Pick<AppState, 'collage' | 'map' | 'statsStyle' | 'titleStyle' | 'texts' | 'waypoints'>
 type TemplateTarget = DocumentState & Pick<AppState, 'activeSlide'>
@@ -34,17 +36,16 @@ function recolor(s: Look, gradient: GradientStyle, text: string, title = text): 
 
 export const FONTS_AND_EFFECTS: TemplateParts = { fonts: true, effects: true, route: false, frame: false, colors: false, layout: false, points: false, photo: false }
 
-export const appliedTemplate = (s: Pick<AppState, 'templateId' | 'customTemplates'>): StyleTemplate | undefined =>
-  s.templateId ? [...BUILT_IN_TEMPLATES, ...s.customTemplates].find((t) => t.id === s.templateId) : undefined
+export const appliedTemplate = (s: Pick<AppState, 'templateId'>, custom = usePreferences.getState().customTemplates): StyleTemplate | undefined =>
+  s.templateId ? [...BUILT_IN_TEMPLATES, ...custom].find((t) => t.id === s.templateId) : undefined
 // A template that sets colours, frame or layout takes those parts off every slide's own exception, so the shared look shows again.
 function dropOverride(slides: Slide[], parts: (keyof SlideCollageOverride)[]): Slide[] {
   return slides.map((slide) => {
-    const current = slide.collageOverride
+    if (!isPhotoSlide(slide)) return slide
+    const { collageOverride: current, ...copy } = slide
     if (!current || !parts.some((p) => current[p])) return slide
     const next: SlideCollageOverride = { ...current }
     for (const p of parts) delete next[p]
-    const copy = { ...slide }
-    delete copy.collageOverride
     return Object.keys(next).length ? { ...copy, collageOverride: next } : copy
   })
 }
@@ -56,7 +57,7 @@ export const withProjectFonts = (s: Pick<AppState, 'titleStyle' | 'statsStyle'>,
 })
 
 // Whether the person changed a font of the style in use: its heading or its body-text font.
-export const hasOwnFonts = (s: Pick<AppState, 'templateId' | 'customTemplates' | 'titleStyle' | 'statsStyle'>): boolean => {
+export const hasOwnFonts = (s: Pick<AppState, 'templateId' | 'titleStyle' | 'statsStyle'>): boolean => {
   const template = appliedTemplate(s)
   return !!template && (s.titleStyle.fontFamily !== template.fonts.title || projectTextFont(s) !== templateTextFont(template))
 }
@@ -173,8 +174,6 @@ export function lookChanged(s: TemplateTarget, template: StyleTemplate, parts: T
   )
 }
 
-const RECENT_LIMIT = 6
-
 // A collage of photos alone has no texts or route for a template to restyle, and its photos cover the background:
 // there the template also brings its photo look and its layout, so picking one changes what the frame shows.
 export const photoOnly = (s: Pick<AppState, 'mode' | 'texts'>) => s.mode === 'collage' && s.texts.length === 0
@@ -187,29 +186,23 @@ function layoutTakesPhotos(s: Pick<AppState, 'aspectKey' | 'slides' | 'activeSli
   return layoutFits(def, w, h) && Object.keys(slide?.slots ?? {}).every((i) => Number(i) < def.cells.length)
 }
 
-type PartsSource = Pick<AppState, 'mode' | 'texts' | 'aspectKey' | 'slides' | 'activeSlide' | 'templateParts' | 'photoOnlyParts'>
+type PartsSource = Pick<AppState, 'mode' | 'texts' | 'aspectKey' | 'slides' | 'activeSlide' | 'photoOnlyParts'>
 
 // The parts a template gives this project: the preference, with the photo-only choices on a collage of photos alone.
-export function templatePartsFor(s: PartsSource, template: StyleTemplate): TemplateParts {
-  if (!photoOnly(s)) return s.templateParts
+export function templatePartsFor(s: PartsSource, template: StyleTemplate, preferred = usePreferences.getState().templateParts): TemplateParts {
+  if (!photoOnly(s)) return preferred
   const { layout, photo } = s.photoOnlyParts
-  return { ...s.templateParts, photo, layout: layout === 'auto' ? layoutTakesPhotos(s, template) : layout }
+  return { ...preferred, photo, layout: layout === 'auto' ? layoutTakesPhotos(s, template) : layout }
 }
 
 export function createTemplatesSlice({ set, get, commit }: SliceContext): TemplatesSlice {
   return {
-    customTemplates: [],
-
-    templateParts: { fonts: true, route: true, frame: true, colors: true, layout: false, points: true, effects: true, photo: false },
-    styleNewElements: true,
-    recentTemplates: [],
-    favoriteTemplates: [],
     templatePreview: null,
     photoOnlyParts: { layout: 'auto', photo: true },
 
     applyTemplate: (template, parts) => {
       commit(`template:${template.id}`, (s) => ({ ...withTemplate(s, template, parts), templateId: template.id }))
-      set((s) => ({ recentTemplates: [template.id, ...s.recentTemplates.filter((id) => id !== template.id)].slice(0, RECENT_LIMIT) }))
+      rememberTemplate(template.id)
     },
 
     previewTemplate: (template) => {
@@ -233,8 +226,6 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
       if (preview) set({ ...preview.base, templatePreview: null })
     },
 
-    setStyleNewElements: (styleNewElements) => set({ styleNewElements }),
-
     // Unifies the texts by the style's effects and the project's own role fonts, so a font the person picked stays.
     applyStyleEverywhere: () => {
       const template = appliedTemplate(get())
@@ -251,18 +242,17 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
       const s = get()
       if (photoOnly(s)) {
         const { layout, photo, ...rest } = parts
-        set({ templateParts: { ...s.templateParts, ...rest }, photoOnlyParts: { layout, photo } })
-      } else set({ templateParts: parts })
+        setPreferences({ templateParts: { ...usePreferences.getState().templateParts, ...rest } })
+        set({ photoOnlyParts: { layout, photo } })
+      } else setPreferences({ templateParts: parts })
       const preview = get().templatePreview
       if (preview) get().previewTemplate(preview.template)
     },
 
-    toggleFavoriteTemplate: (id) =>
-      set((s) => ({ favoriteTemplates: s.favoriteTemplates.includes(id) ? s.favoriteTemplates.filter((f) => f !== id) : [...s.favoriteTemplates, id] })),
-
     // Captures the current look; photos, routes and texts are not part of it.
     saveTemplate: (name) => {
       const s = get()
+      const { customTemplates } = usePreferences.getState()
       const { shape: _shape, schematicSimplify: _simplify, styleColor: _styleColor, ...route } = s.routeStyle
       const title = s.texts.find((t) => t.role === 'title') ?? s.texts[0]
       const titleFont = title?.fontFamily ?? s.statsStyle.fontFamily
@@ -272,7 +262,7 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
       const gradient = s.collage.bgKind === 'gradient' ? s.collage.gradient : { ...s.collage.gradient, from: flat, to: flat, grain: 0 }
       const template: StyleTemplate = {
         id: `custom-${Date.now()}`,
-        name: name.trim() || i18n.t('templatesSlice.customName', { n: s.customTemplates.length + 1 }),
+        name: name.trim() || i18n.t('templatesSlice.customName', { n: customTemplates.length + 1 }),
         desc: 'templatesSlice.customDesc',
         fonts: { title: titleFont, text: s.titleStyle.textFont, data: s.statsStyle.fontFamily, note: s.waypoints[0]?.fontFamily ?? s.statsStyle.fontFamily },
         titleItalic: title?.italic ?? s.titleStyle.italic,
@@ -307,7 +297,7 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
         ...(s.collage.bgKind === 'map' ? { map: { styleId: s.map.styleId, hillshade: s.map.hillshade, labels: s.map.labels } } : null),
         custom: true,
       }
-      set({ customTemplates: [...s.customTemplates, template] })
+      setPreferences({ customTemplates: [...customTemplates, template] })
     },
 
     // The accent outlines the route (the glow decides whether the outline shows) and is the map's water.
@@ -342,7 +332,5 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
 
     updateWrapper: ({ fields, postmark }) =>
       commit('wrapper', (s) => ({ wrapper: { ...s.wrapper, fields: { ...s.wrapper.fields, ...fields }, postmark: { ...s.wrapper.postmark, ...postmark } } })),
-
-    deleteTemplate: (id) => set((s) => ({ customTemplates: s.customTemplates.filter((t) => t.id !== id) })),
   }
 }

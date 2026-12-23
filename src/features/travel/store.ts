@@ -7,7 +7,7 @@ import { posAtDistance } from '../../utils/geometry'
 import { cumulativeDistanceKm } from '../../utils/gpx'
 import type { SliceContext } from '../../store/types'
 import type { GpxPoint, Stop, TrackPart, TravelModeId, TravelPlan, Waypoint } from '../../types'
-import type { TrackSection } from '../sections/model'
+import type { TrackSection } from '../../core/model/sections'
 import { journeyOf, legName, legPlans, named, sameLeg, type Journey } from './model/journey'
 import { buildLeg, lineOf, onGround, travelMode } from './model/modes'
 import { scheduleSeconds, tripSchedule } from '../animation/model/schedule'
@@ -217,7 +217,7 @@ export function createTravelSlice({ set, get, commit }: SliceContext): TravelSli
 
       const title = s.texts.find((t) => t.role === 'title')
       const texts = !before.length && name
-        ? [...s.texts.filter((t) => t.role !== 'title'), makeTitle(nextId(s.texts), name, s.titleStyle, defaultTitlePlace(s.aspectKey))]
+        ? [...s.texts.filter((t) => t.role !== 'title'), makeTitle(nextId(s.texts), name, s.titleStyle, { slide: s.slides[0].id, ...defaultTitlePlace(s.aspectKey) })]
         : title && name && title.text === s.routeSource?.name
           ? s.texts.map((t) => (t === title ? { ...t, text: name } : t))
           : s.texts

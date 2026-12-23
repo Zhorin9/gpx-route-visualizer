@@ -8,7 +8,7 @@ import { useAppStore } from '../../store/useAppStore'
 import ElevationProfileNode from './canvas/ElevationProfileNode'
 import ProfileRouteMarker from './canvas/ProfileRouteMarker'
 import ElevationProfileEditor, { ElevationProfileSection } from './panel/ElevationProfileEditor'
-import { PROFILE_KIND } from './types'
+import { PROFILE_KIND } from '../../core/model/profile'
 
 function useIsAvailable() {
   const enabled = useAppStore((s) => s.profile.enabled)

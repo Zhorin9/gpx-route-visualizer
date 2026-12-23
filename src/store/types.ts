@@ -1,12 +1,12 @@
 import type { StickerSettings } from '../utils/sticker'
 import type { TKey } from '../i18n'
 import type { PhotoLook } from '../utils/photoLook'
-import type { MapSticker, MapStickerSettings } from '../features/map-sticker/model'
-import type { ArrowNode } from '../features/annotation-arrow/model'
-import type { MarkerDrawing, MarkerStroke, PenSettings } from '../features/marker/model'
-import type { ChatSticker } from '../features/chat-sticker/model'
+import type { MapSticker } from '../core/model/mapSticker'
+import type { ArrowNode } from '../core/model/arrow'
+import type { MarkerDrawing } from '../core/model/marker'
+import type { ChatSticker } from '../core/model/chat'
 import type { BoardingPass } from '../features/boarding/model'
-import type { TrackSection } from '../features/sections/model'
+import type { TrackSection } from '../core/model/sections'
 import type { WeatherSettings } from '../features/weather/model'
 import type { IconFinish } from '../components/place/icons'
 import type { TextKind } from './textKinds'
@@ -46,12 +46,14 @@ import type {
   PanelTab,
   TabKey,
   TextNode,
+  TextPlace,
   TrackPart,
   TitleStyle,
   Waypoint,
   PointStyle,
   Wrapper,
   WrapperId,
+  SummarySlide,
 } from '../types'
 
 import type { LoadedPhoto } from './slices/mediaSlice'
@@ -62,12 +64,18 @@ import type { AnimationSettings } from '../features/animation/types'
 import type { CameraSlice } from '../features/camera/store'
 import type { CameraSettings } from '../features/camera/model/camera'
 import type { MapSlice } from '../features/map/store'
-import type { MapSettings } from '../features/map/types'
+import type { MapSettings } from '../core/model/map'
 import type { DataColorSlice } from '../features/data-color/store'
 import type { DataColorSettings } from '../features/data-color/types'
 import type { ProfileSlice } from '../features/elevation-profile/store'
-import type { ProfileSettings } from '../features/elevation-profile/types'
+import type { ProfileSettings } from '../core/model/profile'
 import type { TravelSlice } from '../features/travel/store'
+import type { ArrowSlice } from '../features/annotation-arrow/store'
+import type { MapStickerSlice } from '../features/map-sticker/store'
+import type { MarkerSlice } from '../features/marker/store'
+import type { ChatSlice } from '../features/chat-sticker/store'
+import type { BoardingSlice } from '../features/boarding/store'
+import type { WeatherSlice } from '../features/weather/store'
 import type { StoryTemplateId } from '../utils/storyTemplates'
 import type { CameraClocks } from '../utils/photoClock'
 
@@ -168,28 +176,9 @@ export interface UiSlice {
   activeTab: PanelTab
   // Open page inside a tab that has sub-tabs (Mapa → Profil); the first page when unset.
   subTabs: Partial<Record<TabKey, string>>
-  previewBackdrop: string
-  // The map of the route's area under the preview: never exported.
-  sheetMap: SheetMapMode
-  setSheetMap: (mode: SheetMapMode) => void
-  editorPlacement: EditorPlacement
-  setEditorPlacement: (placement: EditorPlacement) => void
   selection: Selection | null
-  // Drawing with the marker on a slide: the pointer draws on the card. Outside the history.
-  // A font picked before the slide has a drawing waits here for the first stroke.
-  markerMode: { slide: number; font?: string } | null
-  // The pen in hand, kept between sessions.
-  pen: PenSettings
-  // The stroke picked within a selected drawing.
-  markerStroke: { drawing: number; stroke: number } | null
-  startMarker: (slide?: number) => void
-  endMarker: () => void
-  setMarkerModeFont: (font: string) => void
-  setPen: (patch: Partial<PenSettings>) => void
-  selectMarkerStroke: (drawing: number, stroke: number | null) => void
   addingWaypoint: boolean
   routeEditable: boolean
-  showSafeZones: boolean
   wholeCarousel: boolean
   // Layout under the pointer in the picker — previewed on the frame before it's applied.
   previewLayoutKey: LayoutKey | null
@@ -203,6 +192,8 @@ export interface UiSlice {
   fontsVersion: number
   // Files are rendered format by format; the canvas is covered meanwhile.
   exporting: boolean
+  // The one slide the stage draws while a file is made of it; null: what the editor shows.
+  frameSlide: number | null
   // What the middle of the editor shows in a tab that has its own workspace: that workspace or the frame.
   centerView: 'map' | 'frame'
   setCenterView: (view: 'map' | 'frame') => void
@@ -222,11 +213,9 @@ export interface UiSlice {
   showDay: (slide: number, key: string) => void
   showDaysField: (slide: number, field: DaysField | null) => void
   setSubTab: (tab: TabKey, page: string) => void
-  setPreviewBackdrop: (value: string) => void
   select: (selection: Selection | null) => void
   setAddingWaypoint: (value: boolean) => void
   setRouteEditable: (value: boolean) => void
-  setShowSafeZones: (value: boolean) => void
   setWholeCarousel: (value: boolean) => void
   setPreviewLayout: (key: LayoutKey | null) => void
   setActiveSlide: (index: number) => void
@@ -301,7 +290,7 @@ export interface SeriesSlice {
   toggleSkipSlide: (index: number) => void
   updateSlide: (index: number, patch: Partial<Slide>) => void
   // Changes a slide of the days together with the slides that carry the rest of them.
-  updateDays: (index: number, step: string, change: (slide: Slide) => Pick<Partial<Slide>, 'days' | 'ownLook' | 'background'>) => void
+  updateDays: (index: number, step: string, change: (slide: SummarySlide) => Partial<Pick<SummarySlide, 'days' | 'ownLook' | 'background'>>) => void
   addRestOfDays: (index: number, pages: number) => void
   // Copies the chosen overlays (and crop) of one photo slide to the others, in one undo step.
   applyToPhotoSlides: (from: number, choice: ApplyChoice) => void
@@ -346,44 +335,7 @@ export interface ElementsSlice {
   updatePhotoLook: (patch: Partial<PhotoLook>) => void
   setStamp: (on: boolean) => void
   setStampTime: (time: number | null) => void
-  updateWeather: (patch: Partial<WeatherSettings>) => void
-  addMapSticker: () => string
-  duplicateMapSticker: (id: number) => void
-  removeMapSticker: (id: number) => void
-  updateMapSticker: (id: number, patch: Partial<MapStickerSettings>) => void
   setLayerOrder: (keys: string[]) => void
-  arrangeMapStickers: (layout: Pick<DocumentState, 'mapStickers' | 'placements' | 'layerOrder'>) => void
-  // Starts on the slide in view, from the middle of the frame down and to the right.
-  addArrow: () => string
-  // A copy 40 px right and down, selected.
-  duplicateArrow: (id: number) => void
-  removeArrow: (id: number) => void
-  updateArrow: (id: number, patch: Partial<ArrowNode>) => void
-  // An arrow from a caption to the middle of its slide; null if there is no such caption.
-  addArrowFromText: (id: number) => string | null
-  // A stroke on the given slide's drawing (made with its first stroke), one undo step; the drawing's id.
-  addMarkerStroke: (slide: number, stroke: Omit<MarkerStroke, 'id' | 'font'>) => number
-  updateMarkerStroke: (drawing: number, stroke: number, patch: Partial<Pick<MarkerStroke, 'pen' | 'color' | 'size'>>) => void
-  moveMarkerStroke: (drawing: number, stroke: number, dx: number, dy: number) => void
-  // Within the drawing only: the drawing is one layer.
-  reorderMarkerStroke: (drawing: number, stroke: number, to: 'front' | 'back') => void
-  // A copy 30 px right and down, selected.
-  duplicateMarkerStroke: (drawing: number, stroke: number) => void
-  // The drawing goes with its last stroke.
-  removeMarkerStroke: (drawing: number, stroke: number) => void
-  // The drawing's font and the handwritten texts of its slide (not the title), in one step.
-  setMarkerFont: (drawing: number, font: string) => void
-  setMarkerLinked: (drawing: number, linked: boolean) => void
-  removeMarker: (drawing: number) => void
-  // Starts with a question and two answers, on the slide in view.
-  addChatSticker: () => string
-  duplicateChatSticker: (id: number) => void
-  removeChatSticker: (id: number) => void
-  updateChatSticker: (id: number, patch: Partial<ChatSticker>) => void
-  addBoardingPass: () => string
-  duplicateBoardingPass: (id: number) => void
-  removeBoardingPass: (id: number) => void
-  updateBoardingPass: (id: number, patch: Partial<BoardingPass>) => void
   // Besides a plain text: a loose icon, a badge or a text bent over an icon; all move and turn like a text.
   addText: (kind?: TextKind) => number
   updateText: (id: number, patch: Partial<TextNode>) => void
@@ -406,7 +358,6 @@ export interface ElementsSlice {
   moveWaypoint: (id: number, trackPos: number) => void
   // By a distance along the route (km, negative backwards).
   stepWaypoint: (id: number, deltaKm: number) => void
-  updatePointStyle: (patch: Partial<PointStyle>) => void
   // This place's own look; a field equal to the shared one is dropped (see withLook).
   updatePointLook: (id: number, patch: Partial<PointStyle>) => void
   // This place's look becomes the shared one and every place's exception goes, in one step.
@@ -419,7 +370,7 @@ export interface ElementsSlice {
   applyGlobalFont: (family: string) => void
   // The heading and body-text fonts of the whole project; each text follows the one of its level.
   setProjectFonts: (fonts: { heading?: string; text?: string }) => void
-  setPlacement: (kind: ElementKind, placement: ElementPlacement) => void
+  setPlacement: (kind: ElementKind, place: TextPlace) => void
   deleteSelection: () => void
   nudgeSelection: (dx: number, dy: number) => void
 }
@@ -431,12 +382,6 @@ interface TemplatePreview {
 }
 
 export interface TemplatesSlice {
-  customTemplates: StyleTemplate[]
-  // Preferences: the parts "Tylko…" applies, the last used and the favourite template ids.
-  templateParts: TemplateParts
-  styleNewElements: boolean
-  recentTemplates: string[]
-  favoriteTemplates: string[]
   // Outside the history: a template shown on the frame until applied or dropped.
   templatePreview: TemplatePreview | null
   // On a collage of photos alone: whether a template brings its layout ('auto': when it holds every photo) and photo look.
@@ -447,11 +392,9 @@ export interface TemplatesSlice {
   // The previewed template as one undo step: on Zastosuj, and before anything else done meanwhile.
   keepPreview: () => void
   setTemplateParts: (parts: TemplateParts) => void
-  setStyleNewElements: (on: boolean) => void
   applyStyleEverywhere: () => void
   // The heading and text fonts back to those of the style in use.
   restoreStyleFonts: () => void
-  toggleFavoriteTemplate: (id: string) => void
   // The colours proposed from the photos, as one undo step; afterwards they are plain style values.
   applyPhotoTheme: (theme: PhotoTheme, step?: string) => void
   /** Every text on the card in one colour: headings, notes, places and the stats; a palette map follows it. */
@@ -461,7 +404,6 @@ export interface TemplatesSlice {
   setWrapper: (id: WrapperId, postmark?: { x: number; y: number }) => void
   updateWrapper: (patch: { fields?: Partial<Wrapper['fields']>; postmark?: Partial<Wrapper['postmark']> }) => void
   saveTemplate: (name: string) => void
-  deleteTemplate: (id: string) => void
 }
 
 interface HistoryEntry {
@@ -494,7 +436,13 @@ export type AppState = DocumentState &
   AnimationSlice &
   CameraSlice &
   MapSlice &
-  TravelSlice
+  TravelSlice &
+  ArrowSlice &
+  MapStickerSlice &
+  MarkerSlice &
+  ChatSlice &
+  BoardingSlice &
+  WeatherSlice
 
 export type SetState = (partial: Partial<AppState> | ((state: AppState) => Partial<AppState>)) => void
 export type GetState = () => AppState

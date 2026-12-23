@@ -11,7 +11,7 @@ const route = seriesRoute(points, [])
 const photo = (id: number, time?: number): Photo => ({ id, name: `${id}.jpg`, image: null as unknown as HTMLCanvasElement, thumb: '', geo: time === undefined ? undefined : { time } })
 // Uploaded in reverse, so chronology has to be read from the clock.
 const photos = (n: number, timed = true) => Array.from({ length: n }, (_, i) => photo(n - i, timed ? T0 + (n - i) * 60_000 : undefined))
-const mapFrame: Slide = { layoutKey: 'g1', slots: {} }
+const mapFrame: Slide = { id: 'a', layoutKey: 'g1', slots: {} }
 const input = (over: Partial<StoryInput> = {}): StoryInput => ({ photos: [], frame: mapFrame, mode: 'map', route, dayBreaks: [], dayCount: 0, w: 1080, h: 1350, ...over })
 const kinds = (slides: Slide[]) => slides.map((s) => s.kind)
 const ids = (slide: Slide) => Object.values(slide.slots).map((a) => a.photoId)
@@ -23,7 +23,7 @@ describe('story templates', () => {
     expect(kinds(plan.slides)).toEqual(['profile', 'photos', 'photos', 'photos', 'summary', 'photos'])
     expect(plan.slides.slice(1, 4).flatMap(ids)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
     expect(ids(plan.slides[5])).toEqual([12])
-    expect(plan.slides[4].question).toBe('Gdzie jechać następnym razem?')
+    expect(plan.slides[4]).toMatchObject({ question: 'Gdzie jechać następnym razem?' })
     expect(plan.unused).toBe(0)
     expect(plan.frame).toBe(mapFrame)
   })
@@ -76,7 +76,7 @@ describe('story templates', () => {
     const plan = planStory(storyTemplate('photos'), input({ photos: photos(6), mode: 'collage' }))
     expect(ids(plan.frame)).toEqual([1])
     expect(plan.slides.flatMap(ids)).toEqual([2, 3, 4, 5, 6])
-    const filled: Slide = { layoutKey: 'g1', slots: { 0: { photoId: 4, zoom: 1, offsetX: 0, offsetY: 0 } } }
+    const filled: Slide = { id: 'a', layoutKey: 'g1', slots: { 0: { photoId: 4, zoom: 1, offsetX: 0, offsetY: 0 } } }
     const kept = planStory(storyTemplate('photos'), input({ photos: photos(6), mode: 'collage', frame: filled }))
     expect(kept.frame).toBe(filled)
     expect(kept.slides.flatMap(ids)).not.toContain(4)
@@ -99,12 +99,12 @@ describe('story templates', () => {
     expect(last([5])).toMatchObject({ kind: 'summary', summaryStyle: 'days', question: '' })
     expect(last([])?.kind).toBe('photos')
     const oneFile = planStory(storyTemplate('trip'), input({ photos: photos(5), dayCount: 3 })).slides
-    expect(oneFile[oneFile.length - 1].summaryStyle).toBe('days')
+    expect(oneFile[oneFile.length - 1]).toMatchObject({ summaryStyle: 'days' })
   })
 
   it('builds slides the editor already knows', () => {
     const plan = planStory(storyTemplate('activity'), input({ photos: photos(4) }))
-    expect(plan.slides[0]).toMatchObject({ ...newSlide('profile') })
-    expect(plan.slides[1].overlays).toEqual(newSlide('photos').overlays)
+    expect(plan.slides[0]).toMatchObject({ ...newSlide('profile'), id: expect.any(String) })
+    expect(plan.slides[1]).toMatchObject({ overlays: newSlide('photos').overlays })
   })
 })

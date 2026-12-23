@@ -1,5 +1,5 @@
 import i18n from '../../../i18n'
-import { ringArea, type LonLat } from '../countries'
+import { boxOf, ringArea, type LonLat } from '../countries'
 import { simplifyRing } from './simplify'
 import type { StoredRegion } from './store'
 
@@ -26,21 +26,17 @@ const PRECISION = 1e5
 
 const round = (v: number) => Math.round(v * PRECISION) / PRECISION
 
-function boxOf(rings: LonLat[][]): StoredRegion['box'] {
-  const xs = rings.flat().map((p) => p[0])
-  const ys = rings.flat().map((p) => p[1])
-  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+// The answer's outer rings, simplified and without islets.
+export function answerRings({ error, geojson: g }: NominatimReverse, at = (v: number) => v): LonLat[][] {
+  if (error || !g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) return []
+  const polygons = (g.type === 'Polygon' ? [g.coordinates] : g.coordinates) as number[][][][]
+  return polygons.map((polygon) => simplifyRing(polygon[0].map(([x, y]): LonLat => [at(x), at(y)]))).filter((ring) => ring.length >= 4 && ringArea(ring) >= MIN_ISLET_AREA)
 }
 
 // Null for open sea, and for a country without first-level regions (the answer is then the country).
 export function regionFromNominatim(answer: NominatimReverse): StoredRegion | null {
-  const g = answer.geojson
-  if (answer.error || !g || answer.addresstype === 'country') return null
-  if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') return null
-  const polygons = (g.type === 'Polygon' ? [g.coordinates] : g.coordinates) as number[][][][]
-  const rings = polygons
-    .map((polygon) => simplifyRing(polygon[0].map(([x, y]) => [round(x), round(y)] as LonLat)))
-    .filter((ring) => ring.length >= 4 && ringArea(ring) >= MIN_ISLET_AREA)
+  if (answer.addresstype === 'country') return null
+  const rings = answerRings(answer, round)
   if (!rings.length) return null
   // The OSM object, not the ISO code: an area below level 4 carries its parent's level-4 code.
   const code = `${(answer.osm_type ?? '?')[0].toUpperCase()}${answer.osm_id ?? ''}`
@@ -50,7 +46,7 @@ export function regionFromNominatim(answer: NominatimReverse): StoredRegion | nu
 let lastRequest = 0
 let queue: Promise<unknown> = Promise.resolve()
 
-export function spaced<T>(task: () => Promise<T>): Promise<T> {
+function spaced<T>(task: () => Promise<T>): Promise<T> {
   const run = queue.then(async () => {
     const wait = lastRequest + SPACING_MS - Date.now()
     if (wait > 0) await new Promise((r) => setTimeout(r, wait))
@@ -61,10 +57,13 @@ export function spaced<T>(task: () => Promise<T>): Promise<T> {
   return run
 }
 
-export const fetchRegionAt: FetchRegion = ([lon, lat]) =>
+// What lies at a place; `params` say at which level and how finely.
+export const askNominatim = ([lon, lat]: LonLat, params: string): Promise<NominatimReverse> =>
   spaced(async () => {
     const language = i18n.language?.slice(0, 2) || 'en'
-    const response = await fetch(`${URL_BASE}?lat=${lat}&lon=${lon}&zoom=5&format=jsonv2&polygon_geojson=1&addressdetails=1&accept-language=${language}`, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+    const response = await fetch(`${URL_BASE}?lat=${lat}&lon=${lon}&${params}&format=jsonv2&polygon_geojson=1&addressdetails=1&accept-language=${language}`, { signal: AbortSignal.timeout(TIMEOUT_MS) })
     if (!response.ok) throw new Error(`nominatim ${response.status}`)
-    return regionFromNominatim((await response.json()) as NominatimReverse)
+    return response.json()
   })
+
+export const fetchRegionAt: FetchRegion = async (at) => regionFromNominatim(await askNominatim(at, 'zoom=5'))

@@ -9,8 +9,8 @@ import { textColumn } from '../core/formats/registry'
 import { konvaFontStyle } from '../utils/fonts'
 import { displayText, fittedTitleSize } from '../utils/title'
 import SelectionOutline from './SelectionOutline'
-import { useSlideAt, useStickerColor } from '../store/selectors'
-import SlideBox from './SlideBox'
+import { useSlideIndex, useStickerColor } from '../store/selectors'
+import SlideBox from '../core/canvas/SlideBox'
 import { elementNodeId } from '../utils/exportElement'
 import type { TextNode, TextWarp } from '../types'
 import { textShadow } from '../core/canvas/shadows'
@@ -34,7 +34,7 @@ export default function EditableText({ node }: { node: TextNode }) {
   const isTitle = node.role === 'title'
   const fontsVersion = useAppStore((s) => s.fontsVersion)
   const animation = useLayerAnimation('header')
-  const slide = useSlideAt(node.x)
+  const slide = useSlideIndex(node.slide)
   const sticker = useStickerColor(slide)
   const color = sticker ?? node.color
   const full = displayText(node)

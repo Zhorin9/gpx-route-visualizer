@@ -1,0 +1,177 @@
+/* The card's top-left corner, where a floating bar over the card measures from (FloatingBar). */
+.floating-bar-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.slot-toolbar {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-1);
+  white-space: nowrap;
+  --focus: var(--focus-on-shell);
+  color: var(--on-shell);
+  background: var(--shell);
+  border: 1px solid var(--shell);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+}
+
+.slot-toolbar .btn-ghost {
+  color: var(--on-shell);
+}
+
+.slot-toolbar .btn-ghost:hover:not(:disabled) {
+  background: var(--shell-raised);
+}
+
+.slot-toolbar .btn-ghost.is-pressed {
+  color: var(--on-shell);
+  background: var(--shell-raised);
+  border-color: var(--shell-line);
+}
+
+.slot-toolbar .btn-danger {
+  color: var(--on-shell);
+}
+
+.slot-toolbar-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--space-1);
+  background: var(--shell-line);
+}
+
+.element-toolbar {
+  width: max-content;
+  flex-wrap: wrap;
+  justify-content: center;
+  white-space: normal;
+}
+
+.element-toolbar-side {
+  height: 28px;
+  padding: 0 var(--space-1);
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--on-shell);
+  background: var(--shell);
+  border: 1px solid var(--shell-line);
+  border-radius: var(--radius);
+}
+
+/* The library tray hangs off the bar toward the slot: under a bar above it, over a bar below it. */
+.slot-tray-anchor {
+  display: contents;
+}
+
+.slot-tray {
+  position: absolute;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(344px, calc(100vw - 32px));
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  white-space: normal;
+  color: var(--on-shell);
+  background: var(--shell);
+  border: 1px solid var(--shell-line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  transform: translateX(-50%);
+}
+
+.slot-toolbar[data-side='above'] .slot-tray {
+  top: calc(100% + 6px);
+}
+
+.slot-toolbar[data-side='below'] .slot-tray {
+  bottom: calc(100% + 6px);
+}
+
+.slot-tray-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-left: var(--space-1);
+}
+
+.slot-tray-title {
+  font-size: 12px;
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--on-shell-muted);
+}
+
+.slot-tray-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
+  max-height: 248px;
+  margin: 0;
+  padding: 2px var(--space-1);
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--shell-line) transparent;
+}
+
+.slot-tray-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  background: var(--shell-raised);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.slot-tray-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.slot-tray-photo:hover {
+  border-color: var(--on-shell-muted);
+}
+
+.slot-tray-photo.here {
+  border-color: var(--focus-on-shell);
+}
+
+.slot-tray-badge {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--shell);
+  background: var(--on-shell);
+  border-radius: var(--radius);
+}
+
+.slot-toolbar-zoom {
+  min-width: 40px;
+  text-align: center;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}

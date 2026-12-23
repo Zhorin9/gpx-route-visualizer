@@ -54,6 +54,11 @@ function boundsOf(rings: Position[][]): Bounds {
   return b
 }
 
+export function boxOf(rings: LonLat[][]): [number, number, number, number] {
+  const { minX, minY, maxX, maxY } = boundsOf(rings)
+  return [minX, minY, maxX, maxY]
+}
+
 const overlaps = (a: Bounds, b: Bounds) => a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY
 
 function sampled(route: LonLat[]): LonLat[] {

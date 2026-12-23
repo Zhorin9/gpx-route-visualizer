@@ -7,8 +7,8 @@ import { contrastRatio } from '../../utils/color'
 import { boardColors } from './board'
 import { bookColors } from './book'
 import { slideRoles } from './draw'
-import { exportedSlides, projectLook, seriesWarnings, slideLook } from '../../utils/series'
-import { showsDaysTab, tripSlides } from './tab'
+import { exportedSlides, projectLook, seriesWarnings, slideLook, daysOf } from '../../utils/series'
+import { showsDaysTab, tripSlides } from '../../utils/series'
 import { isBlank, withDayEdit } from './model'
 import { selectTripSource } from './source'
 import { makeWaypoint } from '../../store/defaults'
@@ -16,7 +16,7 @@ import type { Photo } from '../../types'
 
 const initial = useAppStore.getState()
 const get = () => useAppStore.getState()
-const days = (i = 1) => get().slides[i].days
+const days = (i = 1) => daysOf(get().slides[i])
 
 describe('the tab of the days', () => {
   beforeEach(() => {
@@ -92,7 +92,7 @@ describe('the slides of one trip', () => {
 
   it('adds the rest once and changes them together', () => {
     get().addRestOfDays(1, 2)
-    expect(get().slides.map((s) => s.days?.page)).toEqual([undefined, undefined, 1])
+    expect(get().slides.map((s) => daysOf(s)?.page)).toEqual([undefined, undefined, 1])
     get().addRestOfDays(1, 2)
     expect(get().slides).toHaveLength(3)
     get().updateDays(2, 'name', (s) => ({ days: withDayEdit(s.days ?? {}, 'x1', { name: 'Prom' }) }))
@@ -110,7 +110,7 @@ describe('the slides of one trip', () => {
     get().updateDays(1, 'edit', (s) => ({ days: withDayEdit({ ...s.days, note: 'Pieszo', fonts: 'poster', hide: ['places'] }, 'x1', edit) }))
     const before = get().slides
     get().updateDays(1, 'layout', (s) => ({ days: { ...s.days, layout: 'board' } }))
-    expect(get().slides.slice(1).map((s) => s.days?.layout)).toEqual(['board', 'board'])
+    expect(get().slides.slice(1).map((s) => daysOf(s)?.layout)).toEqual(['board', 'board'])
     get().updateDays(1, 'layout', (s) => ({ days: { ...s.days, layout: undefined } }))
     expect(get().slides).toEqual(before)
   })
@@ -123,13 +123,13 @@ describe('the slides of one trip', () => {
     get().addRestOfDays(2, 2)
     expect(tripSlides(get().slides, 2)).toEqual([2, 3])
     get().updateDays(2, 'title', (s) => ({ days: { ...s.days, title: 'Kopia' } }))
-    expect(get().slides.map((s) => s.days?.title)).toEqual([undefined, 'Bieszczady', 'Kopia', 'Kopia', 'Bieszczady'])
+    expect(get().slides.map((s) => daysOf(s)?.title)).toEqual([undefined, 'Bieszczady', 'Kopia', 'Kopia', 'Bieszczady'])
   })
 
   it('keeps the trip together when its second page goes first', () => {
     get().addRestOfDays(1, 2)
     get().moveSlide(2, 1)
-    expect(get().slides.map((s) => s.days?.page)).toEqual([undefined, 1, undefined])
+    expect(get().slides.map((s) => daysOf(s)?.page)).toEqual([undefined, 1, undefined])
     expect(tripSlides(get().slides, 1)).toEqual([1, 2])
     get().updateDays(1, 'title', () => ({ days: { title: 'Tatry' } }))
     get().updateDays(2, 'note', (s) => ({ days: { ...s.days, note: 'Pieszo' } }))
@@ -160,7 +160,7 @@ describe('the slides of one trip', () => {
     while (exportedSlides(get().slides).length < 20) get().addSeriesSlide('summary')
     hide()
     expect(exportedSlides(get().slides)).toHaveLength(20)
-    expect(get().slides.find((s) => s.days?.page)).toMatchObject({ skipped: true, blank: undefined })
+    expect(get().slides.find((s) => daysOf(s)?.page)).toMatchObject({ skipped: true, blank: undefined })
     expect(get().toast?.message).toBe(i18n.t('series.limit'))
   })
 
@@ -247,6 +247,6 @@ describe('names of removed places', () => {
   it('go when the project becomes a collage, also from parked slides', () => {
     get().setAspectKey('16:9')
     get().changeMode('collage')
-    expect([...get().slides, ...get().parkedSlides].flatMap((s) => Object.keys(s.days?.edits ?? {}))).toEqual([])
+    expect([...get().slides, ...get().parkedSlides].flatMap((s) => Object.keys(daysOf(s)?.edits ?? {}))).toEqual([])
   })
 })

@@ -1,9 +1,9 @@
 import { appliedTemplate } from '../../store/slices/templatesSlice'
 import { useAppStore } from '../../store/useAppStore'
 import { memoOne } from '../../utils/memo'
-import type { SceneryData } from './model/bands'
-import { selectSceneryData } from './model/select'
-import { sceneryColors, type SceneryColors } from './model/colors'
+import type { SceneryData } from '../../core/model/sceneryBands'
+import { selectSceneryData } from '../../store/sceneryData'
+import { sceneryColors, type SceneryColors } from '../../core/model/sceneryColors'
 
 export const useSceneryData = (): SceneryData | null => useAppStore(selectSceneryData)
 

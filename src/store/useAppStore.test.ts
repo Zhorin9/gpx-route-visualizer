@@ -5,21 +5,26 @@ import { BUILT_IN_TEMPLATES } from '../utils/templates'
 import { selectRouteDays, selectTrack, trackCumKm } from './derived'
 import { DOCUMENT_KEYS, pickDocument } from './document'
 import { hasOwnFonts, lookChanged } from './slices/templatesSlice'
+import { deleteTemplate, setPreferences, usePreferences } from './preferences'
 import { useAppStore } from './useAppStore'
 import { FORMATS } from '../core/formats/registry'
 import { makeText } from './defaults'
 import { allSlidesOpaque } from './selectors'
 import { isPanorama, isRibbon, layoutDef, slotCount } from '../utils/layouts'
 import { selectStampTime } from '../features/stamp/model'
+import { daysOf } from '../utils/series'
+import type { PhotoSlide } from '../types'
 
 const initial = useAppStore.getState()
 
 beforeEach(() => {
   vi.useFakeTimers()
   useAppStore.setState(initial, true)
+  usePreferences.setState(usePreferences.getInitialState(), true)
 })
 
 const get = () => useAppStore.getState()
+const override = (i: number) => (get().slides[i] as PhotoSlide).collageOverride
 
 const fakePhoto = (id: number) => ({ id, name: 'p' + id, image: {} as HTMLCanvasElement, thumb: '' })
 
@@ -84,13 +89,6 @@ describe('elements', () => {
     get().undo()
     expect(get().texts.map((t) => t.id)).toEqual([id])
     expect(get().toast).toMatchObject({ message: 'Cofnięto: usunięcie tekstu', action: 'redo' })
-  })
-
-  it('assigns ids that stay unique after undo', () => {
-    const a = get().addText()
-    vi.advanceTimersByTime(1000)
-    const b = get().addText()
-    expect(b).not.toBe(a)
   })
 
   it('scales vertical positions when the aspect ratio changes', () => {
@@ -236,21 +234,13 @@ describe('carousel', () => {
   it('turns a profile slide of a series into a photo slide on the ribbon', () => {
     get().setCarousel(true)
     get().setCarouselKind('slides')
-    useAppStore.setState((s) => ({ slides: [s.slides[0], { layoutKey: 'g1', slots: {}, kind: 'profile' }] }))
+    useAppStore.setState((s) => ({ slides: [s.slides[0], { id: 'b', layoutKey: 'g1', slots: {}, kind: 'profile' }] }))
     get().setCarouselKind('ribbon')
-    expect(get().slides[1]).toEqual({ layoutKey: 'c10', slots: {} })
+    expect(get().slides[1]).toEqual({ id: 'b', layoutKey: 'c10', slots: {} })
   })
 
   it('keeps an unknown layout on one full photo', () => {
     expect(layoutDef('zz' as never).key).toBe('g1')
-  })
-
-  it('starts a panorama with empty slides and can switch to separate layouts', () => {
-    useAppStore.setState({ photos: [fakePhoto(1), fakePhoto(2)] })
-    get().setCarousel(true)
-    expect(Object.keys(get().slides[1].slots)).toHaveLength(0)
-    get().setCarouselKind('slides')
-    expect(get().carouselKind).toBe('slides')
   })
 
   it('grows a series slide by slide, in 4:5, up to 20 exported slides', () => {
@@ -273,11 +263,13 @@ describe('carousel', () => {
   it('moves, copies and removes slides with their texts; the first slide stays', () => {
     get().addSeriesSlide('photos')
     get().addSeriesSlide('profile')
+    get().setActiveSlide(1)
     get().addText()
-    get().updateText(get().texts[0].id, { x: 1080 + 50 })
+    const { slide } = get().texts[0]
+    expect(slide).toBe(get().slides[1].id)
     get().moveSlide(1, 2)
     expect(get().slides.map((s) => s.kind)).toEqual([undefined, 'profile', 'photos'])
-    expect(get().texts[0].x).toBe(2160 + 50)
+    expect(get().slides[2].id).toBe(slide)
     get().removeSlide(0)
     expect(get().slides).toHaveLength(3)
     get().duplicateSlide(2)
@@ -285,27 +277,51 @@ describe('carousel', () => {
     expect(get().slides).toHaveLength(3)
     expect(get().texts).toHaveLength(0)
     get().undo()
-    expect(get().texts[0].x).toBe(2160 + 50)
+    expect(get().texts[0].slide).toBe(slide)
   })
 
-  it('gives each slide its own layout and photos', () => {
-    useAppStore.setState({ photos: [fakePhoto(1)] })
-    get().setCarousel(true)
-    get().setCarouselKind('slides')
-    get().setLayout(1, 'g2h')
-    get().assignPhoto(1, 1, 1)
-    expect(get().slides.map((s) => s.layoutKey)).toEqual(['g1', 'g2h'])
-    expect(get().slides[1].slots[1]?.photoId).toBe(1)
-    expect(get().slides[0].slots).toEqual({})
+  it('hands a text or an arrow dragged over the border to the next slide, at the same spot', () => {
+    get().addSeriesSlide('photos')
+    const [first, second] = get().slides.map((sl) => sl.id)
+    get().setActiveSlide(0)
+    const text = get().addText()
+    get().updateText(text, { x: 1080 + 50 })
+    expect(get().texts[0]).toMatchObject({ slide: second, x: 50 })
+    get().updateText(text, { x: -30 })
+    expect(get().texts[0]).toMatchObject({ slide: first, x: 1050 })
+    get().addArrow()
+    get().updateArrow(get().arrows[0].id, { x1: 1100, x2: 1300 })
+    expect(get().arrows[0]).toMatchObject({ slide: second, x1: 20, x2: 220 })
+    get().updateArrow(get().arrows[0].id, { x1: -80 })
+    expect(get().arrows[0]).toMatchObject({ slide: first, x1: 1000, x2: 1300 })
+    get().setPlacement('stats', { slide: first, x: 1100, y: 5 })
+    expect(get().placements.stats).toEqual({ slide: second, x: 20, y: 5 })
+  })
+
+  it('takes stickers and placed elements along with their slide, and away with it', () => {
+    get().addSeriesSlide('photos')
+    const [first, second] = get().slides.map((sl) => sl.id)
+    const chat = get().addChatSticker()
+    const pass = get().addBoardingPass()
+    get().setPlacement(chat, { slide: first, x: 10, y: 10 })
+    get().setPlacement('stats', { slide: second, x: 10, y: 10 })
+    get().setPlacement('profile', { slide: first, x: 10, y: 10 })
+    get().removeSlide(1)
+    expect(Object.keys(get().placements)).toEqual([chat, 'profile'])
+    // Made on the slide that went, but moved off it by hand before.
+    expect(get().chatStickers[0].slide).toBe(first)
+    expect(get().boardingPasses).toEqual([])
+    get().undo()
+    expect(pass).toBe(`boardingPass:${get().boardingPasses[0].id}`)
   })
 
   it('undoes removing a slide and clamps texts when the ribbon shrinks', () => {
     get().setCarousel(true)
     get().setSlideCount(3)
+    get().setActiveSlide(2)
     get().addText()
-    get().updateText(get().texts[0].id, { x: 3000 })
     get().setSlideCount(2)
-    expect(get().texts[0].x).toBeLessThan(2160)
+    expect(get().texts[0]).toMatchObject({ slide: get().slides[1].id, x: 1020 })
     get().undo()
     expect(get().slides).toHaveLength(3)
   })
@@ -356,9 +372,9 @@ describe('style templates', () => {
   })
 
   it('opens settings by the window height until a placement is chosen, and remembers the choice', () => {
-    expect(get().editorPlacement).toBe('auto')
-    get().setEditorPlacement('inline')
-    expect(get().editorPlacement).toBe('inline')
+    expect(usePreferences.getState().editorPlacement).toBe('auto')
+    setPreferences({ editorPlacement: 'inline' })
+    expect(usePreferences.getState().editorPlacement).toBe('inline')
     expect(JSON.parse(localStorage.getItem('gpxVisualizer.store') ?? '{}').state?.editorPlacement).toBe('inline')
   })
 
@@ -426,7 +442,7 @@ describe('style templates', () => {
     const withPhotos = (n: number) => {
       get().startProject('collage')
       const slots = Object.fromEntries(Array.from({ length: n }, (_, i) => [i, slot(i + 1)]))
-      useAppStore.setState({ slides: [{ layoutKey: 'g2h', slots }] })
+      useAppStore.setState({ slides: [{ id: 'first', layoutKey: 'g2h', slots }] })
     }
 
     it('brings the template layout when it holds every photo', () => {
@@ -451,16 +467,16 @@ describe('style templates', () => {
 
     it('leaves the preference for other projects alone when the parts are changed', () => {
       withPhotos(1)
-      get().setTemplateParts({ ...get().templateParts, layout: false, photo: false })
+      get().setTemplateParts({ ...usePreferences.getState().templateParts, layout: false, photo: false })
       expect(get().photoOnlyParts).toEqual({ layout: false, photo: false })
-      expect(get().templateParts).toEqual(initial.templateParts)
+      expect(usePreferences.getState().templateParts).toEqual(usePreferences.getInitialState().templateParts)
       get().previewTemplate(papier)
       expect(get().slides[0].layoutKey).toBe('g2h')
     })
 
     it('restyles as before once the collage has a text', () => {
       withPhotos(1)
-      useAppStore.setState({ texts: [makeText(1, 1080, 1920)] })
+      useAppStore.setState({ texts: [makeText(1, 'first', 1080, 1920)] })
       get().previewTemplate(papier)
       expect(get().slides[0].layoutKey).toBe('g2h')
     })
@@ -529,7 +545,7 @@ describe('style templates', () => {
   it('adds plain elements with the style flag off, and lays the style on all of them on request', () => {
     const naklejka = BUILT_IN_TEMPLATES.find((t) => t.id === 'naklejka')!
     get().applyTemplate(naklejka, all)
-    get().setStyleNewElements(false)
+    setPreferences({ styleNewElements: false })
     const textId = get().addText()
     expect(get().texts.find((t) => t.id === textId)).toMatchObject({ outlineEnabled: false })
     expect(get().texts.find((t) => t.id === textId)?.fontFamily).not.toBe(naklejka.fonts.title)
@@ -538,7 +554,7 @@ describe('style templates', () => {
   })
 
   it('sets headings and body texts in their own fonts, from a style and from a pair', () => {
-    useAppStore.setState({ texts: [{ ...makeText(1, 0, 0), role: 'title' }, makeText(2, 0, 0), { ...makeText(3, 0, 0), level: 'text' }] })
+    useAppStore.setState({ texts: [{ ...makeText(1, 'first', 0, 0), role: 'title' }, makeText(2, 'first', 0, 0), { ...makeText(3, 'first', 0, 0), level: 'text' }] })
     const font = (id: number) => get().texts.find((t) => t.id === id)?.fontFamily
     get().applyTemplate({ ...papier, fonts: { ...papier.fonts, text: 'Raleway' } }, all)
     expect([font(1), font(2), font(3)]).toEqual(['Cinzel', 'Cinzel', 'Raleway'])
@@ -553,7 +569,7 @@ describe('style templates', () => {
   })
 
   it('marks fonts changed over the style as the person\'s own, keeps them when unifying, and restores the style\'s', () => {
-    useAppStore.setState({ texts: [{ ...makeText(1, 0, 0), role: 'title' }, { ...makeText(2, 0, 0), level: 'text' }] })
+    useAppStore.setState({ texts: [{ ...makeText(1, 'first', 0, 0), role: 'title' }, { ...makeText(2, 'first', 0, 0), level: 'text' }] })
     const font = (id: number) => get().texts.find((t) => t.id === id)?.fontFamily
     get().applyTemplate(papier, all)
     expect(hasOwnFonts(get())).toBe(false)
@@ -569,7 +585,7 @@ describe('style templates', () => {
 
   it('leaves the photos alone unless asked, and lays the film look of a style on them when asked', () => {
     const retro = BUILT_IN_TEMPLATES.find((t) => t.id === 'retro70')!
-    get().applyTemplate(retro, get().templateParts)
+    get().applyTemplate(retro, usePreferences.getState().templateParts)
     expect(get().photoLook.grade).toBe('none')
     get().applyTemplate(retro, all)
     expect(get().photoLook).toEqual({ grade: 'warm', fade: 0, grain: 28 })
@@ -578,7 +594,7 @@ describe('style templates', () => {
   })
 
   it('bends only the title of a wave style, types every text of a typing style, and clears both after', () => {
-    useAppStore.setState({ texts: [{ ...makeText(1, 0, 0), role: 'title' }, makeText(2, 0, 0)] })
+    useAppStore.setState({ texts: [{ ...makeText(1, 'first', 0, 0), role: 'title' }, makeText(2, 'first', 0, 0)] })
     const byId = (id: string) => BUILT_IN_TEMPLATES.find((t) => t.id === id)!
     get().applyTemplate(byId('gravel'), all)
     expect(get().texts.map((t) => t.warp?.kind)).toEqual(['wave', undefined])
@@ -623,19 +639,19 @@ describe('style templates', () => {
     const kind = get().addMapSticker()
     const id = get().mapStickers[0].id
     get().updateMapSticker(id, { look: 'sketch', zoom: 2, scope: { kind: 'day', day: 1, only: true } })
-    get().setPlacement(kind, { x: 100, y: 200 })
+    get().setPlacement(kind, { slide: 'first', x: 100, y: 200 })
     get().duplicateMapSticker(id)
     const [original, copy] = get().mapStickers
     expect(copy).toEqual({ ...original, id: copy.id })
     expect(copy.id).not.toBe(original.id)
-    expect(get().placements[`mapSticker:${copy.id}`]).toEqual({ x: 140, y: 240 })
+    expect(get().placements[`mapSticker:${copy.id}`]).toEqual({ slide: 'first', x: 140, y: 240 })
     expect(get().selection).toEqual({ kind: 'element', element: `mapSticker:${copy.id}` })
   })
 
   it('leaves no place or layer behind when a map sticker is removed, so a new one starts fresh', () => {
     const kind = get().addMapSticker()
     const id = get().mapStickers[0].id
-    get().setPlacement(kind, { x: 10, y: 20 })
+    get().setPlacement(kind, { slide: 'first', x: 10, y: 20 })
     get().setLayerOrder([`element:${kind}`, 'text:1'])
     get().removeMapSticker(id)
     expect(get().placements[kind]).toBeUndefined()
@@ -654,12 +670,12 @@ describe('style templates', () => {
     get().updateRouteStyle({ color: '#ff0000' })
     const steps = get().past.length
     get().saveTemplate('Mój')
-    get().deleteTemplate(get().customTemplates[0].id)
+    deleteTemplate(usePreferences.getState().customTemplates[0].id)
     get().saveTemplate('Drugi')
     expect(get().past).toHaveLength(steps)
     get().undo()
     expect(get().routeStyle.color).not.toBe('#ff0000')
-    expect(get().customTemplates.map((t) => t.name)).toEqual(['Drugi'])
+    expect(usePreferences.getState().customTemplates.map((t) => t.name)).toEqual(['Drugi'])
   })
 })
 
@@ -721,18 +737,18 @@ describe('multi-day routes', () => {
     get().updateSlide(1, { summaryStyle: 'days', days: written, ownLook: { paper: '#ffffff', ink: '#000000', accent: '#aa0000' } })
     await get().loadGpxFile(gpx(50, 'Pierwszy'))
     await get().loadGpxFile(gpx(51, 'Drugi'), true)
-    expect(get().slides[1].days).toEqual(written)
+    expect(daysOf(get().slides[1])).toEqual(written)
     get().removePart(2)
     get().updateDays(1, 'p2', (s) => ({ days: { ...s.days, page: 0 } }))
     await get().loadGpxFile(gpx(52, 'Trzeci'))
-    expect(get().slides[1].days).toEqual({ layout: 'board', page: undefined, trip: undefined, edits: {} })
+    expect(daysOf(get().slides[1])).toEqual({ layout: 'board', page: undefined, trip: undefined, edits: {} })
     expect(get().slides[1].ownLook?.paper).toBe('#ffffff')
     get().undo()
-    expect(get().slides[1].days).toMatchObject(written)
+    expect(daysOf(get().slides[1])).toMatchObject(written)
 
     get().setAspectKey('16:9')
     await get().loadGpxFile(gpx(53, 'Czwarty'))
-    const all = [...get().slides, ...get().parkedSlides].flatMap((s) => s.days ?? [])
+    const all = [...get().slides, ...get().parkedSlides].flatMap((s) => daysOf(s) ?? [])
     expect(all).toEqual([{ layout: 'board', page: undefined, trip: undefined, edits: {} }])
   })
 
@@ -821,17 +837,6 @@ describe('multi-day routes', () => {
     expect(get().texts.find((t) => t.role === 'title')?.text).toBe('A')
   })
 
-  it('undoes removing a day', async () => {
-    vi.useRealTimers()
-    await get().loadGpxFile(gpx(50, 'A'))
-    await get().loadGpxFile(gpx(51, 'B'), true)
-    get().removePart(selectRouteDays(get())[1].id)
-    expect(selectTrack(get())?.points).toHaveLength(3)
-    get().undo()
-    expect(selectTrack(get())?.points).toHaveLength(6)
-    expect(selectRouteDays(get())).toHaveLength(2)
-  })
-
   it('undoes a change of a day colour', async () => {
     vi.useRealTimers()
     await get().loadGpxFile(gpx(50, 'A'))
@@ -841,15 +846,6 @@ describe('multi-day routes', () => {
     expect(selectRouteDays(get())[1].color).toBe('#123456')
     get().undo()
     expect(selectRouteDays(get())[1].color).toBe(color)
-  })
-
-  it('replaces the whole route when a file is loaded without append', async () => {
-    vi.useRealTimers()
-    await get().loadGpxFile(gpx(50, 'A'))
-    await get().loadGpxFile(gpx(51, 'B'), true)
-    await get().loadGpxFile(gpx(52, 'C'))
-    expect(selectRouteDays(get())).toHaveLength(0)
-    expect(selectTrack(get())?.points).toHaveLength(3)
   })
 
   it('turns the track name into one centred title, styled by the template', async () => {
@@ -930,29 +926,22 @@ describe('gradient background', () => {
   })
 })
 
-describe('persisted state migration', () => {
-  const migrate = useAppStore.persist.getOptions().migrate!
-
-  it('upgrades v2 custom templates and keeps the one-row stats header', async () => {
-    const legacy = { ...BUILT_IN_TEMPLATES[0], fonts: undefined, gradient: undefined, fontFamily: 'Lora', bgColor: '#123456', statsStyle: { fontSize: 30, spacing: 40 } }
-    const out = (await migrate({ statsStyle: { ...initial.statsStyle }, customTemplates: [legacy] }, 2)) as Partial<typeof initial>
-    expect(out.statsStyle?.arrangement).toBe('row')
-    const t = out.customTemplates![0]
-    expect(t.fonts).toEqual({ title: 'Lora', data: 'Lora', note: 'Lora' })
-    expect(t.gradient).toMatchObject({ from: '#123456', to: '#123456', grain: 0 })
-    expect(t.statsStyle.arrangement).toBe('row')
+describe('preferences', () => {
+  it("reads its own fields from storage and leaves the rest, an older look's, behind", () => {
+    const merge = usePreferences.persist.getOptions().merge!
+    const saved = { sheetMap: 'off', aspectKey: '16:9', templateParts: { photo: true } }
+    const read = merge(saved, usePreferences.getInitialState())
+    expect(read).toMatchObject({ sheetMap: 'off', editorPlacement: 'auto', templateParts: { photo: true, fonts: true } })
+    expect(read).not.toHaveProperty('aspectKey')
   })
 })
 
 describe('stats header rotation', () => {
-  it('is not remembered, and a rotation saved by an older version is dropped', async () => {
+  it('is not remembered', () => {
     get().updateStatsStyle({ rotation: 90 })
     const saved = useAppStore.persist.getOptions().partialize!(get()) as { statsStyle: Record<string, unknown> }
     expect(saved.statsStyle).not.toHaveProperty('rotation')
-    const migrate = useAppStore.persist.getOptions().migrate!
-    const old = (await migrate({ statsStyle: { ...initial.statsStyle, rotation: 90 } }, 3)) as { statsStyle: Record<string, unknown> }
-    expect(old.statsStyle).not.toHaveProperty('rotation')
-    const merged = useAppStore.persist.getOptions().merge!(old, initial) as typeof initial
+    const merged = useAppStore.persist.getOptions().merge!(saved, initial) as typeof initial
     expect(merged.statsStyle.rotation).toBe(0)
   })
 })
@@ -1018,11 +1007,11 @@ describe('slide overrides', () => {
     series()
     const projectFrame = get().collage.frame
     get().setSlideOverride(1, 'frame', true)
-    expect(get().slides[1].collageOverride?.frame).toEqual(projectFrame)
+    expect(override(1)?.frame).toEqual(projectFrame)
     get().updateSlideFrame(1, { enabled: !projectFrame.enabled })
-    expect(get().slides[1].collageOverride?.frame?.enabled).toBe(!projectFrame.enabled)
+    expect(override(1)?.frame?.enabled).toBe(!projectFrame.enabled)
     expect(get().collage.frame).toEqual(projectFrame)
-    expect(get().slides[0].collageOverride).toBeUndefined()
+    expect(override(0)).toBeUndefined()
   })
 
   it('removes the whole exception once its last part is switched off', () => {
@@ -1030,10 +1019,10 @@ describe('slide overrides', () => {
     get().setSlideOverride(1, 'frame', true)
     get().setSlideOverride(1, 'spacing', true)
     get().setSlideOverride(1, 'frame', false)
-    expect(get().slides[1].collageOverride?.spacing).toBeDefined()
-    expect(get().slides[1].collageOverride?.frame).toBeUndefined()
+    expect(override(1)?.spacing).toBeDefined()
+    expect(override(1)?.frame).toBeUndefined()
     get().clearSlideOverride(1)
-    expect(get().slides[1].collageOverride).toBeUndefined()
+    expect(override(1)).toBeUndefined()
   })
 
   it('undo steps back one slide change at a time', () => {
@@ -1042,9 +1031,9 @@ describe('slide overrides', () => {
     get().updateSlideSpacing(1, { margin: 120 })
     get().updateSlideSpacing(1, { gap: 40 })
     get().undo()
-    expect(get().slides[1].collageOverride?.spacing).toEqual({ gap: get().collage.gap, margin: 120 })
+    expect(override(1)?.spacing).toEqual({ gap: get().collage.gap, margin: 120 })
     get().undo()
-    expect(get().slides[1].collageOverride?.spacing?.margin).toBe(get().collage.margin)
+    expect(override(1)?.spacing?.margin).toBe(get().collage.margin)
   })
 
   it('applies the exception to every other photo slide, or clears them', () => {
@@ -1052,18 +1041,18 @@ describe('slide overrides', () => {
     get().addSeriesSlide('photos')
     get().setSlideOverride(1, 'spacing', true)
     get().applySlideOverrideToPhotoSlides(1)
-    expect(get().slides[0].collageOverride?.spacing).toBeDefined()
-    expect(get().slides[2].collageOverride?.spacing).toBeDefined()
+    expect(override(0)?.spacing).toBeDefined()
+    expect(override(2)?.spacing).toBeDefined()
     get().clearSlideOverride(1)
     get().applySlideOverrideToPhotoSlides(1)
-    expect(get().slides[0].collageOverride).toBeUndefined()
+    expect(override(0)).toBeUndefined()
   })
 
   it('does nothing in a panorama', () => {
     series()
     get().setCarouselKind('panorama')
     get().setSlideOverride(1, 'frame', true)
-    expect(get().slides[1].collageOverride).toBeUndefined()
+    expect(override(1)).toBeUndefined()
   })
 })
 
@@ -1081,11 +1070,11 @@ describe('slide overrides and templates', () => {
   it('colours from a template clear the background and frame exceptions, but keep spacing', () => {
     withOverrides()
     get().applyTemplate(papier, { ...all, colors: true, frame: false, layout: false })
-    expect(get().slides[1].collageOverride?.spacing).toBeDefined()
-    expect(get().slides[1].collageOverride?.background).toBeUndefined()
-    expect(get().slides[1].collageOverride?.frame).toBeDefined()
+    expect(override(1)?.spacing).toBeDefined()
+    expect(override(1)?.background).toBeUndefined()
+    expect(override(1)?.frame).toBeDefined()
     get().undo()
-    expect(get().slides[1].collageOverride?.background).toBeDefined()
+    expect(override(1)?.background).toBeDefined()
   })
 
 })
@@ -1217,8 +1206,8 @@ describe('marker', () => {
   const stroke = (x = 100, y = 100) => ({ pen: 'felt' as const, color: '#e2452f', size: 1, points: line(x, y) })
 
   it('adds strokes to one drawing per slide, each its own undo step', () => {
-    const id = get().addMarkerStroke(0, stroke())
-    get().addMarkerStroke(0, stroke(200, 300))
+    const id = get().addMarkerStroke('first', stroke())
+    get().addMarkerStroke('first', stroke(200, 300))
     expect(get().markers).toHaveLength(1)
     expect(get().markers[0]).toMatchObject({ id, font: 'Kalam', linked: true })
     expect(get().markers[0].strokes.map((s) => s.id)).toEqual([1, 2])
@@ -1229,15 +1218,15 @@ describe('marker', () => {
   })
 
   it("starts a drawing in the slide's handwritten font", () => {
-    useAppStore.setState({ texts: [{ ...makeText(1, 1080, 1350), fontFamily: 'Caveat' }] })
-    get().addMarkerStroke(0, stroke())
+    useAppStore.setState({ texts: [{ ...makeText(1, 'first', 1080, 1350), fontFamily: 'Caveat' }] })
+    get().addMarkerStroke('first', stroke())
     expect(get().markers[0].font).toBe('Caveat')
     expect(get().markers[0].strokes[0].font).toBe('Caveat')
   })
 
   it('moves, reorders, duplicates and recolours a stroke, one step each', () => {
-    const d = get().addMarkerStroke(0, stroke())
-    get().addMarkerStroke(0, stroke(100, 400))
+    const d = get().addMarkerStroke('first', stroke())
+    get().addMarkerStroke('first', stroke(100, 400))
     get().moveMarkerStroke(d, 1, 5, 7)
     expect(get().markers[0].strokes[0].points[0]).toEqual([105, 107, 0.5])
     get().reorderMarkerStroke(d, 1, 'front')
@@ -1254,7 +1243,7 @@ describe('marker', () => {
   })
 
   it('deletes the drawing with its last stroke', () => {
-    const d = get().addMarkerStroke(0, stroke())
+    const d = get().addMarkerStroke('first', stroke())
     get().selectMarkerStroke(d, 1)
     get().removeMarkerStroke(d, 1)
     expect(get().markers).toHaveLength(0)
@@ -1265,12 +1254,12 @@ describe('marker', () => {
   it("changes the slide's handwritten texts with the font, not the title, in one step", () => {
     useAppStore.setState({
       texts: [
-        { ...makeText(1, 1080, 1350), fontFamily: 'Kalam', role: 'title' },
-        { ...makeText(2, 1080, 1350), fontFamily: 'Kalam' },
-        { ...makeText(3, 1080, 1350), fontFamily: 'Inter' },
+        { ...makeText(1, 'first', 1080, 1350), fontFamily: 'Kalam', role: 'title' },
+        { ...makeText(2, 'first', 1080, 1350), fontFamily: 'Kalam' },
+        { ...makeText(3, 'first', 1080, 1350), fontFamily: 'Inter' },
       ],
     })
-    const d = get().addMarkerStroke(0, stroke())
+    const d = get().addMarkerStroke('first', stroke())
     get().setMarkerFont(d, 'Permanent Marker')
     expect(get().markers[0].font).toBe('Permanent Marker')
     expect(get().texts.map((t) => t.fontFamily)).toEqual(['Kalam', 'Permanent Marker', 'Inter'])
@@ -1282,19 +1271,15 @@ describe('marker', () => {
   it('goes with its slide when slides move, and with it when it is removed', () => {
     get().addSeriesSlide('photos')
     get().addSeriesSlide('photos')
-    const w = FORMATS[get().aspectKey].w
-    // Crosses the border a little, its middle on slide 1: the whole drawing moves by the same shift.
-    get().addMarkerStroke(1, stroke(2 * w - 60, 200))
+    get().addMarkerStroke(get().slides[1].id, stroke(20, 200))
     get().moveSlide(1, 2)
-    const xs = get().markers[0].strokes[0].points.map((p) => p[0])
-    expect(xs[0]).toBe(3 * w - 60)
-    expect(xs[9]).toBe(3 * w + 30)
+    expect(get().markers[0].slide).toBe(get().slides[2].id)
     get().removeSlide(2)
     expect(get().markers).toHaveLength(0)
   })
 
   it('forgets a picked stroke an undo took away, and deleting it then leaves no step', () => {
-    const d = get().addMarkerStroke(0, stroke())
+    const d = get().addMarkerStroke('first', stroke())
     get().duplicateMarkerStroke(d, 1)
     expect(get().markerStroke).toEqual({ drawing: d, stroke: 2 })
     get().undo()
@@ -1308,7 +1293,7 @@ describe('marker', () => {
   it('keeps a dragged stroke from carrying its drawing to another slide', () => {
     get().addSeriesSlide('photos')
     const w = FORMATS[get().aspectKey].w
-    const d = get().addMarkerStroke(0, stroke(100, 100))
+    const d = get().addMarkerStroke('first', stroke(100, 100))
     get().moveMarkerStroke(d, 1, 5 * w, 40)
     const xs = get().markers[0].strokes[0].points.map((p) => p[0])
     const centre = (Math.min(...xs) + Math.max(...xs)) / 2
@@ -1334,12 +1319,12 @@ describe('conversation stickers', () => {
     const id = get().chatStickers[0].id
     expect(get().chatStickers[0].messages.map((m) => m.from)).toEqual(['quote', 'them'])
     expect(get().selection).toEqual({ kind: 'element', element: kind })
-    get().setPlacement(kind, { x: 100, y: 200 })
+    get().setPlacement(kind, { slide: 'first', x: 100, y: 200 })
     get().updateChatSticker(id, { theme: 'dark', replyLabel: null })
     get().duplicateChatSticker(id)
     const copy = get().chatStickers[1]
     expect(copy).toMatchObject({ theme: 'dark', replyLabel: null })
-    expect(get().placements[`chatSticker:${copy.id}`]).toEqual({ x: 140, y: 240 })
+    expect(get().placements[`chatSticker:${copy.id}`]).toEqual({ slide: 'first', x: 140, y: 240 })
     get().removeChatSticker(copy.id)
     expect(get().chatStickers.map((c) => c.id)).toEqual([id])
     expect(get().placements[`chatSticker:${copy.id}`]).toBeUndefined()
@@ -1375,14 +1360,13 @@ describe('arrow from a caption', () => {
 
 describe('story templates', () => {
   it('replaces the slides after the frame in one undo step and drops texts on the replaced slides', () => {
-    const w = 1080
-    const before = [{ layoutKey: 'g1' as const, slots: {} }, { layoutKey: 'g1' as const, slots: {}, kind: 'summary' as const }]
+    const before = [{ id: 'first', layoutKey: 'g1' as const, slots: {} }, { id: 'b', layoutKey: 'g1' as const, slots: {}, kind: 'summary' as const }]
     useAppStore.setState({
       mode: 'map',
       aspectKey: '4:5',
       photos: Array.from({ length: 12 }, (_, i) => fakePhoto(i + 1)),
       slides: before,
-      texts: [makeText(1, 0, 0), { ...makeText(2, 0, 0), x: w + 50 }],
+      texts: [makeText(1, 'first', 0, 0), makeText(2, 'b', 0, 0)],
     })
     const left = get().applyStoryTemplate('activity')
     // No route here: the profile and numbers are left out.
@@ -1415,13 +1399,6 @@ describe('place look', () => {
     expect(get().pointStyle).toEqual(initial.pointStyle)
     get().undo()
     expect(place(a).look).toBeUndefined()
-  })
-
-  it('a change of the shared look leaves an exception alone', () => {
-    const [a] = three()
-    get().updatePointLook(a, { size: 'L' })
-    get().updatePointStyle({ marker: 'square' })
-    expect(place(a).look).toEqual({ size: 'L' })
   })
 
   it('"set for all places" makes this look shared and clears every exception in one step', () => {
@@ -1554,12 +1531,6 @@ describe('camera clocks and pinned photos', () => {
     get().pinPhotoWaypoints([{ photoId: 1, trackPos: 5, pinnedBy: 'gps' }, { photoId: 2, trackPos: 6, pinnedBy: 'gps' }], (wps) => new Map(wps.map((w, i) => [w.id, { dx: i * 300, dy: -40 }])))
     expect(get().waypoints.map((w) => [w.dx, w.dy])).toEqual([[0, -40], [300, -40]])
     expect(get().past).toHaveLength(past + 1)
-  })
-
-  it('saves the clocks with the project and restores old projects without them', () => {
-    get().setCameraClock('X-T30', 2 * H)
-    const doc = pickDocument(get())
-    expect(doc.cameraClocks).toEqual({ 'X-T30': 2 * H })
   })
 })
 

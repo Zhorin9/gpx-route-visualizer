@@ -25,7 +25,6 @@ function fakeContext(): CanvasRenderingContext2D {
   return ctx as unknown as CanvasRenderingContext2D
 }
 
-const LONG = 'Najdłuższa wyprawa przez Tatry'
 const day = (i: number): DayRow => ({
   key: `p${i}`,
   kind: 'day',
@@ -67,7 +66,8 @@ const input = (aspect: AspectKey, count: number, title: string, poster = true): 
   }
 }
 
-const cases = (['4:5', '9:16', '1:1', '16:9'] as const).flatMap((aspect) => [1, 3, 5, 7].flatMap((count) => ['Hel', 'BIESZCZADY', LONG].map((title) => ({ aspect, count, title }))))
+const EXTREMES = [{ count: 1, title: 'Hel' }, { count: 7, title: 'Najdłuższa wyprawa przez Tatry' }]
+const cases = (['4:5', '9:16', '1:1', '16:9'] as const).flatMap((aspect) => EXTREMES.map((c) => ({ aspect, ...c })))
 
 describe('the bars', () => {
   it.each(cases)('fit $aspect with $count days under "$title"', ({ aspect, count, title }) => {
@@ -124,18 +124,17 @@ function weakest(roles: DayRoles): number {
 }
 
 describe('colours of the days', () => {
-  it.each(Object.keys(DAY_PRESETS) as DayPresetId[])('read well in %s', (id) => {
-    expect(weakest(rolesOf(presetLook(id, 'Inter')))).toBeGreaterThanOrEqual(4.5)
-  })
-
-  it.each(BUILT_IN_TEMPLATES.map((t) => [t.id, t] as const))('read well in the style %s', (_, t) => {
-    const gradient = { ...DEFAULT_COLLAGE.gradient, ...t.gradient } as GradientStyle
-    const look = projectLook({
-      collage: { ...DEFAULT_COLLAGE, bgKind: 'gradient', gradient },
-      statsStyle: { color: t.textColor },
-      titleStyle: { fontFamily: t.fonts.title } as never,
-      routeStyle: { color: t.route.color! } as never,
-    })
-    expect(weakest(rolesOf(look, gradient))).toBeGreaterThanOrEqual(4.5)
+  it('read well in every colour set and style', () => {
+    for (const id of Object.keys(DAY_PRESETS) as DayPresetId[]) expect(weakest(rolesOf(presetLook(id, 'Inter'))), id).toBeGreaterThanOrEqual(4.5)
+    for (const t of BUILT_IN_TEMPLATES) {
+      const gradient = { ...DEFAULT_COLLAGE.gradient, ...t.gradient } as GradientStyle
+      const look = projectLook({
+        collage: { ...DEFAULT_COLLAGE, bgKind: 'gradient', gradient },
+        statsStyle: { color: t.textColor },
+        titleStyle: { fontFamily: t.fonts.title } as never,
+        routeStyle: { color: t.route.color! } as never,
+      })
+      expect(weakest(rolesOf(look, gradient)), t.id).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectClimbs } from './climbs'
+import { detectClimbs } from '../../../utils/climbs'
 import { sampleByDistance } from './profile'
 
 // One point every 100 m.

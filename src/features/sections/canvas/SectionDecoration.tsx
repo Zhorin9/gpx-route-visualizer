@@ -6,7 +6,7 @@ import { steadyStyle } from '../../../core/route/view'
 import { useAppStore } from '../../../store/useAppStore'
 import { UI_ONLY } from '../../../utils/exportImage'
 import { useSectionData, useSectionsUi } from '../data'
-import { clipToRange, gradeColor, type TrackSection } from '../model'
+import { clipToRange, gradeColor, type TrackSection } from '../../../core/model/sections'
 import { colourRuns, drawnSlices } from './geometry'
 
 const ROUND = { lineCap: 'round', lineJoin: 'round', listening: false, perfectDrawEnabled: false } as const

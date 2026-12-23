@@ -4,7 +4,7 @@ import { drawPattern } from '../../utils/backgroundPattern'
 import { drawText, wrapText } from '../../utils/canvasText'
 import { PAPER, gradientLine } from '../../utils/color'
 import { backgroundPhoto } from '../../utils/series'
-import type { DaysPoster, GradientStyle, Photo, Slide, SlideLook } from '../../types'
+import type { DaysPoster, GradientStyle, Photo, Slide, SlideLook, SummarySlide } from '../../types'
 import { drawBars, type BarsInput } from './bars'
 import { boardColors, drawBoard } from './board'
 import { drawBook } from './book'
@@ -32,7 +32,7 @@ export interface DaysScene {
   mountains: { safeZone: BarsInput['safe'] }
 }
 
-type DaysSlide = Pick<Slide, 'days' | 'background' | 'ownLook'>
+type DaysSlide = Pick<SummarySlide, 'days' | 'background' | 'ownLook'>
 
 // The colours follow the slide's background: the style's ground, a colour of its own, or a darkened photo under it all.
 export function slideRoles(slide: DaysSlide, scene: Pick<DaysScene, 'look' | 'gradient' | 'photos' | 'slides'>): DayRoles {

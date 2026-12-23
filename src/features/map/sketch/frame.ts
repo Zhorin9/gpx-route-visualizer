@@ -6,7 +6,7 @@ import type { AppState } from '../../../store/types'
 import type { GpxPoint, RouteTransform } from '../../../types'
 import { sketchPalette, type SketchFrame } from './draw'
 import type { SketchLayers } from './tiles'
-import type { Pt } from './pen'
+import type { Pt } from '../../../utils/pen'
 import { sketchShape } from './shape'
 
 const routeIn = memoOne((points: GpxPoint[], fit: MercatorFit): Pt[] => {

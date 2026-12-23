@@ -4,7 +4,7 @@ import { useAppStore } from '../../store/useAppStore'
 import ArrowDrawing from './ArrowDrawing'
 import ArrowFields from './ArrowFields'
 import { IconArrow } from './icon'
-import { ARROW_KIND, arrowIdOf, arrowKind } from './model'
+import { ARROW_KIND, arrowIdOf, arrowKind } from '../../core/model/arrow'
 
 function useArrowKinds() {
   return useAppStore(useShallow((s) => s.arrows.map((a) => arrowKind(a.id))))

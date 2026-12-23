@@ -8,11 +8,11 @@ import { posAtDistance } from '../../utils/geometry'
 import { groundGain } from '../../utils/gpx'
 import { memoOne } from '../../utils/memo'
 import { useActiveDataColor, type ActiveDataColor } from '../data-color/useDataColoring'
-import { detectClimbs, type Climb } from './model/climbs'
+import { detectClimbs, type Climb } from '../../utils/climbs'
 import { sampleAt, sampleByDistance, smoothSamples, type ProfileSamples } from './model/profile'
 import { dayBreaks, flatSpans, selectRouteDays, selectRouteParts, selectTrack } from '../../store/derived'
 import type { GpxTrack, RoutePart, RouteRange } from '../../types'
-import type { ProfileColorMode } from './types'
+import type { ProfileColorMode } from '../../core/model/profile'
 
 export interface ProfileData {
   track: GpxTrack

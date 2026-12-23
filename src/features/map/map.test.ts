@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { applyTransform, pointAt } from '../../utils/geometry'
 import { fitMercator, mercatorX, mercatorY, projectWithFit } from '../../utils/gpx'
 import { mapCamera, type MapCamera } from './model/placement'
-import { DEFAULT_BORDERS } from '../borders/types'
-import { buildStyle, creditFor, paletteFrom, withBorderScale, type StyleJson } from './model/styles'
+import { DEFAULT_BORDERS } from '../../core/model/borders'
+import { buildStyle, creditFor, withBorderScale, type StyleJson } from './model/styles'
+import { paletteFrom } from '../../core/model/mapColors'
 import type { GpxPoint, RouteTransform } from '../../types'
 
 const at = (lat: number, lon: number): GpxPoint => ({ lat, lon, ele: 0, time: null })
@@ -45,7 +46,7 @@ describe('map under the route', () => {
     }
   })
 
-  it('centres each tile of a wide ribbon on its own middle', () => {
+  it('centres a later slide of a carousel on its own middle', () => {
     const t = transforms[1]
     const cam = mapCamera(fit, t, { x: 1620, y: 960 })
     const line = applyTransform(pointAt(flat, 1), t)
@@ -150,7 +151,7 @@ describe('map background in the document', () => {
 describe('map style key', () => {
   it('stays when only the names change, so the map is not set again', async () => {
     const { styleKey } = await import('./maplibre')
-    const { DEFAULT_MAP } = await import('./types')
+    const { DEFAULT_MAP } = await import('../../core/model/map')
     const on = { ...DEFAULT_MAP, borders: { ...DEFAULT_BORDERS, shown: true } }
     const key = styleKey(on)
     expect(styleKey({ ...on, borders: { ...on.borders, offsets: { x: [4, 4] as [number, number] }, nameLook: { ...DEFAULT_BORDERS.nameLook, size: 180 } } })).toBe(key)

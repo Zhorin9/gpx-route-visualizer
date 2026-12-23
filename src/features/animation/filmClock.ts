@@ -1,4 +1,4 @@
-import { routeHidden } from '../../store/selectors'
+import { routeHidden } from '../../store/sceneryData'
 import { dayBreaks, selectRouteDays, selectRouteParts, selectTrack, trackCumKm } from '../../store/derived'
 import type { AppState } from '../../store/types'
 import type { GpxTrack, Photo, RoutePart, RouteRange, Waypoint } from '../../types'

@@ -9,7 +9,7 @@ import { useDayBreaks, useRangeStats, useTrackDays } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { isDaysSlide, isMountainSlide, projectLook, seriesRoute } from '../utils/series'
 import { useSceneryAccent, useSceneryData } from '../features/scenery/useScenery'
-import type { SlideScene } from '../utils/drawSlide'
+import type { SlideScene } from '../components/drawSlide'
 import { BOARD_FONT } from '../features/days/board'
 import { STAMP_FONTS } from '../features/days/stamps'
 import { POSTER_FONT, smallFont } from '../features/days/type'
@@ -35,13 +35,13 @@ export default function useSlideScene(): Omit<SlideScene, 'look'> & { projectLoo
   const statsContent = useAppStore((s) => s.statsContent)
   const receiptHead = useReceiptHead()
   // The mono receipt font loads on first use; the bump redraws the slides when it is ready.
-  const monoReceipt = useAppStore((s) => s.slides.some((sl) => sl.summaryStyle === 'receipt' && sl.receiptFont !== 'project'))
+  const monoReceipt = useAppStore((s) => s.slides.some((sl) => sl.kind === 'summary' && sl.summaryStyle === 'receipt' && sl.receiptFont !== 'project'))
   useEffect(() => {
     if (monoReceipt) void ensureFontLoaded(RECEIPT_MONO).then(() => useAppStore.getState().bumpFontsVersion())
   }, [monoReceipt])
   // No text element may use the body-text font yet; the hero's and the mountains' captions do.
   const textFont = projectTextFont({ titleStyle, statsStyle })
-  const ownText = useAppStore((s) => s.slides.some((sl) => sl.summaryStyle === 'hero' || isDaysSlide(sl) || isMountainSlide(sl)))
+  const ownText = useAppStore((s) => s.slides.some((sl) => (sl.kind === 'summary' && sl.summaryStyle === 'hero') || isDaysSlide(sl) || isMountainSlide(sl)))
   useEffect(() => {
     if (ownText) void ensureFontLoaded(textFont).then(() => useAppStore.getState().bumpFontsVersion())
   }, [ownText, textFont])

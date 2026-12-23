@@ -1,7 +1,7 @@
 import { drawText, wrapText } from './canvasText'
 import { canvasFont } from './fonts'
 import { DEFAULT_FIGURES, FIGURE_LABELS, SUMMARY_FIGURES, figureParts, type FigureParts, type FigureSource } from './series'
-import type { HeroAlign, Slide, SummaryFigure } from '../types'
+import type { HeroAlign, SummaryFigure, SummarySlide } from '../types'
 import i18n from '../i18n'
 
 // The number takes this much of the width, and its digits at most this much of the free height.
@@ -124,7 +124,7 @@ export function heroLayout(input: HeroInput, fonts: HeroFonts, measure: Measure)
 
 // A figure from the route, or the number typed in; without a route it is the typed one.
 // A number typed in stays when a route comes later, unless a figure was picked.
-export function heroFigure(slide: Slide, hasRoute: boolean): SummaryFigure | 'custom' {
+export function heroFigure(slide: SummarySlide, hasRoute: boolean): SummaryFigure | 'custom' {
   if (slide.heroFigure) return slide.heroFigure
   if (slide.heroValue?.trim()) return 'custom'
   return hasRoute ? (slide.figures?.[0] ?? DEFAULT_FIGURES[0]) : 'custom'
@@ -132,13 +132,13 @@ export function heroFigure(slide: Slide, hasRoute: boolean): SummaryFigure | 'cu
 
 // What the panel offers: every figure with a route; without one the typed number, and the figure in use so
 // a slide whose route is gone still shows it and can be switched.
-export function heroChoices(slide: Slide, hasRoute: boolean): (SummaryFigure | 'custom')[] {
+export function heroChoices(slide: SummarySlide, hasRoute: boolean): (SummaryFigure | 'custom')[] {
   if (hasRoute) return [...SUMMARY_FIGURES, 'custom']
   const figure = heroFigure(slide, false)
   return figure === 'custom' ? ['custom'] : [figure, 'custom']
 }
 
-export function heroContent(slide: Slide, source: FigureSource): { label: string; parts: FigureParts } {
+export function heroContent(slide: SummarySlide, source: FigureSource): { label: string; parts: FigureParts } {
   const figure = heroFigure(slide, !!source.route)
   const own = slide.heroLabel?.trim()
   if (figure === 'custom') return { label: own ?? '', parts: { value: slide.heroValue?.trim() || '—', unit: slide.heroUnit?.trim() ?? '' } }
@@ -155,7 +155,7 @@ export interface HeroStyle {
   pad: number
 }
 
-export function drawHero(ctx: CanvasRenderingContext2D, slide: Slide, source: FigureSource, frame: { w: number; top: number; bottom: number }, style: HeroStyle) {
+export function drawHero(ctx: CanvasRenderingContext2D, slide: SummarySlide, source: FigureSource, frame: { w: number; top: number; bottom: number }, style: HeroStyle) {
   const { headFont, textFont, ink, unit: u, pad } = style
   const fonts: HeroFonts = {
     number: (s) => canvasFont(headFont, s, { bold: true }),

@@ -2,12 +2,12 @@ import { drawText, fitText, wrapText } from '../../utils/canvasText'
 import { INK, PAPER, toneOf } from '../../utils/color'
 import { canvasFont } from '../../utils/fonts'
 import { figureValue, type FigureSource } from '../../utils/series'
-import type { CollageStyle, Slide } from '../../types'
+import type { CollageStyle, ProfileSlide } from '../../types'
 import i18n from '../../i18n'
 import { drawScenery } from './draw'
-import type { SceneryData } from './model/bands'
-import { sceneryGround } from './model/colors'
-import { sceneryOf, type Scenery, type SceneryText } from './types'
+import type { SceneryData } from '../../core/model/sceneryBands'
+import { sceneryGround } from '../../core/model/sceneryColors'
+import { sceneryOf, type SceneryText } from '../../core/model/scenery'
 
 type Ctx = CanvasRenderingContext2D
 
@@ -21,7 +21,7 @@ export interface MountainScene {
   seed: number
 }
 
-export const slideSceneryText = (slide: Pick<Slide, 'sceneryText'>): SceneryText => slide.sceneryText ?? { shown: true }
+export const slideSceneryText = (slide: Pick<ProfileSlide, 'sceneryText'>): SceneryText => slide.sceneryText ?? { shown: true }
 
 // "43 km, 496 m w górę", or the distance alone when the route has no climbing to tell of.
 export function autoCaption(source: FigureSource): string {
@@ -31,18 +31,11 @@ export function autoCaption(source: FigureSource): string {
   return i18n.t('scenery.autoCaption', { distance, gain: figureValue('gain', source).replace(/^\+/, '') })
 }
 
-export function mountainWords(slide: Pick<Slide, 'sceneryText'>, name: string, source: FigureSource): { title: string; caption: string } | null {
+export function mountainWords(slide: Pick<ProfileSlide, 'sceneryText'>, name: string, source: FigureSource): { title: string; caption: string } | null {
   const { shown, title, caption } = slideSceneryText(slide)
   if (!shown) return null
   const words = { title: title?.trim() || name.trim(), caption: caption?.trim() || autoCaption(source) }
   return words.title || words.caption ? words : null
-}
-
-// The cover's other half: a slide of the same picture would only repeat it.
-export function newSlideScenery(collage: CollageStyle): Scenery {
-  const own = sceneryOf(collage)
-  if (collage.bgKind !== 'scenery') return own
-  return { ...own, style: own.style === 'cup' ? 'beasts' : 'cup' }
 }
 
 interface TextBox {
@@ -92,7 +85,7 @@ function drawWords(ctx: Ctx, words: { title: string; caption: string }, box: Tex
 const TITLE_ROOM = 0.27
 const BARE_ROOM = 0.05
 
-export function drawMountainSlide(ctx: Ctx, slide: Slide, scene: FigureSource & { w: number; h: number; textFont: string; look: { font: string }; mountains: MountainScene }) {
+export function drawMountainSlide(ctx: Ctx, slide: ProfileSlide, scene: FigureSource & { w: number; h: number; textFont: string; look: { font: string }; mountains: MountainScene }) {
   const { w, h, mountains } = scene
   const { data, gradient, accent, safeZone, seed } = mountains
   const look = { gradient, scenery: sceneryOf(slide) }

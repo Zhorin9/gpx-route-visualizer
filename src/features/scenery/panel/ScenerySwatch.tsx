@@ -1,6 +1,6 @@
 import { useAppStore } from '../../../store/useAppStore'
-import { beastColors, cupColors, planetColors, ramp, sceneryGround } from '../model/colors'
-import { sceneryOf } from '../types'
+import { beastColors, cupColors, planetColors, ramp, sceneryGround } from '../../../core/model/sceneryColors'
+import { sceneryOf } from '../../../core/model/scenery'
 import { useSceneryAccent, useSceneryColors } from '../useScenery'
 
 // The style in small, in the colours the picture would use now.

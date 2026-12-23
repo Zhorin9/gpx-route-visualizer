@@ -2,12 +2,11 @@ import { canvasElement } from '../../core/canvas/registry'
 import { INITIAL_DOCUMENT } from '../document'
 import { MODE_LABELS } from '../../utils/modeChange'
 import { hidesRouteTab } from '../../utils/panelTabs'
-import { showsDaysTab } from '../../features/days/tab'
-import { sceneryHidesRoute } from '../selectors'
+import { showsDaysTab } from '../../utils/series'
+import { sceneryHidesRoute } from '../sceneryData'
 import i18n from '../../i18n'
 import type { SliceContext, UiSlice } from '../types'
 import type { PanelTab, Selection } from '../../types'
-import { markerPenPref, setMarkerPenPref } from '../../features/session/prefs'
 
 let nextToastId = 1
 
@@ -56,41 +55,9 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
     followedTab: null,
     leftDaysTab: false,
     subTabs: {},
-    previewBackdrop: 'checkerboard',
-    sheetMap: 'dim',
-    editorPlacement: 'auto',
     selection: null,
-    markerMode: null,
-    pen: markerPenPref(),
-    markerStroke: null,
-    // Draws on the slide in view; the pen bar and the panel take over until Esc or Gotowe.
-    startMarker: (slide) => {
-      get().keepPreview()
-      set((s) => ({
-        markerMode: { slide: slide ?? Math.min(s.activeSlide, s.slides.length - 1) },
-        activeSlide: slide ?? s.activeSlide,
-        selection: null,
-        markerStroke: null,
-        addingWaypoint: false,
-        routeEditable: false,
-        activeTab: 'texts',
-      }))
-    },
-    endMarker: () => set({ markerMode: null }),
-    setMarkerModeFont: (font) => set((s) => (s.markerMode ? { markerMode: { ...s.markerMode, font } } : {})),
-    setPen: (patch) =>
-      set((s) => {
-        const pen = { ...s.pen, ...patch }
-        setMarkerPenPref(pen)
-        return { pen }
-      }),
-    selectMarkerStroke: (drawing, stroke) => {
-      get().select({ kind: 'element', element: `marker:${drawing}` })
-      set({ markerStroke: stroke == null ? null : { drawing, stroke } })
-    },
     addingWaypoint: false,
     routeEditable: false,
-    showSafeZones: true,
     wholeCarousel: false,
     previewLayoutKey: null,
     activeSlide: 0,
@@ -98,6 +65,7 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
     toast: null,
     fontsVersion: 0,
     exporting: false,
+    frameSlide: null,
     centerView: 'map',
 
     // A page with its own workspace (Mapa → Przystanki → the map) opens on it; the frame is one click away.
@@ -130,9 +98,6 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
       get().keepPreview()
       set((s) => ({ subTabs: { ...s.subTabs, [tab]: page }, centerView: 'map' }))
     },
-    setPreviewBackdrop: (value) => set({ previewBackdrop: value }),
-    setSheetMap: (mode) => set({ sheetMap: mode }),
-    setEditorPlacement: (editorPlacement) => set({ editorPlacement }),
     select: (selection) => {
       get().keepPreview()
       set((s) => {
@@ -156,13 +121,12 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
       set({ addingWaypoint: value, ...(value ? { selection: null, routeEditable: false } : {}) })
     },
     setRouteEditable: (value) => set({ routeEditable: value, ...(value ? { addingWaypoint: false } : {}) }),
-    setShowSafeZones: (value) => set({ showSafeZones: value }),
     setWholeCarousel: (value) => set({ wholeCarousel: value }),
     setPreviewLayout: (key) => set({ previewLayoutKey: key }),
     setActiveSlide: (index) => set({ activeSlide: index }),
     requestPhoto: (target) => set({ photoRequest: target }),
     showToast: (message, action, error) => set({ toast: { id: nextToastId++, message, action, error } }),
-    setExporting: (value) => set({ exporting: value }),
+    setExporting: (value) => set({ exporting: value, frameSlide: null }),
     dismissToast: () => set({ toast: null }),
     bumpFontsVersion: () => set((s) => ({ fontsVersion: s.fontsVersion + 1 })),
   }

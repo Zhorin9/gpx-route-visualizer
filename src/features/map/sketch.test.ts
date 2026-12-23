@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fitMercator, mercatorX, mercatorY } from '../../utils/gpx'
-import { jitter, wobble, type Pt } from './sketch/pen'
+import { jitter, wobble, type Pt } from '../../utils/pen'
 import { sketchShape } from './sketch/shape'
 import { readTile, sketchBbox, sketchTiles, type LonLat, type SketchLayers, type TileLayers } from './sketch/tiles'
 import type { GpxPoint } from '../../types'

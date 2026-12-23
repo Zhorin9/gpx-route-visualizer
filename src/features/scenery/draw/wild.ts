@@ -1,8 +1,8 @@
 import { contrastRatio } from '../../../utils/color'
 import { seededRandom } from '../../../utils/math'
-import type { SceneryData } from '../model/bands'
+import type { SceneryData } from '../../../core/model/sceneryBands'
 import { placeBeasts, type Beast, type BeastArea, type Face } from '../model/beasts'
-import type { BeastColors, CupColors, PlanetColors } from '../model/colors'
+import type { BeastColors, CupColors, PlanetColors } from '../../../core/model/sceneryColors'
 import { CUP_RINGS, PLANET_RINGS, ringHeights, type Ring } from '../model/ring'
 
 type Ctx = CanvasRenderingContext2D

@@ -1,5 +1,6 @@
 import { getStroke } from 'perfect-freehand'
-import { penInk, strokeOptions, type MarkerStroke } from './model'
+import { penInk, pointsBox, strokeOptions, type MarkerStroke } from '../../core/model/marker'
+import { seededRandom } from '../../utils/math'
 
 export interface Outline {
   path: Path2D
@@ -17,24 +18,14 @@ export function outlinePoints(stroke: Shape, font: string | null): number[][] {
 function toOutline(points: number[][]): Outline | null {
   if (points.length < 2) return null
   const path = new Path2D()
-  let x0 = Infinity
-  let y0 = Infinity
-  let x1 = -Infinity
-  let y1 = -Infinity
   path.moveTo(points[0][0], points[0][1])
   for (let i = 1; i < points.length; i++) {
     const [ax, ay] = points[i - 1]
     const [bx, by] = points[i]
     path.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2)
   }
-  for (const [x, y] of points) {
-    x0 = Math.min(x0, x)
-    y0 = Math.min(y0, y)
-    x1 = Math.max(x1, x)
-    y1 = Math.max(y1, y)
-  }
   path.closePath()
-  return { path, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } }
+  return { path, box: pointsBox(points)! }
 }
 
 // The outline is worked out once per stroke and font: a stroke is replaced, never changed, when edited or moved.
@@ -60,14 +51,7 @@ function grainCanvas(): HTMLCanvasElement {
   const g = grain.getContext('2d')
   if (!g) return grain
   const data = g.createImageData(GRAIN_SIZE, GRAIN_SIZE)
-  let seed = 0x2f6b9a1d
-  const random = () => {
-    // mulberry32
-    seed = (seed + 0x6d2b79f5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
+  const random = seededRandom(0x2f6b9a1d)
   for (let i = 3; i < data.data.length; i += 4) data.data[i] = random() < 0.7 ? 150 + random() * 105 : 0
   g.putImageData(data, 0, 0)
   return grain

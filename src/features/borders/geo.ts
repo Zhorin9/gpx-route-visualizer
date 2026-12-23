@@ -32,22 +32,6 @@ const MAX_SAMPLES = 800
 // A key for what the route is, for stores that keep one route's findings.
 export const routeKey = (route: LonLat[]) => (route.length ? `${route.length}:${route[0].join(',')}:${route[route.length - 1].join(',')}` : '')
 
-export function boxOf(rings: LonLat[][]): Country['box'] {
-  let minX = Infinity
-  let minY = Infinity
-  let maxX = -Infinity
-  let maxY = -Infinity
-  for (const ring of rings) {
-    for (const [x, y] of ring) {
-      if (x < minX) minX = x
-      if (x > maxX) maxX = x
-      if (y < minY) minY = y
-      if (y > maxY) maxY = y
-    }
-  }
-  return [minX, minY, maxX, maxY]
-}
-
 export function inCountry(c: Country, p: LonLat): boolean {
   const [minX, minY, maxX, maxY] = c.box
   return p[0] >= minX && p[0] <= maxX && p[1] >= minY && p[1] <= maxY && c.rings.some((r) => inside(p, r))

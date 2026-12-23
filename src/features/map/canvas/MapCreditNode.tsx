@@ -5,7 +5,7 @@ import { useAppStore } from '../../../store/useAppStore'
 import { konvaFontStyle } from '../../../utils/fonts'
 import { measureTextWidth } from '../../../utils/measureText'
 import { creditFor } from '../model/styles'
-import { MAP_CREDIT_KIND } from '../types'
+import { MAP_CREDIT_KIND } from '../../../core/model/map'
 
 const MARGIN = 24
 

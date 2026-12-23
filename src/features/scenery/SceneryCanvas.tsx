@@ -4,8 +4,8 @@ import { selectSeed } from '../../store/derived'
 import { useRibbon } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { drawScenery } from './draw'
-import { sceneryGround } from './model/colors'
-import { sceneryOf, type Scenery } from './types'
+import { sceneryGround } from '../../core/model/sceneryColors'
+import { sceneryOf, type Scenery } from '../../core/model/scenery'
 import { useSceneryAccent, useSceneryData } from './useScenery'
 
 // The user's own route in this look, not a stock picture. `index`: the part of it that falls on this slide.

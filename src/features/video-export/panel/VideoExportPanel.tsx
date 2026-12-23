@@ -189,7 +189,7 @@ export default function VideoExportPanel() {
     const controller = new AbortController()
     abortRef.current = controller
     const startedAt = performance.now()
-    setPhase({ kind: 'rendering', progress: { done: 0, total: frameCount(job, duration) }, etaS: null })
+    setPhase({ kind: 'rendering', progress: { done: 0, total: frameCount(job, duration) * playsInFile(job) * slideCount }, etaS: null })
     const onProgress = (progress: VideoProgress) => {
       const perFrame = (performance.now() - startedAt) / progress.done
       setPhase({ kind: 'rendering', progress, etaS: progress.done > 2 ? (perFrame * (progress.total - progress.done)) / 1000 : null })

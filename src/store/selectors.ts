@@ -1,23 +1,25 @@
-import { sceneryGround } from '../features/scenery/model/colors'
-import { selectSceneryData } from '../features/scenery/model/select'
-import { sceneryOf } from '../features/scenery/types'
+import { sceneryGround } from '../core/model/sceneryColors'
 import { useDeferredValue, useMemo } from 'react'
+import { workspaceFor } from '../core/canvas/chrome'
 import { FORMATS, bottomInset } from '../core/formats/registry'
-import { profileBand } from '../features/elevation-profile/types'
-import { headerBottom } from '../features/stats/model/header'
-import { mapIsSeeThrough } from '../features/map/types'
+import { profileBand } from '../core/model/profile'
+import { headerBottom } from '../core/stats/header'
+import { mapIsSeeThrough } from '../core/model/map'
 import { manualFlags } from '../utils/reflow'
 import { slideBox } from '../utils/wrappers'
-import { hasVisiblePhotos, isPanorama, isRibbon, photoCoversFrame, ribbonSlot, slideCollage, slideCovered, slideSlots, takesOverride } from '../utils/layouts'
+import { hasVisiblePhotos, isPanorama, isRibbon, photoCoversFrame, ribbonSlot, slideCollage, slideCovered, slideSlots, slideException } from '../utils/layouts'
 import { isExported, slideKind } from '../utils/series'
 import { dayBreaks, projectTrack, trackFit, rangeStats, selectRouteDays, selectRouteParts, selectTrack, trackCumKm, trackDays } from './derived'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from './useAppStore'
-import { clamp } from '../utils/math'
 import { mixHex, toneOf } from '../utils/color'
 import { stickerColor } from '../utils/sticker'
+import { slideIndex } from '../core/model/place'
+import { usePreferences } from './preferences'
+import { appliedTemplate } from './slices/templatesSlice'
+import type { SlideId, StyleTemplate } from '../types'
 import type { AppState } from './types'
-import { mapColors } from '../features/map/model/styles'
+import { mapColors } from '../core/model/mapColors'
 
 // The projection's padding lets the route come this close to what sits under it.
 const ROUTE_PAD_OVERLAP = 50
@@ -97,18 +99,6 @@ function backgroundColor(s: AppState): string | null {
   return null
 }
 
-// The mountains stand for the route, so its line steps aside unless asked for: only while they are drawn
-// (there are heights to draw them from) and in sight (no photo over the slide that carries them).
-export function sceneryHidesRoute(s: AppState): boolean {
-  if (s.collage.bgKind !== 'scenery' || sceneryOf(s.collage).showRoute || !selectSceneryData(s)) return false
-  if (isPanorama(s.slides, s.carouselKind)) return !s.slides[0]?.slots[0]
-  const { w, h } = FORMATS[s.aspectKey]
-  return !slideCovered(s.collage, s, 0, w, h)
-}
-
-// The line isn't on the frame: the mountains stand for it, or a map sticker carries it.
-export const routeHidden = (s: AppState): boolean => sceneryHidesRoute(s) || s.mapStickers.some((m) => !m.routeOutside)
-
 export const useBackgroundColor = () => useAppStore(backgroundColor)
 
 // A sticker style's colour for the element on this slide; null outside the sticker styles.
@@ -118,12 +108,7 @@ export function useStickerColor(slide: number): string | null {
 
 // Anything opaque under the route: photos, a gradient or a map, or a slide's own colour. Otherwise the export is transparent.
 export function useHasBackground() {
-  return useAppStore(
-    (s) =>
-      (s.collage.bgKind !== 'transparent' && !(s.collage.bgKind === 'map' && mapIsSeeThrough(s.map))) ||
-      hasVisiblePhotos(s.slides, s.carouselKind) ||
-      s.slides.some((sl, i) => takesOverride(s, i) && sl.collageOverride?.background && sl.collageOverride.background.bgKind !== 'transparent'),
-  )
+  return useAppStore((s) => hasBackgroundOf(s) || s.slides.some((_, i) => (slideException(s, i)?.background?.bgKind ?? 'transparent') !== 'transparent'))
 }
 
 // A slide is opaque when the export of it can be a JPG: its own paper (a profile or summary), a background it paints, or a photo over all of it.
@@ -149,7 +134,7 @@ export function useAllSlidesOpaque() {
   return useAppStore(allSlidesOpaque)
 }
 
-// Whether a frame would be opaque anywhere, as useHasBackground decides it.
+// The project's own background or photos, without the slides' exceptions.
 function hasBackgroundOf(s: AppState): boolean {
   return (s.collage.bgKind !== 'transparent' && !(s.collage.bgKind === 'map' && mapIsSeeThrough(s.map))) || hasVisiblePhotos(s.slides, s.carouselKind)
 }
@@ -169,7 +154,12 @@ export function useManualFlags() {
   // again to compare it is work the toolbar's "moved by hand" tag can do a moment later.
   const routeTransform = useDeferredValue(useAppStore((s) => s.routeTransform))
   const sourceLayout = useAppStore((s) => s.sourceLayout)
-  return useMemo(() => manualFlags({ aspectKey, texts, placements, routeTransform, sourceLayout }), [aspectKey, texts, placements, routeTransform, sourceLayout])
+  const slides = useAppStore((s) => s.slides)
+  const parkedSlides = useAppStore((s) => s.parkedSlides)
+  return useMemo(
+    () => manualFlags({ aspectKey, texts, placements, routeTransform, sourceLayout, slides, parkedSlides }),
+    [aspectKey, texts, placements, routeTransform, sourceLayout, slides, parkedSlides],
+  )
 }
 
 export function usePanorama() {
@@ -188,12 +178,41 @@ export function useActiveSlide() {
   return useAppStore((s) => Math.min(s.activeSlide, s.slides.length - 1))
 }
 
+export interface SlideRange {
+  from: number
+  count: number
+}
+
+// What the editor shows: one slide of a series, or the whole carousel (a panorama or a ribbon is one picture).
+function slidesInView(s: AppState): SlideRange {
+  const count = s.slides.length
+  const whole = s.wholeCarousel || isRibbon(s.slides, s.carouselKind) || (s.centerView === 'map' && workspaceFor(s))
+  return whole ? { from: 0, count } : { from: Math.min(s.activeSlide, count - 1), count: 1 }
+}
+
+export function useSlidesInView() {
+  return useAppStore(useShallow(slidesInView))
+}
+
+// What the stage draws: the same, or the one slide a file is being made of.
+export function useSlidesOnStage() {
+  return useAppStore(useShallow((s) => (s.frameSlide == null ? slidesInView(s) : { from: s.frameSlide, count: 1 })))
+}
+
+// A slide's own drawing (photos, charts) is made for the slides on the stage and their neighbours, whose shadow or
+// turned photo reaches over the border.
+export function useSlideDrawn(): (index: number) => boolean {
+  const { from, count } = useSlidesOnStage()
+  return (index) => index >= from - 1 && index <= from + count
+}
+
 export function useHasRoute() {
   return useAppStore((s) => selectTrack(s) !== null)
 }
 
-export function useSlideAt(x: number): number {
-  return useAppStore((s) => clamp(Math.floor(x / FORMATS[s.aspectKey].w), 0, s.slides.length - 1))
+// -1 when the slide isn't shown (parked by a format without a carousel).
+export function useSlideIndex(id: SlideId | undefined): number {
+  return useAppStore((s) => slideIndex(s.slides, id))
 }
 
 // The box a slide's content is drawn in under the project's wrapper; null when it fills the slide.
@@ -212,4 +231,9 @@ export function useSlideSlots(slideIndex: number) {
   const { w, h } = FORMATS[aspectKey]
   if (panorama) return [ribbonSlot(w, h, slides.length)]
   return slideSlots(collage, { slides, carouselKind, mode }, slideIndex, w, h)
+}
+
+export function useAppliedTemplate(): StyleTemplate | undefined {
+  const custom = usePreferences((p) => p.customTemplates)
+  return useAppStore((s) => appliedTemplate(s, custom))
 }

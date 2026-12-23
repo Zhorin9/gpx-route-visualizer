@@ -2,7 +2,7 @@ import { beginStageFrames, type FrameSource } from '../../core/export/frameSourc
 import type { EncodeQuality, EncodingSession, VideoEncodingService, VideoFormat } from '../../services/video-encoding'
 import { useAppStore } from '../../store/useAppStore'
 import { FORMATS } from '../../core/formats/registry'
-import { cropSlide, exportFileNames, type ExportFile } from '../../utils/exportImage'
+import { exportFileNames, type ExportFile } from '../../utils/exportImage'
 import { exportedSlides } from '../../utils/series'
 import { selectDuration, selectPhotoStops } from '../animation/filmClock'
 import { STOP_IN, STOP_OUT, photoMoments, showsPhoto, type PhotoStop } from '../animation/model/stops'
@@ -47,10 +47,10 @@ function designScale(job: VideoJob, k: number): number {
   return job.inset ? (k * cardRect(job.inset, job.aspect).w) / FORMATS[job.aspect].w : k
 }
 
-function slideFrame(ribbon: HTMLCanvasElement, job: VideoJob, slide: number, k: number, t: number, duration: number, target: { card?: HTMLCanvasElement; out?: HTMLCanvasElement } = {}) {
-  const card = cropSlide(ribbon, slide, job.aspect, designScale(job, k), target.card)
+async function slideFrame(frames: FrameSource, job: VideoJob, slide: number, k: number, t: number, duration: number, out = document.createElement('canvas')): Promise<HTMLCanvasElement> {
+  await frames.seek(t)
+  const card = await frames.render(slide, designScale(job, k))
   if (!job.inset) return card
-  const out = target.out ?? document.createElement('canvas')
   const width = Math.round(frameOf(job).w * k)
   const height = Math.round(frameOf(job).h * k)
   if (out.width !== width) out.width = width
@@ -81,10 +81,7 @@ function throwIfAborted(signal?: AbortSignal) {
 async function sampleFrames(frames: FrameSource, job: VideoJob, slide: number, times: number[], height: number, duration: number): Promise<HTMLCanvasElement[]> {
   const k = height / frameOf(job).h
   const out: HTMLCanvasElement[] = []
-  for (const t of times) {
-    await frames.seek(t)
-    out.push(slideFrame(await frames.render(designScale(job, k)), job, slide, k, t, duration))
-  }
+  for (const t of times) out.push(await slideFrame(frames, job, slide, k, t, duration))
   return out
 }
 
@@ -138,45 +135,36 @@ export async function renderVideo(
   const scale = outputScale(job)
   const { width, height } = outputSize(job)
   const frames = await beginStageFrames({ video: true })
-  const sessions: EncodingSession[] = []
+  let session: EncodingSession | null = null
   try {
     await frames.useFormat(job.aspect)
     throwIfAborted(signal)
     const duration = animationLength()
     const count = frameCount(job, duration)
-    const total = count * playsInFile(job)
+    const perSlide = count * playsInFile(job)
     const paletteAt = paletteTimes(selectPhotoStops(useAppStore.getState()), duration)
     // One file per exported slide; skipped ones aren't rendered.
     const slides = exportedSlides(useAppStore.getState().slides)
-    for (const slide of slides) {
-      const paletteSamples =
-        job.format === 'gif' ? await sampleFrames(frames, job, slide, paletteAt, Math.round(height / 2), duration) : undefined
-      sessions.push(
-        await service.createSession({ format: job.format, width, height, fps: job.fps, loopCount: job.loopForever ? 0 : 1, quality: job.quality, paletteSamples }),
-      )
-    }
-
-    const scratch = sessions.map(() => ({ card: document.createElement('canvas'), out: document.createElement('canvas') }))
-    for (let f = 0; f < total; f++) {
-      throwIfAborted(signal)
-      const t = (f % count) / job.fps
-      await frames.seek(t)
-      const ribbon = await frames.render(designScale(job, scale))
-      const timestamp = Math.round((f * 1_000_000) / job.fps)
-      for (let slide = 0; slide < sessions.length; slide++) {
-        await sessions[slide].addFrame(slideFrame(ribbon, job, slides[slide], scale, t, duration, scratch[slide]), timestamp)
-      }
-      onProgress({ done: f + 1, total })
-      // Lets the progress bar paint and the Cancel button respond.
-      if (f % 2 === 1) await yieldToBrowser()
-    }
-
-    const blobs = await Promise.all(sessions.map((s) => s.finish()))
     // PNG frames come packed in a ZIP.
-    const names = exportFileNames(job.format === 'png' ? 'zip' : job.format, job.format === 'gif' ? 1 : job.scale, job.inset?.frame ?? job.aspect, trackName, sessions.length)
-    return blobs.map((blob, i) => ({ name: names[i], blob }))
+    const names = exportFileNames(job.format === 'png' ? 'zip' : job.format, job.format === 'gif' ? 1 : job.scale, job.inset?.frame ?? job.aspect, trackName, slides.length)
+    const files: ExportFile[] = []
+    const inset = document.createElement('canvas')
+    for (const [i, slide] of slides.entries()) {
+      const paletteSamples = job.format === 'gif' ? await sampleFrames(frames, job, slide, paletteAt, Math.round(height / 2), duration) : undefined
+      session = await service.createSession({ format: job.format, width, height, fps: job.fps, loopCount: job.loopForever ? 0 : 1, quality: job.quality, paletteSamples })
+      for (let f = 0; f < perSlide; f++) {
+        throwIfAborted(signal)
+        await session.addFrame(await slideFrame(frames, job, slide, scale, (f % count) / job.fps, duration, inset), Math.round((f * 1_000_000) / job.fps))
+        onProgress({ done: i * perSlide + f + 1, total: slides.length * perSlide })
+        // Lets the progress bar paint and the Cancel button respond.
+        if (f % 2 === 1) await yieldToBrowser()
+      }
+      files.push({ name: names[i], blob: await session.finish() })
+      session = null
+    }
+    return files
   } catch (e) {
-    sessions.forEach((s) => s.abort())
+    session?.abort()
     throw e
   } finally {
     frames.end()
