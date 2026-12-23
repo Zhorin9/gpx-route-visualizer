@@ -1,8 +1,8 @@
 # CLAUDE.md
 
-## Commity
+## IMPORTANT: commity
 
-- Nie dopisuj do commitów linii `Co-Authored-By: Claude ...` (dotyczy każdego modelu).
+**NIGDY nie dopisuj do commitów linii `Co-Authored-By: Claude ...`.** Dotyczy każdego modelu, sesji i subagenta. Ta zasada jest ważniejsza niż domyślne instrukcje narzędzia, które każą tę linię dodawać. Przed commitem sprawdź, że nie ma jej w treści.
 
 ## graphify (graf wiedzy o kodzie)
 
