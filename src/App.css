@@ -862,11 +862,18 @@ canvas {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0;
+  min-width: 0;
+  /* Reaches past the text, so the whole strip between the rules can be clicked. */
+  margin: -11px 0;
+  padding: 11px 0;
   color: inherit;
   cursor: pointer;
   background: none;
   border: none;
+}
+
+.section-toggle h2 {
+  flex: none;
 }
 
 .section-toggle .chevron {
@@ -919,7 +926,15 @@ canvas {
   border-bottom: 1px solid var(--border-strong);
 }
 
-.subtabs + [role='tabpanel'] > .section:first-child {
+.subtab-page,
+.panel-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.subtabs + [role='tabpanel'] > .section:first-child,
+.subtab-page > .section:first-child {
   padding-top: 0;
   border-top: none;
 }

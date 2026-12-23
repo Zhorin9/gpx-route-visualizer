@@ -23,8 +23,8 @@ export function registerAnimation() {
   addCanvasControls(PlaybackBar)
   addFrameOverlay(PhotoStopLayer)
   registerPanelSection({ id: 'animation', label: 'animation.timeline.title', tab: 'animation', order: 10, Component: AnimationTimingSection })
-  registerPanelSection({ id: 'photoStops', label: 'photoStops.page', tab: 'animation', modes: ['map'], order: 11, Component: PhotoStopsSection })
-  registerPanelSection({ id: 'marker', label: 'animation.panel.markerSection', tab: 'animation', modes: ['map'], order: 12, Component: MarkerSection })
+  registerPanelSection({ id: 'photoStops', label: 'photoStops.page', tab: 'animation', modes: ['map'], shownWhen: (s) => s.animation.enabled, order: 11, Component: PhotoStopsSection })
+  registerPanelSection({ id: 'marker', label: 'animation.panel.markerSection', tab: 'animation', modes: ['map'], shownWhen: (s) => s.animation.enabled && s.animation.headDot, order: 12, Component: MarkerSection })
   stopPreviewOnEdit()
 
   // Video export moves the clock frame by frame and waits until each moment is on the frame.

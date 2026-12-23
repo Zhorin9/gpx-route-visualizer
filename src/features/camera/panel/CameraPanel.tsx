@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import CheckboxField from '../../../components/fields/CheckboxField'
 import SliderField from '../../../components/fields/SliderField'
-import Button from '../../../components/ui/Button'
 import Section from '../../../components/ui/Section'
 import Segmented from '../../../components/ui/Segmented'
 import { useRouteBox } from '../../../store/selectors'
@@ -11,21 +10,14 @@ import { CAMERAS, DEFAULT_CAMERA } from '../model/camera'
 export default function CameraPanel() {
   const { t } = useTranslation()
   const camera = useAppStore((s) => s.camera)
-  const enabled = useAppStore((s) => s.animation.enabled)
   const carousel = useAppStore((s) => s.slides.length > 1)
   const updateCamera = useAppStore((s) => s.updateCamera)
-  const updateAnimation = useAppStore((s) => s.updateAnimation)
   const [boxW, boxH] = useRouteBox()
 
-  if (!enabled || carousel) {
+  if (carousel) {
     return (
       <Section title={t('camera.section')}>
-        <p className="hint">{t(enabled ? 'camera.offInCarousel' : 'camera.needsAnimation')}</p>
-        {!enabled && (
-          <div>
-            <Button onClick={() => updateAnimation({ enabled: true })}>{t('animation.panel.animateRoute')}</Button>
-          </div>
-        )}
+        <p className="hint">{t('camera.offInCarousel')}</p>
       </Section>
     )
   }

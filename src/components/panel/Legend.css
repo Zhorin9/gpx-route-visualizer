@@ -101,7 +101,7 @@
 .add-key-label {
   max-width: 100%;
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
   font-stretch: var(--stretch-condensed);
   line-height: 1.2;

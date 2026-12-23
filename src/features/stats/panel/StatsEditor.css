@@ -48,7 +48,7 @@
 .stat-tile-label {
   max-width: 100%;
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 700;
   font-stretch: var(--stretch-condensed);
   letter-spacing: 0.04em;
@@ -58,7 +58,7 @@
 }
 
 .stat-tile.active .stat-tile-label {
-  color: var(--family);
+  color: color-mix(in srgb, var(--family) 80%, var(--text));
 }
 
 .stat-tile-figure {

@@ -23,7 +23,9 @@ export type PageLooks = Partial<Record<TKey, { icon: ReactNode; family: KeyFamil
 export default function SubTabs({ tab, own, moved, looks }: { tab: TabKey; own: OwnPage[]; moved?: Record<string, string>; looks?: PageLooks }) {
   const { t } = useTranslation()
   const mode = useAppStore((s) => s.mode)
-  const groups = [own, panelSections(tab, mode).filter((s) => !s.insidePage)]
+  const sections = panelSections(tab, mode).filter((s) => !s.insidePage)
+  const hidden = useAppStore((s) => sections.filter((p) => p.shownWhen?.(s) === false).map((p) => p.id).join())
+  const groups = [own, sections.filter((p) => !hidden.split(',').includes(p.id))]
   const pages = groups.flat()
   const rows = pages.length > 4 && groups.every((group) => group.length > 0) ? groups : [pages]
   const chosen = useAppStore((s) => s.subTabs[tab])
@@ -59,7 +61,7 @@ export default function SubTabs({ tab, own, moved, looks }: { tab: TabKey; own: 
           ))}
         </div>
       )}
-      <div role="tabpanel" aria-label={t(active.label)}>
+      <div className="subtab-page" role="tabpanel" aria-label={t(active.label)}>
         <active.Component />
       </div>
     </>

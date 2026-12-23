@@ -67,82 +67,80 @@ export default function MarkerSection() {
   const swatches = [...new Set([styleColor, routeColor, glowColor ?? routeColor, '#111111', '#ffffff'])]
 
   return (
-    <fieldset className="panel-fieldset" disabled={!settings.enabled || !settings.headDot}>
-      <Section title={t('animation.panel.markerSection')}>
-        {sketched && GLOSSY.includes(chosen as MarkerLook) && vehicle.id === 'car' && !hintHidden && (
-          <div className="marker-hint">
-            <p>{t('animation.panel.matchSketch')}</p>
-            <div className="marker-hint-actions">
-              <Button size="sm" onClick={() => updateAnimation({ vehicleLook: 'sketch' })}>
-                {t('animation.panel.useSketch')}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  sketchHintDismissed = true
-                  setHintHidden(true)
-                }}
-              >
-                {t('animation.panel.notNow')}
-              </Button>
-            </div>
+    <Section title={t('animation.panel.markerSection')}>
+      {sketched && GLOSSY.includes(chosen as MarkerLook) && vehicle.id === 'car' && !hintHidden && (
+        <div className="marker-hint">
+          <p>{t('animation.panel.matchSketch')}</p>
+          <div className="marker-hint-actions">
+            <Button size="sm" onClick={() => updateAnimation({ vehicleLook: 'sketch' })}>
+              {t('animation.panel.useSketch')}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                sketchHintDismissed = true
+                setHintHidden(true)
+              }}
+            >
+              {t('animation.panel.notNow')}
+            </Button>
           </div>
-        )}
-        <SelectField label={t('animation.panel.marker')} value={shown} options={vehicleOptions} onChange={setVehicle} />
-        <div className="marker-grid" role="radiogroup" aria-label={t('animation.panel.markerLook')}>
-          {(['dot', ...looks] as const).map((look) => (
-            <button key={look} type="button" role="radio" aria-checked={chosen === look} className={chosen === look ? 'marker-opt active' : 'marker-opt'} onClick={() => pick(look)}>
-              <img src={look === 'dot' ? artUrl(DOT_THUMB) : thumb(look)} alt="" />
-              {t(`animation.looks.${look}`)}
-            </button>
-          ))}
         </div>
-        {parts.length > 1 &&
-          parts.map((part) => (
-            <SelectField key={part.id} label={part.name} value={part.vehicle ?? ''} options={partOptions} onChange={(v) => updatePart(part.id, { vehicle: v || undefined })} />
-          ))}
-        {chosen !== 'dot' && (
-          <>
+      )}
+      <SelectField label={t('animation.panel.marker')} value={shown} options={vehicleOptions} onChange={setVehicle} />
+      <div className="marker-grid" role="radiogroup" aria-label={t('animation.panel.markerLook')}>
+        {(['dot', ...looks] as const).map((look) => (
+          <button key={look} type="button" role="radio" aria-checked={chosen === look} className={chosen === look ? 'marker-opt active' : 'marker-opt'} onClick={() => pick(look)}>
+            <img src={look === 'dot' ? artUrl(DOT_THUMB) : thumb(look)} alt="" />
+            {t(`animation.looks.${look}`)}
+          </button>
+        ))}
+      </div>
+      {parts.length > 1 &&
+        parts.map((part) => (
+          <SelectField key={part.id} label={part.name} value={part.vehicle ?? ''} options={partOptions} onChange={(v) => updatePart(part.id, { vehicle: v || undefined })} />
+        ))}
+      {chosen !== 'dot' && (
+        <>
+          <Segmented
+            label={t('animation.panel.color')}
+            showLabel
+            value={colorChoice}
+            disabled={chosen === 'sketch'}
+            options={[
+              { value: 'style', label: t('animation.panel.colors.style') },
+              { value: 'route', label: t('animation.panel.colors.route') },
+              { value: 'custom', label: t('animation.panel.colors.custom') },
+            ]}
+            onChange={(v) => updateAnimation({ vehicleColor: v === 'custom' ? color : v })}
+          />
+          {colorChoice === 'custom' && chosen !== 'sketch' && (
+            <>
+              <div className="marker-swatches">
+                {swatches.map((c) => (
+                  <button key={c} type="button" className="marker-swatch" style={{ background: c }} aria-label={c} aria-pressed={c === color} onClick={() => updateAnimation({ vehicleColor: c })} />
+                ))}
+              </div>
+              <ColorField label={t('animation.panel.colors.custom')} value={color} onChange={(vehicleColor) => updateAnimation({ vehicleColor })} />
+            </>
+          )}
+          <SliderField label={t('animation.panel.size')} unit="%" min={60} max={160} step={5} value={Math.round((settings.vehicleScale ?? 1) * 100)} defaultValue={100} onChange={(v) => updateAnimation({ vehicleScale: v / 100 })} />
+          {chosen !== 'side' && <CheckboxField label={t('animation.panel.shadow')} checked={markerShadowOn(settings, chosen)} onChange={(vehicleShadow) => updateAnimation({ vehicleShadow })} />}
+          {chosen !== 'badge' && (
             <Segmented
-              label={t('animation.panel.color')}
+              label={t('animation.panel.rotation')}
               showLabel
-              value={colorChoice}
-              disabled={chosen === 'sketch'}
+              value={settings.vehicleUpright ? 'upright' : 'follow'}
               options={[
-                { value: 'style', label: t('animation.panel.colors.style') },
-                { value: 'route', label: t('animation.panel.colors.route') },
-                { value: 'custom', label: t('animation.panel.colors.custom') },
+                { value: 'follow', label: t('animation.panel.rotations.follow') },
+                { value: 'upright', label: t('animation.panel.rotations.upright') },
               ]}
-              onChange={(v) => updateAnimation({ vehicleColor: v === 'custom' ? color : v })}
+              onChange={(v) => updateAnimation({ vehicleUpright: v === 'upright' })}
             />
-            {colorChoice === 'custom' && chosen !== 'sketch' && (
-              <>
-                <div className="marker-swatches">
-                  {swatches.map((c) => (
-                    <button key={c} type="button" className="marker-swatch" style={{ background: c }} aria-label={c} aria-pressed={c === color} onClick={() => updateAnimation({ vehicleColor: c })} />
-                  ))}
-                </div>
-                <ColorField label={t('animation.panel.colors.custom')} value={color} onChange={(vehicleColor) => updateAnimation({ vehicleColor })} />
-              </>
-            )}
-            <SliderField label={t('animation.panel.size')} unit="%" min={60} max={160} step={5} value={Math.round((settings.vehicleScale ?? 1) * 100)} defaultValue={100} onChange={(v) => updateAnimation({ vehicleScale: v / 100 })} />
-            {chosen !== 'side' && <CheckboxField label={t('animation.panel.shadow')} checked={markerShadowOn(settings, chosen)} onChange={(vehicleShadow) => updateAnimation({ vehicleShadow })} />}
-            {chosen !== 'badge' && (
-              <Segmented
-                label={t('animation.panel.rotation')}
-                showLabel
-                value={settings.vehicleUpright ? 'upright' : 'follow'}
-                options={[
-                  { value: 'follow', label: t('animation.panel.rotations.follow') },
-                  { value: 'upright', label: t('animation.panel.rotations.upright') },
-                ]}
-                onChange={(v) => updateAnimation({ vehicleUpright: v === 'upright' })}
-              />
-            )}
-          </>
-        )}
-      </Section>
-    </fieldset>
+          )}
+        </>
+      )}
+    </Section>
   )
 }
