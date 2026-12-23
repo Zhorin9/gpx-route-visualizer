@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { STATIC_LAYER, type AnimationTrackId, type LayerState } from '../../core/animation/layers'
 import { useHasPhotos, useHasRoute } from '../../store/selectors'
@@ -8,8 +9,8 @@ import type { PhotoMarker, Waypoint } from '../../types'
 import { landingOpacity, presence, type Landing } from './model/photoCard'
 import { selectHeadAt, selectPhotoStops } from './filmClock'
 import { clamp01 } from '../../utils/math'
-import { rideTime, type RideMoment } from './model/stops'
-import { layerAt, photoAt, typedCount } from './model/timeline'
+import { reachedAt, rideTime, type RideMoment } from './model/stops'
+import { layerAt, photoAt, selectRideDuration, stretchOpacity, typedCount } from './model/timeline'
 import { usePlayback } from './playback'
 
 // The one place film time turns into riding time: whatever moves on the frame takes its moment from here.
@@ -70,6 +71,18 @@ export function useAnimatedPoint(trackPos: number): LayerState {
     },
     STATIC_LAYER,
   )
+}
+
+export function useAnimatedStretch(startIdx: number, endIdx: number): number {
+  const settings = useAppStore((s) => s.animation)
+  const range = useAppStore((s) => s.range)
+  const headAt = useAppStore(selectHeadAt)
+  const total = useAppStore(selectRideDuration)
+  const [from, to] = useMemo(() => {
+    const at = (pos: number) => reachedAt({ settings, total, headAt }, pos)
+    return settings.enabled ? [at(Math.max(startIdx, range.start)), at(Math.min(endIdx, range.end))] : [0, 0]
+  }, [settings, total, headAt, startIdx, endIdx, range])
+  return useAtPreviewTime(settings.enabled, (t) => (headAt(t) == null ? 1 : stretchOpacity(from, to, t)), 1)
 }
 
 export function useCountingHead(): number | null {
