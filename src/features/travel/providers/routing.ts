@@ -37,11 +37,16 @@ export function rateLimited(fn: (request: RouteRequest, signal: AbortSignal) => 
 // Answers kept for the session, so undo, redo and dragging a stop back don't ask the network again.
 export function cached(fn: (request: RouteRequest, signal: AbortSignal) => Promise<GpxPoint[]>) {
   const answers = new Map<string, Promise<GpxPoint[]>>()
-  return (request: RouteRequest, signal: AbortSignal): Promise<GpxPoint[]> => {
+  return function ask(request: RouteRequest, signal: AbortSignal): Promise<GpxPoint[]> {
     const where = request.stops.map((s) => `${s.lat.toFixed(5)},${s.lon.toFixed(5)}`).join('|')
     const key = `${request.profile}|${[...request.options].sort().join()}|${where}`
     const hit = answers.get(key)
-    if (hit) return hit
+    // The one who asked first may have given up; this one still wants the answer.
+    if (hit)
+      return hit.catch((err) => {
+        if (signal.aborted || (err as Error)?.name !== 'AbortError') throw err
+        return ask(request, signal)
+      })
     const answer = fn(request, signal)
     answers.set(key, answer)
     // A failed or cancelled request may succeed next time.

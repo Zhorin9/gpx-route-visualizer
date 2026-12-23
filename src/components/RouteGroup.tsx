@@ -27,17 +27,19 @@ function readTransform(node: Konva.Node): RouteTransform {
   return { x: node.x(), y: node.y(), scaleX: node.scaleX(), scaleY: node.scaleY(), rotation: node.rotation() }
 }
 
+const ANYWHERE = 1e5
+
 interface RouteLineProps {
   style: RouteStyle
   coloring: RouteColoring
   editable: boolean
-  hitListening: boolean
+  adding: boolean
   onHit: (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => void
   groupRef: RefObject<Konva.Group | null>
   transformerRef: RefObject<Konva.Transformer | null>
 }
 
-function RouteLine({ style, coloring, editable, hitListening, onHit, groupRef, transformerRef }: RouteLineProps) {
+function RouteLine({ style, coloring, editable, adding, onHit, groupRef, transformerRef }: RouteLineProps) {
   const geometry = useRouteGeometry()
   const { active } = geometry
 
@@ -51,6 +53,8 @@ function RouteLine({ style, coloring, editable, hitListening, onHit, groupRef, t
   // The strokes alone are too thin to grab; listens only while needed, so the photo underneath stays clickable.
   const hitBox = useMemo(() => {
     if (active.length < 4) return null
+    // A new place goes to the nearest point of the route, wherever the card is clicked.
+    if (adding) return { x: -ANYWHERE, y: -ANYWHERE, width: ANYWHERE * 2, height: ANYWHERE * 2 }
     const b = flatBounds(active)
     return {
       x: b.minX - HIT_PADDING,
@@ -58,11 +62,11 @@ function RouteLine({ style, coloring, editable, hitListening, onHit, groupRef, t
       width: b.maxX - b.minX + HIT_PADDING * 2,
       height: b.maxY - b.minY + HIT_PADDING * 2,
     }
-  }, [active])
+  }, [active, adding])
 
   return (
     <>
-      {hitBox && <Rect {...hitBox} fill="#000" opacity={0} listening={hitListening} onClick={onHit} onTap={onHit} />}
+      {hitBox && <Rect {...hitBox} fill="#000" opacity={0} listening={adding || editable} onClick={onHit} onTap={onHit} />}
       {/* The drawn route, without the padded hit box, is what others line up with. */}
       <Group name={SNAP_BOX}>
         <RoutePainter segments={geometry.segments} style={style} coloring={coloring} />
@@ -145,7 +149,7 @@ function RouteGroup() {
           style={style}
           coloring={coloring}
           editable={editable}
-          hitListening={adding || editable}
+          adding={adding}
           onHit={handleHitClick}
           groupRef={groupRef}
           transformerRef={transformerRef}

@@ -68,14 +68,14 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
     frameSlide: null,
     centerView: 'map',
 
-    // A page with its own workspace (Mapa → Przystanki → the map) opens on it; the frame is one click away.
+    // A page with its own workspace (Trasa → the trip plan → the map) opens on it; the frame is one click away and stays when tabs change.
     // Leaving the templates, or reaching for the frame, keeps a previewed template.
     setActiveTab: (tab) => {
       get().keepPreview()
       // The route's settings belong to the first slide, so asking for them goes there.
       set((s) => {
         const toRoute = tab === 'route' && hidesRouteTab(s)
-        return { activeTab: tab, followedTab: null, centerView: 'map', markerMode: null, ...(toRoute ? { activeSlide: 0 } : showsDaysTab(s) && { leftDaysTab: tab !== 'days' }) }
+        return { activeTab: tab, followedTab: null, markerMode: null, ...(toRoute ? { activeSlide: 0 } : showsDaysTab(s) && { leftDaysTab: tab !== 'days' }) }
       })
     },
     // Going back from a day leads to the list it belongs to.

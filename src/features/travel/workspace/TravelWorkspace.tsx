@@ -11,19 +11,20 @@ import { selectRouteParts } from '../../../store/derived'
 import { useTrackFit } from '../../../store/selectors'
 import { useAppStore } from '../../../store/useAppStore'
 import { formatDistance } from '../../../core/units'
-import { cumulativeDistanceKm } from '../../../utils/gpx'
+import { cumulativeDistanceKm, type LatLon } from '../../../utils/gpx'
 import { vehicleFor } from '../../animation/vehicles'
 import { asStyle, loadMapLibre } from '../../map/maplibre'
 import { lngLatAt } from '../../map/model/placement'
 import { buildStyle, creditFor } from '../../map/model/styles'
-import { addStart, makeStop, moveStopTo, named, removeStop } from '../model/journey'
+import { addStart, makeStop, moveStopTo, named, removeStop, type Journey } from '../model/journey'
 import { travelMode } from '../model/modes'
 import { copyCoordinates, formatSpan, spanOf } from '../panel/format'
 import { placeAt } from '../providers/geocoding'
 import { stopLetter, useTravelActions } from '../useTravel'
+import { journeyNow } from '../useJourney'
 import FrameOutline from './FrameOutline'
 import MapMenu, { type MenuItem } from './MapMenu'
-import { addTripLayers, bendLine, lngLat, nearestLine, tripData, type Latest } from './tripLayers'
+import { addTripLayers, bendLine, fileData, lngLat, nearestLine, tripData, tripLines, type Latest } from './tripLayers'
 import { vehicleMarkerHtml } from './vehicleMarker'
 import type { Stop } from '../../../types'
 import './TravelWorkspace.css'
@@ -48,7 +49,29 @@ let rememberedLook: LookId = 'topo'
 
 type Menu = { x: number; y: number; items: MenuItem[] }
 
-const placeName = async (at: { lat: number; lon: number }) => (await placeAt(at, new AbortController().signal).catch(() => null))?.name ?? `${at.lat.toFixed(4)}, ${at.lon.toFixed(4)}`
+// The trip waits this long for a place's name; after that the stop keeps its coordinates.
+const NAME_TIMEOUT_MS = 4000
+
+const coordinates = (at: LatLon) => `${at.lat.toFixed(4)}, ${at.lon.toFixed(4)}`
+const placeName = async (at: LatLon) => (await placeAt(at, AbortSignal.timeout(NAME_TIMEOUT_MS)).catch(() => null))?.name ?? coordinates(at)
+
+// The change shows at once; the stop's name follows when it is found.
+function changeAndName(journey: Journey, label: string, id: number, at: LatLon) {
+  const { setJourney, nameStop } = useAppStore.getState()
+  void setJourney(journey, label)
+  nameStop(id, placeName(at))
+}
+
+function corners(lines: LatLon[][]): LatLon[] {
+  let [south, west, north, east] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const { lat, lon } of lines.flat()) {
+    south = Math.min(south, lat)
+    west = Math.min(west, lon)
+    north = Math.max(north, lat)
+    east = Math.max(east, lon)
+  }
+  return south === Infinity ? [] : [{ lat: south, lon: west }, { lat: north, lon: east }]
+}
 
 // `aside`: width of the preview in the top right corner, which the places stay clear of.
 function showPlaces(map: MapLibreMap, places: { lat: number; lon: number }[], aside: number) {
@@ -120,7 +143,12 @@ export default function TravelWorkspace({ preview }: { preview: (box: { width: n
   const planned = useMemo(() => parts.filter((p) => p.plan), [parts])
   const selectedLeg = selection?.kind === 'leg' ? selection.index : null
   const highlight = insert ?? selectedLeg
-  const data = useMemo(() => tripData(planned, cache, highlight), [planned, cache, highlight])
+  const lines = useMemo(() => tripLines(journey, planned, cache), [journey, planned, cache])
+  const data = useMemo(() => tripData(lines, highlight), [lines, highlight])
+  const files = useMemo(() => parts.filter((p) => !p.plan).map((p) => cache[p.sourceKey] ?? []), [parts, cache])
+  const fileLines = useMemo(() => fileData(files), [files])
+  const fileCorners = useMemo(() => corners(files), [files])
+  const wholeRoute = [...journey.stops, ...fileCorners]
   const { w, h } = FORMATS[aspectKey]
   const frameW = w * slideCount
   const frameLabel = slideCount > 1 ? t('travel.workspace.carousel', { n: slideCount, aspect: aspectKey }) : t('travel.workspace.frame', { aspect: aspectKey })
@@ -131,26 +159,40 @@ export default function TravelWorkspace({ preview }: { preview: (box: { width: n
   const previewH = useMediaQuery(PHONE_QUERY) ? PHONE_PREVIEW_H : PREVIEW_H
   const previewBox = { width: Math.min(300, (previewH * frameW) / h), height: previewH }
   const aiming = insert != null || pick != null
-  // The frame's corners and the preview's width for the map's own handlers.
-  const viewRef = useRef({ frame: frameCorners, aside: previewBox.width })
+  // The whole route with the frame, and the preview's width, for the map's own handlers.
+  const view = { places: [...wholeRoute, ...(frameCorners ?? [])], aside: previewBox.width }
+  const viewRef = useRef(view)
   useEffect(() => {
-    viewRef.current = { frame: frameCorners, aside: previewBox.width }
+    viewRef.current = view
   })
-  type Handlers = Latest & { addAt: typeof addAt; data: typeof data; select: typeof selectTravel; pick: number | null; aiming: boolean; nextMode: typeof nextMode }
-  const latest = useRef<Handlers>({ journey, onChange: change, planned, cache, bentAt: 0, addAt, data, select: selectTravel, pick, aiming, nextMode })
+  type Handlers = Latest & { addAt: typeof addAt; data: typeof data; fileLines: typeof fileLines; select: typeof selectTravel; pick: number | null; aiming: boolean; nextMode: typeof nextMode }
+  const latest = useRef<Handlers>({ journey, onChange: change, lines, bentAt: 0, addAt, data, fileLines, select: selectTravel, pick, aiming, nextMode })
   useEffect(() => {
-    latest.current = { ...latest.current, journey, onChange: change, planned, cache, addAt, data, select: selectTravel, pick, aiming, nextMode }
+    latest.current = { ...latest.current, journey, onChange: change, lines, addAt, data, fileLines, select: selectTravel, pick, aiming, nextMode }
   })
+
+  // A stop put on the map by hand is already in sight, so the view stays where it is.
+  const placedByHand = useRef(false)
+
+  function addByHand(at: LatLon, into?: number | null) {
+    placedByHand.current = true
+    addAt({ ...at, name: coordinates(at), via: false }, into, placeName(at))
+  }
 
   // What a right click offers where it was made.
   function placeMenu(m: MapLibreMap, point: { x: number; y: number }, at: { lat: number; lon: number }) {
-    const { journey: j, planned: legs, cache: points, onChange, addAt: add } = latest.current
+    const { journey: j, lines: legs } = latest.current
     const count = named(j.stops).length
-    const stop = async () => ({ ...at, name: await placeName(at), via: false })
-    const nearest = legs.length ? nearestLine(point, legs.map((p) => (points[p.sourceKey] ?? []).filter((_, i, all) => i % Math.ceil(all.length / 300 || 1) === 0 || i === all.length - 1).map((q) => m.project(lngLat(q))))) : -1
-    const items: MenuItem[] = [{ label: t('travel.workspace.menu.addEnd', { letter: stopLetter(count) }), run: async () => void add(await stop(), null) }]
-    if (nearest >= 0) items.push({ label: t('travel.workspace.menu.insert', { from: stopLetter(nearest), to: stopLetter(nearest + 1) }), run: async () => void add(await stop(), nearest) })
-    if (count > 0) items.push({ label: t('travel.workspace.menu.start'), run: async () => void onChange(addStart(j, { ...(await stop()), id: nextId(j.stops) }, latest.current.nextMode), 'add') })
+    const nearest = legs.length ? nearestLine(point, legs.map((line) => line.points.filter((_, i, all) => i % Math.ceil(all.length / 300 || 1) === 0 || i === all.length - 1).map((q) => m.project(lngLat(q))))) : -1
+    const items: MenuItem[] = [{ label: t('travel.workspace.menu.addEnd', { letter: stopLetter(count) }), run: () => addByHand(at, null) }]
+    if (nearest >= 0) items.push({ label: t('travel.workspace.menu.insert', { from: stopLetter(nearest), to: stopLetter(nearest + 1) }), run: () => addByHand(at, nearest) })
+    if (count > 0) items.push({ label: t('travel.workspace.menu.start'), run: () => {
+          const now = journeyNow()
+          const id = nextId(now.stops)
+          placedByHand.current = true
+          changeAndName(addStart(now, { ...at, name: coordinates(at), via: false, id }, latest.current.nextMode), 'add', id, at)
+        },
+      })
     items.push({ label: t('travel.workspace.menu.copy'), run: () => copyCoordinates(at) })
     setMenu({ x: point.x, y: point.y, items })
   }
@@ -162,15 +204,19 @@ export default function TravelWorkspace({ preview }: { preview: (box: { width: n
       y,
       items: [
         { label: t('travel.workspace.via.remove'), run: () => void latest.current.onChange(removeStop(latest.current.journey, via.id), 'remove') },
-        { label: t('travel.workspace.via.toStop'), run: async () => void latest.current.onChange(makeStop(latest.current.journey, via.id, await placeName(via)), 'stop') },
+        { label: t('travel.workspace.via.toStop'), run: () => {
+            placedByHand.current = true
+            changeAndName(makeStop(journeyNow(), via.id, coordinates(via)), 'stop', via.id, via)
+          },
+        },
       ],
     })
   }
 
   // The map's handlers, attached once, open the newest menus.
-  const menus = useRef({ placeMenu, viaMenu })
+  const menus = useRef({ placeMenu, viaMenu, addByHand })
   useEffect(() => {
-    menus.current = { placeMenu, viaMenu }
+    menus.current = { placeMenu, viaMenu, addByHand }
   })
 
   useEffect(() => {
@@ -184,9 +230,9 @@ export default function TravelWorkspace({ preview }: { preview: (box: { width: n
         created = m
         const cursor = (over: string) => (m.getCanvas().style.cursor = latest.current.aiming ? 'crosshair' : over)
         // The trip's layers go on every style the map takes.
-        m.on('style.load', () => addTripLayers(m, latest.current.data))
+        m.on('style.load', () => addTripLayers(m, latest.current.data, latest.current.fileLines))
         // A click on the line picks its leg; anywhere else adds a stop, or moves the one being placed.
-        m.on('click', async (e) => {
+        m.on('click', (e) => {
           if (performance.now() - latest.current.bentAt < 300) return
           const { aiming: placing, pick: moving } = latest.current
           const hit = !placing && m.getLayer('trip-hit') ? m.queryRenderedFeatures(e.point, { layers: ['trip-hit'] })[0] : undefined
@@ -194,9 +240,9 @@ export default function TravelWorkspace({ preview }: { preview: (box: { width: n
           const at = { lat: e.lngLat.lat, lon: e.lngLat.lng }
           if (moving != null) {
             useAppStore.getState().setTravelPick(null)
-            return void latest.current.onChange(moveStopTo(latest.current.journey, moving, at, await placeName(at)), `place:${moving}`)
+            return changeAndName(moveStopTo(journeyNow(), moving, at), `place:${moving}`, moving, at)
           }
-          latest.current.addAt({ ...at, name: await placeName(at), via: false })
+          menus.current.addByHand(at)
         })
         m.on('contextmenu', (e) => menus.current.placeMenu(m, e.point, { lat: e.lngLat.lat, lon: e.lngLat.lng }))
         m.on('mouseenter', 'trip-hit', () => cursor('grab'))
@@ -220,8 +266,8 @@ export default function TravelWorkspace({ preview }: { preview: (box: { width: n
           bendLine(m, e, latest)
         })
         setMap(m)
-        // Opening the tab shows the whole trip.
-        if (latest.current.journey.stops.length) m.once('load', () => showPlaces(m, [...latest.current.journey.stops, ...(viewRef.current.frame ?? [])], viewRef.current.aside))
+        // Opening the tab shows the whole route.
+        m.once('load', () => showPlaces(m, viewRef.current.places, viewRef.current.aside))
       },
       () => setFailed(true),
     )
@@ -251,8 +297,8 @@ export default function TravelWorkspace({ preview }: { preview: (box: { width: n
   }, [map, lookDef])
 
   useEffect(() => {
-    if (map?.isStyleLoaded()) addTripLayers(map, data)
-  }, [map, data])
+    if (map?.isStyleLoaded()) addTripLayers(map, data, fileLines)
+  }, [map, data, fileLines])
 
   // A pin per stop; the line follows a dragged pin after a short rest, and once more where it is let go.
   const markers = useRef<Marker[]>([])
@@ -281,18 +327,19 @@ export default function TravelWorkspace({ preview }: { preview: (box: { width: n
           clearTimeout(timer)
           timer = setTimeout(() => latest.current.onChange(moveStopTo(latest.current.journey, stop.id, moved()), `drag:${stop.id}`), DRAG_DELAY_MS)
         })
-        marker.on('dragend', async () => {
+        marker.on('dragend', () => {
           pinDragged.current = false
           clearTimeout(timer)
           const at = moved()
-          const name = stop.via ? undefined : await placeName(at)
-          latest.current.onChange(moveStopTo(latest.current.journey, stop.id, at, name), `drag:${stop.id}`)
+          const next = moveStopTo(journeyNow(), stop.id, at)
+          if (stop.via) latest.current.onChange(next, `drag:${stop.id}`)
+          else changeAndName(next, `drag:${stop.id}`, stop.id, at)
         })
         return marker
       })
-      planned.forEach((part, leg) => {
-        const points = cache[part.sourceKey] ?? []
-        if (points.length < 3) return
+      lines.forEach(({ part }, leg) => {
+        const points = (part && cache[part.sourceKey]) ?? []
+        if (!part || points.length < 3) return
         const mid = Math.floor(points.length / 2)
         const a = map.project(lngLat(points[Math.max(0, mid - 2)]))
         const b = map.project(lngLat(points[Math.min(points.length - 1, mid + 2)]))
@@ -317,12 +364,16 @@ export default function TravelWorkspace({ preview }: { preview: (box: { width: n
       cancelled = true
       clearTimeout(timer)
     }
-  }, [map, journey, planned, cache, selectedStop, highlight, animation, statsColor, routeColor, selectTravel])
+  }, [map, journey, lines, cache, selectedStop, highlight, animation, statsColor, routeColor, selectTravel])
 
-  // The view takes in the whole trip and the frame when a stop is added or removed, not while one is dragged.
-  const count = journey.stops.length
+  // A stop found by its name may lie out of sight: the view takes in the whole route.
+  const count = stops.length
+  const shownCount = useRef(count)
   useEffect(() => {
-    if (map && count) showPlaces(map, [...latest.current.journey.stops, ...(viewRef.current.frame ?? [])], viewRef.current.aside)
+    const added = count > shownCount.current && !placedByHand.current
+    shownCount.current = count
+    placedByHand.current = false
+    if (map && added) showPlaces(map, viewRef.current.places, viewRef.current.aside)
   }, [map, count])
 
   function onKeyDown(e: KeyboardEvent) {
@@ -335,7 +386,7 @@ export default function TravelWorkspace({ preview }: { preview: (box: { width: n
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedStop != null) {
       void change(removeStop(journey, selectedStop), 'remove')
     } else if (e.key === 'f' || e.key === 'F') {
-      if (map) showPlaces(map, journey.stops, previewBox.width)
+      if (map) showPlaces(map, wholeRoute, previewBox.width)
     } else return
     e.preventDefault()
   }
@@ -391,8 +442,8 @@ export default function TravelWorkspace({ preview }: { preview: (box: { width: n
             type="button"
             title={`${t('travel.workspace.fitRoute')} (F)`}
             aria-label={t('travel.workspace.fitRoute')}
-            disabled={!journey.stops.length}
-            onClick={() => map && showPlaces(map, journey.stops, previewBox.width)}
+            disabled={!wholeRoute.length}
+            onClick={() => map && showPlaces(map, wholeRoute, previewBox.width)}
           >
             <IconRoute />
           </button>

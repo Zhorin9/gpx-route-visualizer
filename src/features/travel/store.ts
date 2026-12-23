@@ -8,7 +8,7 @@ import { cumulativeDistanceKm } from '../../utils/gpx'
 import type { SliceContext } from '../../store/types'
 import type { GpxPoint, Stop, TrackPart, TravelModeId, TravelPlan, Waypoint } from '../../types'
 import type { TrackSection } from '../../core/model/sections'
-import { journeyOf, legName, legPlans, named, sameLeg, type Journey } from './model/journey'
+import { journeyOf, legName, legPlans, named, sameLeg, updateStop, type Journey } from './model/journey'
 import { buildLeg, lineOf, onGround, travelMode } from './model/modes'
 import { scheduleSeconds, tripSchedule } from '../animation/model/schedule'
 import { withRouteClip } from '../animation/store'
@@ -37,6 +37,8 @@ export interface TravelSlice {
   setTravelInsert: (index: number | null) => void
   setTravelPick: (id: number | null) => void
   setNextMode: (mode: TravelModeId) => void
+  // Gives a stop its place's name once it is known; the stop is on the map before that.
+  nameStop: (id: number, lookup: Promise<string>) => void
   // `atStart` places the trip before the GPX files (a flight to the start).
   setJourney: (journey: Journey, label: string, options?: { atStart?: boolean }) => Promise<void>
 }
@@ -103,7 +105,38 @@ function stopPositions(parts: JoinedTrack['parts']): Map<number, number> {
   return at
 }
 
-let running: AbortController | null = null
+interface BuiltLeg {
+  points: GpxPoint[]
+  // Why the leg is a straight line instead of the way asked for.
+  failure?: string
+}
+
+interface LegBuild {
+  plan: TravelPlan
+  built: Promise<BuiltLeg>
+  abort: () => void
+}
+
+function startLeg(plan: TravelPlan, start: number): LegBuild {
+  const controller = new AbortController()
+  const ctx = { profile: plan.profile, options: plan.options, signal: controller.signal }
+  const built = buildLeg(plan, ctx, start).then(
+    (points): BuiltLeg => ({ points }),
+    async (err): Promise<BuiltLeg> => {
+      if (controller.signal.aborted) throw err
+      // The leg stays on the route as a straight line; the person picks another way for it.
+      return { points: await buildLeg({ ...plan, line: 'straight' }, ctx, start), failure: err instanceof Error ? err.message : i18n.t('travel.errors.routeFailed') }
+    },
+  )
+  // A replaced leg is no longer awaited by anyone.
+  built.catch(() => undefined)
+  return { plan, built, abort: () => controller.abort() }
+}
+
+// Legs being routed: a newer change goes on waiting for those it still has.
+let building: LegBuild[] = []
+let changes = 0
+const naming = new Map<number, Promise<void>>()
 // Every stop edit is its own undo step; only dragging a stop on the map collapses into one.
 let edits = 0
 
@@ -123,33 +156,49 @@ export function createTravelSlice({ set, get, commit }: SliceContext): TravelSli
     setTravelPick: (travelPick) => set({ travelPick, travelInsert: null }),
     setNextMode: (nextMode) => set({ nextMode }),
 
+    nameStop: (id, lookup) => {
+      const stopNow = () => get().travelPending?.stops.find((s) => s.id === id)
+      const from = stopNow()?.name
+      const done: Promise<void> = lookup.then((name) => {
+        if (naming.get(id) !== done) return
+        naming.delete(id)
+        const pending = get().travelPending
+        // A name typed in the meantime stays.
+        if (pending && stopNow()?.name === from) set({ travelPending: updateStop(pending, id, { name }) })
+      })
+      naming.set(id, done)
+    },
+
     setJourney: async (journey, label, options) => {
-      // A newer change replaces one still waiting for the route service.
-      running?.abort()
-      const controller = (running = new AbortController())
+      const change = ++changes
       const oldPlans = (get().routeSource?.parts ?? []).filter((p) => p.plan)
       const start = morning()
-      const errors: { leg: number; text: string }[] = []
       set({ travelBusy: true, travelError: '', travelFailedLeg: null, travelPending: journey })
 
-      const built = await Promise.all(
-        legPlans(journey).map(async (plan, leg): Promise<{ plan: TravelPlan; reuse?: TrackPart; points?: GpxPoint[] }> => {
-          const reuse = oldPlans.find((p) => sameLeg(p.plan as TravelPlan, plan))
-          if (reuse) return { plan, reuse }
-          const ctx = { profile: plan.profile, options: plan.options, signal: controller.signal }
-          try {
-            return { plan, points: await buildLeg(plan, ctx, start) }
-          } catch (err) {
-            if (controller.signal.aborted) throw err
-            // The leg stays on the route as a straight line; the person picks another way for it.
-            errors.push({ leg, text: i18n.t('travel.errors.legFailed', { leg: legName(plan), reason: err instanceof Error ? err.message : i18n.t('travel.errors.routeFailed') }) })
-            const straight: TravelPlan = { ...plan, line: 'straight' }
-            return { plan: straight, points: await buildLeg(straight, ctx, start) }
-          }
-        }),
-      ).catch(() => null)
-      if (!built || controller.signal.aborted) return
-      running = null
+      const wanted = legPlans(journey).map((plan) => {
+        const reuse = oldPlans.find((p) => sameLeg(p.plan as TravelPlan, plan))
+        return reuse ? { reuse } : { build: building.find((b) => sameLeg(b.plan, plan)) ?? startLeg(plan, start) }
+      })
+      const builds = wanted.flatMap((w) => w.build ?? [])
+      building.filter((b) => !builds.includes(b)).forEach((b) => b.abort())
+      building = builds
+
+      const results = await Promise.all(wanted.map(async (w): Promise<{ reuse?: TrackPart } & Partial<BuiltLeg>> => (w.build ? w.build.built : { reuse: w.reuse }))).catch(() => null)
+      if (!results || change !== changes) return
+      await Promise.all(journey.stops.map((stop) => naming.get(stop.id)))
+      if (change !== changes) return
+      building = []
+
+      // The same trip, with the names found in the meantime.
+      const final = get().travelPending ?? journey
+      const errors: string[] = []
+      const built = legPlans(final).map((plan, i) => {
+        const { failure, ...leg } = results[i]
+        if (failure == null) return { plan, ...leg }
+        errors.push(i18n.t('travel.errors.legFailed', { leg: legName(plan), reason: failure }))
+        return { plan: { ...plan, line: 'straight' as const }, ...leg }
+      })
+      const failedLeg = results.findIndex((r) => r.failure != null)
 
       const s = get()
       const before = s.routeSource?.parts ?? []
@@ -182,9 +231,8 @@ export function createTravelSlice({ set, get, commit }: SliceContext): TravelSli
         }
       })
 
-      const stops = named(journey.stops)
-      errors.sort((a, b) => a.leg - b.leg)
-      set({ trackCache: cache, travelBusy: false, travelPending: null, travelError: errors.map((e) => e.text).join(' '), travelFailedLeg: errors[0]?.leg ?? null, draftStop: legs.length ? null : (stops[0] ?? null) })
+      const stops = named(final.stops)
+      set({ trackCache: cache, travelBusy: false, travelPending: null, travelError: errors.join(' '), travelFailedLeg: failedLeg < 0 ? null : failedLeg, draftStop: legs.length ? null : (stops[0] ?? null) })
       if (!legs.length && !oldPlans.length) return
 
       const gpx = before.filter((p) => !p.plan)

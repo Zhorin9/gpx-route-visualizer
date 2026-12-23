@@ -90,7 +90,7 @@ export default function TravelPanel() {
   const selection = useAppStore((s) => s.travelSelection)
   const insert = useAppStore((s) => s.travelInsert)
   const nextMode = useAppStore((s) => s.nextMode)
-  const { selectTravel, setTravelInsert, setNextMode, setCenterView, resetRouteTransform, showToast } = useAppStore.getState()
+  const { selectTravel, setTravelInsert, setNextMode, setCenterView, showToast } = useAppStore.getState()
   const parts = useAppStore(selectRouteParts)
   const cache = useAppStore((s) => s.trackCache)
   const cum = useTrackCumKm()
@@ -106,8 +106,8 @@ export default function TravelPanel() {
   const selectedStop = selection?.kind === 'stop' ? stops.find((s) => s.id === selection.id) : undefined
   const legIndex = selection?.kind === 'leg' && selection.index < legCount ? selection.index : null
   // A leg is routed once the route holds a part made from the same plan.
-  const routed = (i: number) => Boolean(planned[i]?.plan && plans[i] && sameLeg(planned[i].plan!, plans[i]))
-  const allRouted = plans.every((_, i) => routed(i))
+  const legParts = plans.map((plan) => planned.find((p) => p.plan && sameLeg(p.plan, plan)))
+  const allRouted = legParts.every(Boolean)
 
   // The row picked on the map comes into view.
   useEffect(() => {
@@ -122,8 +122,8 @@ export default function TravelPanel() {
   }, [journey])
 
   function legMeta(i: number): string {
-    if (!routed(i)) return busy ? t('travel.panel.routingLeg') : '—'
-    const part = planned[i]
+    const part = legParts[i]
+    if (!part) return busy ? t('travel.panel.routingLeg') : '—'
     if (!cum) return ''
     const points = cache[part.sourceKey] ?? []
     const ms = spanOf(points)
@@ -337,10 +337,7 @@ export default function TravelPanel() {
         variant="primary"
         block
         disabled={!legCount}
-        onClick={() => {
-          resetRouteTransform()
-          setCenterView('frame')
-        }}
+        onClick={() => setCenterView('frame')}
       >
         {t('travel.panel.generate')}
       </Button>

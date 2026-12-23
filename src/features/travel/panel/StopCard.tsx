@@ -8,6 +8,7 @@ import { selectRouteParts } from '../../../store/derived'
 import { useAppStore } from '../../../store/useAppStore'
 import { DEFAULT_PAUSE_S } from '../../animation/model/schedule'
 import { makeVia, moveStop, moveStopTo, named, removeStop, repeatAtEnd, updateStop, type Journey } from '../model/journey'
+import { journeyNow } from '../useJourney'
 import { stopLetter } from '../useTravel'
 import { SecondsField } from './fields'
 import { copyCoordinates } from './format'
@@ -38,7 +39,7 @@ export default function StopCard({ stop, journey, change }: { stop: Stop; journe
       <div className="field">
         <span className="field-label">{t('travel.panel.place')}</span>
         <div className="trip-place">
-          <PlaceSearch label={stop.name} near={stop} onPick={(p) => change(moveStopTo(journey, stop.id, p, p.name), `place:${stop.id}`)} />
+          <PlaceSearch label={stop.name} near={stop} onPick={(p) => change(moveStopTo(journeyNow(), stop.id, { lat: p.lat, lon: p.lon }, p.name), `place:${stop.id}`)} />
           <button
             type="button"
             className="icon-btn"

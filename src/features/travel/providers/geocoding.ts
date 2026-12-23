@@ -6,12 +6,14 @@ export interface Place {
   detail: string
   lat: number
   lon: number
+  // The OpenStreetMap relation of a town or region, whose point may lie anywhere within its borders.
+  areaId?: number
 }
 
 interface PhotonAnswer {
   features?: {
     geometry: { coordinates: [number, number] }
-    properties: { name?: string; type?: string; city?: string; state?: string; country?: string; street?: string; housenumber?: string }
+    properties: { name?: string; type?: string; osm_type?: string; osm_id?: number; city?: string; state?: string; country?: string; street?: string; housenumber?: string }
   }[]
 }
 
@@ -29,7 +31,8 @@ export function parsePhoton(answer: PhotonAnswer, locality = false): Place[] {
       const name = (locality ? p.city : undefined) ?? p.name ?? (p.street ? [p.street, p.housenumber].filter(Boolean).join(' ') : p.city)
       if (!name) return []
       const detail = [p.city !== name ? p.city : undefined, p.state, p.country].filter(Boolean).join(', ')
-      return [{ name, detail, lat: geometry.coordinates[1], lon: geometry.coordinates[0] }]
+      const area = p.osm_type === 'R' && AREAS.has(p.type ?? '') && p.osm_id != null ? { areaId: p.osm_id } : null
+      return [{ name, detail, lat: geometry.coordinates[1], lon: geometry.coordinates[0], ...area }]
     }),
   )
 }
@@ -76,6 +79,16 @@ export function searchPlaces(query: string, near: { lat: number; lon: number } |
 // Its rules allow no search-as-you-type, so it runs only when asked, one request at a time.
 export function searchPlacesExact(query: string, signal: AbortSignal): Promise<Place[]> {
   return ask(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=jsonv2&limit=6&accept-language=pl`, signal, parseNominatim)
+}
+
+const CENTRE_TIMEOUT_MS = 2500
+
+// Photon can put a town in the middle of its borders, which for Gdańsk is out in the bay; Nominatim knows its centre.
+export async function atCentre({ areaId, ...place }: Place): Promise<Place> {
+  if (areaId == null) return place
+  const url = `https://nominatim.openstreetmap.org/lookup?osm_ids=R${areaId}&format=jsonv2`
+  const centre = (await ask(url, AbortSignal.timeout(CENTRE_TIMEOUT_MS), parseNominatim).catch(() => []))[0]
+  return centre ? { ...place, lat: centre.lat, lon: centre.lon } : place
 }
 
 // The nearest main street within about 3 km, for a car that can't start from a pedestrian square.

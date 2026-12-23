@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../../../i18n'
 import { IconSearch } from '../../../components/icons'
-import { placeAt, searchPlaces, searchPlacesExact, type Place } from '../providers/geocoding'
+import { atCentre, placeAt, searchPlaces, searchPlacesExact, type Place } from '../providers/geocoding'
 
 // "54.35, 18.65" or "54.35 18.65": a point given by its coordinates.
 function parseCoordinates(text: string): Place | null {
@@ -82,9 +82,15 @@ export default function PlaceSearch({ label, near, onPick, onCancel, autoFocus }
   const offerExact = !point && text.length >= 2 && !exact
   const rows = options.length + (offerExact ? 1 : 0)
 
-  function choose(i: number) {
+  const picking = useRef(false)
+
+  async function choose(i: number) {
+    if (picking.current) return
     if (i < options.length) {
-      onPick(options[i])
+      picking.current = true
+      const place = await atCentre(options[i])
+      picking.current = false
+      onPick(place)
       setQuery('')
       setExact(false)
       setFound([])
@@ -115,7 +121,7 @@ export default function PlaceSearch({ label, near, onPick, onCancel, autoFocus }
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') setActive((a) => Math.min(rows - 1, a + 1))
           else if (e.key === 'ArrowUp') setActive((a) => Math.max(0, a - 1))
-          else if (e.key === 'Enter' && rows) choose(Math.min(active, rows - 1))
+          else if (e.key === 'Enter' && rows) void choose(Math.min(active, rows - 1))
           else if (e.key === 'Escape' && query) setQuery('')
           else if (e.key === 'Escape') onCancel?.()
           else return
