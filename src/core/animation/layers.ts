@@ -13,6 +13,8 @@ export const STATIC_LAYER: LayerState = { opacity: 1, offsetY: 0 }
 interface AnimationHooks {
   layer: (track: AnimationTrackId) => LayerState
   point: (trackPos: number) => LayerState
+  // Opacity of what belongs to a stretch of the route (whole-track indices): there while the line passes it.
+  stretch: (startIdx: number, endIdx: number) => number
   photo: (order: number, count: number) => LayerState
   // null: the whole range.
   countHead: () => number | null
@@ -32,6 +34,7 @@ interface AnimationHooks {
 let hooks: AnimationHooks = {
   layer: () => STATIC_LAYER,
   point: () => STATIC_LAYER,
+  stretch: () => 1,
   photo: () => STATIC_LAYER,
   countHead: () => null,
   ghost: () => false,
@@ -48,6 +51,7 @@ export function provideAnimation(value: AnimationHooks) {
 
 export const useLayerAnimation = (track: AnimationTrackId) => hooks.layer(track)
 export const usePointAnimation = (trackPos: number) => hooks.point(trackPos)
+export const useStretchAnimation = (startIdx: number, endIdx: number) => hooks.stretch(startIdx, endIdx)
 export const usePhotoAnimation = (order: number, count: number) => hooks.photo(order, count)
 export const usePlacePhotoAnimation = (waypointId: number) => hooks.placePhoto(waypointId)
 export const useOthersOpacity = () => hooks.others()

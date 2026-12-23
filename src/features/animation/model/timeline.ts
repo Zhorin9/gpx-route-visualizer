@@ -30,6 +30,16 @@ export function typedCount(clip: TrackClip, t: number, cps: number, length: numb
   return Math.max(0, Math.min(length, Math.floor((t - clip.start) * cps)))
 }
 
+const STRETCH_FADE_S = 0.35
+// A short climb goes by faster than its label can be read.
+const STRETCH_MIN_S = 1.5
+
+// `from`, `to`: when the line enters and leaves the stretch. Whole on entering, gone soon after leaving.
+export function stretchOpacity(from: number, to: number, t: number): number {
+  const leaving = Math.max(to, from + STRETCH_MIN_S)
+  return clamp01(Math.min((t - from) / STRETCH_FADE_S + 1, 1 - (t - leaving) / STRETCH_FADE_S))
+}
+
 // The header and stats appear over their whole bar; the route's own bar is about drawing.
 export function layerAt(settings: AnimationSettings, track: AnimationTrackId, t: number): LayerState {
   if (track === 'route') return STATIC_LAYER

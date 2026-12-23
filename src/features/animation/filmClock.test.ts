@@ -6,7 +6,7 @@ import { useAppStore } from '../../store/useAppStore'
 import type { Photo } from '../../types'
 import { projectRecord, restoredDocument } from '../session/model'
 import { selectDuration, selectPhotoStops } from './filmClock'
-import { selectRideDuration } from './model/timeline'
+import { selectRideDuration, stretchOpacity } from './model/timeline'
 
 const initial = useAppStore.getState()
 const get = () => useAppStore.getState()
@@ -83,5 +83,16 @@ describe('stops of a project', () => {
     const old = restoredDocument(projectRecord({ ...get(), ...INITIAL_DOCUMENT, animation: before }, 'a', 'A', 0))
     expect(old.animation).toEqual(before)
     expect(restoredDocument(projectRecord(get(), 'b', 'B', 0)).animation.photoStops).toBe('print')
+  })
+})
+
+describe('a stretch of the route', () => {
+  it('is there while the line passes it and gone afterwards', () => {
+    expect([1, 4, 6, 8, 9].map((t) => stretchOpacity(4, 8, t))).toEqual([0, 1, 1, 1, 0])
+  })
+
+  it('stays long enough to be read when it is short', () => {
+    expect(stretchOpacity(4, 4.2, 5.4)).toBe(1)
+    expect(stretchOpacity(4, 4.2, 6)).toBe(0)
   })
 })

@@ -7,7 +7,7 @@ import { useReportCommit, waitForCommit } from './canvas/commitState'
 import { stopPreviewOnEdit } from './editStopsPreview'
 import PhotoStopLayer from './canvas/PhotoStopLayer'
 import RouteHeadMarker from './canvas/RouteHeadMarker'
-import { useAnimatedLayer, useAnimatedPhoto, useAnimatedPoint, useAnimationGhost, useAnimationHead, useCountingHead, useOthers, usePlacePhoto, useTypedText } from './hooks'
+import { useAnimatedLayer, useAnimatedPhoto, useAnimatedPoint, useAnimatedStretch, useAnimationGhost, useAnimationHead, useCountingHead, useOthers, usePlacePhoto, useTypedText } from './hooks'
 import { AnimationTimingSection } from './panel/AnimationPanel'
 import PhotoStopsSection from './panel/PhotoStopsSection'
 import MarkerSection from './panel/MarkerSection'
@@ -18,7 +18,7 @@ const usePlaying = () => usePlayback((s) => s.playing)
 
 export function registerAnimation() {
   provideRouteHead(useAnimationHead)
-  provideAnimation({ layer: useAnimatedLayer, point: useAnimatedPoint, photo: useAnimatedPhoto, countHead: useCountingHead, ghost: useAnimationGhost, typed: useTypedText, placePhoto: usePlacePhoto, others: useOthers, reportCommit: useReportCommit, playing: usePlaying })
+  provideAnimation({ layer: useAnimatedLayer, point: useAnimatedPoint, stretch: useAnimatedStretch, photo: useAnimatedPhoto, countHead: useCountingHead, ghost: useAnimationGhost, typed: useTypedText, placePhoto: usePlacePhoto, others: useOthers, reportCommit: useReportCommit, playing: usePlaying })
   addRouteDecoration(RouteHeadMarker)
   addCanvasControls(PlaybackBar)
   addFrameOverlay(PhotoStopLayer)

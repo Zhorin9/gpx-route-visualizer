@@ -10,7 +10,9 @@ import type { TrackSection } from '../../core/model/sections'
 import { addStop, insertStop, journeyOf, legPlans, makeStop, makeVia, removeStop, repeatAtEnd, reverseJourney, updateStop, type Journey } from './model/journey'
 import { greatCircle } from './model/lines'
 import { parseBRouter } from './providers/brouter'
-import { areasFirst, parsePhoton, placeAt, searchPlaces } from './providers/geocoding'
+import { areasFirst, atCentre, parsePhoton, placeAt, searchPlaces } from './providers/geocoding'
+import { cached } from './providers/routing'
+import { addAt } from './useTravel'
 import { nearestLine } from './workspace/tripLayers'
 import type { GpxPoint, Stop } from '../../types'
 
@@ -148,6 +150,21 @@ describe('providers', () => {
     const answer = { features: [feature('Budapesztańska', 'street', 18.6), feature('Budapeszt', 'city', 19.04)] }
     expect(parsePhoton(areasFirst(answer, 'Budapeszt')).map((p) => p.name)).toEqual(['Budapeszt', 'Budapesztańska'])
     expect(parsePhoton(areasFirst(answer, 'ul. Budapeszt')).map((p) => p.name)).toEqual(['Budapesztańska', 'Budapeszt'])
+  })
+
+  it('moves a town from the middle of its borders to its centre, and keeps the point when that is unknown', async () => {
+    // Gdańsk's borders reach far into the bay.
+    const answer = { features: [{ geometry: { coordinates: [18.8, 54.42] as [number, number] }, properties: { name: 'Gdańsk', type: 'city', osm_type: 'R', osm_id: 1553098 } }] }
+    const [gdansk] = parsePhoton(answer)
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify([{ name: 'Gdańsk', display_name: 'Gdańsk, Polska', lat: '54.3482907', lon: '18.6540233' }])))
+    expect(await atCentre(gdansk)).toEqual({ name: 'Gdańsk', detail: '', lat: 54.3482907, lon: 18.6540233 })
+    expect(String(fetch.mock.calls[0][0])).toContain('osm_ids=R1553098')
+    fetch.mockRejectedValueOnce(new Error('offline'))
+    expect(await atCentre(gdansk)).toMatchObject({ lat: 54.42, lon: 18.8 })
+    // A street is where it is: nothing to ask.
+    await atCentre({ name: 'Długa', detail: '', lat: 54.35, lon: 18.65 })
+    expect(fetch).toHaveBeenCalledTimes(2)
+    fetch.mockRestore()
   })
 
   it('asks Photon for names as they are on the spot, whatever the browser language', async () => {
@@ -324,6 +341,53 @@ describe('route options and the train', () => {
     expect(selectRouteParts(get())[0].plan).toMatchObject({ mode: 'car' })
     expect(selectRouteParts(get())[0].plan?.line).toBeUndefined()
     expect(urls.filter((u) => u.includes('brouter'))).toHaveLength(2)
+  })
+
+  it('keeps every stop added in quick succession, and the names that come late', async () => {
+    let nameFirst = (_name: string) => {}
+    addAt({ ...GDANSK, name: '1', via: false }, null, new Promise((resolve) => (nameFirst = resolve)))
+    get().setNextMode('plane')
+    addAt({ lat: 52, lon: 21, name: '2', via: false }, null, Promise.resolve('Warszawa'))
+    addAt({ ...ISTANBUL, name: '3', via: false }, null, Promise.resolve('Stambuł'))
+    nameFirst('Gdańsk')
+    await vi.waitFor(() => expect(get().travelBusy).toBe(false))
+    expect(selectRouteParts(get()).map((p) => p.name)).toEqual(['Gdańsk → Warszawa', 'Warszawa → Stambuł'])
+    expect(get().waypoints.map((w) => w.text)).toEqual(['Gdańsk', 'Warszawa', 'Stambuł'])
+  })
+
+  it('goes on routing a leg while further stops are added, asking for it once', async () => {
+    const urls: string[] = []
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      urls.push(String(url))
+      return new Promise((resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('signal is aborted without reason', 'AbortError')))
+        setTimeout(() => resolve(line([18.1, 54.1], [21.1, 52.1])), 50)
+      })
+    })
+    const from = stop(1, 'Tczew', { lat: 54.1, lon: 18.1 })
+    const to = stop(2, 'Płock', { lat: 52.1, lon: 21.1 })
+    const next = stop(3, 'Łódź', { lat: 51.1, lon: 19.1 })
+    const first = get().setJourney({ stops: [from, to], legs: [{ mode: 'car' }] }, 'add')
+    await Promise.resolve()
+    await Promise.all([first, get().setJourney({ stops: [from, to, next], legs: [{ mode: 'car' }, { mode: 'car' }] }, 'add')])
+    fetch.mockRestore()
+    expect(get().travelError).toBe('')
+    expect(selectRouteParts(get()).map((p) => p.plan?.line)).toEqual([undefined, undefined])
+    expect(urls).toHaveLength(2)
+  })
+
+  it('asks again for a leg whose first asker gave up', async () => {
+    const route = cached((_request, signal) => new Promise((resolve, reject) => {
+      signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+      setTimeout(() => resolve([]), 50)
+    }))
+    const request = { stops: [gdansk, warsaw], profile: 'car' as const, options: [] }
+    const gone = new AbortController()
+    const dropped = route(request, gone.signal)
+    gone.abort()
+    const kept = route(request, new AbortController().signal)
+    await expect(dropped).rejects.toThrow('aborted')
+    await expect(kept).resolves.toEqual([])
   })
 
   it('goes by rail between the stations nearest the stops, at the train\'s own pace', async () => {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Circle, Group, Line, Rect, Text } from 'react-konva'
-import { usePointAnimation } from '../../../core/animation/layers'
+import { useStretchAnimation } from '../../../core/animation/layers'
 import { FORMATS } from '../../../core/formats/registry'
 import { useRouteGeometry } from '../../../core/route/useRouteGeometry'
 import { useAppStore } from '../../../store/useAppStore'
@@ -192,7 +192,7 @@ function SectionLabel({ section, index, data, transform }: LabelProps) {
   const updateSection = useAppStore((s) => s.updateSection)
   useAppStore((s) => s.fontsVersion)
   const geometry = useRouteGeometry()
-  const animation = usePointAnimation(section.startIdx)
+  const opacity = useStretchAnimation(section.startIdx, section.endIdx)
   const [dragged, setDragged] = useState<{ dx: number; dy: number } | null>(null)
   const guess = osmGuess(section, useTopLookup(data, section.startIdx, section.endIdx))
 
@@ -242,7 +242,7 @@ function SectionLabel({ section, index, data, transform }: LabelProps) {
   }
 
   return (
-    <Group x={anchor.x} y={anchor.y + animation.offsetY} opacity={animation.opacity}>
+    <Group x={anchor.x} y={anchor.y} opacity={opacity}>
       <Line points={[0, 0, end.x, end.y]} stroke={leaderColour} strokeWidth={Math.max(2, look.size * 0.08)} opacity={0.9} listening={false} shadowColor={look.halo} shadowBlur={4} shadowOpacity={0.5} />
       <Circle radius={Math.max(4, look.size * 0.18)} fill={leaderColour} stroke={PLATE_PAPER} strokeWidth={Math.max(1.5, look.size * 0.06)} listening={false} />
       <Group

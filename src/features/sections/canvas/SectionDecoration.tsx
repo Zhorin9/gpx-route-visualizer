@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { Group, Line } from 'react-konva'
+import { useStretchAnimation } from '../../../core/animation/layers'
 import type { RouteGeometry } from '../../../core/route/geometry'
 import { useWorldView } from '../../../core/route/providers'
 import { steadyStyle } from '../../../core/route/view'
@@ -15,6 +16,7 @@ const PREVIEW = '#1d6fa5'
 
 function SectionStroke({ section, geometry, coreWidth, grade }: { section: TrackSection; geometry: RouteGeometry; coreWidth: number; grade: Float32Array }) {
   const range = useAppStore((s) => s.range)
+  const opacity = useStretchAnimation(section.startIdx, section.endIdx)
   const clipped = clipToRange(section.startIdx, section.endIdx, range)
   if (!clipped) return null
   const slices = drawnSlices(geometry.segments, clipped[0], clipped[1])
@@ -24,7 +26,7 @@ function SectionStroke({ section, geometry, coreWidth, grade }: { section: Track
   // Just over the route's width, so the gradient reads on top of it without swelling past it.
   const gradeWidth = Math.max(coreWidth * 1.2, coreWidth + 2) * scale
   return (
-    <>
+    <Group opacity={opacity} listening={false}>
       {slices.map((line, i) => (
         <Fragment key={i}>
           {section.style === 'glow' && (
@@ -50,7 +52,7 @@ function SectionStroke({ section, geometry, coreWidth, grade }: { section: Track
           )}
         </Fragment>
       ))}
-    </>
+    </Group>
   )
 }
 

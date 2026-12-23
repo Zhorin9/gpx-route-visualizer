@@ -43,7 +43,7 @@ interface StopSource {
 // Rounding may leave the head a hair short of a place it has reached, and past a rest in the ride it may jump over it.
 const REACHED = 1e-6
 
-function reachedAt({ settings, total, headAt }: StopSource, trackPos: number): number {
+export function reachedAt({ settings, total, headAt }: Pick<StopSource, 'total' | 'headAt'> & { settings: Pick<AnimationSettings, 'clips'> }, trackPos: number): number {
   const { start, duration } = settings.clips.route
   const reached = (t: number) => (headAt(t) ?? -Infinity) >= trackPos - REACHED
   let lo = start
