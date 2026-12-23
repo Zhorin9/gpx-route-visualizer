@@ -2,7 +2,7 @@ import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Circle, Group, Image as KonvaImage, Layer, Line, Rect, Text } from 'react-konva'
 import type Konva from 'konva'
-import { useActiveSlide, usePanorama } from '../store/selectors'
+import { useActiveSlide, usePanorama, useSlideDrawn } from '../store/selectors'
 import { CHROME_ACCENT as ACCENT } from '../core/canvas/chrome'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS } from '../core/formats/registry'
@@ -14,7 +14,7 @@ import useSettled from '../hooks/useSettled'
 import { selectSeed } from '../store/derived'
 import { withPhotoLook } from '../utils/photoLook'
 import { frameInsets, hasVisiblePhotos, layoutDef, ribbonSlot, slideCollage, showsBareBackground, slideSlots, slotCount, type SlotRect } from '../utils/layouts'
-import SlideBox from './SlideBox'
+import SlideBox from '../core/canvas/SlideBox'
 import type { CollageStyle, Photo, SlotAssignment } from '../types'
 import { clamp } from '../utils/math'
 import type { Box } from '../utils/geometry'
@@ -24,7 +24,6 @@ const MISSING = '#b3261e'
 interface SlotViewProps {
   slot: SlotRect
   slide: number
-  frameOffsetX: number
   collage: CollageStyle
   assignment?: SlotAssignment
   photo?: Photo
@@ -106,19 +105,24 @@ function PhotoImage({ photo, assignment, inner, fit, slide, index, seamless }: {
   )
 }
 
+function usePick(onPick: () => void) {
+  const [hover, setHover] = useState(false)
+  const point = (over: boolean) => (e: Konva.KonvaEventObject<MouseEvent>) => {
+    setHover(over)
+    e.target.getStage()!.container().style.cursor = over ? 'pointer' : ''
+  }
+  return { hover, pick: { onClick: onPick, onTap: onPick, onMouseEnter: point(true), onMouseLeave: point(false) } }
+}
+
 // Large, high-contrast target: it has to read on a checkerboard and on any frame colour.
 function EmptySlot({ inner, label, onPick }: { inner: Box; label: string; onPick: () => void }) {
-  const [hover, setHover] = useState(false)
+  const { hover, pick } = usePick(onPick)
   const short = Math.min(inner.w, inner.h)
   const radius = clamp(short * 0.14, 22, 56)
   const cx = inner.x + inner.w / 2
   const cy = inner.y + inner.h / 2 - radius * 0.5
   const arm = radius * 0.5
   const stroke = Math.max(3, radius * 0.1)
-
-  function setCursor(e: Konva.KonvaEventObject<MouseEvent>, cursor: string) {
-    e.target.getStage()!.container().style.cursor = cursor
-  }
 
   return (
     <>
@@ -129,16 +133,7 @@ function EmptySlot({ inner, label, onPick }: { inner: Box; label: string; onPick
         width={inner.w}
         height={inner.h}
         fill={hover ? '#f6e9d0' : 'rgba(255, 255, 255, 0.82)'}
-        onClick={onPick}
-        onTap={onPick}
-        onMouseEnter={(e) => {
-          setHover(true)
-          setCursor(e, 'pointer')
-        }}
-        onMouseLeave={(e) => {
-          setHover(false)
-          setCursor(e, '')
-        }}
+        {...pick}
       />
       <Rect
         name={UI_ONLY}
@@ -175,7 +170,7 @@ function EmptySlot({ inner, label, onPick }: { inner: Box; label: string; onPick
 // An empty background photo is optional: the slide's own background (a map, a colour) shows through,
 // with only a small button in the corner instead of a veil over the whole slide.
 function EmptyBackdrop({ inner, label, onPick }: { inner: Box; label: string; onPick: () => void }) {
-  const [hover, setHover] = useState(false)
+  const { hover, pick } = usePick(onPick)
   const h = clamp(inner.h * 0.045, 34, 60)
   const fontSize = h * 0.42
   const width = h * 0.9 + label.length * fontSize * 0.56 + h * 0.5
@@ -185,10 +180,6 @@ function EmptyBackdrop({ inner, label, onPick }: { inner: Box; label: string; on
   const cy = y + h / 2
   const arm = h * 0.18
   const ink = hover ? '#ffffff' : ACCENT
-
-  function setCursor(e: Konva.KonvaEventObject<MouseEvent>, cursor: string) {
-    e.target.getStage()!.container().style.cursor = cursor
-  }
 
   return (
     <>
@@ -220,16 +211,7 @@ function EmptyBackdrop({ inner, label, onPick }: { inner: Box; label: string; on
         shadowBlur={8}
         shadowOffsetY={2}
         shadowOpacity={0.2}
-        onClick={onPick}
-        onTap={onPick}
-        onMouseEnter={(e) => {
-          setHover(true)
-          setCursor(e, 'pointer')
-        }}
-        onMouseLeave={(e) => {
-          setHover(false)
-          setCursor(e, '')
-        }}
+        {...pick}
       />
       <Line name={UI_ONLY} points={[cx - arm, cy, cx + arm, cy]} stroke={ink} strokeWidth={h * 0.08} lineCap="round" listening={false} />
       <Line name={UI_ONLY} points={[cx, cy - arm, cx, cy + arm]} stroke={ink} strokeWidth={h * 0.08} lineCap="round" listening={false} />
@@ -252,17 +234,13 @@ function EmptyBackdrop({ inner, label, onPick }: { inner: Box; label: string; on
 
 // A photo whose file wasn't kept with the saved project: its thumbnail stands in, with a chip that asks for the file.
 function MissingChip({ inner, label, onPick }: { inner: Box; label: string; onPick: () => void }) {
-  const [hover, setHover] = useState(false)
+  const { hover, pick } = usePick(onPick)
   // Centred and sized like the empty slot's label, so it reads at the editor's zoom.
   const h = clamp(Math.min(inner.w, inner.h) * 0.1, 48, 96)
   const fontSize = h * 0.42
   const width = Math.min(inner.w - 24, h * 0.8 + label.length * fontSize * 0.6)
   const x = inner.x + (inner.w - width) / 2
   const y = inner.y + (inner.h - h) / 2
-
-  function setCursor(e: Konva.KonvaEventObject<MouseEvent>, cursor: string) {
-    e.target.getStage()!.container().style.cursor = cursor
-  }
 
   return (
     <>
@@ -286,16 +264,7 @@ function MissingChip({ inner, label, onPick }: { inner: Box; label: string; onPi
         height={h}
         cornerRadius={h / 2}
         fill={hover ? '#8f1d16' : MISSING}
-        onClick={onPick}
-        onTap={onPick}
-        onMouseEnter={(e) => {
-          setHover(true)
-          setCursor(e, 'pointer')
-        }}
-        onMouseLeave={(e) => {
-          setHover(false)
-          setCursor(e, '')
-        }}
+        {...pick}
       />
       <Text
         name={UI_ONLY}
@@ -318,13 +287,13 @@ function MissingChip({ inner, label, onPick }: { inner: Box; label: string; onPi
   )
 }
 
-function SlotView({ slot, slide, frameOffsetX, collage, assignment, photo, selected, emptyLabel, order, count, dim = 0 }: SlotViewProps) {
+function SlotView({ slot, slide, collage, assignment, photo, selected, emptyLabel, order, count, dim = 0 }: SlotViewProps) {
   const { t } = useTranslation()
   const animation = usePhotoAnimation(order, count)
   const select = useAppStore((s) => s.select)
   const requestPhoto = useAppStore((s) => s.requestPhoto)
   const { frame } = collage
-  const framed = slot.kind === 'framed' || (slot.kind === 'cell' && frame.enabled)
+  const framed = frame.thickness > 0 && (slot.kind === 'framed' || (slot.kind === 'cell' && frame.enabled))
   const insets = frameInsets(slot, frame.thickness, frame.style, framed)
   const inner: Box = {
     x: insets.left,
@@ -340,7 +309,7 @@ function SlotView({ slot, slide, frameOffsetX, collage, assignment, photo, selec
 
   return (
     <Group
-      x={slot.x + slot.w / 2 + frameOffsetX}
+      x={slot.x + slot.w / 2}
       y={slot.y + slot.h / 2 + animation.offsetY}
       opacity={animation.opacity}
       offsetX={slot.w / 2}
@@ -419,12 +388,10 @@ function useSlotProps(slideIndex: number, slot: SlotRect, order: number, count: 
   const collage = slideCollage(useAppStore((s) => s.collage), { slides, carouselKind, mode }, slideIndex)
   const photos = useAppStore((s) => s.photos)
   const selected = useAppStore((s) => s.selection?.kind === 'slot' && s.selection.slide === slideIndex && s.selection.index === slot.index)
-  const { w } = FORMATS[useAppStore((s) => s.aspectKey)]
   const assignment = slide?.slots[slot.index]
   return {
     slot,
     slide: slideIndex,
-    frameOffsetX: slideIndex * w,
     collage,
     assignment,
     photo: assignment ? photos.find((p) => p.id === assignment.photoId) : undefined,
@@ -442,7 +409,8 @@ export function FramedPhoto({ slide, index }: { slide: number; index: number }) 
   const slots = useShownSlots()?.[slide] ?? []
   const slot = slots.find((s) => s.index === index)
   const dim = useAppStore((s) => s.dimOpacity)
-  if (!slot) return null
+  const drawn = useSlideDrawn()
+  if (!slot || !drawn(slide)) return null
   return (
     <SlideBox slide={slide}>
       <SlotInLayer slideIndex={slide} slot={slot} order={slots.indexOf(slot)} count={slots.length} dim={dim} />
@@ -460,6 +428,7 @@ function PhotoLayer() {
   const dimOpacity = useAppStore((s) => s.dimOpacity)
   const panorama = usePanorama()
   const shown = useShownSlots()
+  const drawn = useSlideDrawn()
   const { w, h } = FORMATS[aspectKey]
   if (!shown) return null
 
@@ -471,7 +440,6 @@ function PhotoLayer() {
         <SlotView
           slot={shown[0][0]}
           slide={0}
-          frameOffsetX={0}
           collage={unframed}
           assignment={assignment}
           photo={assignment ? photos.find((p) => p.id === assignment.photoId) : undefined}
@@ -487,11 +455,13 @@ function PhotoLayer() {
 
   return (
     <Layer>
-      {shown.map((slots, slideIndex) => (
-        <SlideBox key={slideIndex} slide={slideIndex}>
-          {slots.map((slot, order) => (slot.kind === 'framed' ? null : <SlotInLayer key={slot.index} slideIndex={slideIndex} slot={slot} order={order} count={slots.length} />))}
-        </SlideBox>
-      ))}
+      {shown.map((slots, slideIndex) =>
+        drawn(slideIndex) ? (
+          <SlideBox key={slideIndex} slide={slideIndex}>
+            {slots.map((slot, order) => (slot.kind === 'framed' ? null : <SlotInLayer key={slot.index} slideIndex={slideIndex} slot={slot} order={order} count={slots.length} />))}
+          </SlideBox>
+        ) : null,
+      )}
       {dimOpacity > 0 && <Rect width={w * slides.length} height={h} fill="#000000" opacity={dimOpacity} listening={false} />}
     </Layer>
   )

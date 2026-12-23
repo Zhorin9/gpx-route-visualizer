@@ -1,4 +1,4 @@
-import type { ChatMessage, ChatSticker } from './model'
+import type { ChatMessage, ChatSticker } from '../../core/model/chat'
 
 export interface Bubble {
   x: number

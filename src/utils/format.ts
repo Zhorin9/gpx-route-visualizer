@@ -13,6 +13,12 @@ export function formatNumber(value: number, fractionDigits = 0): string {
   return fmt.format(value)
 }
 
+// The first line with anything in it, cut to `max` characters.
+export function firstLine(text: string | undefined, max: number): string {
+  const line = (text ?? '').split('\n').find((l) => l.trim())?.trim() ?? ''
+  return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line
+}
+
 export function formatDuration(ms: number): string {
   if (!ms || ms <= 0) return '--'
   const totalMinutes = Math.round(ms / 60000)

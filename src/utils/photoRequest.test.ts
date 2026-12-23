@@ -3,7 +3,7 @@ import type { Photo, Slide } from '../types'
 import { opensLibrary } from './photoRequest'
 
 const photo = (id: number, missing = false) => ({ id, name: `${id}.jpg`, thumb: '', image: null, missing }) as unknown as Photo
-const slides = (photoId?: number): Slide[] => [{ layoutKey: 'g1', slots: photoId ? { 0: { photoId, zoom: 1, offsetX: 0, offsetY: 0 } } : {} }]
+const slides = (photoId?: number): Slide[] => [{ id: 'a', layoutKey: 'g1', slots: photoId ? { 0: { photoId, zoom: 1, offsetX: 0, offsetY: 0 } } : {} }]
 
 describe('opensLibrary', () => {
   it('opens the library when it has a photo to pick', () => {

@@ -1,5 +1,6 @@
 import { fitMercator, projectWithFit, type MercatorFit } from '../../utils/gpx'
-import { clippedToBox, convexHull, frameOutline, grown, type WindowFrame } from './shape'
+import { clippedToBox, convexHull, frameOutline, grown } from './shape'
+import type { WindowFrame } from '../../core/model/mapSticker'
 import type { LonLat } from './countries'
 import type { GpxPoint, RoutePart } from '../../types'
 

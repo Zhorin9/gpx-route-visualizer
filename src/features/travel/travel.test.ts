@@ -6,7 +6,7 @@ import { cumulativeDistanceKm, parseGpxText, toGpxText } from '../../utils/gpx'
 import { registerTravel } from '.'
 import { moveSections } from './store'
 import type { JoinedTrack } from '../../store/derived'
-import type { TrackSection } from '../sections/model'
+import type { TrackSection } from '../../core/model/sections'
 import { addStop, insertStop, journeyOf, legPlans, makeStop, makeVia, removeStop, repeatAtEnd, reverseJourney, updateStop, type Journey } from './model/journey'
 import { greatCircle } from './model/lines'
 import { parseBRouter } from './providers/brouter'
@@ -24,6 +24,11 @@ function haversineKm(a: { lat: number; lon: number }, b: { lat: number; lon: num
   const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2
   return 2 * 6371 * Math.asin(Math.sqrt(h))
 }
+
+// The route service is asked once a second: the clock jumps over the waits.
+beforeAll(() => {
+  vi.useFakeTimers().setTimerTickMode('nextTimerAsync')
+})
 
 describe('great circle', () => {
   it('is as long as the haversine distance and passes the arc midpoint', () => {

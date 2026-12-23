@@ -11,6 +11,7 @@ import useTripSource from '../../features/days/useTripSource'
 import { photoUsage, type PhotoUsage } from '../../features/session/model'
 import { formatBytes, formatDateTime, formatResolution } from '../../utils/format'
 import type { Photo } from '../../types'
+import './PhotoPool.css'
 
 export const PHOTO_DRAG_TYPE = 'application/x-gpx-photo'
 

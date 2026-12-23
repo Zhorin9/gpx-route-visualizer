@@ -1,5 +1,5 @@
 import { distanceToKm } from '../../../../core/units'
-import { chartBottom } from '../chart'
+import { chartBottom } from '../chartPainters'
 import type { SceneItem } from '../scene'
 import type { ProfileOverlay } from '.'
 

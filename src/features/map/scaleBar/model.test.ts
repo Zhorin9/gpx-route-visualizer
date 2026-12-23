@@ -17,18 +17,10 @@ function distance(a: GpxPoint, b: GpxPoint) {
 }
 
 describe('roundDown125', () => {
-  it.each([
-    [1, 1],
-    [1.99, 1],
-    [2, 2],
-    [4.9, 2],
-    [5, 5],
-    [9.99, 5],
-    [10, 10],
-    [730, 500],
-    [0.34, 0.2],
-    [0.07, 0.05],
-  ])('%f → %f', (max, out) => expect(roundDown125(max)).toBeCloseTo(out, 9))
+  it('takes the nearest 1, 2 or 5 below', () => {
+    const cases = [[1, 1], [1.99, 1], [2, 2], [4.9, 2], [5, 5], [9.99, 5], [10, 10], [730, 500], [0.34, 0.2], [0.07, 0.05]]
+    for (const [max, out] of cases) expect(roundDown125(max), String(max)).toBeCloseTo(out, 9)
+  })
 
   it('gives nothing for no length', () => {
     expect(roundDown125(0)).toBe(0)

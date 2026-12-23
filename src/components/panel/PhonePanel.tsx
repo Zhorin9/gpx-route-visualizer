@@ -7,11 +7,12 @@ import StylePanel from './StylePanel'
 import TemplatesPage from './TemplatesPage'
 import useSheetDrag, { type SheetState } from './useSheetDrag'
 import { hidesRouteTab } from '../../utils/panelTabs'
-import { showsDaysTab } from '../../features/days/tab'
+import { showsDaysTab } from '../../utils/series'
 import { useAppStore } from '../../store/useAppStore'
 import { IconCalendar, IconChevron, IconImage, IconMore, IconPalette, IconType } from '../icons'
 import type { PanelTab, ProjectMode } from '../../types'
 import type { TKey } from '../../i18n'
+import './PhonePanel.css'
 
 type PhoneTab = 'days' | 'look' | 'texts' | 'media' | 'more'
 type MoreGroup = Extract<PanelTab, 'route' | 'style' | 'animation'>

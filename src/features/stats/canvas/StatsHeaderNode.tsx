@@ -7,11 +7,11 @@ import { defaultStatsY, textColumn } from '../../../core/formats/registry'
 import { konvaFontStyle } from '../../../utils/fonts'
 import { measureTextWidth } from '../../../utils/measureText'
 import { fittedTitleSize } from '../../../utils/title'
-import type { ArrangeInput } from '../model/arrangements'
-import { arrangementFor } from '../model/registry'
+import type { ArrangeInput } from '../../../core/stats/arrangements'
+import { arrangementFor } from '../../../core/stats/registry'
 import { useStatsChips } from '../useStatsChips'
 import { textShadow } from '../../../core/canvas/shadows'
-import { STATS_KIND, statsYBelowTitle } from '../model/header'
+import { STATS_KIND, statsYBelowTitle } from '../../../core/stats/header'
 
 
 // In a side column the figures shrink until none is cut short by its cell.

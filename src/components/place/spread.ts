@@ -12,14 +12,6 @@ export interface SpreadItem {
   bounds: Box
 }
 
-export interface SpreadOptions {
-  iterations?: number
-  // Air between labels, and between a label and the route.
-  gap?: number
-  // The leader is kept within this many label widths.
-  maxLeader?: number
-}
-
 export interface SpreadResult {
   offsets: Map<number, { dx: number; dy: number }>
   // Labels that still overlap another label or the route: there was no room for them.
@@ -27,6 +19,11 @@ export interface SpreadResult {
 }
 
 const STEP = 8
+const ITERATIONS = 120
+// Air between labels, and between a label and the route.
+const GAP = 10
+// The leader is kept within this many label widths.
+const MAX_LEADER = 2
 
 // The route as points no more than STEP apart, so that a label lying across a long straight segment
 // still has points inside it to push it off. Only the part near the labels is kept.
@@ -109,12 +106,9 @@ function crowdedCount(items: SpreadItem[], pos: { dx: number; dy: number }[], sa
 // Moves the labels apart, off the route and inside their slides, starting from where they are now
 // (a hand-made adjustment is the starting point). Deterministic: the same input gives the same
 // layout, so a second click does not stir it up. Run once per click, not live.
-export function spreadLabels(items: SpreadItem[], route: ArrayLike<number>, opts: SpreadOptions = {}): SpreadResult {
-  const iterations = opts.iterations ?? 120
-  const gap = opts.gap ?? 10
-  const maxLeaderFactor = opts.maxLeader ?? 2
+export function spreadLabels(items: SpreadItem[], route: ArrayLike<number>): SpreadResult {
   const pos = items.map((it) => ({ dx: it.dx, dy: it.dy }))
-  const limit = items.map((it) => Math.max(it.box.w, it.box.h) * maxLeaderFactor + Math.hypot(it.box.w, it.box.h) / 2)
+  const limit = items.map((it) => Math.max(it.box.w, it.box.h) * MAX_LEADER + Math.hypot(it.box.w, it.box.h) / 2)
   // Each label can only ever be within its leader's reach of its dot: the route outside that is no concern of it.
   const samples = items.map((it, i) => {
     const reach = limit[i] + Math.max(it.box.w, it.box.h)
@@ -144,12 +138,12 @@ export function spreadLabels(items: SpreadItem[], route: ArrayLike<number>, opts
   let best = pos.map((p) => ({ ...p }))
   let bestScore = crowdedCount(items, pos, samples)
 
-  for (let iter = 0; iter < iterations && bestScore.count > 0; iter++) {
+  for (let iter = 0; iter < ITERATIONS && bestScore.count > 0; iter++) {
     const moves = items.map(() => ({ x: 0, y: 0 }))
     const rects = items.map((it, i) => rectOf(it, pos[i].dx, pos[i].dy))
     for (let i = 0; i < items.length; i++) {
       for (let j = i + 1; j < items.length; j++) {
-        const o = overlap(rects[i], rects[j], gap)
+        const o = overlap(rects[i], rects[j], GAP)
         if (!o) continue
         // Apart along the shorter overlap, half each; a tie in position goes by order, so it is repeatable.
         const ci = { x: rects[i].x + rects[i].w / 2, y: rects[i].y + rects[i].h / 2 }
@@ -169,7 +163,7 @@ export function spreadLabels(items: SpreadItem[], route: ArrayLike<number>, opts
       let px = 0
       let py = 0
       for (let k = 0; k < s.length; k += 2) {
-        const p = pushOff(rects[i], s[k], s[k + 1], gap)
+        const p = pushOff(rects[i], s[k], s[k + 1], GAP)
         if (!p) continue
         if (Math.abs(p.x) > Math.abs(px)) px = p.x
         if (Math.abs(p.y) > Math.abs(py)) py = p.y

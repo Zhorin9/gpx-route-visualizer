@@ -7,7 +7,7 @@ import { backgroundKind } from '../core/background/registry'
 import { drawPattern } from '../utils/backgroundPattern'
 import { gradientLine } from '../utils/color'
 import { noiseTile } from '../utils/image'
-import { takesOverride } from '../utils/layouts'
+import { slideException } from '../utils/layouts'
 import type { BackgroundPattern, CollageStyle } from '../types'
 
 // The part of a collage style that paints a background; a slide's own background has the same shape.
@@ -45,7 +45,7 @@ function Fill({ bg, width, height, slideWidth, seed }: { bg: Bg; width: number; 
   )
 }
 
-// The project's background across the whole ribbon. A photo slide with its own background (not a map, which lies under the stage)
+// The project's background across the whole carousel. A photo slide with its own background (not a map, which lies under the stage)
 // gets that background on its own slide; runs of the other slides keep the shared gradient continuous.
 function BackgroundLayer() {
   const collage = useAppStore((s) => s.collage)
@@ -58,7 +58,7 @@ function BackgroundLayer() {
   const { w, h } = FORMATS[aspectKey]
   const slideCount = slides.length
   const width = w * slideCount
-  const own = slides.map((slide, i) => (takesOverride({ slides, carouselKind, mode }, i) ? (slide.collageOverride?.background ?? null) : null))
+  const own = slides.map((_, i) => slideException({ slides, carouselKind, mode }, i)?.background ?? null)
   const shared: Bg | null = collage.bgKind === 'color' || collage.bgKind === 'gradient' || backgroundKind(collage.bgKind)?.Fill ? collage : null
 
   if (!own.some(Boolean)) {

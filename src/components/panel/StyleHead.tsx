@@ -4,7 +4,8 @@ import { useShallow } from 'zustand/react/shallow'
 import TemplateThumb from './TemplateThumb'
 import useLookChanged from './useLookChanged'
 import { useAppStore } from '../../store/useAppStore'
-import { appliedTemplate, templatePartsFor } from '../../store/slices/templatesSlice'
+import { useAppliedTemplate } from '../../store/selectors'
+import { templatePartsFor } from '../../store/slices/templatesSlice'
 import { BUILT_IN_TEMPLATES, templateName } from '../../utils/templates'
 import { projectTextFont } from '../../utils/fontPairs'
 import { ensureFontLoaded, fontWeight } from '../../utils/fonts'
@@ -12,8 +13,8 @@ import type { GradientStyle, StyleTemplate } from '../../types'
 import type { TKey } from '../../i18n'
 import './Legend.css'
 import './StyleHead.css'
-import { sceneryGround } from '../../features/scenery/model/colors'
-import { mapColors } from '../../features/map/model/styles'
+import { sceneryGround } from '../../core/model/sceneryColors'
+import { mapColors } from '../../core/model/mapColors'
 
 // Kolory i tło: a colour in the head opens it.
 const COLORS_PAGE = 'colors'
@@ -81,7 +82,7 @@ function FontName({ font }: { font: string }) {
 export default function StyleHead() {
   const { t } = useTranslation()
   const preview = useAppStore((s) => s.templatePreview)
-  const applied = useAppStore((s) => appliedTemplate(s))
+  const applied = useAppliedTemplate()
   const current = preview?.template ?? applied
   const changed = useLookChanged(preview ? undefined : applied)
   const name = current ? templateName(current) : t('templatesPage.customLook')

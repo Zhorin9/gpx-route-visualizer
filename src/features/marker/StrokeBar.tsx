@@ -1,20 +1,10 @@
-import { useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import FloatingBar from '../../components/FloatingBar'
 import Button from '../../components/ui/Button'
 import { IconClose, IconDuplicate, IconToBack, IconToFront, IconTrash } from '../../components/icons'
 import { useAppStore } from '../../store/useAppStore'
-import { stageHandle } from '../../utils/exportImage'
+import useDrawnBox from '../../hooks/useDrawnBox'
 import { strokeNodeId } from './hooks'
-
-interface Box {
-  x: number
-  y: number
-  width: number
-  height: number
-}
-
-const sameBox = (a: Box | null, b: Box | null) => a === b || (!!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height)
 
 // Over a stroke picked on the card: copy it, move it up or down within its drawing, delete it.
 export default function StrokeBar() {
@@ -26,18 +16,7 @@ export default function StrokeBar() {
   const duplicate = useAppStore((s) => s.duplicateMarkerStroke)
   const reorder = useAppStore((s) => s.reorderMarkerStroke)
   const remove = useAppStore((s) => s.removeMarkerStroke)
-  const [box, setBox] = useState<Box | null>(null)
-  // Measured again a frame later: the card's own renderer moves the stroke after this one has rendered.
-  useLayoutEffect(() => {
-    const measure = () => {
-      const node = picked && stageHandle.current?.findOne(`#${strokeNodeId(picked.drawing, picked.stroke)}`)
-      const next = node ? node.getClientRect({ skipShadow: true }) : null
-      setBox((drawn) => (sameBox(drawn, next) ? drawn : next))
-    }
-    measure()
-    const frame = requestAnimationFrame(measure)
-    return () => cancelAnimationFrame(frame)
-  })
+  const box = useDrawnBox(picked && strokeNodeId(picked.drawing, picked.stroke), true)
   if (!picked || !box) return null
   const { drawing, stroke } = picked
   return (

@@ -67,7 +67,7 @@ describe('resolveFields', () => {
 })
 
 describe('followLegs', () => {
-  const pass = (partId: number | null): BoardingPass => ({ id: 1, x: 0, y: 0, width: 820, rotation: 0, partId, variant: 'plane', fields: { ...EMPTY_FIELDS, fromCode: 'KRK' }, stamp: true, color: null })
+  const pass = (partId: number | null): BoardingPass => ({ id: 1, slide: 'a', x: 0, y: 0, width: 820, rotation: 0, partId, variant: 'plane', fields: { ...EMPTY_FIELDS, fromCode: 'KRK' }, stamp: true, color: null })
   const flight = part(7, 'plane', [stop(1, 'Kraków'), stop(3, 'Reykjavík')])
 
   it('follows a leg whose end moved (Reykjavík → Keflavík), keeping what was typed', () => {

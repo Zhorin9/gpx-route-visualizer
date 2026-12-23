@@ -1,6 +1,6 @@
 import { kmBetween } from '../../utils/gpx'
 import { placeCode } from '../../utils/placeCode'
-import type { GpxPoint, TrackPart, TravelModeId } from '../../types'
+import type { GpxPoint, SlideId, TrackPart, TravelModeId } from '../../types'
 
 // A boarding pass for one leg of the trip: a flight, a train or a ferry. Generic on purpose: no airline,
 // carrier or logo, only the trip's own places and the person's jokes.
@@ -23,6 +23,7 @@ export interface BoardingFields {
 
 export interface BoardingPass {
   id: number
+  slide: SlideId
   x: number
   y: number
   width: number
@@ -45,10 +46,6 @@ export interface LegInfo {
   date: string
   points: GpxPoint[]
 }
-
-export const BOARDING_KIND = 'boardingPass'
-export const boardingKind = (id: number) => `${BOARDING_KIND}:${id}`
-export const boardingIdOf = (kind: string): number | null => (kind.startsWith(`${BOARDING_KIND}:`) ? Number(kind.slice(BOARDING_KIND.length + 1)) : null)
 
 export const EMPTY_FIELDS: BoardingFields = { from: '', to: '', fromCode: '', toCode: '', date: '', distance: '', passenger: '', seat: '', gate: '', klass: '', boarding: '' }
 

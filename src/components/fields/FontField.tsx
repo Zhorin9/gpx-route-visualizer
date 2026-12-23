@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import useDismiss from '../../hooks/useDismiss'
 import useMediaQuery, { PHONE_QUERY } from '../../hooks/useMediaQuery'
 import { useAppStore } from '../../store/useAppStore'
+import { firstLine } from '../../utils/format'
 import { FONT_GROUPS, ensureFontLoaded, fontWeight, type FontGroup } from '../../utils/fonts'
 import UserFontsPanel, { useFontChoices } from '../../features/user-fonts/UserFontsPanel'
 import { foldText } from '../../utils/foldText'
@@ -20,12 +21,6 @@ const SAMPLE_MAX = 32
 type Category = FontGroup | 'all'
 
 const fontStyle = (family: string): CSSProperties => ({ fontFamily: `"${family}", var(--font-ui)`, fontWeight: fontWeight(family) })
-
-// The first line of the user's own text, short enough for a row; nothing to show falls back to the family name.
-function sampleLine(text: string | undefined): string {
-  const line = (text ?? '').split('\n').find((l) => l.trim())?.trim() ?? ''
-  return line.length > SAMPLE_MAX ? `${line.slice(0, SAMPLE_MAX - 1).trimEnd()}…` : line
-}
 
 const samePlace = (a: CSSProperties, b: CSSProperties) => a.left === b.left && a.width === b.width && a.top === b.top && a.bottom === b.bottom && a.maxHeight === b.maxHeight
 
@@ -82,7 +77,8 @@ export default function FontField({ value, onChange, sample, reset, label, previ
   const triggerRef = useRef<HTMLButtonElement>(null)
   const pickerRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const text = sampleLine(sample)
+  // Nothing to show falls back to the family name.
+  const text = firstLine(sample, SAMPLE_MAX)
 
   // Callers pass a new onChange on every render; the ref keeps the handlers stable so the memoised rows stay put.
   const onChangeRef = useRef(onChange)

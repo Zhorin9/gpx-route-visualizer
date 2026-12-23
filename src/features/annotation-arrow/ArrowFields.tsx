@@ -7,7 +7,7 @@ import Segmented from '../../components/ui/Segmented'
 import ElementPngSection from '../../components/panel/ElementPngSection'
 import { IconCopy, IconTrash } from '../../components/icons'
 import { useAppStore } from '../../store/useAppStore'
-import { arrowIdOf, arrowKind, type ArrowNode, type ArrowHead, type ArrowShape } from './model'
+import { arrowIdOf, arrowKind, type ArrowNode, type ArrowHead, type ArrowShape } from '../../core/model/arrow'
 
 export default function ArrowFields() {
   const arrow = useAppStore((s) => {

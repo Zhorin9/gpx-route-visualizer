@@ -4,7 +4,7 @@ import type { FeatureCollection, MultiPolygon } from 'geojson'
 import type { GeometryCollection, Topology } from 'topojson-specification'
 import { MIN_SHARE, inside, onIsland, outerRings, type CountryTopology, type LonLat } from '../countries'
 import { sampledByDistance } from '../sampling'
-import type { MapStickerRegionPart } from '../model'
+import type { MapStickerRegionPart } from '../../../core/model/mapSticker'
 import type { StoredRegion } from './store'
 
 export interface RegionShape {

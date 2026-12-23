@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { sceneryHidesRoute, slideIsOpaque } from '../../store/selectors'
+import { slideIsOpaque } from '../../store/selectors'
+import { sceneryHidesRoute } from '../../store/sceneryData'
+import { usePreferences } from '../../store/preferences'
 import { useAppStore } from '../../store/useAppStore'
 import { toneOf } from '../../utils/color'
 import { BUILT_IN_TEMPLATES } from '../../utils/templates'
@@ -75,10 +77,10 @@ describe('mountains as the background', () => {
 
   it('gives way to a template unless its colours come from the style', () => {
     get().updateBackground({ bgKind: 'scenery' })
-    get().applyTemplate(BUILT_IN_TEMPLATES[1], { ...get().templateParts, colors: true })
+    get().applyTemplate(BUILT_IN_TEMPLATES[1], { ...usePreferences.getState().templateParts, colors: true })
     expect(get().collage.bgKind).toBe('gradient')
     get().updateBackground({ bgKind: 'scenery', scenery: { palette: 'project' } })
-    get().applyTemplate(BUILT_IN_TEMPLATES[2], { ...get().templateParts, colors: true })
+    get().applyTemplate(BUILT_IN_TEMPLATES[2], { ...usePreferences.getState().templateParts, colors: true })
     expect(get().collage.bgKind).toBe('scenery')
   })
 })

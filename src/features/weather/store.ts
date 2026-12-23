@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { roundCoord, type HourlyWeather, type WeatherQuery } from './model'
+import type { SliceContext } from '../../store/types'
+import { roundCoord, type HourlyWeather, type WeatherQuery, type WeatherSettings } from './model'
 import { weatherProvider } from './provider'
 
 // The fetched hours live outside the document on purpose: they are not an edit, so they stay out of undo.
@@ -64,4 +65,14 @@ export function useWeatherData(q: WeatherQuery | null): { status: WeatherStatus;
   const key = q ? weatherKey(q) : null
   if (key == null || current.key !== key) return { status: 'idle', hours: [] }
   return { status: current.status, hours: current.hours }
+}
+
+export interface WeatherSlice {
+  updateWeather: (patch: Partial<WeatherSettings>) => void
+}
+
+export function createWeatherSlice({ commit }: SliceContext): WeatherSlice {
+  return {
+    updateWeather: (patch) => commit(`weather:${Object.keys(patch).join()}`, (s) => ({ weather: { ...s.weather, ...patch } })),
+  }
 }

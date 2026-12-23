@@ -1,6 +1,6 @@
 import { clamp } from '../../../../utils/math'
 import type { ProfileChart } from '../chart'
-import { chartBottom } from '../chart'
+import { chartBottom } from '../chartPainters'
 import type { LabelPlacer } from '../labelPlacer'
 import type { SceneItem } from '../scene'
 

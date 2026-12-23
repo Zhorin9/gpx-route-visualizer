@@ -3,10 +3,10 @@ import type { RouteTransform } from '../../types'
 import { borderMarks, drawBorderMarks, marksLook, NO_MARKS, type BorderMarks, type Park } from '../borders/marks'
 import type { BorderScene } from '../borders/scene'
 import type { LonLat } from '../borders/geo'
-import { bordersOf } from '../borders/types'
+import { bordersOf } from '../../core/model/borders'
 import { frameAt } from './model/placement'
 import { lightGround } from './model/styles'
-import type { MapSettings } from './types'
+import type { MapSettings } from '../../core/model/map'
 
 export interface BorderMarksInput {
   settings: MapSettings

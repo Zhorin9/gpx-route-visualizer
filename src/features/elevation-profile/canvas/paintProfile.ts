@@ -1,5 +1,5 @@
 import { sampleRuns } from '../model/profile'
-import type { ProfileSettings } from '../types'
+import type { ProfileSettings } from '../../../core/model/profile'
 import { sampledSource } from '../useProfile'
 import type { ProfileChart } from './chart'
 import { CHART_PAINTERS } from './chartPainters'

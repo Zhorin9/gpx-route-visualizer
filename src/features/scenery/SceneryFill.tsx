@@ -5,7 +5,7 @@ import { selectSeed } from '../../store/derived'
 import { useRibbon } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { drawScenery } from './draw'
-import { sceneryGround } from './model/colors'
+import { sceneryGround } from '../../core/model/sceneryColors'
 import { useSceneryAccent, useSceneryData } from './useScenery'
 
 // A panorama and a ribbon carry the mountains across every slide; in a series they are the first slide's own, over a shared ground.

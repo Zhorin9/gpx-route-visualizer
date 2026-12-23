@@ -228,7 +228,7 @@ export function planStory(template: StoryTemplate, input: StoryInput): StoryPlan
     if (beat.photos === 'chronological') return runs.map(photoSlide)
     if (beat.photos === 'last') return last ? [photoSlide([last])] : []
     const slide = newSlide(beat.kind)
-    if (beat.kind !== 'summary') return [slide]
+    if (slide.kind !== 'summary') return [slide]
     return [{ ...slide, figures: beat.figures ?? DEFAULT_FIGURES, question: beat.question ? i18n.t(beat.question) : '', ...(beat.summaryStyle && { summaryStyle: beat.summaryStyle }) }]
   })
 

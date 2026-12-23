@@ -1,52 +1,23 @@
 import { useSyncExternalStore } from 'react'
 import i18n from '../../i18n'
-import { ringArea } from '../map-sticker/countries'
-import { spaced } from '../map-sticker/region/nominatim'
-import { simplifyRing } from '../map-sticker/region/simplify'
-import { boxOf, countryAt, type Country, type LonLat } from './geo'
+import { boxOf } from '../map-sticker/countries'
+import { answerRings, askNominatim, type NominatimReverse } from '../map-sticker/region/nominatim'
+import { countryAt, type Country, type LonLat } from './geo'
 
 // Countries come from OpenStreetMap through Nominatim, the same data the borders on the map are drawn from,
 // one request a country, kept for the session.
 
-interface NominatimCountry {
-  error?: string
-  name?: string
-  addresstype?: string
-  address?: Record<string, string>
-  geojson?: { type: string; coordinates: unknown }
-}
-
-const URL_BASE = 'https://nominatim.openstreetmap.org/reverse'
-const TIMEOUT_MS = 20_000
 // About 200 m: finer than the line drawn on the card, and keeps a large country to a few hundred kB.
 const THRESHOLD = 0.002
-// Islets would only weigh a country down.
-const MIN_ISLET_AREA = 2e-5
 // One look at a route asks at most this many places, so a long trip can't flood Nominatim.
 const MAX_REQUESTS = 14
 const PRECISION = 1e4
 
-export function countryFromNominatim(answer: NominatimCountry): Country | null {
-  const g = answer.geojson
+export function countryFromNominatim(answer: NominatimReverse): Country | null {
   const code = answer.address?.country_code?.toUpperCase()
-  if (answer.error || !g || !code) return null
-  if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') return null
-  const polygons = (g.type === 'Polygon' ? [g.coordinates] : g.coordinates) as number[][][][]
-  const rings = polygons
-    .map((polygon) => simplifyRing(polygon[0].map(([x, y]) => [x, y] as LonLat)))
-    .filter((ring) => ring.length >= 4 && ringArea(ring) >= MIN_ISLET_AREA)
-  if (!rings.length) return null
+  const rings = answerRings(answer)
+  if (!code || !rings.length) return null
   return { code, name: answer.name || answer.address?.country || code, rings, box: boxOf(rings) }
-}
-
-async function fetchCountryAt([lon, lat]: LonLat): Promise<Country | null> {
-  return spaced(async () => {
-    const language = i18n.language?.slice(0, 2) || 'en'
-    const url = `${URL_BASE}?lat=${lat}&lon=${lon}&zoom=3&format=jsonv2&polygon_geojson=1&polygon_threshold=${THRESHOLD}&addressdetails=1&accept-language=${language}`
-    const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
-    if (!response.ok) throw new Error(`nominatim ${response.status}`)
-    return countryFromNominatim((await response.json()) as NominatimCountry)
-  })
 }
 
 export type CountriesStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -104,7 +75,7 @@ async function drain() {
       asked++
       const askedIn = language
       try {
-        const country = await fetchCountryAt(p)
+        const country = countryFromNominatim(await askNominatim(p, `zoom=3&polygon_threshold=${THRESHOLD}`))
         // The language changed while it was asked: the answer's names are in the old one, so it is dropped.
         if (askedIn !== language) break
         if (!country) nowhere.add(placeKey(p))

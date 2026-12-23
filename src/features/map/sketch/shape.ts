@@ -1,6 +1,6 @@
 import { mercatorX, mercatorY, type MercatorFit } from '../../../utils/gpx'
 import type { LonLat, SketchLayers, SketchPlace } from './tiles'
-import type { Pt } from './pen'
+import type { Pt } from '../../../utils/pen'
 import { clipLine, inside, joinLines, rounded, withoutParallels } from './lines'
 
 // In the route's frame pixels, before the view transform.

@@ -1,10 +1,10 @@
 import type Konva from 'konva'
 import { useRef } from 'react'
 import { Group, Rect, Shape } from 'react-konva'
-import SlideBox from '../../components/SlideBox'
+import SlideBox from '../../core/canvas/SlideBox'
 import type { DaysField } from '../../store/types'
 import { useAppStore } from '../../store/useAppStore'
-import type { Slide } from '../../types'
+import type { SummarySlide } from '../../types'
 import type { Box } from '../../utils/geometry'
 import { coverLayout } from '../../utils/image'
 import { barsLayout, picturePath, type BarRow } from './bars'
@@ -23,7 +23,7 @@ const cursor = (value: string) => (e: Over) => {
 const pointer = { onMouseEnter: cursor('pointer'), onMouseLeave: cursor('') }
 
 // Invisible areas over the drawn slide: a row opens its day, a photo in it moves under the pointer.
-export default function DaysHits({ slide, index, scene }: { slide: Slide; index: number; scene: DaysScene }) {
+export default function DaysHits({ slide, index, scene }: { slide: SummarySlide; index: number; scene: DaysScene }) {
   const showDay = useAppStore((s) => s.showDay)
   const showDaysField = useAppStore((s) => s.showDaysField)
   const ctx = measureContext()
@@ -36,7 +36,7 @@ export default function DaysHits({ slide, index, scene }: { slide: Slide; index:
     const { titleBox, subtitle, rows } = boardLayout(ctx, input)
     return (
       <SlideBox slide={index}>
-        <Group x={index * scene.w}>
+        <Group>
           <Group {...open('title')}>{area(titleBox)}</Group>
           {subtitle && <Group {...open('band')}>{area({ x: subtitle.x, y: subtitle.y - subtitle.size, w: subtitle.width, h: subtitle.size * 1.3 })}</Group>}
           {rows.map(
@@ -56,7 +56,7 @@ export default function DaysHits({ slide, index, scene }: { slide: Slide; index:
     const { titleBox, year, stamps, sum } = bookLayout(ctx, input)
     return (
       <SlideBox slide={index}>
-        <Group x={index * scene.w}>
+        <Group>
           <Group {...open('title')}>{area(titleBox)}</Group>
           {year && <Group {...open('band')}>{area({ x: year.x, y: year.y - year.size, w: year.width, h: year.size * 1.3 })}</Group>}
           {stamps.map(({ row, box }) => (
@@ -74,7 +74,7 @@ export default function DaysHits({ slide, index, scene }: { slide: Slide; index:
   const { band } = lay
   return (
     <SlideBox slide={index}>
-      <Group x={index * scene.w} clipX={0} clipY={0} clipWidth={scene.w} clipHeight={scene.h}>
+      <Group clipX={0} clipY={0} clipWidth={scene.w} clipHeight={scene.h}>
         <Group {...open('title')}>{area(lay.title.box)}</Group>
         <Rect
           x={band.x + band.w / 2}

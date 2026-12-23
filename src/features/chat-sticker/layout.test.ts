@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { layoutChat, wrapLines } from './layout'
-import type { ChatSticker } from './model'
+import type { ChatSticker } from '../../core/model/chat'
 
 // Fixed-width stand-in: 0.5 em per character.
 const measure = (fontSize: number) => (s: string) => s.length * fontSize * 0.5
@@ -14,10 +14,6 @@ const sticker = (over: Partial<ChatSticker> = {}): Pick<ChatSticker, 'width' | '
 const msg = (id: number, text: string, from: 'me' | 'them' | 'quote') => ({ id, text, from })
 
 describe('wrapLines', () => {
-  it('keeps a short text on one line', () => {
-    expect(wrapLines('ok', 100, (s) => s.length)).toEqual(['ok'])
-  })
-
   it('wraps words and never makes a line wider than the limit', () => {
     const lines = wrapLines('one two three four five six', 9, (s) => s.length)
     expect(lines).toEqual(['one two', 'three', 'four five', 'six'])

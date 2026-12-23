@@ -1,4 +1,4 @@
-import type { ArrowNode } from './model'
+import type { ArrowNode } from '../../core/model/arrow'
 
 // Konva points: [x, y, x, y, …]. `line` is the shaft; `head` holds one polyline per arm of the head.
 export interface ArrowPath {

@@ -5,7 +5,7 @@ import { dayRows, pageRows, type TripSource } from '../days/model'
 import type { GpxPoint, Photo, RouteSource, Slide } from '../../types'
 
 // Bumped when a saved project can no longer be read; an older one is then refused, not half-restored.
-export const PROJECT_VERSION = 1
+export const PROJECT_VERSION = 2
 export const PROJECT_FILE_FORMAT = 'tripcard-project'
 
 // A photo as kept with the project: everything but the decoded image, which is a separate record (or gone).
@@ -82,9 +82,13 @@ export function projectFileName(name: string): string {
 }
 
 export class ProjectFileError extends Error {
-  constructor(readonly reason: 'notProject' | 'newer') {
+  constructor(readonly reason: 'notProject' | 'newer' | 'older') {
     super(reason)
   }
+}
+
+export function checkVersion(version: number) {
+  if (version !== PROJECT_VERSION) throw new ProjectFileError(version < PROJECT_VERSION ? 'older' : 'newer')
 }
 
 const isImageData = (url: unknown): url is string => typeof url === 'string' && url.startsWith('data:image/')
@@ -98,41 +102,14 @@ export function parseProjectFile(text: string): ProjectFile {
   }
   const file = data as Partial<ProjectFile> | null
   if (!file || file.format !== PROJECT_FILE_FORMAT || !file.record || typeof file.record !== 'object') throw new ProjectFileError('notProject')
-  if (typeof file.version !== 'number' || file.version > PROJECT_VERSION || file.record.version > PROJECT_VERSION) throw new ProjectFileError('newer')
+  if (typeof file.version !== 'number') throw new ProjectFileError('notProject')
+  checkVersion(file.version)
   const record = file.record
   if (!record.doc || !Array.isArray(record.photos)) throw new ProjectFileError('notProject')
   // Pictures come only as data inside the file: a link would make opening the file fetch from somewhere else.
   if (!record.photos.every((p) => isImageData(p?.thumb))) throw new ProjectFileError('notProject')
   const files = Object.fromEntries(Object.entries(file.files ?? {}).filter(([, url]) => isImageData(url)))
   return { format: PROJECT_FILE_FORMAT, version: file.version, record: { ...record, tracks: record.tracks ?? {} }, files }
-}
-
-type FileLike = Pick<Photo, 'name' | 'source'>
-
-// The same file: its name and byte size; failing that, its name and pixel size (the same photo saved again).
-function sameBytes(missing: FileLike, file: FileLike): boolean {
-  return missing.name === file.name && !!missing.source && missing.source.bytes === file.source?.bytes
-}
-
-function samePicture(missing: FileLike, file: FileLike): boolean {
-  if (missing.name !== file.name) return false
-  const a = missing.source
-  const b = file.source
-  return !a || !b || (a.width === b.width && a.height === b.height)
-}
-
-// For each file, the missing photo it brings back, or null for a new one. A missing photo is taken once.
-export function matchMissing(photos: Photo[], files: FileLike[]): (number | null)[] {
-  const open = photos.filter((p) => p.missing)
-  const result: (number | null)[] = files.map(() => null)
-  for (const same of [sameBytes, samePicture]) {
-    files.forEach((file, i) => {
-      if (result[i] != null) return
-      const at = open.findIndex((p) => same(p, file))
-      if (at >= 0) result[i] = open.splice(at, 1)[0].id
-    })
-  }
-  return result
 }
 
 export interface PhotoUsage {

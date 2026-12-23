@@ -15,19 +15,21 @@ import { newCanvas } from '../../utils/image'
 import type { AppState } from '../../store/types'
 import { currentMapScene, renderMapImage, type MapScene } from './maplibre'
 import { finishMap } from './model/mood'
+import { mapWindow, type MapWindow } from './model/window'
+import { slideBox } from '../../utils/wrappers'
 import { FORMATS } from '../../core/formats/registry'
 import { drawSketch } from './sketch/draw'
 import { sketchFrame } from './sketch/frame'
 import { MapCreditFields } from './panel/MapPanel'
 import MapPage, { MapSettingsLink } from './panel/MapPage'
 import { registerPanelSection } from '../../core/panel/registry'
-import { MAP_CREDIT_KIND, SCALE_BAR_KIND, mapIsSeeThrough, scaleBarOf } from './types'
+import { MAP_CREDIT_KIND, SCALE_BAR_KIND, mapIsSeeThrough, scaleBarOf } from '../../core/model/map'
 import ScaleBarNode from './scaleBar/ScaleBarNode'
 import ScaleBarFields from './scaleBar/ScaleBarFields'
 import { currentCountries } from '../borders/countries'
 import { borderScene, currentParks, viewOf } from '../borders/scene'
 import { parkKey } from '../borders/parks'
-import { bordersOf } from '../borders/types'
+import { bordersOf } from '../../core/model/borders'
 import type { LonLat } from '../borders/geo'
 import { selectTrack } from '../../store/derived'
 import { drawMapBorderMarks, mapBorderMarks, styleFonts } from './borderMarks'
@@ -40,11 +42,11 @@ function useScaleBarShown() {
   return useHasRoute() && on
 }
 
-async function renderSketchImage(state: AppState, scene: MapScene, scale: number): Promise<HTMLCanvasElement> {
+async function renderSketchImage(state: AppState, scene: MapScene, { x, width }: MapWindow, scale: number): Promise<HTMLCanvasElement> {
   await ensureFontLoaded('Caveat')
   const frame = sketchFrame(state, scene.fit, scene.transform)
-  const { canvas, ctx } = newCanvas(Math.round(frame.width * scale), Math.round(frame.height * scale))
-  if (ctx) drawSketch(ctx, frame, scale)
+  const { canvas, ctx } = newCanvas(Math.round(width * scale), Math.round(frame.height * scale))
+  if (ctx) drawSketch(ctx, frame, scale, x)
   return canvas
 }
 
@@ -94,42 +96,67 @@ export function registerMap() {
   })
 
   let lastUnderlay: { key: string; refs: unknown[]; image: HTMLCanvasElement } | null = null
-  provideFrameUnderlay(async (width, height, scale) => {
+  provideFrameUnderlay(async (slide, scale) => {
     const scene = currentMapScene()
     const state = useAppStore.getState()
     if (state.collage.bgKind !== 'map' || !scene) return null
-    const key = JSON.stringify([scene, width, height, scale, state.aspectKey, selectSeed(state), currentCountries().version, styleFonts(state)])
-    const refs = [state.routeSource, state.trackCache, state.slides, state.sketchLayers]
+    const key = JSON.stringify([scene, slide, scale, state.aspectKey, selectSeed(state), currentCountries().version, styleFonts(state)])
+    const refs = [state.routeSource, state.trackCache, state.slides, state.wrapper, state.sketchLayers]
     if (lastUnderlay?.key === key && lastUnderlay.refs.every((r, i) => r === refs[i])) return lastUnderlay.image
-    const image = await renderUnderlay(state, scene, width, height, scale)
+    const image = await renderUnderlay(state, scene, slide, scale)
     if (image) lastUnderlay = { key, refs, image }
     return image
   })
 }
 
 // The borders' names and strokes go over the finished map, so its mood doesn't fade them.
-function withBorderMarks(image: HTMLCanvasElement, state: AppState, scene: MapScene, width: number, height: number, scale: number): HTMLCanvasElement {
+function withBorderMarks(image: HTMLCanvasElement, state: AppState, scene: MapScene, left: number, scale: number): HTMLCanvasElement {
   if (!bordersOf(scene.settings).shown || !scene.fit) return image
   const route = (selectTrack(state)?.points ?? []).map((p) => [p.lon, p.lat] as LonLat)
+  const { w, h: height } = FORMATS[state.aspectKey]
+  const width = w * state.slides.length
   const view = viewOf(scene.fit, scene.transform, width, height)
   const borderData = borderScene(route, currentCountries().countries, view)
-  const marks = mapBorderMarks({ settings: scene.settings, fit: scene.fit, transform: scene.transform, scene: borderData, route, parks: currentParks(parkKey(route)), width, height, unit: FORMATS[state.aspectKey].w })
+  const marks = mapBorderMarks({ settings: scene.settings, fit: scene.fit, transform: scene.transform, scene: borderData, route, parks: currentParks(parkKey(route)), width, height, unit: w })
   const ctx = image.getContext('2d')
+  ctx?.translate(-left * scale, 0)
   if (ctx) drawMapBorderMarks(ctx, marks, scene.settings, styleFonts(state), scale)
   return image
 }
 
 // Files redraw the map at their own resolution; if it can't load, saving without it needs the person's consent.
-async function renderUnderlay(state: AppState, scene: MapScene, width: number, height: number, scale: number) {
-  const finish = (map: HTMLCanvasElement) => finishMap(map, scene.settings, FORMATS[state.aspectKey].w, scale, !mapIsSeeThrough(scene.settings), selectSeed(state))
-  if (scene.settings.kind === 'sketch') return finish(await renderSketchImage(state, scene, scale))
+async function renderUnderlay(state: AppState, scene: MapScene, slide: number, scale: number) {
+  const { w, h } = FORMATS[state.aspectKey]
+  const part = mapWindow(state, { from: slide, count: 1 })
+  if (!part.width) return null
+  const finish = (map: HTMLCanvasElement) => finishMap(map, scene.settings, w, part.x, scale, !mapIsSeeThrough(scene.settings), selectSeed(state))
+  if (scene.settings.kind === 'sketch') return ontoSlide(finish(await renderSketchImage(state, scene, part, scale)), state, part, slide, scale)
   let map: HTMLCanvasElement
   try {
-    map = finish(await renderMapImage(scene, width, height, scale))
+    map = finish(await renderMapImage(scene, part.width, h, scale, part.x))
   } catch {
     if (window.confirm(i18n.t('map.saveWithoutMap'))) return null
     throw new Error(i18n.t('map.loadFailed'))
   }
   // Outside the try: the map did load, so a failure here is not the map's.
-  return withBorderMarks(map, state, scene, width, height, scale)
+  return ontoSlide(withBorderMarks(map, state, scene, part.x, scale), state, part, slide, scale)
+}
+
+// The drawn part laid on its slide; under a wrapper it shrinks into the first slide's box, as the route on it does.
+function ontoSlide(map: HTMLCanvasElement, state: AppState, part: MapWindow, slide: number, scale: number): HTMLCanvasElement {
+  const { w, h } = FORMATS[state.aspectKey]
+  const box = slideBox(state, 0, w, h)
+  if (!box && part.x === slide * w && part.width === w) return map
+  const { canvas, ctx } = newCanvas(Math.round(w * scale), Math.round(h * scale))
+  if (!ctx) return map
+  ctx.scale(scale, scale)
+  ctx.translate(-slide * w, 0)
+  if (box) {
+    ctx.translate(box.x + box.w / 2, box.y + box.h / 2)
+    ctx.rotate((box.rotation * Math.PI) / 180)
+    ctx.scale(box.w / w, box.w / w)
+    ctx.translate(-w / 2, -h / 2)
+  }
+  ctx.drawImage(map, part.x, 0, map.width / scale, map.height / scale)
+  return canvas
 }

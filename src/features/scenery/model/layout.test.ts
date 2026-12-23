@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SAMPLES } from './bands'
+import { SAMPLES } from '../../../core/model/sceneryBands'
 import { MIN_VISIBLE, placeBands, visibleShare } from './layout'
 
 const area = { top: 500, foot: 1150, unit: 1080 }

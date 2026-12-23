@@ -13,13 +13,13 @@ import useReceiptHead from '../../hooks/useReceiptHead'
 import useSlideScene from '../../hooks/useSlideScene'
 import { useActiveSlide } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
-import { markerText } from '../../utils/drawSlide'
-import { DEFAULT_FIGURES, DEFAULT_OVERLAYS, FIGURE_LABELS, SUMMARY_FIGURES, applyTargets, figuresFromStats, isMountainSlide, slideLabel, slideKind, slideNumbers, slidePlace, type ApplyChoice, type PlaceSource } from '../../utils/series'
+import { markerText } from '../drawSlide'
+import { DEFAULT_FIGURES, FIGURE_LABELS, SUMMARY_FIGURES, applyTargets, figuresFromStats, isMountainSlide, slideLabel, isPhotoSlide, overlaysOf, slideNumbers, slidePlace, type ApplyChoice, type PlaceSource } from '../../utils/series'
 import { MountainSlideFields } from '../../features/scenery/panel/SlidePanels'
 import { CROP_OPTIONS } from './cropOptions'
 import { RECEIPT_MAX_LINES } from '../../utils/receipt'
 import { heroChoices, heroFigure } from '../../utils/heroFigure'
-import type { FigureSize, HeroAlign, MiniMap, ReceiptFont, ReceiptLine, Slide, SummaryStyle } from '../../types'
+import type { FigureSize, HeroAlign, MiniMap, ReceiptFont, ReceiptLine, PhotoSlide, ProfileSlide, SummarySlide, SummaryStyle } from '../../types'
 import type { TKey } from '../../i18n'
 
 const MINI_MAP_OPTIONS: { value: MiniMap; label: TKey }[] = [
@@ -47,7 +47,7 @@ function ApplyDialog({ index, onClose }: { index: number; onClose: () => void })
   const applyToPhotoSlides = useAppStore((s) => s.applyToPhotoSlides)
   const [choice, setChoice] = useState<ApplyChoice>({ miniMap: true, marker: true, crop: false })
   const slide = slides[index]
-  const overlays = slide.overlays ?? DEFAULT_OVERLAYS
+  const overlays = overlaysOf(slide)
   const crop = slide.slots[0]?.crop ?? 'fill'
   const count = applyTargets(slides, index).length
 
@@ -88,14 +88,14 @@ function ApplyDialog({ index, onClose }: { index: number; onClose: () => void })
   )
 }
 
-function PhotoSlideFields({ slide, index }: { slide: Slide; index: number }) {
+function PhotoSlideFields({ slide, index }: { slide: PhotoSlide; index: number }) {
   const { t } = useTranslation()
   const updateSlide = useAppStore((s) => s.updateSlide)
   const { route, photos, units } = useSlideScene()
   const clocks = useAppStore((s) => s.cameraClocks)
   const [applying, setApplying] = useState(false)
   const place = slidePlace(slide, photos, route?.points ?? null, clocks)
-  const overlays = slide.overlays ?? DEFAULT_OVERLAYS
+  const overlays = overlaysOf(slide)
   const photo = photos.get(slide.slots[0]?.photoId ?? -1)
   const crop = slide.slots[0]?.crop ?? 'fill'
 
@@ -183,7 +183,7 @@ const ALIGN_OPTIONS: { value: HeroAlign; label: TKey }[] = [
   { value: 'left', label: 'thisSlideSection.alignLeft' },
 ]
 
-function HeroFields({ slide, index }: { slide: Slide; index: number }) {
+function HeroFields({ slide, index }: { slide: SummarySlide; index: number }) {
   const { t } = useTranslation()
   const updateSlide = useAppStore((s) => s.updateSlide)
   const { route } = useSlideScene()
@@ -226,7 +226,7 @@ const RECEIPT_FONT_OPTIONS: { value: ReceiptFont; label: TKey }[] = [
   { value: 'project', label: 'thisSlideSection.fontProject' },
 ]
 
-function ReceiptFields({ slide, index }: { slide: Slide; index: number }) {
+function ReceiptFields({ slide, index }: { slide: SummarySlide; index: number }) {
   const { t } = useTranslation()
   const updateSlide = useAppStore((s) => s.updateSlide)
   const automaticHead = useReceiptHead()
@@ -265,7 +265,7 @@ function ReceiptFields({ slide, index }: { slide: Slide; index: number }) {
   )
 }
 
-function SummaryFields({ slide, index }: { slide: Slide; index: number }) {
+function SummaryFields({ slide, index }: { slide: SummarySlide; index: number }) {
   const { t } = useTranslation()
   const setActiveTab = useAppStore((s) => s.setActiveTab)
   const updateSlide = useAppStore((s) => s.updateSlide)
@@ -322,7 +322,7 @@ function SummaryFields({ slide, index }: { slide: Slide; index: number }) {
   )
 }
 
-const PROFILE_OPTIONS: { value: NonNullable<Slide['profileStyle']>; label: TKey }[] = [
+const PROFILE_OPTIONS: { value: NonNullable<ProfileSlide['profileStyle']>; label: TKey }[] = [
   { value: 'chart', label: 'scenery.chart' },
   { value: 'scenery', label: 'scenery.label' },
 ]
@@ -336,15 +336,14 @@ export default function ThisSlideSection() {
   const duplicateSlide = useAppStore((s) => s.duplicateSlide)
   const { route } = useSlideScene()
   const slide = slides[index]
-  const kind = slideKind(slide)
   const mountains = isMountainSlide(slide)
   const n = slideNumbers(slides)[index]
   const total = slideNumbers(slides).filter((x) => x != null).length
 
   return (
     <Section title={t('thisSlideSection.title', { name: slideLabel(slide, index, mode), n: n ?? '—', total })}>
-      {kind === 'photos' && <PhotoSlideFields slide={slide} index={index} />}
-      {kind === 'profile' && (
+      {isPhotoSlide(slide) && <PhotoSlideFields slide={slide} index={index} />}
+      {slide.kind === 'profile' && (
         <>
           <Segmented
             label={t('scenery.show')}
@@ -363,8 +362,8 @@ export default function ThisSlideSection() {
           )}
         </>
       )}
-      {kind === 'summary' && <SummaryFields slide={slide} index={index} />}
-      {kind !== 'photos' && <p className="hint">{t(mountains ? 'scenery.colorsHint' : 'thisSlideSection.styleHint')}</p>}
+      {slide.kind === 'summary' && <SummaryFields slide={slide} index={index} />}
+      {!isPhotoSlide(slide) && <p className="hint">{t(mountains ? 'scenery.colorsHint' : 'thisSlideSection.styleHint')}</p>}
       <Button variant="ghost" onClick={() => duplicateSlide(index)}>
         {t('thisSlideSection.duplicate')}
       </Button>

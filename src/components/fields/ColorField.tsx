@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { HexColorPicker, HexColorInput } from 'react-colorful'
 import { useTranslation } from 'react-i18next'
 import { IconEyedropper } from '../icons'
+import './fields.css'
 
 const supportsEyeDropper = typeof window !== 'undefined' && 'EyeDropper' in window
 

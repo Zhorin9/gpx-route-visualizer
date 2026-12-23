@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import Button from '../../components/ui/Button'
 import { IconMinus, IconPlus, IconUndo } from '../../components/icons'
 import { useAppStore } from '../../store/useAppStore'
-import { clampSize, MARKER_COLORS, PEN_KINDS, SIZE_STEP } from './model'
+import { clampSize, MARKER_COLORS, PEN_KINDS, SIZE_STEP } from '../../core/model/marker'
 import PenSample from './PenSample'
 
 // Over the card while drawing: the four pens, five colours, the width, undo and done. The width goes on a narrow canvas.

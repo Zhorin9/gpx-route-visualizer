@@ -3,7 +3,8 @@ import { useShallow } from 'zustand/react/shallow'
 import { canvasElements, type CanvasElementDefinition } from '../core/canvas/registry'
 import { ROUTE_LAYER, elementLayer, orderedLayers, slotLayer, textLayer, type LayerKey } from '../core/canvas/layers'
 import { useShownSlots } from '../components/PhotoLayer'
-import { routeHidden as selectRouteHidden, useHasRoute } from '../store/selectors'
+import { useHasRoute } from '../store/selectors'
+import { routeHidden as selectRouteHidden } from '../store/sceneryData'
 import { useAppStore } from '../store/useAppStore'
 
 function useElementLayers(def: CanvasElementDefinition): LayerKey[] {

@@ -10,7 +10,7 @@ import Button from '../../components/ui/Button'
 import Segmented from '../../components/ui/Segmented'
 import { nextId } from '../../store/defaults'
 import { useAppStore } from '../../store/useAppStore'
-import { chatIdOf, chatKind, type ChatMessage, type ChatSender, type ChatSticker, type ChatTheme } from './model'
+import { chatIdOf, chatKind, type ChatMessage, type ChatSender, type ChatSticker, type ChatTheme } from '../../core/model/chat'
 
 export default function ChatFields() {
   const sticker = useAppStore((s) => {

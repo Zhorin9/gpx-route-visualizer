@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import fixture from './fixtures/open-meteo-hourly.json'
-import { roundCoord } from '../model'
 import { parseHourly, weatherUrl, wmoGroup } from './openMeteo'
 
 const DAY = 86_400_000
@@ -42,12 +41,6 @@ describe('wmoGroup', () => {
 
   it('reads a code the service does not send as cloud', () => {
     expect(wmoGroup(20)).toBe('cloud')
-  })
-})
-
-describe('roundCoord', () => {
-  it('keeps two decimals', () => {
-    expect(roundCoord(50.06471)).toBe(50.06)
   })
 })
 

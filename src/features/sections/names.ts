@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { currentLocale } from '../../i18n'
 import { fetchSummit, summitKey, type SummitCandidate, type SummitQuery } from './providers/summits'
 import { statsOf, type SectionData } from './data'
-import type { TrackSection } from './model'
+import type { TrackSection } from '../../core/model/sections'
 
 type Lookup = { status: 'loading' } | { status: 'done'; candidates: SummitCandidate[] } | { status: 'failed' }
 

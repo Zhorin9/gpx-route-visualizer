@@ -1,4 +1,4 @@
-import type { Pt } from './pen'
+import type { Pt } from '../../../utils/pen'
 import type { SketchPlace } from './tiles'
 
 export type Settlement = Exclude<SketchPlace['kind'], 'water'>

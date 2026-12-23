@@ -1,12 +1,12 @@
 import { Group, Rect, Shape } from 'react-konva'
 import type Konva from 'konva'
-import SlideBox from '../../components/SlideBox'
+import SlideBox from '../../core/canvas/SlideBox'
 import { CHROME_ACCENT, SELECTION_OUTLINE } from '../../core/canvas/chrome'
-import { useSlideAt } from '../../store/selectors'
+import { useSlideIndex } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { UI_ONLY } from '../../utils/exportImage'
 import { elementNodeId } from '../../utils/exportElement'
-import { drawingCentre, markerKind, strokeFont, type MarkerDrawing as Drawing, type MarkerStroke } from './model'
+import { markerKind, strokeFont, type MarkerDrawing as Drawing, type MarkerStroke } from '../../core/model/marker'
 import { paintStroke, strokeOutline } from './outline'
 import { strokeNodeId } from './hooks'
 
@@ -78,7 +78,7 @@ function Stroke({ drawing, stroke, selected, listening }: { drawing: Drawing; st
 // the card can be dragged, and is outlined while selected. While drawing, the strokes take no pointer: the pen does.
 export default function MarkerDrawing({ drawing }: { drawing: Drawing }) {
   const kind = markerKind(drawing.id)
-  const slide = useSlideAt(drawingCentre(drawing)?.x ?? 0)
+  const slide = useSlideIndex(drawing.slide)
   const penDown = useAppStore((s) => s.markerMode != null)
   const picked = useAppStore((s) => (s.selection?.kind === 'element' && s.selection.element === kind && s.markerStroke?.drawing === drawing.id ? s.markerStroke.stroke : null))
   return (

@@ -1,3 +1,48 @@
+.camera-clock {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+.camera-clock-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.camera-clock-meta {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.camera-clock-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.camera-clock-fields label {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-size: var(--text-sm);
+}
+
+.camera-clock-fields input {
+  width: 4.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pin-misses {
+  margin: var(--space-1) 0 0;
+  padding-left: 1.2em;
+}
+
 /* Zdjęcia: three pages (photos, layout, finish), the layout picked from the one in use and a few that fit the
    library, and one photo's frame in focus. */
 

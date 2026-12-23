@@ -20,7 +20,7 @@ describe('the mountains slide', () => {
     get().addSeriesSlide('scenery')
     const slide = get().slides[1]
     expect(isMountainSlide(slide)).toBe(true)
-    expect(slide.scenery?.style).toBe('beasts')
+    expect(slide).toMatchObject({ scenery: { style: 'beasts' } })
     expect(slideLabel(slide, 1, 'map')).toBe('Góry')
   })
 

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import CheckboxField from '../../../components/fields/CheckboxField'
 import Section from '../../../components/ui/Section'
 import { useAppStore } from '../../../store/useAppStore'
-import { sceneryOf, type Scenery } from '../types'
+import { sceneryOf, type Scenery } from '../../../core/model/scenery'
 import { useSceneryData } from '../useScenery'
 import { ColorFields, StyleFields } from './SceneryFields'
 

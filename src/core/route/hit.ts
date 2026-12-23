@@ -1,15 +1,9 @@
-import { applyTransform, nearestPointOnPolyline, rotate, type NearestHit, type Point2D } from '../../utils/geometry'
+import { applyTransform, invertTransform, nearestPointOnPolyline, type NearestHit, type Point2D } from '../../utils/geometry'
 import type { RouteTransform } from '../../types'
 
 export interface TrackRange {
   start: number
   end: number
-}
-
-// The route group's own coordinates of a point given in its parent's: applyTransform undone.
-export function invertTransform(p: Point2D, t: RouteTransform): Point2D {
-  const r = rotate(p.x - t.x, p.y - t.y, -t.rotation)
-  return { x: r.x / (t.scaleX || 1), y: r.y / (t.scaleY || 1) }
 }
 
 interface Bounds {

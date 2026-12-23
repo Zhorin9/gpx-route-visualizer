@@ -1,14 +1,15 @@
-import { detectClimbs, type Climb } from '../features/elevation-profile/model/climbs'
+import { detectClimbs, type Climb } from './climbs'
 import { percentile, perLeg, windowMean } from '../core/data/smoothing'
 import { distanceIn, distanceUnit, heightIn, heightUnit, speedUnit, type Units } from '../core/units'
 import { formatNumber } from './format'
 import { INK, PAPER, contrastRatio, toneOf } from './color'
 import { cumulativeDistanceKm, kmBetween, nearestIndex } from './gpx'
-import { sceneryGround } from '../features/scenery/model/colors'
+import { newSlideId } from '../core/model/place'
+import { sceneryGround } from '../core/model/sceneryColors'
 import { layoutDef } from './layouts'
 import { memoOne } from './memo'
 import { NO_CLOCKS, clockOffset, nearestTimeIndex, photoTime, type CameraClocks } from './photoClock'
-import type { CollageStyle, GpxPoint, Photo, PhotoGeo, ProjectMode, RouteStyle, Slide, SlideBackground, SlideKind, SlideLook, SlideOverlays, StatKey, StatsStyle, SummaryFigure, TitleStyle } from '../types'
+import type { CarouselKind, CollageStyle, DaysPoster, GpxPoint, Photo, PhotoGeo, PhotoSlide, ProfileSlide, ProjectMode, RouteStyle, Slide, SlideBackground, SlideKind, SlideLook, SlideOverlays, StatKey, StatsStyle, SummaryFigure, SummarySlide, TitleStyle } from '../types'
 import { clamp } from './math'
 import i18n, { type TKey } from '../i18n'
 
@@ -110,9 +111,29 @@ export const figureValue = (figure: SummaryFigure, source: FigureSource): string
 
 export const slideKind = (slide: Slide): SlideKind => slide.kind ?? 'photos'
 
-export const isMountainSlide = (slide: Slide): boolean => slide.kind === 'profile' && slide.profileStyle === 'scenery'
+export const isPhotoSlide = (slide: Slide): slide is PhotoSlide => slideKind(slide) === 'photos'
 
-export const isDaysSlide = (slide: Slide): boolean => slide.kind === 'summary' && slide.summaryStyle === 'days'
+export const isMountainSlide = (slide: Slide): slide is ProfileSlide & { profileStyle: 'scenery' } => slide.kind === 'profile' && slide.profileStyle === 'scenery'
+
+export const isDaysSlide = (slide: Slide): slide is SummarySlide & { summaryStyle: 'days' } => slide.kind === 'summary' && slide.summaryStyle === 'days'
+
+export const daysOf = (slide: Slide | undefined): DaysPoster | undefined => (slide?.kind === 'summary' ? slide.days : undefined)
+
+export const overlaysOf = (slide: Slide): SlideOverlays => (isPhotoSlide(slide) && slide.overlays) || DEFAULT_OVERLAYS
+
+export const showsDaysTab = ({ slides, activeSlide, carouselKind }: { slides: Slide[]; activeSlide: number; carouselKind: CarouselKind }): boolean => {
+  const slide = slides[Math.min(activeSlide, slides.length - 1)]
+  return carouselKind === 'slides' && activeSlide > 0 && !!slide && isDaysSlide(slide)
+}
+
+// The slides one trip takes, wherever they stand in the series.
+export function tripSlides(slides: Slide[], index: number): number[] {
+  const trip = daysOf(slides[index])?.trip
+  if (trip == null || !isDaysSlide(slides[index])) return [index]
+  return slides.flatMap((s, i) => (isDaysSlide(s) && s.days?.trip === trip ? [i] : []))
+}
+
+export const nextTrip = (slides: Slide[]) => 1 + Math.max(0, ...slides.map((s) => daysOf(s)?.trip ?? 0))
 
 export function slideLabel(slide: Slide, index: number, mode: ProjectMode | null): string {
   if (index === 0) return i18n.t(mode === 'collage' ? 'series.collage' : 'series.map')
@@ -139,11 +160,15 @@ export function kindBlocker(kind: SlideKind, route: SeriesRoute | null): string 
   return null
 }
 
+export function newSlide(kind: 'summary'): SummarySlide
+export function newSlide(kind: 'profile'): ProfileSlide
+export function newSlide(kind: 'photos' | 'collage'): PhotoSlide
+export function newSlide(kind: SlideKind | 'collage'): Slide
 export function newSlide(kind: SlideKind | 'collage'): Slide {
-  if (kind === 'collage') return { layoutKey: 'g2v', slots: {}, kind: 'photos', overlays: DEFAULT_OVERLAYS }
-  if (kind === 'photos') return { layoutKey: 'g1', slots: {}, kind, overlays: DEFAULT_OVERLAYS }
-  if (kind === 'profile') return { layoutKey: 'g1', slots: {}, kind, climb: true, background: DEFAULT_BACKGROUND }
-  return { layoutKey: 'g1', slots: {}, kind, figures: DEFAULT_FIGURES, question: '', background: DEFAULT_BACKGROUND }
+  if (kind === 'collage') return { id: newSlideId(), layoutKey: 'g2v', slots: {}, kind: 'photos', overlays: DEFAULT_OVERLAYS }
+  if (kind === 'photos') return { id: newSlideId(), layoutKey: 'g1', slots: {}, kind, overlays: DEFAULT_OVERLAYS }
+  if (kind === 'profile') return { id: newSlideId(), layoutKey: 'g1', slots: {}, kind, climb: true, background: DEFAULT_BACKGROUND }
+  return { id: newSlideId(), layoutKey: 'g1', slots: {}, kind, figures: DEFAULT_FIGURES, question: '', background: DEFAULT_BACKGROUND }
 }
 
 // A summary that ends the series stays last.
@@ -154,21 +179,12 @@ export function insertIndex(slides: Slide[], selected: number, kind: SlideKind):
   return Math.min(at, slides.length)
 }
 
-// `order` lists, for each new position, the slide that was there before (-1 for a new one). `count` is how many
-// slides there were: without it, slides removed from the end aren't known and their texts would stay past the series.
-export function followSlides<T extends { x: number }>(texts: T[], order: number[], w: number, count = Math.max(...order) + 1): T[] {
-  return texts.flatMap((t) => {
-    const from = clamp(Math.floor(t.x / w), 0, count - 1)
-    const to = order.indexOf(from)
-    return to < 0 ? [] : [{ ...t, x: t.x + (to - from) * w }]
-  })
-}
-
-export function moveOrder(count: number, from: number, to: number): number[] | null {
-  const target = clamp(to, 1, count - 1)
+// The first slide stays first; null when nothing would change.
+export function moved(slides: Slide[], from: number, to: number): Slide[] | null {
+  const target = clamp(to, 1, slides.length - 1)
   if (from < 1 || from === target) return null
-  const order = Array.from({ length: count }, (_, i) => i).filter((i) => i !== from)
-  order.splice(target, 0, from)
+  const order = slides.filter((_, i) => i !== from)
+  order.splice(target, 0, slides[from])
   return order
 }
 
@@ -255,7 +271,7 @@ export function backgroundPhoto(slide: Pick<Slide, 'background'>, scene: { slide
 }
 
 export function slidePlace(slide: Slide, photos: Map<number, Photo>, points: GpxPoint[] | null, clocks: CameraClocks = NO_CLOCKS): SlidePlace | null {
-  if (!points?.length || slideKind(slide) !== 'photos') return null
+  if (!points?.length || !isPhotoSlide(slide)) return null
   if (slide.place != null) return { index: Math.min(slide.place, points.length - 1), source: 'manual' }
   for (const assignment of Object.values(slide.slots)) {
     const place = photoPlace(points, photos.get(assignment.photoId)?.geo, clocks)
@@ -289,14 +305,13 @@ export function seriesWarnings(slides: Slide[], photos: Map<number, Photo>, poin
   return slides.flatMap((slide, i) => {
     const n = numbers[i]
     if (i === 0 || n == null) return []
-    const kind = slideKind(slide)
     if (noDays(slide)) return [i18n.t('series.noDays', { n })]
     // Without a route a hero summary shows the number typed in, and the days are typed in too.
-    const typedIn = isDaysSlide(slide) || (kind === 'summary' && slide.summaryStyle === 'hero' && (slide.heroFigure ?? 'custom') === 'custom')
-    if (kind !== 'photos') return points || typedIn ? [] : [i18n.t(isMountainSlide(slide) ? 'scenery.slideNoRoute' : kind === 'profile' ? 'series.profileNoRoute' : 'series.summaryNoRoute', { n })]
+    const typedIn = isDaysSlide(slide) || (slide.kind === 'summary' && slide.summaryStyle === 'hero' && (slide.heroFigure ?? 'custom') === 'custom')
+    if (!isPhotoSlide(slide)) return points || typedIn ? [] : [i18n.t(isMountainSlide(slide) ? 'scenery.slideNoRoute' : slide.kind === 'profile' ? 'series.profileNoRoute' : 'series.summaryNoRoute', { n })]
     const out: string[] = []
     if (Object.keys(slide.slots).length < layoutDef(slide.layoutKey).cells.length) out.push(i18n.t('series.emptySlot', { n }))
-    const overlays = slide.overlays ?? DEFAULT_OVERLAYS
+    const overlays = overlaysOf(slide)
     if ((overlays.marker || overlays.miniMap !== 'off') && !slidePlace(slide, photos, points, clocks)) out.push(i18n.t('series.overlayNoPlace', { n }))
     return out
   })
@@ -310,16 +325,16 @@ export interface ApplyChoice {
 
 // Style exceptions keep their own settings.
 export const applyTargets = (slides: Slide[], from: number): number[] =>
-  slides.flatMap((slide, i) => (i > 0 && i !== from && slideKind(slide) === 'photos' && !slide.ownLook ? [i] : []))
+  slides.flatMap((slide, i) => (i > 0 && i !== from && isPhotoSlide(slide) && !slide.ownLook ? [i] : []))
 
 export function applyToPhotoSlides(slides: Slide[], from: number, choice: ApplyChoice): Slide[] {
   const source = slides[from]
-  const overlays = source.overlays ?? DEFAULT_OVERLAYS
+  const overlays = overlaysOf(source)
   const crop = source.slots[0]?.crop
   const targets = new Set(applyTargets(slides, from))
   return slides.map((slide, i) => {
     if (!targets.has(i)) return slide
-    const own = slide.overlays ?? DEFAULT_OVERLAYS
+    const own = overlaysOf(slide)
     return {
       ...slide,
       overlays: { miniMap: choice.miniMap ? overlays.miniMap : own.miniMap, marker: choice.marker ? overlays.marker : own.marker },

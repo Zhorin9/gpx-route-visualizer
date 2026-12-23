@@ -1,8 +1,8 @@
 import type { IconFinish, IconId } from './components/place/icons'
 import type { StickerSettings } from './utils/sticker'
 import type { PhotoLook } from './utils/photoLook'
-import type { MapStickerLookFields } from './features/map-sticker/model'
-import type { Scenery, SceneryText } from './features/scenery/types'
+import type { MapStickerLookFields } from './core/model/mapSticker'
+import type { Scenery, SceneryText } from './core/model/scenery'
 import type { ReactNode } from 'react'
 import type { Units } from './core/units'
 import type { TKey } from './i18n'
@@ -107,8 +107,12 @@ export interface TrackDay {
   date: Date
 }
 
+export type SlideId = string
+
+// Every element belongs to a slide, and its coordinates start at that slide's corner.
 export interface TextNode {
   id: number
+  slide: SlideId
   text: string
   x: number
   y: number
@@ -410,6 +414,8 @@ export interface StatsLayout {
 
 // Top-left corner of a canvas element; null = default placement for the current aspect ratio.
 export interface ElementPlacement {
+  // The first slide when unset.
+  slide?: SlideId
   x: number | null
   y: number | null
 }
@@ -583,34 +589,50 @@ export interface SlideLook {
 
 export type OwnLook = Omit<SlideLook, 'font'> & { font?: string }
 
-// Fields past the layout belong to a series; a slide without them is a plain photo slide.
-export interface Slide {
+interface SlideBase {
+  id: SlideId
   layoutKey: LayoutKey
   slots: Record<number, SlotAssignment>
-  kind?: SlideKind
   // Left out of the export and of the numbers on the map.
   skipped?: boolean
   // A further page of days with no day left on it: left out too, but by itself (watchBlankPages).
   blank?: boolean
-  overlays?: SlideOverlays
-  // A place on the route set by hand (track index); otherwise the first photo's EXIF decides.
-  place?: number
   background?: SlideBackground
   // A style exception: the project's look doesn't reach this slide.
   // Without a font of its own the slide keeps to the project's.
   ownLook?: OwnLook
-  // Profile: the steepest climb drawn over the line.
+  // An exception to the project's wrapper: this slide keeps its content full-bleed.
+  wrapperOff?: boolean
+}
+
+// A slide without a kind is a plain photo slide.
+export interface PhotoSlide extends SlideBase {
+  kind?: 'photos'
+  overlays?: SlideOverlays
+  // A place on the route set by hand (track index); otherwise the first photo's EXIF decides.
+  place?: number
+  // This slide's own background, frame or spacing in place of the project's.
+  collageOverride?: SlideCollageOverride
+}
+
+export interface ProfileSlide extends SlideBase {
+  kind: 'profile'
+  // The steepest climb drawn over the line.
   climb?: boolean
-  // Profile: a chart, or the route as mountains in a look of the slide's own.
+  // A chart, or the route as mountains in a look of the slide's own.
   profileStyle?: 'chart' | 'scenery'
   scenery?: Partial<Scenery>
   sceneryText?: SceneryText
-  // Summary: the figures shown and the question to the audience.
+}
+
+export interface SummarySlide extends SlideBase {
+  kind: 'summary'
+  // figures: big numbers; receipt: the same numbers printed as a till receipt; hero: one huge number; days: the trip day by day.
+  summaryStyle?: SummaryStyle
+  // The figures shown and the question to the audience.
   figures?: SummaryFigure[]
   figureSize?: FigureSize
   question?: string
-  // figures: big numbers; receipt: the same numbers printed as a till receipt; hero: one huge number; days: the trip day by day.
-  summaryStyle?: SummaryStyle
   days?: DaysPoster
   // Hero: a figure from the route, or a number typed in (`heroValue` and `heroUnit`), which needs no route.
   heroFigure?: SummaryFigure | 'custom'
@@ -629,11 +651,11 @@ export interface Slide {
   receiptFont?: ReceiptFont
   // Receipt: the heading line; empty means the place, date and start time from the route.
   receiptHead?: string
-  // An exception to the project's wrapper: this slide keeps its content full-bleed.
-  wrapperOff?: boolean
-  // Photo slides only: this slide's own background, frame or spacing in place of the project's.
-  collageOverride?: SlideCollageOverride
 }
+
+export type DataSlide = ProfileSlide | SummarySlide
+
+export type Slide = PhotoSlide | DataSlide
 
 // Shrinks every slide's content without changing it; a postmark is stamped over the content instead.
 export type WrapperId = 'none' | 'postcard' | 'stamp' | 'postmark' | 'ticket' | 'album'
@@ -713,15 +735,17 @@ export interface SlideCollageOverride {
 
 export type AspectKey = '9:16' | '4:5' | '1:1' | '16:9'
 
+export type TextPlace = Pick<TextNode, 'slide' | 'x' | 'y'>
+
 export interface FormatLayout {
-  texts: Record<number, { x: number; y: number }>
+  texts: Record<number, TextPlace>
   elements: Record<ElementKind, ElementPlacement>
   route: RouteTransform
 }
 
 // What the user placed by hand in one format; everything else follows the source format.
 export interface FormatOverrides {
-  texts: Record<number, { x: number; y: number }>
+  texts: Record<number, TextPlace>
   elements: Record<ElementKind, ElementPlacement>
   route?: RouteTransform
 }

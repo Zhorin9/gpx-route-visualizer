@@ -1,8 +1,9 @@
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSlidesInView } from '../../../store/selectors'
 import { useAppStore } from '../../../store/useAppStore'
 import { labelBox, marksLook, type MarkLabel, type TextLook } from '../../borders/marks'
-import type { LabelOffset } from '../../borders/types'
+import type { LabelOffset } from '../../../core/model/borders'
 import { lightGround } from '../model/styles'
 import { useMapBorderMarks } from './useMapBorderMarks'
 
@@ -19,6 +20,7 @@ export default function BorderLabelHandles({ previewScale }: { previewScale: num
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; from: LabelOffset; stop: () => void } | null>(null)
   // Only while the map's settings are open: elsewhere the names must not catch clicks meant for what lies over them.
   const editing = useAppStore((s) => s.activeTab === 'route' && s.subTabs.route === 'map')
+  const { from } = useSlidesInView()
   const activeSlide = useAppStore((s) => Math.min(s.activeSlide, s.slides.length - 1))
   const active = editing && shown && (marks.labels.length > 0 || marks.parks.length > 0)
   const ids = [...marks.labels, ...marks.parks].map((l) => l.id).join('|')
@@ -100,7 +102,7 @@ export default function BorderLabelHandles({ previewScale }: { previewScale: num
         aria-label={l.beside ? t('map.borders.handleLabelBeside', { name: l.text, beside: l.beside }) : t('map.borders.handleLabel', { name: l.text })}
         title={t('map.borders.dragHint')}
         style={{
-          left: l.x * previewScale,
+          left: (l.x - from * unit) * previewScale,
           top: l.y * previewScale,
           width: box.w * previewScale,
           height: box.h * previewScale,

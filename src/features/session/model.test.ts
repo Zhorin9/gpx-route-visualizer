@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { INITIAL_DOCUMENT } from '../../store/document'
 import type { TripSource } from '../days/model'
 import type { DaysPoster, Photo, Slide, Waypoint } from '../../types'
-import { PROJECT_VERSION, ProjectFileError, matchMissing, missingInUse, parseProjectFile, photoUsage, projectFileName, projectRecord, restoredDocument, usedTracks } from './model'
+import { PROJECT_VERSION, ProjectFileError, missingInUse, parseProjectFile, photoUsage, projectFileName, projectRecord, restoredDocument, usedTracks } from './model'
+import { matchMissing } from '../../utils/matchMissing'
 
 const source = (bytes: number, width = 4000, height = 3000) => ({ width, height, bytes, modified: 0 })
 const photo = (id: number, name: string, extra: Partial<Photo> = {}): Photo => ({ id, name, image: null as unknown as HTMLCanvasElement, thumb: 'data:', ...extra })
 const slide = (slots: Record<number, number>): Slide => ({
+  id: 'a',
   layoutKey: 'g1',
   slots: Object.fromEntries(Object.entries(slots).map(([i, photoId]) => [i, { photoId, zoom: 1, offsetX: 0, offsetY: 0 }])),
 })
@@ -94,7 +96,7 @@ describe('project record', () => {
     const doc = { ...INITIAL_DOCUMENT } as Partial<typeof INITIAL_DOCUMENT>
     delete doc.markers
     expect(restoredDocument({ ...projectRecord(state(), 'p', 'n', 0), doc: doc as typeof INITIAL_DOCUMENT }).markers).toEqual([])
-    const markers = [{ id: 1, font: 'Kalam', linked: true, strokes: [{ id: 1, pen: 'crayon' as const, color: '#f5c518', size: 1.4, font: 'Kalam', points: [[10.5, 20, 0.5], [30, 40.2, 0.62]] as [number, number, number][] }] }]
+    const markers = [{ id: 1, slide: 'first', font: 'Kalam', linked: true, strokes: [{ id: 1, pen: 'crayon' as const, color: '#f5c518', size: 1.4, font: 'Kalam', points: [[10.5, 20, 0.5], [30, 40.2, 0.62]] as [number, number, number][] }] }]
     const record = projectRecord({ ...state(), markers }, 'p', 'n', 0)
     expect(restoredDocument(JSON.parse(JSON.stringify(record))).markers).toEqual(markers)
   })
@@ -123,7 +125,7 @@ describe('project record', () => {
 })
 
 describe('project file', () => {
-  const file = (patch: object = {}) => JSON.stringify({ format: 'tripcard-project', version: 1, record: { version: 1, doc: INITIAL_DOCUMENT, photos: [] }, ...patch })
+  const file = (patch: object = {}) => JSON.stringify({ format: 'tripcard-project', version: PROJECT_VERSION, record: { version: PROJECT_VERSION, doc: INITIAL_DOCUMENT, photos: [] }, ...patch })
 
   it('reads a project file and fills what it may lack', () => {
     const parsed = parseProjectFile(file())
@@ -131,7 +133,7 @@ describe('project file', () => {
     expect(parsed.record.tracks).toEqual({})
   })
 
-  it('refuses anything else, and files from a newer version', () => {
+  it('refuses anything else, and files from another version', () => {
     const reason = (text: string) => {
       try {
         parseProjectFile(text)
@@ -142,12 +144,13 @@ describe('project file', () => {
     expect(reason('not json')).toBe('notProject')
     expect(reason('{"format":"gpx"}')).toBe('notProject')
     expect(reason(file({ version: 99 }))).toBe('newer')
+    expect(reason(file({ version: 1 }))).toBe('older')
   })
 
   it('takes pictures only as data in the file, never as links', () => {
     const photo = (thumb: string) => ({ id: 1, name: 'a.jpg', thumb })
     const withPhoto = (thumb: string, files: object) =>
-      JSON.stringify({ format: 'tripcard-project', version: 1, record: { version: 1, doc: INITIAL_DOCUMENT, photos: [photo(thumb)] }, files })
+      JSON.stringify({ format: 'tripcard-project', version: PROJECT_VERSION, record: { version: PROJECT_VERSION, doc: INITIAL_DOCUMENT, photos: [photo(thumb)] }, files })
     expect(() => parseProjectFile(withPhoto('https://example.com/t.jpg', {}))).toThrow(ProjectFileError)
     const parsed = parseProjectFile(withPhoto('data:image/jpeg;base64,AA', { 1: 'https://example.com/p.jpg', 2: 'data:image/webp;base64,AA' }))
     expect(parsed.files).toEqual({ 2: 'data:image/webp;base64,AA' })
@@ -161,7 +164,7 @@ describe('project file', () => {
 
 describe('boarding passes in a saved project', () => {
   it('come back with the project, and an older project without any reads as none', () => {
-    const pass = { id: 1, x: 0, y: 0, width: 820, rotation: -2.5, partId: 3, variant: 'plane' as const, fields: { from: '', to: '', fromCode: 'KRK', toCode: 'KEF', date: '', distance: '', passenger: '', seat: '12A', gate: '', klass: '', boarding: '' }, stamp: true, color: null }
+    const pass = { id: 1, slide: 'first', x: 0, y: 0, width: 820, rotation: -2.5, partId: 3, variant: 'plane' as const, fields: { from: '', to: '', fromCode: 'KRK', toCode: 'KEF', date: '', distance: '', passenger: '', seat: '12A', gate: '', klass: '', boarding: '' }, stamp: true, color: null }
     const record = projectRecord({ ...INITIAL_DOCUMENT, boardingPasses: [pass], photos: [], activeSlide: 0, trackCache: {} }, 'p', 'Trip', 1)
     expect(restoredDocument(JSON.parse(JSON.stringify(record))).boardingPasses).toEqual([pass])
     const { boardingPasses: _gone, ...older } = record.doc

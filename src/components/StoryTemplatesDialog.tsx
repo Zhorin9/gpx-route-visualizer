@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FORMATS } from '../core/formats/registry'
-import { chatKind } from '../features/chat-sticker/model'
-import { drawingCentre } from '../features/marker/model'
 import { recordedDays, selectRouteParts, selectTrack } from '../store/derived'
+import { elementsOf } from '../store/elements'
 import { useDayBreaks, useTrackDays } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { layoutDef } from '../utils/layouts'
@@ -20,7 +19,7 @@ const THUMB_H = 34
 function BeatThumb({ slide, frame, w, h }: { slide: Slide; frame: boolean; w: number; h: number }) {
   const { t } = useTranslation()
   const kind = slideKind(slide)
-  const hero = kind === 'summary' && slide.summaryStyle === 'hero'
+  const hero = slide.kind === 'summary' && slide.summaryStyle === 'hero'
   const days = isDaysSlide(slide)
   const label: TKey = frame ? 'story.beatFrame' : kind === 'profile' ? 'story.beatProfile' : hero ? 'story.beatHero' : days ? 'story.beatDays' : kind === 'summary' ? 'story.beatSummary' : 'story.beatPhotos'
   const cells = kind === 'photos' ? layoutDef(slide.layoutKey).cells : []
@@ -58,16 +57,17 @@ function PlanStrip({ plan, w, h }: { plan: StoryPlan; w: number; h: number }) {
   )
 }
 
+const LOSABLE = ['texts', 'arrows', 'markers', 'chatStickers', 'boardingPasses', 'mapStickers'] as const
+
 export default function StoryTemplatesDialog({ onClose }: { onClose: () => void }) {
   const photos = useAppStore((s) => s.photos)
   const slides = useAppStore((s) => s.slides)
   const mode = useAppStore((s) => s.mode)
   const aspectKey = useAppStore((s) => s.aspectKey)
-  const fw = FORMATS[aspectKey].w
-  // Texts, arrows, drawings and conversation stickers that sit on the slides about to be replaced.
+  // What sits on the slides about to be replaced.
   const losing = useAppStore((s) => {
-    const xs = [...s.texts.map((t) => t.x), ...s.arrows.map((a) => a.x1), ...s.markers.map((d) => drawingCentre(d)?.x ?? 0), ...s.chatStickers.map((c) => s.placements[chatKind(c.id)]?.x ?? c.x)]
-    return xs.filter((x) => x >= fw).length
+    const kept = elementsOf(s, s.slides.slice(0, 1))
+    return LOSABLE.reduce((n, key) => n + s[key].length - kept[key].length, 0)
   })
   const applyStoryTemplate = useAppStore((s) => s.applyStoryTemplate)
   const showToast = useAppStore((s) => s.showToast)

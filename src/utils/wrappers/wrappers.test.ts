@@ -43,7 +43,7 @@ describe('contentBox', () => {
 })
 
 describe('slideBox', () => {
-  const slides = [{ layoutKey: 'g1' as const, slots: {} }, { layoutKey: 'g1' as const, slots: {}, wrapperOff: true }]
+  const slides = [{ id: 'a', layoutKey: 'g1' as const, slots: {} }, { id: 'b', layoutKey: 'g1' as const, slots: {}, wrapperOff: true }]
   const wrapper = { ...DEFAULT_WRAPPER, id: 'stamp' as const }
 
   it('skips a slide excepted from the wrapper and a panorama', () => {

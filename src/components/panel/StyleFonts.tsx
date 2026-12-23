@@ -5,18 +5,15 @@ import Button from '../ui/Button'
 import { IconChevron, IconPalette, IconReset } from '../icons'
 import JournalSuggestions from './JournalSuggestions'
 import { useAppStore } from '../../store/useAppStore'
-import { appliedTemplate, hasOwnFonts } from '../../store/slices/templatesSlice'
+import { useAppliedTemplate } from '../../store/selectors'
+import { hasOwnFonts } from '../../store/slices/templatesSlice'
 import { projectTextFont, textLevel, textSuggestions } from '../../utils/fontPairs'
 import { ensureFontLoaded, fontWeight } from '../../utils/fonts'
+import { firstLine } from '../../utils/format'
 import { templateName } from '../../utils/templates'
 import './StyleFonts.css'
 
 const SAMPLE_MAX = 28
-
-function firstLine(text: string | undefined): string {
-  const line = (text ?? '').split('\n').find((l) => l.trim())?.trim() ?? ''
-  return line.length > SAMPLE_MAX ? `${line.slice(0, SAMPLE_MAX - 1).trimEnd()}…` : line
-}
 
 // Open or folded while the app is open; folded at first, so the legend comes first.
 let openWhileHere = false
@@ -26,13 +23,13 @@ let openWhileHere = false
 // over the style, said so plainly, with the way back.
 export default function StyleFonts() {
   const { t } = useTranslation()
-  const template = useAppStore(appliedTemplate)
+  const template = useAppliedTemplate()
   const ownFonts = useAppStore(hasOwnFonts)
   const heading = useAppStore((s) => s.titleStyle.fontFamily)
   const text = useAppStore((s) => projectTextFont(s))
   const uppercase = useAppStore((s) => s.titleStyle.uppercase)
-  const titleText = useAppStore((s) => firstLine(s.texts.find((n) => n.role === 'title')?.text))
-  const bodyText = useAppStore((s) => firstLine(s.texts.find((n) => !n.icon && textLevel(n) === 'text')?.text))
+  const titleText = useAppStore((s) => firstLine(s.texts.find((n) => n.role === 'title')?.text, SAMPLE_MAX))
+  const bodyText = useAppStore((s) => firstLine(s.texts.find((n) => !n.icon && textLevel(n) === 'text')?.text, SAMPLE_MAX))
   const setProjectFonts = useAppStore((s) => s.setProjectFonts)
   const restoreStyleFonts = useAppStore((s) => s.restoreStyleFonts)
   const applyStyleEverywhere = useAppStore((s) => s.applyStyleEverywhere)

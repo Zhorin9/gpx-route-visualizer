@@ -10,7 +10,7 @@ import EditableText from './EditableText'
 import { FramedPhoto } from './PhotoLayer'
 import LooseIcon from './place/LooseIcon'
 import RouteGroup from './RouteGroup'
-import SlideBox from './SlideBox'
+import SlideBox from '../core/canvas/SlideBox'
 
 function TextLayer({ id }: { id: number }) {
   const node = useAppStore((s) => s.texts.find((t) => t.id === id))

@@ -5,6 +5,7 @@ import { selectTrack } from '../store/derived'
 import { asStyle, loadMapLibre } from '../features/map/maplibre'
 import { buildStyle } from '../features/map/model/styles'
 import type { GpxPoint } from '../types'
+import './Sheet.css'
 
 // Map colours of the interface world, not of the user's card.
 const SHEET_PALETTE = { land: '#f4f1e6', water: '#c4def0', green: '#d9e5c9', road: '#d8cdb5', label: '#4f5a4b' }

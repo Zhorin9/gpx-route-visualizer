@@ -1,5 +1,5 @@
 import type { SliceContext } from '../../store/types'
-import { PROFILE_KIND, type ProfileLayout, type ProfileSettings } from './types'
+import { PROFILE_KIND, type ProfileLayout, type ProfileSettings } from '../../core/model/profile'
 
 export interface ProfileSlice {
   updateProfile: (patch: Partial<ProfileSettings>) => void

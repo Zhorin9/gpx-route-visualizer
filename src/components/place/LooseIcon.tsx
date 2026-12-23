@@ -2,10 +2,10 @@ import { Group, Rect } from 'react-konva'
 import { useLayerAnimation } from '../../core/animation/layers'
 import { CHROME_ACCENT, SELECTION_OUTLINE } from '../../core/canvas/chrome'
 import { SNAP_TARGET, snapDragEnd, snapDragMove } from '../../core/canvas/snapDrag'
-import { useSlideAt, useStickerColor } from '../../store/selectors'
+import { useSlideIndex, useStickerColor } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { UI_ONLY } from '../../utils/exportImage'
-import SlideBox from '../SlideBox'
+import SlideBox from '../../core/canvas/SlideBox'
 import { elementNodeId } from '../../utils/exportElement'
 import IconGlyph from './IconGlyph'
 import useIconLook from './useIconLook'
@@ -25,7 +25,7 @@ export default function LooseIcon({ node }: { node: TextNode }) {
   const select = useAppStore((s) => s.select)
   const updateText = useAppStore((s) => s.updateText)
   const animation = useLayerAnimation('header')
-  const slide = useSlideAt(node.x)
+  const slide = useSlideIndex(node.slide)
   const sticker = useStickerColor(slide)
   const color = sticker ?? node.color
   const { finish, paper } = useIconLook()

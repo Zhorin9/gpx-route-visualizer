@@ -8,7 +8,8 @@ import { projectLook } from '../../utils/series'
 import { colors } from '../../utils/wrappers/paint'
 import { drawBoardingPass, type CardLabels } from './draw'
 import { usePassLeg } from './hooks'
-import { ASPECT, boardingIdOf, boardingKind, resolveFields, type BoardingPass } from './model'
+import { ASPECT, resolveFields, type BoardingPass } from './model'
+import { boardingIdOf, boardingKind } from '../../core/model/boarding'
 
 const LABEL_KEYS = ['header', 'rail', 'passenger', 'seat', 'gate', 'carriage', 'klass', 'distance', 'date', 'boarding', 'route', 'checked', 'validator'] as const
 
@@ -35,7 +36,7 @@ function Pass({ pass }: { pass: BoardingPass }) {
   }
   const height = pass.width * ASPECT[pass.variant]
   return (
-    <DraggableElement kind={boardingKind(pass.id)} width={pass.width} height={height} defaultX={pass.x} defaultY={pass.y} rotation={pass.rotation}>
+    <DraggableElement kind={boardingKind(pass.id)} width={pass.width} height={height} slide={pass.slide} defaultX={pass.x} defaultY={pass.y} rotation={pass.rotation}>
       <Shape width={pass.width} height={height} sceneFunc={(context) => drawBoardingPass(context._context, pass, fields, paint)} listening={false} perfectDrawEnabled={false} />
     </DraggableElement>
   )

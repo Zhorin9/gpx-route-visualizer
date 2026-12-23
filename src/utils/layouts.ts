@@ -1,5 +1,5 @@
 import { rotate } from './geometry'
-import type { CarouselKind, CollageStyle, FrameKind, LayoutGroup, LayoutKey, ProjectMode, Slide } from '../types'
+import type { CarouselKind, CollageStyle, FrameKind, LayoutGroup, LayoutKey, ProjectMode, Slide, SlideCollageOverride } from '../types'
 import type { TKey } from '../i18n'
 
 export type SlotKind = 'cell' | 'backdrop' | 'framed'
@@ -233,9 +233,14 @@ export function takesOverride(scope: OverrideScope, index: number): boolean {
   return scope.carouselKind === 'slides' && scope.slides.length > 1 && slotCount(slide) > 0
 }
 
+export function slideException(scope: OverrideScope, index: number): SlideCollageOverride | undefined {
+  const slide = scope.slides[index]
+  return takesOverride(scope, index) && 'collageOverride' in slide ? slide.collageOverride : undefined
+}
+
 // The project's collage style with this slide's exception laid over it. Returns the same object when none applies.
 export function slideCollage(collage: CollageStyle, scope: OverrideScope, index: number): CollageStyle {
-  const o = takesOverride(scope, index) ? scope.slides[index].collageOverride : undefined
+  const o = slideException(scope, index)
   if (!o) return collage
   const bg = o.background
   return {

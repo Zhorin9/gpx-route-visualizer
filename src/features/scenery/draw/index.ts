@@ -1,10 +1,10 @@
 import { mixHex } from '../../../utils/color'
 import { noiseTile } from '../../../utils/image'
 import { seededRandom } from '../../../utils/math'
-import { SAMPLES, type SceneryData } from '../model/bands'
-import { beastColors, cupColors, planetColors, ramp, sceneryColors, sceneryGround, type Look, type SceneryColors } from '../model/colors'
+import { SAMPLES, type SceneryData } from '../../../core/model/sceneryBands'
+import { beastColors, cupColors, planetColors, ramp, sceneryColors, sceneryGround, type Look, type SceneryColors } from '../../../core/model/sceneryColors'
 import { placeBands, type PlacedBands } from '../model/layout'
-import { isWild, sceneryOf, type Scenery, type WildStyle } from '../types'
+import { isWild, sceneryOf, type Scenery, type WildStyle } from '../../../core/model/scenery'
 import { drawBeasts, drawCup, drawPlanet, type Circle } from './wild'
 
 export interface SceneryFrame {

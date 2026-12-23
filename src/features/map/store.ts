@@ -6,7 +6,7 @@ import { mapStyle } from './model/styles'
 import { sketchPalette } from './sketch/draw'
 import { seedOf } from '../../store/derived'
 import type { SketchLayers } from './sketch/tiles'
-import type { MapSettings } from './types'
+import type { MapSettings } from '../../core/model/map'
 
 export interface MapSlice {
   // By route seed; null when fetching failed. Outside the history, like the routes' points.

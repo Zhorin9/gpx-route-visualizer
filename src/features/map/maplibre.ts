@@ -4,10 +4,10 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { mapCamera } from './model/placement'
 import { buildStyle, mapFilter, type StyleExtras, type StyleJson } from './model/styles'
 import { currentCountries } from '../borders/countries'
-import { bordersOf, styleBorders } from '../borders/types'
+import { bordersOf, styleBorders } from '../../core/model/borders'
 import type { MercatorFit } from '../../utils/gpx'
 import type { RouteTransform } from '../../types'
-import type { MapSettings } from './types'
+import type { MapSettings } from '../../core/model/map'
 
 // MapLibre is large; it loads the first time a map is shown, not with the app.
 let library: Promise<typeof import('maplibre-gl')> | null = null
@@ -53,9 +53,6 @@ export function settled(map: MapLibreMap, timeoutMs = 20_000): Promise<boolean> 
 // One instance reused frame after frame, so tiles loaded once stay in its cache.
 let hidden: { map: MapLibreMap; container: HTMLDivElement; styleKey: string } | null = null
 
-// A wide ribbon at 2× would pass the WebGL canvas limit, so it is drawn in strips.
-const MAX_STRIP_PX = 4096
-
 async function hiddenMap(scale: number) {
   if (!hidden) {
     const { Map } = await loadMapLibre()
@@ -87,13 +84,13 @@ export const styleExtras = (dimmed: string[] = [], parkNames: string[] = []): St
 // One hidden map serves every render (the background in a file, a map sticker), so they take turns.
 let turn: Promise<unknown> = Promise.resolve()
 
-export function renderMapImage(scene: MapScene, width: number, height: number, scale: number): Promise<HTMLCanvasElement> {
-  const run = turn.then(() => drawMap(scene, width, height, scale))
+export function renderMapImage(scene: MapScene, width: number, height: number, scale: number, left = 0): Promise<HTMLCanvasElement> {
+  const run = turn.then(() => drawMap(scene, width, height, scale, left))
   turn = run.catch(() => null)
   return run
 }
 
-async function drawMap(scene: MapScene, width: number, height: number, scale: number): Promise<HTMLCanvasElement> {
+async function drawMap(scene: MapScene, width: number, height: number, scale: number, left: number): Promise<HTMLCanvasElement> {
   const h = await hiddenMap(scale)
   const key = styleKey(scene.settings, scene.dimmed, scene.parkNames)
   if (h.styleKey !== key) {
@@ -106,16 +103,12 @@ async function drawMap(scene: MapScene, width: number, height: number, scale: nu
   const ctx = out.getContext('2d')
   if (!ctx) return out
   ctx.filter = mapFilter(scene.settings, scale)
-  const strip = Math.floor(MAX_STRIP_PX / scale)
-  for (let x = 0; x < width; x += strip) {
-    const w = Math.min(strip, width - x)
-    h.container.style.width = `${w}px`
-    h.container.style.height = `${height}px`
-    h.map.resize()
-    h.map.jumpTo(mapCamera(scene.fit, scene.transform, { x: x + w / 2, y: height / 2 }))
-    await settled(h.map)
-    ctx.drawImage(h.map.getCanvas(), Math.round(x * scale), 0, Math.round(w * scale), out.height)
-  }
+  h.container.style.width = `${width}px`
+  h.container.style.height = `${height}px`
+  h.map.resize()
+  h.map.jumpTo(mapCamera(scene.fit, scene.transform, { x: left + width / 2, y: height / 2 }))
+  await settled(h.map)
+  ctx.drawImage(h.map.getCanvas(), 0, 0, out.width, out.height)
   ctx.filter = 'none'
   const { dim } = scene.settings
   if (dim !== 0) {

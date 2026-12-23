@@ -4,7 +4,8 @@ import { fromBox } from '../../utils/wrappers'
 import type { ContentBox } from '../../utils/wrappers/box'
 import type { Box, Point2D } from '../../utils/geometry'
 import type { Photo, PointStyle, Waypoint } from '../../types'
-import { labelBox, placeLayout, pointLook } from './placeLayout'
+import { labelBox, placeLayout } from './placeLayout'
+import { pointLook } from '../../utils/pointLook'
 
 // Screen pixels: how near the route a photo must be let go of, and the slack around a place's photo.
 export const ROUTE_DROP_RADIUS = 24

@@ -1,6 +1,6 @@
 import { channels } from '../../../utils/color'
 import { sampleRuns } from '../model/profile'
-import type { ProfileChartStyle } from '../types'
+import type { ProfileChartStyle } from '../../../core/model/profile'
 
 export interface ChartArea {
   left: number
@@ -8,6 +8,8 @@ export interface ChartArea {
   width: number
   height: number
 }
+
+export const chartBottom = (chart: { area: ChartArea }) => chart.area.top + chart.area.height
 
 export interface ChartInput {
   ctx: CanvasRenderingContext2D

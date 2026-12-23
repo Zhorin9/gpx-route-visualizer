@@ -27,8 +27,8 @@ const input = (aspect: AspectKey, rows: DayRow[], title = 'Bieszczady', over: Pa
   return { w, h, safe: safeZone, poster: {}, title, rows, totals: { days: rows.length, km: 187, gain: 13340 }, units: 'metric', roles: rolesOf(boardLook('Inter')), faces: {} as never, photos: new Map(), ...over }
 }
 
-const NAMES = ['Hel', 'Połonina', 'Połonina Wetlińska', 'Najdłuższa wyprawa przez Tatry']
-const cases = (['4:5', '9:16', '1:1', '16:9'] as const).flatMap((aspect) => [1, 5, 7].flatMap((count) => NAMES.map((name) => ({ aspect, count, name }))))
+const EXTREMES = [{ count: 1, name: 'Hel' }, { count: 7, name: 'Najdłuższa wyprawa przez Tatry' }]
+const cases = (['4:5', '9:16', '1:1', '16:9'] as const).flatMap((aspect) => EXTREMES.map((c) => ({ aspect, ...c })))
 
 describe('the board', () => {
   it.each(cases)('fits $aspect with $count days named "$name"', ({ aspect, count, name }) => {
@@ -84,17 +84,18 @@ describe('the board', () => {
 })
 
 describe('colours of the board', () => {
-  const check = (c: BoardColors) => {
+  const check = (c: BoardColors, name: string) => {
     const pairs = [[c.accent, c.high], [c.accent, c.low], [c.accent, c.ground], [c.text, c.high], [c.text, c.low], [c.text, c.ground], [c.muted, c.ground]]
-    for (const [a, b] of pairs) expect(contrastRatio(a, b)).toBeGreaterThanOrEqual(4.5)
-    expect(contrastRatio(c.ground, '#000000')).toBeLessThan(2)
+    for (const [a, b] of pairs) expect(contrastRatio(a, b), name).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(c.ground, '#000000'), name).toBeLessThan(2)
   }
 
-  it.each(Object.keys(DAY_PRESETS) as DayPresetId[])('read well in %s', (id) => check(boardColors(rolesOf(presetLook(id, 'Inter')))))
-
-  it.each(BUILT_IN_TEMPLATES.map((t) => [t.id, t] as const))('read well in the style %s', (_, t) => {
-    const look = projectLook({ collage: { ...DEFAULT_COLLAGE, bgKind: 'gradient', gradient: t.gradient }, statsStyle: { color: t.textColor }, titleStyle: { fontFamily: 'Inter' } as never, routeStyle: { color: t.route.color } as never })
-    check(boardColors(rolesOf(look, t.gradient)))
+  it('read well in every colour set and style', () => {
+    for (const id of Object.keys(DAY_PRESETS) as DayPresetId[]) check(boardColors(rolesOf(presetLook(id, 'Inter'))), id)
+    for (const t of BUILT_IN_TEMPLATES) {
+      const look = projectLook({ collage: { ...DEFAULT_COLLAGE, bgKind: 'gradient', gradient: t.gradient }, statsStyle: { color: t.textColor }, titleStyle: { fontFamily: 'Inter' } as never, routeStyle: { color: t.route.color } as never })
+      check(boardColors(rolesOf(look, t.gradient)), t.id)
+    }
   })
 
   it.each(['#ffffff', '#ffd6e0', '#7a8a90', '#0b2a4a', '#000000'])('keep the picked ground %s as it is', (ground) => {

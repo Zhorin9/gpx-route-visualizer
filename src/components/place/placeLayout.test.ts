@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { PointStyle, Waypoint } from '../../types'
 import Polaroid from './markers/Polaroid'
 import { placeTilted, tiltPlacement, turn } from './markers/tilt'
-import { canTilt, markerTilt, pointLook, scatterTilts, withLook } from './placeLayout'
+import { canTilt, markerTilt, pointLook, scatterTilts, withLook } from '../../utils/pointLook'
 
 const shared: PointStyle = { marker: 'polaroid', size: 'M' }
 const place = (look?: Partial<PointStyle>) => ({ id: 1, text: 'Rysy', ...(look ? { look } : null) }) as Waypoint

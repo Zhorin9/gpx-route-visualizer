@@ -1,6 +1,6 @@
 import { IDENTITY_TRANSFORM, STYLE_PRESETS, nextId } from '../defaults'
 import { dayBreaks, selectRouteDays, selectTrack, trackDays } from '../derived'
-import { DEFAULT_LABEL_FIELDS, MAX_SECTIONS, clipToBreaks, nextSectionColor, type TrackSection } from '../../features/sections/model'
+import { DEFAULT_LABEL_FIELDS, MAX_SECTIONS, clipToBreaks, nextSectionColor, type TrackSection } from '../../core/model/sections'
 import type { RouteSlice, SliceContext } from '../types'
 
 export function createRouteSlice({ get, commit }: SliceContext): RouteSlice {

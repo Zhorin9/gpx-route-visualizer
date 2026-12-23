@@ -1,6 +1,7 @@
 import { Group, Rect } from 'react-konva'
 import CoverPicture from './CoverPicture'
 import { tiltPlacement } from './tilt'
+import { DEFAULT_TILT } from '../../../utils/pointLook'
 import type { MarkerProps } from '.'
 
 const INSET = 6
@@ -19,4 +20,4 @@ Square.size = (w: number) => ({ w, h: w * 0.78 })
 
 Square.picture = (w: number) => ({ x: INSET, y: INSET, w: w - INSET * 2, h: Square.size(w).h - INSET * 2 })
 
-Square.defaultTilt = 0
+Square.defaultTilt = DEFAULT_TILT.square

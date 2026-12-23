@@ -8,6 +8,7 @@ import { isPlainLook, PHOTO_GRADES } from '../../utils/photoLook'
 import { IconMore } from '../icons'
 import useDismiss from '../../hooks/useDismiss'
 import { useAppStore } from '../../store/useAppStore'
+import { deleteTemplate, toggleFavoriteTemplate, usePreferences } from '../../store/preferences'
 import { templatePartsFor } from '../../store/slices/templatesSlice'
 import useLookChanged from './useLookChanged'
 import { BUILT_IN_TEMPLATES, templateName } from '../../utils/templates'
@@ -55,9 +56,7 @@ function filtered(templates: StyleTemplate[], filter: Filter, recent: string[], 
 function CardMenu({ template, onClose }: { template: StyleTemplate; onClose: () => void }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
-  const favorite = useAppStore((s) => s.favoriteTemplates.includes(template.id))
-  const toggleFavorite = useAppStore((s) => s.toggleFavoriteTemplate)
-  const deleteTemplate = useAppStore((s) => s.deleteTemplate)
+  const favorite = usePreferences((p) => p.favoriteTemplates.includes(template.id))
   useDismiss(true, ref, onClose)
   const run = (action: () => void) => () => {
     action()
@@ -65,7 +64,7 @@ function CardMenu({ template, onClose }: { template: StyleTemplate; onClose: () 
   }
   return (
     <div ref={ref} className="template-menu" role="menu">
-      <button type="button" role="menuitem" onClick={run(() => toggleFavorite(template.id))}>
+      <button type="button" role="menuitem" onClick={run(() => toggleFavoriteTemplate(template.id))}>
         {favorite ? t('templatesPage.unfavorite') : t('templatesPage.favorite')}
       </button>
       {template.custom && (
@@ -114,7 +113,8 @@ function SaveTemplate() {
 function PreviewBar({ template }: { template: StyleTemplate }) {
   const { t } = useTranslation()
   // The preview's base, not the previewed slides, decides whether the layout holds every photo.
-  const parts = useAppStore(useShallow((s) => templatePartsFor({ ...s, ...s.templatePreview?.base }, template)))
+  const preferred = usePreferences((p) => p.templateParts)
+  const parts = useAppStore(useShallow((s) => templatePartsFor({ ...s, ...s.templatePreview?.base }, template, preferred)))
   const setParts = useAppStore((s) => s.setTemplateParts)
   const keepPreview = useAppStore((s) => s.keepPreview)
   const endPreview = useAppStore((s) => s.endPreview)
@@ -159,9 +159,9 @@ const GROUPS = FILTERS.filter(({ key }) => key !== 'recent' && key !== 'favorite
 // `grouped`: the desktop panel, where the head already names the style; all styles then stand in their groups.
 export default function TemplatesPage({ grouped = false }: { grouped?: boolean }) {
   const { t } = useTranslation()
-  const customTemplates = useAppStore((s) => s.customTemplates)
-  const recent = useAppStore((s) => s.recentTemplates)
-  const favorite = useAppStore((s) => s.favoriteTemplates)
+  const customTemplates = usePreferences((p) => p.customTemplates)
+  const recent = usePreferences((p) => p.recentTemplates)
+  const favorite = usePreferences((p) => p.favoriteTemplates)
   const preview = useAppStore((s) => s.templatePreview)
   const previewTemplate = useAppStore((s) => s.previewTemplate)
   const keepPreview = useAppStore((s) => s.keepPreview)

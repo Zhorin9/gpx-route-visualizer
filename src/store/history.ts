@@ -1,5 +1,5 @@
 import { canvasElement } from '../core/canvas/registry'
-import { withoutStaleEdits } from '../features/days/model'
+import { withoutStaleEdits } from '../core/model/dayEdits'
 import i18n, { type TKey } from '../i18n'
 import { pickDocument } from './document'
 import type { AppState, Commit, DocumentState, GetState, HistorySlice, SetState } from './types'

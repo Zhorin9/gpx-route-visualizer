@@ -9,8 +9,8 @@ describe('theme tokens', () => {
     expect(sheets.length).toBeGreaterThan(1)
   })
 
-  it.each(sheets)('%s uses only semantic colour tokens and no literal colours', (_, css) => {
-    expect(css.match(/var\(--color-[a-z0-9-]+/g) ?? []).toEqual([])
-    expect(css.match(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/gi) ?? []).toEqual([])
+  it('uses only semantic colour tokens and no literal colours', () => {
+    const wrong = sheets.flatMap(([file, css]) => (css.match(/var\(--color-[a-z0-9-]+|#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/gi) ?? []).map((found) => `${file}: ${found}`))
+    expect(wrong).toEqual([])
   })
 })

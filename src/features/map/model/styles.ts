@@ -1,9 +1,8 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { mixHex, toneOf, type Tone } from '../../../utils/color'
-import type { GradientStyle } from '../../../types'
-import type { MapPalette, MapSettings } from '../types'
+import type { MapPalette, MapSettings } from '../../../core/model/map'
 import i18n, { type TKey } from '../../../i18n'
-import { borderColors, bordersOf, drawsBorders, drawsParks, parkColors, type BorderSettings } from '../../borders/types'
+import { borderColors, bordersOf, drawsBorders, drawsParks, parkColors, type BorderSettings } from '../../../core/model/borders'
 import type { Country } from '../../borders/geo'
 import { parkNameFields } from '../../borders/parks'
 import { FIXED_LOOKS } from './styleTransforms'
@@ -38,12 +37,6 @@ export const OFM_TERMS: TKey = 'map.terms.openFreeMap'
 
 export function mapStyle(id: string): MapStyleDef {
   return MAP_STYLES.find((s) => s.id === id) ?? MAP_STYLES[0]
-}
-
-// The colours the map is drawn in where they are not the style's own: a fixed look's, else the chosen palette.
-export function mapColors(map: Pick<MapSettings, 'styleId' | 'palette'> & Partial<Pick<MapSettings, 'kind'>>): MapPalette | null {
-  // The sketch takes the palette whatever style the tiles had.
-  return (map.kind === 'sketch' ? undefined : mapStyle(map.styleId).fixedPalette) ?? map.palette
 }
 
 // Esri World Imagery: free with its credit for a non-commercial app; review if that changes.
@@ -90,18 +83,6 @@ function fixedStyle(id: keyof typeof FIXED_LOOKS, tone: Tone, swatch: MapSwatch,
 // Terrain shading from elevation tiles in the Terrarium encoding (AWS open data, no key).
 const TERRARIUM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 const HILLSHADE_CREDIT = 'teren: Mapzen Terrarium'
-
-export function paletteFrom(gradient: Pick<GradientStyle, 'from' | 'to'>, textColor: string): MapPalette {
-  const land = mixHex(gradient.from, gradient.to)
-  const dark = toneOf(land) === 'dark'
-  return {
-    land,
-    water: mixHex(land, dark ? '#4f7ca8' : '#7fa6c4', dark ? 0.35 : 0.4),
-    green: mixHex(land, dark ? '#5d7f52' : '#8fae7a', 0.25),
-    road: mixHex(land, textColor, 0.22),
-    label: textColor,
-  }
-}
 
 export interface StyleJson {
   version: 8

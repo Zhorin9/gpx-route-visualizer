@@ -1,4 +1,5 @@
-import type { MapPalette } from '../types'
+import type { MapPalette } from '../../../core/model/map'
+import { FIXED_PALETTES } from '../../../core/model/mapColors'
 import type { LayerJson, StyleJson } from './styles'
 
 type Rank = 'major' | 'mid' | 'minor' | 'path' | 'rail'
@@ -107,7 +108,7 @@ function roads(colors: Partial<Record<Rank, string>>, major: number): Look['road
 const PLACE_OR_WATER = (l: LayerJson) => ['place', 'water_name', 'waterway', 'transportation_name'].includes(l['source-layer'] ?? '')
 
 const VINTAGE: Look = {
-  palette: { land: '#f1e6cb', water: '#b4c2b1', green: '#d9d3a8', road: '#8a6a47', label: '#4a3520' },
+  palette: FIXED_PALETTES.vintage,
   roads: roads({ major: '#7a4f2a', mid: '#8a6a47', minor: '#a98f6c', path: '#a98f6c', rail: '#6b5740' }, 2),
   landFill: '#e6d6b0',
   building: { 'fill-color': '#ddcaa2' },
@@ -120,7 +121,7 @@ const VINTAGE: Look = {
 }
 
 const BLUEPRINT: Look = {
-  palette: { land: '#1d4e89', water: '#17406f', green: '#1d4e89', road: '#d6e8ff', label: '#eef6ff' },
+  palette: FIXED_PALETTES.blueprint,
   roads: roads({ major: '#ffffff', mid: '#d6e8ff', minor: '#a9c8ee', path: '#8fb4e0', rail: '#d6e8ff' }, 1.1),
   building: { 'fill-color': 'rgba(0,0,0,0)', 'fill-outline-color': '#6f9bd1' },
   shore: '#d6e8ff',
@@ -133,7 +134,7 @@ const BLUEPRINT: Look = {
 }
 
 const NIGHT: Look = {
-  palette: { land: '#0e1422', water: '#05070d', green: '#111a27', road: '#ffb347', label: '#8f99ad' },
+  palette: FIXED_PALETTES.night,
   roads: roads({ major: '#ffc061', mid: '#d99a45', minor: '#7d6038' }, 1.6),
   glow: '#ff9d2e',
   waterway: '#05070d',
@@ -142,7 +143,7 @@ const NIGHT: Look = {
 }
 
 const INK: Look = {
-  palette: { land: '#ffffff', water: '#d8d8d5', green: '#ffffff', road: '#141414', label: '#141414' },
+  palette: FIXED_PALETTES.ink,
   roads: roads({ major: '#141414', mid: '#4a4a4a' }, 1.8),
   shore: '#141414',
   waterway: '#8c8c89',

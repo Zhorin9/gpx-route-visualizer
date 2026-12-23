@@ -6,7 +6,7 @@ const H = 3_600_000
 const start = Date.UTC(2026, 4, 3, 8, 0)
 const points: GpxPoint[] = Array.from({ length: 121 }, (_, i) => ({ lat: 42 + i * 0.001, lon: 44, ele: 0, time: start + i * 60_000 }))
 const photo = (id: number, geo?: Photo['geo']): Photo => ({ id, name: `${id}.jpg`, image: null as unknown as HTMLCanvasElement, thumb: '', geo })
-const slides: Slide[] = [{ layoutKey: 'g1', slots: { 0: { photoId: 6, zoom: 1, offsetX: 0, offsetY: 0 } } }, { layoutKey: 'g1', slots: { 0: { photoId: 2, zoom: 1, offsetX: 0, offsetY: 0 } } }]
+const slides: Slide[] = [{ id: 'a', layoutKey: 'g1', slots: { 0: { photoId: 6, zoom: 1, offsetX: 0, offsetY: 0 } } }, { id: 'b', layoutKey: 'g1', slots: { 0: { photoId: 2, zoom: 1, offsetX: 0, offsetY: 0 } } }]
 
 describe('planPins', () => {
   const photos = [

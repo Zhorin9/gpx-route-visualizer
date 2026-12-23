@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyTransform } from '../../utils/geometry'
-import { invertTransform, routeHitAt } from './hit'
+import { routeHitAt } from './hit'
 
 // A straight route along y = 100, from x = 0 to x = 900, one point every 100 px.
 const projected = new Float64Array(20)
@@ -35,12 +35,5 @@ describe('routeHitAt', () => {
     // 20 stage px off the line is 10 route px: still a miss at radius 12.
     const off = applyTransform({ x: 300, y: 110 }, t)
     expect(routeHitAt(off, projected, t, all, 12)).toBeNull()
-  })
-
-  it('inverts the transform', () => {
-    const t = { x: 12, y: 7, scaleX: 1.5, scaleY: 0.5, rotation: -70 }
-    const p = invertTransform(applyTransform({ x: 33, y: -8 }, t), t)
-    expect(p.x).toBeCloseTo(33)
-    expect(p.y).toBeCloseTo(-8)
   })
 })

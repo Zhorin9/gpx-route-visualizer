@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { channels } from '../../../utils/color'
 import { newCanvas, noiseTile } from '../../../utils/image'
-import type { MapSettings } from '../types'
+import type { MapSettings } from '../../../core/model/map'
 import type { TKey } from '../../../i18n'
 
 export type MapMood = Pick<MapSettings, 'opacity' | 'ground' | 'vignette' | 'sepia' | 'grain' | 'blur'>
@@ -22,25 +22,27 @@ const VIGNETTE_ALPHA = 0.8
 
 const rgba = (hex: string, a: number) => `rgba(${channels(hex).join(',')},${a})`
 
-export function vignetteCss(s: MapMood, slideWidth: number): CSSProperties | null {
+// `left`: where the drawn part of the map starts; the vignette of each slide and the grain keep their places.
+export function vignetteCss(s: MapMood, slideWidth: number, left: number, pixel: number): CSSProperties | null {
   if (s.vignette <= 0) return null
   return {
     backgroundImage: `radial-gradient(ellipse at center, transparent ${VIGNETTE_CLEAR * 100}%, ${rgba(s.ground, s.vignette * VIGNETTE_ALPHA)} 100%)`,
-    backgroundSize: `${slideWidth}px 100%`,
+    backgroundSize: `${slideWidth * pixel}px 100%`,
+    backgroundPosition: `${-left * pixel}px 0`,
   }
 }
 
 const grainUrls = new Map<number, string>()
 
 // The tile is laid at 256 frame pixels, in the preview and in files alike.
-export function grainCss(s: MapMood, pixel: number, seed: number): CSSProperties | null {
+export function grainCss(s: MapMood, left: number, pixel: number, seed: number): CSSProperties | null {
   if (s.grain <= 0) return null
   const url = grainUrls.get(seed) ?? noiseTile(seed).toDataURL()
   grainUrls.set(seed, url)
-  return { backgroundImage: `url(${url})`, backgroundSize: `${256 * pixel}px`, opacity: s.grain, mixBlendMode: 'overlay' }
+  return { backgroundImage: `url(${url})`, backgroundSize: `${256 * pixel}px`, backgroundPosition: `${-left * pixel}px 0`, opacity: s.grain, mixBlendMode: 'overlay' }
 }
 
-export function finishMap(map: HTMLCanvasElement, s: MapMood, slideWidth: number, scale: number, ground = true, seed = 1): HTMLCanvasElement {
+export function finishMap(map: HTMLCanvasElement, s: MapMood, slideWidth: number, left: number, scale: number, ground = true, seed = 1): HTMLCanvasElement {
   if (s.opacity >= 1 && s.vignette <= 0 && s.sepia <= 0 && s.grain <= 0) return map
   const { canvas: out, ctx } = newCanvas(map.width, map.height)
   if (!ctx) return map
@@ -59,7 +61,7 @@ export function finishMap(map: HTMLCanvasElement, s: MapMood, slideWidth: number
     const w = slideWidth * scale
     const rx = (w / 2) * Math.SQRT2
     const ry = (out.height / 2) * Math.SQRT2
-    for (let x = 0; x < out.width; x += w) {
+    for (let x = -((left % slideWidth) * scale); x < out.width; x += w) {
       ctx.save()
       ctx.beginPath()
       ctx.rect(x, 0, w, out.height)
@@ -77,7 +79,7 @@ export function finishMap(map: HTMLCanvasElement, s: MapMood, slideWidth: number
 
   const pattern = s.grain > 0 ? ctx.createPattern(noiseTile(seed), 'repeat') : null
   if (pattern) {
-    pattern.setTransform(new DOMMatrix().scale(scale))
+    pattern.setTransform(new DOMMatrix().translate(-left * scale, 0).scale(scale))
     ctx.globalAlpha = s.grain
     ctx.globalCompositeOperation = 'overlay'
     ctx.fillStyle = pattern

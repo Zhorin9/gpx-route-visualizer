@@ -4,6 +4,7 @@ import { MODE_LABELS, describeModeChange } from '../utils/modeChange'
 import Button from './ui/Button'
 import Dialog from './ui/Dialog'
 import type { ProjectMode } from '../types'
+import './ChangeModeDialog.css'
 
 export default function ChangeModeDialog({ from, onClose }: { from: ProjectMode; onClose: () => void }) {
   const to: ProjectMode = from === 'map' ? 'collage' : 'map'

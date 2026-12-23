@@ -1,7 +1,6 @@
 import type { DragEvent, ReactNode } from 'react'
 
 const LAYER_DRAG_TYPE = 'application/x-tripcard-layer'
-import { IconDuplicate, IconTrash } from '../icons'
 import type { KeyFamily } from '../../core/canvas/registry'
 
 export default function ElementRow({
@@ -10,10 +9,6 @@ export default function ElementRow({
   meta,
   active,
   onClick,
-  onDelete,
-  deleteLabel,
-  onDuplicate,
-  duplicateLabel,
   layer,
   onDropLayer,
   extra,
@@ -25,10 +20,6 @@ export default function ElementRow({
   meta: string
   active: boolean
   onClick: () => void
-  onDelete?: () => void
-  deleteLabel?: string
-  onDuplicate?: () => void
-  duplicateLabel?: string
   layer?: string
   onDropLayer?: (dragged: string) => void
   // A small action of the row's own, beside its note.
@@ -38,8 +29,6 @@ export default function ElementRow({
   // The legend key's colour, by kind (see KeyFamily).
   family?: KeyFamily
 }) {
-  const deletable = active && onDelete
-  const duplicable = active && onDuplicate
   const drag = layer && onDropLayer
     ? {
         draggable: true,
@@ -57,7 +46,7 @@ export default function ElementRow({
         type="button"
         role="option"
         aria-selected={active}
-        className={[legend !== undefined ? 'legend-row' : 'item-list-item', 'element-row', active && 'active', deletable && 'has-delete', deletable && duplicable && 'has-two-actions', extra && !deletable && !duplicable && 'has-extra'].filter(Boolean).join(' ')}
+        className={[legend !== undefined ? 'legend-row' : 'item-list-item', 'element-row', active && 'active', extra && 'has-extra'].filter(Boolean).join(' ')}
         onClick={onClick}
       >
         {legend !== undefined ? (
@@ -78,21 +67,7 @@ export default function ElementRow({
           </>
         )}
       </button>
-      {extra && !deletable && !duplicable && <div className="element-row-actions">{extra}</div>}
-      {(deletable || duplicable) && (
-        <div className="element-row-actions">
-          {duplicable && (
-            <button type="button" className="element-row-action" aria-label={duplicateLabel} title={`${duplicateLabel} (Ctrl+D)`} onClick={onDuplicate}>
-              <IconDuplicate />
-            </button>
-          )}
-          {deletable && (
-            <button type="button" className="element-row-action element-row-delete" aria-label={deleteLabel} title={`${deleteLabel} (Del)`} onClick={onDelete}>
-              <IconTrash />
-            </button>
-          )}
-        </div>
-      )}
+      {extra && <div className="element-row-actions">{extra}</div>}
     </div>
   )
 }

@@ -3,15 +3,16 @@ import { Circle, Group, Layer, Shape } from 'react-konva'
 import type Konva from 'konva'
 import useSlideScene from '../hooks/useSlideScene'
 import { useAppStore } from '../store/useAppStore'
+import { useSlideDrawn } from '../store/selectors'
 import { formatDistance } from '../core/units'
 import { drawWrapper, hasPostmark, slideBox } from '../utils/wrappers'
 import { clamp01 } from '../utils/math'
-
 
 function WrapperLayer() {
   const { projectLook: look, route, units, w, h, slides } = useSlideScene()
   const wrapper = useAppStore((s) => s.wrapper)
   const carouselKind = useAppStore((s) => s.carouselKind)
+  const drawn = useSlideDrawn()
   const updateWrapper = useAppStore((s) => s.updateWrapper)
   if (wrapper.id === 'none') return null
 
@@ -26,7 +27,7 @@ function WrapperLayer() {
       {slides.map((_, i) => {
         const box = slideBox(state, i, w, h)
         const postmark = hasPostmark(state, i)
-        if (!box && !postmark) return null
+        if (!drawn(i) || (!box && !postmark)) return null
         return (
           <Group key={i} x={i * w}>
             <Shape listening={false} sceneFunc={(context) => drawWrapper(context._context, scene, box, postmark)} />

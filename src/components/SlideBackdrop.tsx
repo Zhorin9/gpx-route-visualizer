@@ -6,7 +6,7 @@ import { ROUTE_LAYER } from '../core/canvas/layers'
 import { useProjectedTrack, useRibbon } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { slideCollage } from '../utils/layouts'
-import { mapColors } from '../features/map/model/styles'
+import { mapColors } from '../core/model/mapColors'
 
 const MAX_POINTS = 240
 

@@ -17,6 +17,8 @@ import type {
   TitleStyle,
   Waypoint,
   Wrapper,
+  SlideId,
+  TextPlace,
 } from '../types'
 
 export const DEFAULT_ROUTE_STYLE: RouteStyle = {
@@ -91,7 +93,7 @@ export const DEFAULT_COLLAGE: CollageStyle = {
 
 export const DEFAULT_POINT_STYLE: PointStyle = { marker: 'polaroid', size: 'M' }
 
-export const DEFAULT_SLIDES: Slide[] = [{ layoutKey: DEFAULT_LAYOUT, slots: {} }]
+export const DEFAULT_SLIDES: Slide[] = [{ id: 'first', layoutKey: DEFAULT_LAYOUT, slots: {} }]
 
 export const DEFAULT_WRAPPER: Wrapper = {
   id: 'none',
@@ -108,9 +110,10 @@ export function nextId(items: { id: number }[]): number {
   return items.reduce((max, item) => Math.max(max, item.id), 0) + 1
 }
 
-export function makeText(id: number, stageW: number, stageH: number): TextNode {
+export function makeText(id: number, slide: SlideId, stageW: number, stageH: number): TextNode {
   return {
     id,
+    slide,
     text: i18n.t('newContent.text'),
     x: stageW / 2 - 120,
     y: stageH / 2,
@@ -139,9 +142,9 @@ export const DEFAULT_TITLE_STYLE: TitleStyle = {
 const TITLE_FONT_SIZE = 80
 
 // Placed as on the template previews: centred, near the top.
-export function makeTitle(id: number, text: string, style: TitleStyle, at: { x: number; y: number }): TextNode {
+export function makeTitle(id: number, text: string, style: TitleStyle, at: TextPlace): TextNode {
   return {
-    ...makeText(id, 0, 0),
+    ...makeText(id, at.slide, 0, 0),
     text,
     ...at,
     fontSize: TITLE_FONT_SIZE,

@@ -1,8 +1,8 @@
 import { useRef, type ReactNode } from 'react'
 import { Group, Rect } from 'react-konva'
 import type Konva from 'konva'
-import SlideBox from '../../components/SlideBox'
-import { useSlideAt } from '../../store/selectors'
+import SlideBox from './SlideBox'
+import { useSlideIndex } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { UI_ONLY } from '../../utils/exportImage'
 import { elementNodeId } from '../../utils/exportElement'
@@ -10,7 +10,7 @@ import { useLayerAnimation } from '../animation/layers'
 import { CHROME_ACCENT, SELECTION_OUTLINE } from './chrome'
 import { canvasElement } from './registry'
 import { SNAP_BOX, SNAP_TARGET, snapDragEnd, snapDragMove } from './snapDrag'
-import type { ElementKind } from '../../types'
+import type { ElementKind, SlideId } from '../../types'
 
 const HIT_PADDING = 24
 const OUTLINE_PAD = 8
@@ -19,7 +19,8 @@ export interface DraggableElementProps {
   kind: ElementKind
   width: number
   height: number
-  // Used until the element is placed by hand in this format.
+  // Used until the element is placed by hand in this format; the first slide when no slide is given.
+  slide?: SlideId
   defaultX: number
   defaultY: number
   rotation?: number
@@ -28,7 +29,7 @@ export interface DraggableElementProps {
 }
 
 // Children draw in a width × height box with the origin at its top-left corner.
-export default function DraggableElement({ kind, width, height, defaultX, defaultY, rotation = 0, takesDrag, children }: DraggableElementProps) {
+export default function DraggableElement({ kind, width, height, slide: own, defaultX, defaultY, rotation = 0, takesDrag, children }: DraggableElementProps) {
   const dragTaken = useRef(false)
   const placement = useAppStore((s) => s.placements[kind])
   const selected = useAppStore((s) => s.selection?.kind === 'element' && s.selection.element === kind)
@@ -38,7 +39,9 @@ export default function DraggableElement({ kind, width, height, defaultX, defaul
 
   const x = placement?.x ?? defaultX
   const y = placement?.y ?? defaultY
-  const slide = useSlideAt(x)
+  const id = placement?.x != null ? placement.slide : own
+  const slide = useSlideIndex(id)
+  const first = useAppStore((s) => s.slides[0].id)
   const onSelect = () => select({ kind: 'element', element: kind })
 
   function handleDragStart(e: Konva.KonvaEventObject<DragEvent>) {
@@ -55,7 +58,7 @@ export default function DraggableElement({ kind, width, height, defaultX, defaul
     snapDragEnd(e)
     // Drags of inner parts (a stats chip) bubble up here too; those are handled where they start.
     if (e.target !== e.currentTarget) return
-    setPlacement(kind, { x: e.target.x() - width / 2, y: e.target.y() - height / 2 - animation.offsetY })
+    setPlacement(kind, { slide: id ?? first, x: e.target.x() - width / 2, y: e.target.y() - height / 2 - animation.offsetY })
   }
 
   return (

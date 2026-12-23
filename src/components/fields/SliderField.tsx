@@ -2,6 +2,8 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { clamp } from '../../utils/math'
 
+const SNAP_TOLERANCE = 3
+
 export interface SliderFieldProps {
   label: string
   value: number
@@ -12,9 +14,8 @@ export interface SliderFieldProps {
   unit?: string
   // Double-clicking the slider restores this value.
   defaultValue?: number
-  // Values the slider snaps to when released within `snapTolerance` of them.
+  // Values the slider snaps to when released near them.
   snapPoints?: number[]
-  snapTolerance?: number
   disabled?: boolean
 }
 
@@ -28,7 +29,6 @@ export default function SliderField({
   unit = '',
   defaultValue,
   snapPoints,
-  snapTolerance = 3,
   disabled,
 }: SliderFieldProps) {
   const id = useId()
@@ -36,7 +36,7 @@ export default function SliderField({
   const { t } = useTranslation()
 
   function snap(v: number) {
-    const hit = snapPoints?.find((p) => Math.abs(p - v) <= snapTolerance)
+    const hit = snapPoints?.find((p) => Math.abs(p - v) <= SNAP_TOLERANCE)
     return hit ?? v
   }
 

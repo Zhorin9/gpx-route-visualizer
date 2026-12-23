@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next'
 import useElementSize from '../hooks/useElementSize'
 import useMediaQuery, { PHONE_QUERY } from '../hooks/useMediaQuery'
 import useGpxImport, { GPX_ACCEPT } from '../hooks/useGpxImport'
-import { useActiveSlide, useHasPhotos, useHasRoute, useManualFlags, usePhotoBackground, useRibbon, sceneryHidesRoute } from '../store/selectors'
+import { useHasPhotos, useHasRoute, useManualFlags, usePhotoBackground, useRibbon, useSlidesInView, type SlideRange } from '../store/selectors'
+import { sceneryHidesRoute } from '../store/sceneryData'
+import { setPreferences, usePreferences } from '../store/preferences'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS, FORMAT_ORDER } from '../core/formats/registry'
 import { gradientPresetName } from '../utils/gradients'
-import { layoutDef, takesOverride } from '../utils/layouts'
+import { layoutDef, slideException } from '../utils/layouts'
 import { hasManualLayout } from '../utils/reflow'
 import { canvasControls, workspaceFor } from '../core/canvas/chrome'
 import CanvasStage from './CanvasStage'
@@ -31,6 +33,7 @@ import SheetMap from './SheetMap'
 import { VIEW_ZOOM_STEP, maxViewZoom, useViewZoom } from './viewZoom'
 import RouteOffCard from './RouteOffCard'
 import { pixelSnappedScale } from '../utils/math'
+import './Canvas.css'
 
 // Room for the sheet's cartouche and north arrow around the card.
 const VIEWPORT_PADDING = 40
@@ -40,8 +43,7 @@ const RAIL_MIN_AREA_WIDTH = 480
 // Mapa w tle: off, dimmed or full. Only where there is a route to map, and not on a phone.
 function SheetMapSwitch() {
   const { t } = useTranslation()
-  const value = useAppStore((s) => s.sheetMap)
-  const setSheetMap = useAppStore((s) => s.setSheetMap)
+  const value = usePreferences((p) => p.sheetMap)
   const hasRoute = useHasRoute()
   const collage = useAppStore((s) => s.mode === 'collage')
   const phone = useMediaQuery(PHONE_QUERY)
@@ -59,7 +61,7 @@ function SheetMapSwitch() {
           { value: 'dim', label: t('sheet.mapDim') },
           { value: 'full', label: t('sheet.mapFull') },
         ]}
-        onChange={setSheetMap}
+        onChange={(sheetMap) => setPreferences({ sheetMap })}
       />
     </div>
   )
@@ -161,7 +163,7 @@ function useFrameSummary() {
   const { w, h } = FORMATS[aspectKey]
 
   const photoBackground = usePhotoBackground()
-  const ownBackgrounds = useAppStore((s) => s.slides.filter((sl, i) => takesOverride(s, i) && sl.collageOverride?.background).length)
+  const ownBackgrounds = useAppStore((s) => s.slides.filter((_, i) => slideException(s, i)?.background).length)
   const mode = slideCount > 1 ? t('canvasArea.summaryCarousel', { count: slideCount, aspect: aspectKey }) : t('canvasArea.summaryFrame', { aspect: aspectKey })
   const own = ownBackgrounds ? ` · ${t('canvasArea.ownBackgrounds', { count: ownBackgrounds })}` : ''
   const preset = gradientPresetName(collage.gradient)
@@ -182,8 +184,7 @@ function useFrameSummary() {
 
 function SafeZoneToggle() {
   const { t } = useTranslation()
-  const shown = useAppStore((s) => s.showSafeZones)
-  const setShown = useAppStore((s) => s.setShowSafeZones)
+  const shown = usePreferences((p) => p.showSafeZones)
   return (
     <Button
       size="icon"
@@ -193,7 +194,7 @@ function SafeZoneToggle() {
       pressed={shown}
       aria-label={t('canvasArea.safeZones')}
       title={t('canvasArea.safeZonesTitle')}
-      onClick={() => setShown(!shown)}
+      onClick={() => setPreferences({ showSafeZones: !shown })}
     />
   )
 }
@@ -310,13 +311,13 @@ interface ViewNavigationInput {
   previewScale: number
   fitScale: number
   maxZoom: number
-  cardW: number
-  activeSlide: number
+  // Where the first slide shown starts, in card pixels.
+  left: number
 }
 
 // Zooming the view keeps the point under the pointer (or the viewport's centre) still; a focus request centres a
 // point of the card; Ctrl + wheel beside the card zooms, Space + drag or the middle button pans.
-function useViewNavigation({ previewScale, fitScale, maxZoom, cardW, activeSlide }: ViewNavigationInput) {
+function useViewNavigation({ previewScale, fitScale, maxZoom, left }: ViewNavigationInput) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
   const lastCard = useRef<DOMRect | null>(null)
@@ -365,7 +366,7 @@ function useViewNavigation({ previewScale, fitScale, maxZoom, cardW, activeSlide
         return
       }
       const room = scroller.getBoundingClientRect()
-      const x = now.left + (focus.x - activeSlide * cardW) * previewScale
+      const x = now.left + (focus.x - left) * previewScale
       const y = now.top + focus.y * previewScale
       scroller.scrollLeft += x - (room.left + room.width / 2)
       scroller.scrollTop += y - (room.top + room.height / 2)
@@ -379,7 +380,7 @@ function useViewNavigation({ previewScale, fitScale, maxZoom, cardW, activeSlide
       scroller.scrollTop += now.top + fy * now.height - pivot.y
     }
     lastCard.current = card()
-  }, [previewScale, focus, fitScale, maxZoom, cardW, activeSlide])
+  }, [previewScale, focus, fitScale, maxZoom, left])
 
   useEffect(() => {
     const scroller = scrollRef.current
@@ -473,11 +474,11 @@ function useViewNavigation({ previewScale, fitScale, maxZoom, cardW, activeSlide
 
 // The card drawn at `drawnScale`, stretched to `previewScale`; the box around it takes the stretched size, so the
 // scroller's extent and the zoom's pivot follow the view and not the drawing.
-function StretchedStage({ previewScale, drawnScale, width, height, shiftX = 0 }: { previewScale: number; drawnScale: number; width: number; height: number; shiftX?: number }) {
+function StretchedStage({ previewScale, drawnScale, width, height }: { previewScale: number; drawnScale: number; width: number; height: number }) {
   const stretch = previewScale / drawnScale
   return (
     <div style={{ width: width * previewScale, height: height * previewScale }}>
-      <div style={{ transform: `translateX(${-shiftX * previewScale}px)${stretch === 1 ? '' : ` scale(${stretch})`}`, transformOrigin: '0 0' }}>
+      <div style={{ transform: stretch === 1 ? undefined : `scale(${stretch})`, transformOrigin: '0 0' }}>
         <CanvasStage previewScale={drawnScale} />
       </div>
     </div>
@@ -489,20 +490,18 @@ interface CardViewportProps {
   maxZoom: number
   w: number
   h: number
-  slideCount: number
-  series: boolean
-  activeSlide: number
+  slides: SlideRange
   padding: number
   bottom: number
 }
 
 // The scroller with the card in it: the one part of the frame that follows the view zoom.
-function CardViewport({ fitScale, maxZoom, w, h, slideCount, series, activeSlide, padding, bottom }: CardViewportProps) {
+function CardViewport({ fitScale, maxZoom, w, h, slides, padding, bottom }: CardViewportProps) {
   const select = useAppStore((s) => s.select)
   const zoom = Math.min(useViewZoom((s) => s.zoom), maxZoom)
   // Each slide starts on a whole pixel, so a full-bleed photo leaves no see-through line at its edges.
   const previewScale = pixelSnappedScale(fitScale * zoom, w, h, window.devicePixelRatio || 1)
-  const { scrollRef, innerRef, grabbing, remember, startGrab, enter, leave, drawnScale } = useViewNavigation({ previewScale, fitScale, maxZoom, cardW: w, activeSlide: series ? activeSlide : 0 })
+  const { scrollRef, innerRef, grabbing, remember, startGrab, enter, leave, drawnScale } = useViewNavigation({ previewScale, fitScale, maxZoom, left: slides.from * w })
   return (
     <div
       ref={scrollRef}
@@ -517,14 +516,7 @@ function CardViewport({ fitScale, maxZoom, w, h, slideCount, series, activeSlide
       }}
     >
       <div ref={innerRef} className="canvas-scroll-inner" style={{ padding }}>
-        {previewScale > 0 &&
-          (series ? (
-            <div className="slide-window" style={{ width: w * previewScale, height: h * previewScale }}>
-              <StretchedStage previewScale={previewScale} drawnScale={drawnScale} width={w * slideCount} height={h} shiftX={activeSlide * w} />
-            </div>
-          ) : (
-            <StretchedStage previewScale={previewScale} drawnScale={drawnScale} width={w * slideCount} height={h} />
-          ))}
+        {previewScale > 0 && <StretchedStage previewScale={previewScale} drawnScale={drawnScale} width={w * slides.count} height={h} />}
       </div>
     </div>
   )
@@ -542,7 +534,7 @@ function FrameArea() {
   const hasPhotos = useHasPhotos()
   const slideCount = useAppStore((s) => s.slides.length)
   const ribbon = useRibbon()
-  const activeSlide = useActiveSlide()
+  const inView = useSlidesInView()
   const cellCount = useAppStore((s) => layoutDef(s.slides[0].layoutKey).cells.length)
   const select = useAppStore((s) => s.select)
   // The pen draws on an empty card too: the invitation to add photos steps aside meanwhile.
@@ -557,19 +549,15 @@ function FrameArea() {
   // A tall frame leaves room at its side: the slides go on a rail there instead of under it.
   const rail = h > w && (phone || area.width >= RAIL_MIN_AREA_WIDTH)
   const strip = !ribbon && !(phone && slideCount === 1)
-  // A series shows the selected slide, or every slide when asked; a panorama or ribbon is one picture, so it shows whole.
-  const wholeCarousel = useAppStore((s) => s.wholeCarousel)
-  const series = !ribbon && slideCount > 1 && !wholeCarousel
-  const shown = series ? 1 : slideCount
   const padding = phone ? PHONE_VIEWPORT_PADDING : VIEWPORT_PADDING
   // The map-sheet frame is for the desktop and tablet editor; a phone keeps every pixel for the card.
   const sheet = !phone
   const elevationStrip = sheet && hasRoute && !collage
   const stripHeight = useSheetStripHeight()
   const stripRoom = elevationStrip ? stripHeight : 0
-  const sheetMap = useAppStore((s) => s.sheetMap)
-  const fitScale = width > 0 && height > 0 ? Math.min((width - padding * 2) / (w * shown), (height - padding * 2 - stripRoom) / h, 1) : 0
-  const maxZoom = maxViewZoom(fitScale, w * slideCount, h)
+  const sheetMap = usePreferences((p) => p.sheetMap)
+  const fitScale = width > 0 && height > 0 ? Math.min((width - padding * 2) / (w * inView.count), (height - padding * 2 - stripRoom) / h, 1) : 0
+  const maxZoom = maxViewZoom(fitScale, w * inView.count, h)
   // Only whether the view is zoomed in: the zoom itself is read by the card's viewport, so a zoom gesture
   // re-renders that and not the toolbar, the slide strip and everything else around the card.
   const zoomed = useViewZoom((s) => Math.min(s.zoom, maxZoom) > 1)
@@ -608,7 +596,7 @@ function FrameArea() {
         >
           {/* The map around the card is fitted to it, so it only shows while the whole card does. */}
           {elevationStrip && sheetMap !== 'off' && !zoomed && <SheetMap mode={sheetMap} />}
-          <CardViewport fitScale={fitScale} maxZoom={maxZoom} w={w} h={h} slideCount={slideCount} series={series} activeSlide={activeSlide} padding={padding} bottom={stripRoom} />
+          <CardViewport fitScale={fitScale} maxZoom={maxZoom} w={w} h={h} slides={inView} padding={padding} bottom={stripRoom} />
           {!hasRoute && !hasPhotos && !drawing && cellCount <= 1 && slideCount === 1 && (
             <div className="canvas-overlay">
               {gpxError ? <GpxErrorCard /> : <EmptyState onFiles={importFiles} />}

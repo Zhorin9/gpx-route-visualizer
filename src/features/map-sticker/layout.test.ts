@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MARGIN_LIMIT, stickerLayout } from './layout'
-import type { WindowFrame } from './shape'
+import type { WindowFrame } from '../../core/model/mapSticker'
 
 // A wide, flat ride: its box is the lowest a sticker gets, so padding runs out of room first.
 const points = [[15.52, 50.83], [15.59, 50.85], [15.65, 50.855], [15.7, 50.82]].map(([lon, lat]) => ({ lon, lat, ele: 0, time: null }))

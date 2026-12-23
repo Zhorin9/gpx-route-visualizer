@@ -1,11 +1,10 @@
-import { useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from './ui/Button'
 import { IconClose, IconCopy, IconDownload, IconDuplicate } from './icons'
 import { useAppStore } from '../store/useAppStore'
+import useDrawnBox from '../hooks/useDrawnBox'
 import useElementPng from '../hooks/useElementPng'
 import { PNG_SIDES, elementNodeId, type ElementTarget, type PngSide } from '../utils/exportElement'
-import { stageHandle } from '../utils/exportImage'
 import FloatingBar from './FloatingBar'
 import LayerButtons from './LayerButtons'
 
@@ -19,37 +18,18 @@ function useTarget(): ElementTarget | null {
   return selection.kind === 'text' ? { kind: 'text', id: selection.id } : null
 }
 
-interface Box {
-  x: number
-  y: number
-  width: number
-  height: number
-}
-
-const sameBox = (a: Box | null, b: Box | null) => a === b || (!!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height)
-
-function useDrawnBox(target: ElementTarget | null): Box | null {
+export default function ElementToolbar() {
+  const target = useTarget()
   useAppStore((s) => s.placements)
   useAppStore((s) => s.texts)
   useAppStore((s) => s.mapStickers)
-  const [box, setBox] = useState<Box | null>(null)
-  useLayoutEffect(() => {
-    const node = target && stageHandle.current?.findOne(`#${elementNodeId(target)}`)
-    const next = node ? node.getClientRect({ skipShadow: true }) : null
-    setBox((drawn) => (sameBox(drawn, next) ? drawn : next))
-  })
-  return target ? box : null
-}
-
-export default function ElementToolbar() {
-  const target = useTarget()
-  const rect = useDrawnBox(target)
+  const rect = useDrawnBox(target && elementNodeId(target))
   const select = useAppStore((s) => s.select)
   const duplicateText = useAppStore((s) => s.duplicateText)
   const png = useElementPng(target)
   const { t } = useTranslation()
 
-  if (!target || !stageHandle.current || !rect) return null
+  if (!target || !rect) return null
 
   // Over the element; it may stand past the card's edges (it is never exported), so it only keeps inside the editor.
   return (

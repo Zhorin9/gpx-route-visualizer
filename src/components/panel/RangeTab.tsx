@@ -35,7 +35,7 @@ export default function RangeTab() {
     <>
       {days.length > 0 && (
         <Section title={t('rangeTab.tripDay')}>
-          <div className="chip-list" role="radiogroup" aria-label={t('rangeTab.tripDay')}>
+          <div className="filter-chips" role="radiogroup" aria-label={t('rangeTab.tripDay')}>
             <button
               type="button"
               role="radio"

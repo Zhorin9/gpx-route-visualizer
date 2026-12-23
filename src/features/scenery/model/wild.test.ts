@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SAMPLES, WHOLE_SAMPLES } from './bands'
+import { SAMPLES, WHOLE_SAMPLES } from '../../../core/model/sceneryBands'
 import { MAX_BEASTS, backAt, hillsOf, placeBeasts } from './beasts'
 import { CUP_RINGS, PLANET_RINGS, ringHeights } from './ring'
 

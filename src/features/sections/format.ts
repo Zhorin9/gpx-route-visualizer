@@ -1,8 +1,8 @@
 import i18n from '../../i18n'
 import { formatDistance, formatGain, formatHeight, heightIn, heightUnit, type Units } from '../../core/units'
 import { formatNumber } from '../../utils/format'
-import type { ClimbCategory } from '../elevation-profile/model/climbs'
-import type { SectionLabelField, SectionStats, TrackSection } from './model'
+import type { ClimbCategory } from '../../utils/climbs'
+import type { SectionLabelField, SectionStats, TrackSection } from '../../core/model/sections'
 
 // 42:10 under an hour, 1:12:05 over it: a split time, as a sports watch shows it.
 export function formatSplit(seconds: number): string {

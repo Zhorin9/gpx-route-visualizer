@@ -1,6 +1,6 @@
 import { beginStageFrames } from '../core/export/frameSource'
 import { useAppStore } from '../store/useAppStore'
-import { archiveBaseName, downloadFiles, ribbonToFiles, type ExportFile } from './exportImage'
+import { archiveBaseName, downloadFiles, exportFileNames, slideBlob, type ExportFile } from './exportImage'
 import { exportedSlides } from './series'
 import type { AspectKey, ExportFormat } from '../types'
 
@@ -10,7 +10,9 @@ export async function renderProject(formats: AspectKey[], scale: 1 | 2, format: 
     const files: ExportFile[] = []
     for (const key of formats) {
       await frames.useFormat(key)
-      files.push(...(await ribbonToFiles(await frames.render(scale), format, scale, key, trackName, exportedSlides(useAppStore.getState().slides))))
+      const slides = exportedSlides(useAppStore.getState().slides)
+      const names = exportFileNames(format, scale, key, trackName, slides.length)
+      for (const [i, slide] of slides.entries()) files.push({ name: names[i], blob: await slideBlob(await frames.render(slide, scale), format) })
     }
     return files
   } finally {

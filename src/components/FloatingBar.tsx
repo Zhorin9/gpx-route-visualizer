@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { clamp } from '../utils/math'
+import './FloatingBar.css'
 
 // Room a bar needs above what it sits over; with less, it goes under it.
 const ROOM_ABOVE_PX = 52
@@ -33,10 +34,10 @@ interface Props {
 }
 
 // A tool bar over the card that may stand past the card's edges, as far as the editor's viewport reaches. The card
-// clips what is inside it (a series shows one slide of the ribbon), so the bar is drawn in the viewport and placed
+// clips what is inside it (content past its edges), so the bar is drawn in the viewport and placed
 // from where the card lies there. It is plain HTML, never part of an exported file.
 export default function FloatingBar({ x, top, bottom, className, label, side, role = 'toolbar', children }: Props) {
-  // Sits at the card's corner, to find where the card is (a series slides the ribbon under its window).
+  // Sits at the card's corner, to find where the card is.
   const markerRef = useRef<HTMLSpanElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const [place, setPlace] = useState<Place | null>(null)

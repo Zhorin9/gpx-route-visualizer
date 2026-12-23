@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ensureCountries, placesToAsk, useCountries } from './countries'
 import { borderScene } from './scene'
-import { boxOf } from './geo'
+import { boxOf } from '../map-sticker/countries'
 import { useRouteLonLat } from './useBorderScene'
 
 export interface NamedCrossing {

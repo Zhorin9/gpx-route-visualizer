@@ -3,9 +3,9 @@ import { INITIAL_DOCUMENT } from '../../store/document'
 import { DEFAULT_SLIDES } from '../../store/defaults'
 import { FORMATS } from '../../core/formats/registry'
 import { journalCarousel } from './journal'
-import { DEFAULT_MAP_STICKER } from './model'
+import { DEFAULT_MAP_STICKER } from '../../core/model/mapSticker'
 
-const slides = Array.from({ length: 4 }, (_, i) => ({ ...DEFAULT_SLIDES[0], layoutKey: i === 0 ? ('c1' as const) : DEFAULT_SLIDES[0].layoutKey }))
+const slides = Array.from({ length: 4 }, (_, i) => ({ ...DEFAULT_SLIDES[0], id: `s${i}`, layoutKey: i === 0 ? ('c1' as const) : DEFAULT_SLIDES[0].layoutKey }))
 const doc = { ...INITIAL_DOCUMENT, aspectKey: '4:5' as const, slides }
 const { w } = FORMATS['4:5']
 
@@ -35,8 +35,7 @@ describe('travel journal carousel', () => {
       { kind: 'day', day: 3, only: false },
     ])
     days.forEach((m, i) => {
-      const x = layout.placements[`mapSticker:${m.id}`].x!
-      expect(Math.floor(x / w)).toBe(i + 2)
+      expect(layout.placements[`mapSticker:${m.id}`].slide).toBe(slides[i + 2].id)
       expect(m.zoom).toBeGreaterThan(1)
     })
   })

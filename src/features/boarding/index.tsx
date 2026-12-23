@@ -4,7 +4,7 @@ import { useAppStore } from '../../store/useAppStore'
 import BoardingFields from './BoardingFields'
 import { BoardingInstance } from './BoardingNode'
 import { IconBoarding } from './icon'
-import { BOARDING_KIND, boardingIdOf, boardingKind } from './model'
+import { BOARDING_KIND, boardingIdOf, boardingKind } from '../../core/model/boarding'
 
 function useBoardingKinds() {
   return useAppStore(useShallow((s) => s.boardingPasses.map((p) => boardingKind(p.id))))

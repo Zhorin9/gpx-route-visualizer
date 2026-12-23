@@ -5,13 +5,13 @@ import SliderField from './SliderField'
 import ColorField from './ColorField'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '../../store/useAppStore'
-import { FORMATS } from '../../core/formats/registry'
 import useWarpedLine from '../../hooks/useWarpedLine'
 import { konvaFontStyle, fontWeight, hasBold } from '../../utils/fonts'
 import { measureTextWidth } from '../../utils/measureText'
 import { displayText } from '../../utils/title'
 import { DEFAULT_FILL, defaultFillPhoto, placePhoto, visibleWindow, type Size } from '../../utils/photoFill'
 import type { PhotoFill, TextNode, TextWarp } from '../../types'
+import './fields.css'
 
 const STRAIGHT: TextWarp = { kind: 'wave', amount: 0 }
 const THIN_WEIGHT = 600
@@ -25,8 +25,8 @@ export default function PhotoFillField({ node, update }: Props) {
   const photos = useAppStore((s) => s.photos)
   const onSlide = useAppStore(
     useShallow((s) => {
-      const index = Math.min(s.slides.length - 1, Math.max(0, Math.floor(node.x / FORMATS[s.aspectKey].w)))
-      return Object.values(s.slides[index]?.slots ?? {}).map((a) => a.photoId)
+      const slide = s.slides.find((sl) => sl.id === node.slide)
+      return Object.values(slide?.slots ?? {}).map((a) => a.photoId)
     }),
   )
   const box = useTextBox(node)

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
 import { registerStats } from '../features/stats'
-import { STATS_KIND } from '../features/stats/model/header'
+import { STATS_KIND } from '../core/stats/header'
 import { useAppStore } from '../store/useAppStore'
 import { hidesRouteTab } from './panelTabs'
 

@@ -1,3 +1,4 @@
+import type { WindowFrame } from '../../core/model/mapSticker'
 import { perforation } from '../../utils/wrappers/stamp'
 
 export type Pt = [number, number]
@@ -58,8 +59,6 @@ export function clippedToBox(flat: number[], w: number, h: number): number[] {
   pts = clipEdge(pts, (p) => p[1] <= h, atY(h))
   return pts.flat()
 }
-
-export type WindowFrame = 'circle' | 'rounded' | 'stamp'
 
 function arc(cx: number, cy: number, r: number, from: number, to: number, steps: number): number[] {
   return Array.from({ length: steps + 1 }, (_, k) => {

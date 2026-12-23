@@ -5,14 +5,13 @@ import SliderField from '../../components/fields/SliderField'
 import Button from '../../components/ui/Button'
 import Section from '../../components/ui/Section'
 import { IconChevron, IconPlus, IconTrash, IconUndo } from '../../components/icons'
-import { FORMATS } from '../../core/formats/registry'
-import { useActiveSlide } from '../../store/selectors'
+import { useActiveSlide, useSlideIndex } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { ensureFontLoaded, fontWeight } from '../../utils/fonts'
 import {
   clampSize,
+  DEFAULT_MARKER_FONT,
   defaultFontForSlide,
-  drawingCentre,
   lacksPolish,
   MARKER_COLORS,
   markerIdOf,
@@ -22,22 +21,17 @@ import {
   type MarkerDrawing,
   type MarkerStroke,
   type PenKind,
-} from './model'
+} from '../../core/model/marker'
+import type { SlideId } from '../../types'
 import PenSample from './PenSample'
+import './marker.css'
 
 const PAIR_NOTES = { 'Permanent Marker': 'blunt', Kalam: 'medium', Caveat: 'sharp' } as const
 
-function useDrawingOn(slide: number): MarkerDrawing | undefined {
-  return useAppStore((s) => {
-    const w = FORMATS[s.aspectKey].w
-    return s.markers.find((d) => Math.floor((drawingCentre(d)?.x ?? -1) / w) === slide)
-  })
-}
-
-function useSlideTexts(slide: number): string[] {
-  const texts = useAppStore((s) => s.texts)
-  const w = useAppStore((s) => FORMATS[s.aspectKey].w)
-  return texts.filter((t) => Math.floor(t.x / w) === slide).map((t) => t.text)
+function useSlideTexts(slide: SlideId): string[] {
+  return useAppStore((s) => s.texts)
+    .filter((t) => t.slide === slide)
+    .map((t) => t.text)
 }
 
 function PenGrid({ pen, color, font, onPick }: { pen: PenKind; color: string; font: string | null; onPick: (pen: PenKind) => void }) {
@@ -139,10 +133,11 @@ function Header({ title, hint, onBack }: { title: string; hint: string; onBack: 
 // Drawing: the pen in hand, the font the strokes pair with, and how the line is guided.
 function DrawPanel() {
   const { t } = useTranslation()
-  const slide = useActiveSlide()
-  const drawing = useDrawingOn(slide)
+  const index = useActiveSlide()
+  const slide = useAppStore((s) => s.slides[index].id)
+  const drawing = useAppStore((s) => s.markers.find((d) => d.slide === slide))
   const pending = useAppStore((s) => s.markerMode?.font)
-  const fallback = useAppStore((s) => defaultFontForSlide(s.texts, slide, FORMATS[s.aspectKey].w))
+  const fallback = useAppStore((s) => defaultFontForSlide(s.texts, slide))
   const font = drawing?.font ?? pending ?? fallback
   const texts = useSlideTexts(slide)
   const pen = useAppStore((s) => s.pen)
@@ -196,8 +191,8 @@ function StrokePanel({ drawing, stroke }: { drawing: MarkerDrawing; stroke: Mark
   const setPen = useAppStore((s) => s.setPen)
   const select = useAppStore((s) => s.select)
   const startMarker = useAppStore((s) => s.startMarker)
-  const w = useAppStore((s) => FORMATS[s.aspectKey].w)
-  const font = strokeFont(stroke, drawing) ?? defaultFontForSlide([], 0, w)
+  const slide = useSlideIndex(drawing.slide)
+  const font = strokeFont(stroke, drawing) ?? DEFAULT_MARKER_FONT
   const set = (patch: Partial<Pick<MarkerStroke, 'pen' | 'color' | 'size'>>) => {
     update(drawing.id, stroke.id, patch)
     setPen(patch)
@@ -218,7 +213,7 @@ function StrokePanel({ drawing, stroke }: { drawing: MarkerDrawing; stroke: Mark
         <Button variant="danger" icon={<IconTrash />} onClick={() => remove(drawing.id, stroke.id)}>
           {t('marker.deleteStroke')}
         </Button>
-        <Button variant="primary" onClick={() => startMarker(Math.floor((drawingCentre(drawing)?.x ?? 0) / w))}>
+        <Button variant="primary" onClick={() => startMarker(slide)}>
           {t('marker.drawOn')}
         </Button>
       </div>
@@ -229,9 +224,8 @@ function StrokePanel({ drawing, stroke }: { drawing: MarkerDrawing; stroke: Mark
 // The drawing picked in the list: its font, whether the pen follows it, and drawing on.
 function DrawingPanel({ drawing }: { drawing: MarkerDrawing }) {
   const { t } = useTranslation()
-  const w = useAppStore((s) => FORMATS[s.aspectKey].w)
-  const slide = Math.floor((drawingCentre(drawing)?.x ?? 0) / w)
-  const texts = useSlideTexts(slide)
+  const slide = useSlideIndex(drawing.slide)
+  const texts = useSlideTexts(drawing.slide)
   const setMarkerFont = useAppStore((s) => s.setMarkerFont)
   const setLinked = useAppStore((s) => s.setMarkerLinked)
   const removeMarker = useAppStore((s) => s.removeMarker)

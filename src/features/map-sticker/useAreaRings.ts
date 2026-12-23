@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { countryShape, loadCountries, type LonLat } from './countries'
 import { regionShape } from './region/resolve'
 import type { RegionShape } from './region/shape'
-import type { MapStickerRegionPart } from './model'
+import type { MapStickerRegionPart } from '../../core/model/mapSticker'
 import type { GpxPoint } from '../../types'
 
 export type AreaKind = 'country' | 'region'

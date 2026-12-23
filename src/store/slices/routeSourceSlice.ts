@@ -3,9 +3,9 @@ import { parseGpxText } from '../../utils/gpx'
 import i18n from '../../i18n'
 import { DAY_COLORS, DEFAULT_STATS_CONTENT, IDENTITY_TRANSFORM, makeTitle, nextId } from '../defaults'
 import { joinTrack } from '../derived'
-import { DEFAULT_WEATHER_OVERRIDES } from '../../features/weather/model'
-import { shiftSections } from '../../features/sections/model'
-import { withoutTrip } from '../../features/days/model'
+import { INITIAL_DOCUMENT } from '../document'
+import { shiftSections } from '../../core/model/sections'
+import { withoutTrip } from '../../core/model/dayEdits'
 import type { RouteSource, RouteStyle, TrackPart } from '../../types'
 import type { RouteSourceSlice, SliceContext } from '../types'
 
@@ -73,7 +73,7 @@ export function createRouteSourceSlice({ set, get, commit }: SliceContext): Rout
       commit('route:load', (s) => ({
         texts: [
           ...s.texts.filter((t) => t.role !== 'title'),
-          ...(name ? [makeTitle(nextId(s.texts), name, s.titleStyle, defaultTitlePlace(s.aspectKey))] : []),
+          ...(name ? [makeTitle(nextId(s.texts), name, s.titleStyle, { slide: s.slides[0].id, ...defaultTitlePlace(s.aspectKey) })] : []),
         ],
         routeSource: { name: parsed.name, parts: [first] },
         range: { start: 0, end: parsed.points.length - 1 },
@@ -88,7 +88,7 @@ export function createRouteSourceSlice({ set, get, commit }: SliceContext): Rout
         statsContent: { ...s.statsContent, overrides: DEFAULT_STATS_CONTENT.overrides },
         stampTime: null,
         // Hand-typed values belong to the old route; the look stays.
-        weather: { ...s.weather, overrides: DEFAULT_WEATHER_OVERRIDES },
+        weather: { ...s.weather, overrides: INITIAL_DOCUMENT.weather.overrides },
       }))
     },
 

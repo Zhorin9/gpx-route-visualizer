@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { boxOf, routeCountries, type Country, type LonLat } from './geo'
-import { borderColors, DEFAULT_BORDERS, isDimmed, BORDER_INK, BORDER_PAPER } from './types'
+import { boxOf } from '../map-sticker/countries'
+import { routeCountries, type Country, type LonLat } from './geo'
+import { borderColors, DEFAULT_BORDERS, isDimmed, BORDER_INK, BORDER_PAPER } from '../../core/model/borders'
 import { countryFromNominatim } from './countries'
 import { borderMarks, marksLook } from './marks'
 import { parksOnRoute } from './parks'
-import { stickerBorders } from '../map-sticker/model'
+import { stickerBorders } from '../../core/model/mapSticker'
 
 // Two squares side by side, the border along lon 1.
 const square = (code: string, x0: number): Country => {
