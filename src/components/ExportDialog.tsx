@@ -13,6 +13,7 @@ import { seriesWarnings } from '../utils/series'
 import { exportProject, renderProject } from '../utils/exportProject'
 import { canvasElements, type CanvasElementDefinition } from '../core/canvas/registry'
 import SubTabs from '../core/panel/SubTabs'
+import { PAGE_LOOKS } from './panel/pageLooks'
 import { SOURCE_ASPECT, hasManualLayout, manualFlags, slideCountIn } from '../utils/reflow'
 import { selectTrack } from '../store/derived'
 import useFormatProofs from '../hooks/useFormatProofs'
@@ -125,7 +126,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title={t('exportTab.download')} onClose={onClose} className="export-dialog" closeButton>
       <ProofsContext value={proofs}>
-        <SubTabs tab="export" own={[{ id: 'image', label: 'exportTab.image', Component: ImageExport }]} />
+        <SubTabs tab="export" own={[{ id: 'image', label: 'exportTab.image', Component: ImageExport }]} looks={PAGE_LOOKS} />
       </ProofsContext>
     </Dialog>
   )
