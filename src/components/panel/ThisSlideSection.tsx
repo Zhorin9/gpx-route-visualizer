@@ -14,8 +14,9 @@ import useSlideScene from '../../hooks/useSlideScene'
 import { useActiveSlide } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { markerText } from '../drawSlide'
-import { DEFAULT_FIGURES, FIGURE_LABELS, SUMMARY_FIGURES, applyTargets, figuresFromStats, isMountainSlide, slideLabel, isPhotoSlide, overlaysOf, slideNumbers, slidePlace, type ApplyChoice, type PlaceSource } from '../../utils/series'
+import { DEFAULT_FIGURES, FIGURE_LABELS, SUMMARY_FIGURES, applyTargets, figuresFromStats, isMoodSlide, isMountainSlide, slideLabel, isPhotoSlide, overlaysOf, slideNumbers, slidePlace, type ApplyChoice, type PlaceSource } from '../../utils/series'
 import { MountainSlideFields } from '../../features/scenery/panel/SlidePanels'
+import MoodPanel from '../../features/mood/panel/MoodPanel'
 import { CROP_OPTIONS } from './cropOptions'
 import { RECEIPT_MAX_LINES } from '../../utils/receipt'
 import { heroChoices, heroFigure } from '../../utils/heroFigure'
@@ -325,6 +326,7 @@ function SummaryFields({ slide, index }: { slide: SummarySlide; index: number })
 const PROFILE_OPTIONS: { value: NonNullable<ProfileSlide['profileStyle']>; label: TKey }[] = [
   { value: 'chart', label: 'scenery.chart' },
   { value: 'scenery', label: 'scenery.label' },
+  { value: 'mood', label: 'mood.label' },
 ]
 
 export default function ThisSlideSection() {
@@ -354,6 +356,8 @@ export default function ThisSlideSection() {
           />
           {mountains ? (
             <MountainSlideFields slide={slide} index={index} />
+          ) : isMoodSlide(slide) ? (
+            <MoodPanel slide={slide} index={index} />
           ) : (
             <>
               <CheckboxField label={t('thisSlideSection.highlightClimb')} checked={slide.climb !== false} onChange={(climb) => updateSlide(index, { climb })} />

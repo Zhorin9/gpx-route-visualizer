@@ -52,6 +52,7 @@ const STEP_LABELS: Record<string, TKey> = {
   'slide:move': 'history.slideMove',
   'slide:skip': 'history.slideSkip',
   'slide:days': 'history.days',
+  'slide:mood': 'history.mood',
   'slide:rest': 'history.slideAdd',
   'slide:projectColors': 'history.slideProjectColors',
   'slide:apply': 'history.slideApply',

@@ -4,8 +4,9 @@ import useSlideScene from '../hooks/useSlideScene'
 import { useAppStore } from '../store/useAppStore'
 import { useRibbon, useSlideDrawn } from '../store/selectors'
 import { drawDataSlide, drawOverlays } from './drawSlide'
-import { isDaysSlide, isPhotoSlide, slideLook, slidePlace } from '../utils/series'
+import { isDaysSlide, isMoodSlide, isPhotoSlide, slideLook, slidePlace } from '../utils/series'
 import DaysHits from '../features/days/DaysHits'
+import MoodHits from '../features/mood/MoodHits'
 import SlideBox from '../core/canvas/SlideBox'
 import type { Slide } from '../types'
 
@@ -27,6 +28,7 @@ function SeriesLayer() {
   const points = scene.route?.points ?? null
 
   const days = scene.slides.some((slide, i) => i > 0 && isDaysSlide(slide))
+  const mood = scene.slides.some((slide, i) => i > 0 && isMoodSlide(slide))
 
   const drawn = (slide: Slide, i: number) => {
     const full = { ...scene, look: slideLook(slide, look) }
@@ -37,9 +39,10 @@ function SeriesLayer() {
   }
 
   return (
-    <Layer listening={days}>
+    <Layer listening={days || mood}>
       {scene.slides.map((slide, i) => (i > 0 && onStage(i) ? drawn(slide, i) : null))}
       {days && scene.slides.map((slide, i) => (i > 0 && onStage(i) && isDaysSlide(slide) ? <DaysHits key={i} slide={slide} index={i} scene={{ ...scene, look: slideLook(slide, look) }} /> : null))}
+      {mood && scene.slides.map((slide, i) => (i > 0 && onStage(i) && isMoodSlide(slide) ? <MoodHits key={slide.id} slide={slide} index={i} scene={{ ...scene, look: slideLook(slide, look) }} /> : null))}
     </Layer>
   )
 }

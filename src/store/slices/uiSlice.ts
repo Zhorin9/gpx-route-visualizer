@@ -51,6 +51,7 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
     activeTab: 'media',
     openDay: null,
     daysField: null,
+    moodPoint: null,
     tabBeforeDays: 'media',
     followedTab: null,
     leftDaysTab: false,
@@ -92,6 +93,11 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
       get().keepPreview()
       set({ activeSlide: slide, selection: null, markerStroke: null })
       set((s) => ({ activeTab: 'days', leftDaysTab: false, openDay: null, daysField: field, subTabs: { ...s.subTabs, days: 'look' } }))
+    },
+    showMoodPoint: (slide, id) => {
+      if (id === null) return set({ moodPoint: null })
+      get().keepPreview()
+      set({ activeSlide: slide, selection: null, markerStroke: null, activeTab: 'media', centerView: 'map', moodPoint: id })
     },
     setCenterView: (view) => set({ centerView: view }),
     setSubTab: (tab, page) => {

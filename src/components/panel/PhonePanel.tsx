@@ -96,6 +96,7 @@ export default function PhonePanel() {
   const followedTab = useAppStore((s) => s.followedTab)
   const openDay = useAppStore((s) => s.openDay)
   const daysField = useAppStore((s) => s.daysField)
+  const moodPoint = useAppStore((s) => s.moodPoint)
   const daysShown = useAppStore(showsDaysTab)
   const seen = useRef({ activeTab, stylePage, selection, followedTab })
 
@@ -112,8 +113,8 @@ export default function PhonePanel() {
   }, [activeTab, stylePage, selection, followedTab])
 
   useEffect(() => {
-    if (openDay || daysField) setSheetState((state) => (state === 'collapsed' ? 'half' : state))
-  }, [openDay, daysField])
+    if (openDay || daysField || moodPoint !== null) setSheetState((state) => (state === 'collapsed' ? 'half' : state))
+  }, [openDay, daysField, moodPoint])
 
   const revealSelected = useRef(false)
   function showSelectedRow() {
