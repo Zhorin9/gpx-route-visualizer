@@ -12,6 +12,7 @@ import { arrangementFor } from '../../../core/stats/registry'
 import { useStatsChips } from '../useStatsChips'
 import { textShadow } from '../../../core/canvas/shadows'
 import { STATS_KIND, statsYBelowTitle } from '../../../core/stats/header'
+import { useTextHalo } from '../../map/sketch/useTextHalo'
 
 
 // In a side column the figures shrink until none is cut short by its cell.
@@ -33,6 +34,7 @@ export default function StatsHeaderNode() {
   const setChipOffset = useAppStore((s) => s.setChipOffset)
   // Re-measure once web fonts arrive; earlier widths came from a fallback font.
   useAppStore((s) => s.fontsVersion)
+  const halo = useTextHalo(style.color)
 
   if (!chips.length) return null
 
@@ -76,7 +78,9 @@ export default function StatsHeaderNode() {
               listening={Boolean(base)}
               draggable={Boolean(base)}
               onDragEnd={base ? (e) => setChipOffset(t.chipKey, { dx: e.target.x() - base.x, dy: e.target.y() - base.y }) : undefined}
-              {...(style.shadow && !hard && t.shadow ? textShadow(style.color) : null)}
+              {...(style.shadow && !hard && !halo && t.shadow ? textShadow(style.color) : null)}
+              // On the letters themselves, so it goes wherever a figure is dragged. A look with its own outline keeps it.
+              {...(halo && !outline ? { stroke: halo, strokeWidth: Math.max(8, t.fontSize * 0.36), lineJoin: 'round' as const, fillAfterStrokeEnabled: true } : null)}
             />
           </Fragment>
         )
