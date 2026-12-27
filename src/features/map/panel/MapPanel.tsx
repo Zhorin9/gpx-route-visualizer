@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import CheckboxField from '../../../components/fields/CheckboxField'
 import ColorField from '../../../components/fields/ColorField'
@@ -12,7 +12,7 @@ import { paletteFrom } from '../../../core/model/mapColors'
 import Segmented from '../../../components/ui/Segmented'
 import { selectTrack } from '../../../store/derived'
 import { seedOf } from '../../../store/derived'
-import { DEFAULT_MAP, needsSketchExtras, scaleBarOf, SKETCH_EXTRAS, type MapSettings, type SketchSettings } from '../../../core/model/map'
+import { DEFAULT_MAP, needsSketchExtras, scaleBarOf, SKETCH_EXTRAS, type MapSettings, type SketchSettings, type TreeKind } from '../../../core/model/map'
 import type { TKey } from '../../../i18n'
 import { sketchPalette } from '../sketch/draw'
 import ScaleBarFields from '../scaleBar/ScaleBarFields'
@@ -83,6 +83,7 @@ function MapStylePicker() {
 
 // The ribbon is the sheet's own paper, so the title keeps its contrast on it.
 const ribbon = (map: MapSettings) => ({ shape: 'ribbon', color: sketchPalette(map).paper }) as const
+const TREES: TreeKind[] = ['conifer', 'mixed', 'broadleaf']
 const EXTRAS = ['peaks', 'summits', 'forest', 'lakes', 'tint', 'crayon', 'ends', 'compass'] as const
 
 // The sketch's drawings, each on its own switch; the ribbon is the title's own badge.
@@ -95,7 +96,17 @@ function SketchExtrasFields() {
   return (
     <>
       {EXTRAS.map((key) => (
-        <CheckboxField key={key} label={t(`map.sketch.extras.${key}`)} checked={!!map.sketch[key]} onChange={(on) => updateMap({ sketch: { ...map.sketch, [key]: on } })} />
+        <Fragment key={key}>
+          <CheckboxField label={t(`map.sketch.extras.${key}`)} checked={!!map.sketch[key]} onChange={(on) => updateMap({ sketch: { ...map.sketch, [key]: on } })} />
+          {key === 'forest' && map.sketch.forest && (
+            <Segmented
+              label={t('map.sketch.extras.trees')}
+              value={map.sketch.trees ?? 'conifer'}
+              options={TREES.map((value) => ({ value, label: t(`map.sketch.extras.treeKinds.${value}`) }))}
+              onChange={(trees) => updateMap({ sketch: { ...map.sketch, trees } })}
+            />
+          )}
+        </Fragment>
       ))}
       {map.sketch.crayon && !map.sketch.paper && <p className="hint">{t('map.sketch.extras.crayonNeedsPaper')}</p>}
       <CheckboxField label={t('map.sketch.extras.ribbon')} checked={title?.badge?.shape === 'ribbon'} disabled={!title} onChange={(on) => title && updateText(title.id, { badge: on ? ribbon(map) : undefined })} />

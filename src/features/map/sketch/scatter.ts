@@ -16,6 +16,8 @@ export interface Tree {
   at: Pt
   variant: number
   size: number
+  // Which of the two it is in a mixed forest.
+  leafy: boolean
 }
 
 // In the route's frame pixels, before the view transform; worked out once for a route.
@@ -94,6 +96,22 @@ function thinned(pts: Pt[], step: number): Pt[] {
 const MAX_PEAKS = 140
 const MAX_TREES = 5000
 
+// Half the forest broadleaved, in patches: the higher half of a smooth seeded field. It draws no numbers from
+// the scatter's own, so the trees stand where they would without it.
+function markGroves(trees: Tree[], patch: number, seed: number) {
+  const corner = (i: number, j: number) => seededRandom(seed + Math.imul(i, 73856093) + Math.imul(j, 19349663))()
+  const ease = (t: number) => t * t * (3 - 2 * t)
+  const field = trees.map(({ at: [x, y] }) => {
+    const [i, j] = [Math.floor(x / patch), Math.floor(y / patch)]
+    const [u, v] = [ease(x / patch - i), ease(y / patch - j)]
+    const top = corner(i, j) * (1 - u) + corner(i + 1, j) * u
+    const bottom = corner(i, j + 1) * (1 - u) + corner(i + 1, j + 1) * u
+    return top * (1 - v) + bottom * v
+  })
+  const middle = [...field].sort((a, b) => a - b)[Math.floor(field.length / 2)]
+  trees.forEach((t, i) => (t.leafy = field[i] >= middle))
+}
+
 export function sketchScene(extras: SketchExtras, bbox: [number, number, number, number], fit: MercatorFit, route: Pt[], short: number, seed: number): SketchScene {
   const px = (x: number, y: number): Pt => [(x - fit.x0) * fit.scale, (y - fit.y0) * fit.scale]
   const project = ([lon, lat]: LonLat): Pt => px(mercatorX(lon), mercatorY(lat))
@@ -169,9 +187,10 @@ export function sketchScene(extras: SketchExtras, bbox: [number, number, number,
       const variant = Math.floor(random() * TREE_VARIANTS)
       const size = short * (0.016 + random() * 0.01)
       if (random() > 0.74 || !inWood.at(at) || inLake.at(at) || onRoute(at)) continue
-      trees.push({ at, variant, size })
+      trees.push({ at, variant, size, leafy: false })
     }
   }
+  markGroves(trees, short * 0.09, seed)
   const clearOfPeaks = trees.filter((t) => !peaks.some((p) => Math.abs(t.at[0] - p.at[0]) < p.size * 0.75 && t.at[1] - p.at[1] > -p.size * 0.75 && t.at[1] - p.at[1] < p.size * 0.6))
 
   const summits = extras.summits

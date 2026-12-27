@@ -353,7 +353,7 @@ export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale:
   if (scene && settings.peaks) paintPeaks(ctx, scene, t, inks, page)
   if (scene && settings.forest) {
     const half = short * 0.012 * zoom
-    paintTrees(ctx, scene, t, inks, page, (x, y) => boxes.some((b) => overlaps(b, { x0: x - half, y0: y - half * 2, x1: x + half, y1: y })))
+    paintTrees(ctx, scene, t, inks, page, (x, y) => boxes.some((b) => overlaps(b, { x0: x - half, y0: y - half * 2, x1: x + half, y1: y })), settings.trees ?? 'conifer')
   }
 
   for (const mark of ink.marks) {

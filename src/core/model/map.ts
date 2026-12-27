@@ -7,6 +7,8 @@ export interface MapPalette {
   label: string
 }
 
+export type TreeKind = 'conifer' | 'mixed' | 'broadleaf'
+
 export interface SketchSettings {
   // How the sea and lakes are marked inside their shores; none leaves them blank.
   water: 'hatch' | 'wash' | 'none'
@@ -22,6 +24,8 @@ export interface SketchSettings {
   // All below are absent, so off, in sketches saved before them.
   peaks?: boolean
   forest?: boolean
+  // Absent: conifers.
+  trees?: TreeKind
   // Small lakes and streams.
   lakes?: boolean
   tint?: boolean

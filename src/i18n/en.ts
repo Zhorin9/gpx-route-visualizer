@@ -2198,6 +2198,8 @@ const en: typeof pl = {
         ends: 'Start cross and finish flag',
         compass: 'Wind rose',
         ribbon: 'Ribbon under the title',
+        trees: 'Kind of forest',
+        treeKinds: { conifer: 'Conifers', mixed: 'Mixed', broadleaf: 'Broadleaf' },
         crayonNeedsPaper: 'The crayon grain is the paper\'s colour, so without paper there is none.',
       },
       paper: 'Paper under the sketch',

@@ -89,6 +89,16 @@ describe('the drawn country', () => {
     expect(nearest).toBeGreaterThan(12)
   })
 
+  it('mixes the forest about half and half, in patches that stay put', () => {
+    const { trees } = sketchScene(country(), bbox, fit, flatRoute, 1080, 7)
+    const leafy = trees.filter((t) => t.leafy).length / trees.length
+    expect(leafy).toBeGreaterThan(0.4)
+    expect(leafy).toBeLessThan(0.6)
+    const nearest = (i: number) => trees.reduce((best, t, j) => (j !== i && Math.hypot(t.at[0] - trees[i].at[0], t.at[1] - trees[i].at[1]) < Math.hypot(trees[best].at[0] - trees[i].at[0], trees[best].at[1] - trees[i].at[1]) ? j : best), i ? 0 : 1)
+    const alike = trees.filter((t, i) => trees[nearest(i)].leafy === t.leafy).length / trees.length
+    expect(alike).toBeGreaterThan(0.75)
+  })
+
   it('leaves the holes of a forest bare', () => {
     const ring = (a: number, b: number): Pt[] => [[a, a], [b, a], [b, b], [a, b]]
     const mask = rasterise([[ring(0, 100), ring(40, 60)]], { x0: 0, y0: 0, x1: 100, y1: 100 }, 2)
@@ -138,6 +148,11 @@ describe('saved sketches', () => {
   it('have none of the drawings until a sketch is chosen anew', () => {
     expect(needsSketchExtras(DEFAULT_MAP.sketch)).toBe(false)
     expect(needsSketchExtras({ ...DEFAULT_MAP.sketch, ...SKETCH_EXTRAS })).toBe(true)
+  })
+
+  it('keep conifers: no kind of forest is set, not even for a new sketch', () => {
+    expect(DEFAULT_MAP.sketch.trees).toBeUndefined()
+    expect('trees' in SKETCH_EXTRAS).toBe(false)
   })
 
   it('credit the elevation data only when it is drawn from', () => {

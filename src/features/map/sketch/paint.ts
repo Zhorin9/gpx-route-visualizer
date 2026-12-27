@@ -3,6 +3,7 @@ import { newCanvas } from '../../../utils/image'
 import { seededRandom } from '../../../utils/math'
 import { jitter, type Pt } from '../../../utils/pen'
 import type { RouteTransform } from '../../../types'
+import type { TreeKind } from '../../../core/model/map'
 import { TREE_VARIANTS, type SketchScene } from './scatter'
 
 export interface Inks {
@@ -102,12 +103,42 @@ function mountain(seed: number, size: number, inks: Inks, scale: number) {
 
 const TREE = 64
 
-function tree(variant: number, size: number, inks: Inks, scale: number) {
+// A lumpy round crown on a short trunk, in the same box as a spruce; lighter and warmer than it.
+function broadleaf(ctx: Ctx, variant: number, inks: Inks, dark: string) {
+  const r = seededRandom(variant * 13 + 5)
+  const x = TREE / 2
+  const foot = TREE * 1.25
+  const rx = TREE * (0.36 + r() * 0.07)
+  const ry = TREE * (0.36 + r() * 0.08)
+  const cy = TREE * 0.98 - ry
+  const lumps = 6 + (variant % 3)
+  const turn = r() * Math.PI * 2
+  const crown: Pt[] = []
+  for (let i = 0; i < lumps; i++) {
+    const reach = 0.86 + r() * 0.14
+    for (let j = 0; j < 5; j++) {
+      const a = turn + ((i + j / 5) / lumps) * Math.PI * 2
+      const bulge = reach * (1 + 0.16 * Math.sin((j / 5) * Math.PI))
+      crown.push([x + Math.cos(a) * rx * bulge, cy + Math.sin(a) * ry * bulge])
+    }
+  }
+  ctx.beginPath()
+  path(ctx, crown, true)
+  ctx.fillStyle = mixHex(inks.green, '#b5b23f', 0.5)
+  ctx.globalAlpha = 0.6
+  ctx.fill()
+  ctx.globalAlpha = 1
+  pen(ctx, [...crown, crown[0]], TREE * 0.075, variant + 60, TREE * 0.008, dark, 0.95)
+  pen(ctx, [[x, cy + ry * 0.35], [x, foot]], TREE * 0.09, variant + 80, TREE * 0.01, dark, 0.95)
+}
+
+function tree(variant: number, size: number, inks: Inks, scale: number, leafy: boolean) {
   // One picture per variant at a fixed size, stamped smaller: sizes vary tree by tree.
   const k = (size * scale) / TREE
   // On light paper a deep leaf green; on dark, leaves take after the ink so they show.
   const dark = toneOf(inks.paper) === 'light' ? mixHex(inks.green, '#1f3320', 0.7) : mixHex(inks.green, inks.ink, 0.45)
-  return sprite(`t${variant}|${inks.green}${inks.ink}`, TREE, TREE * 1.3, Math.max(0.5, Math.ceil(k * 4) / 4), (ctx) => {
+  return sprite(`${leafy ? 'b' : 't'}${variant}|${inks.green}${inks.ink}`, TREE, TREE * 1.3, Math.max(0.5, Math.ceil(k * 4) / 4), (ctx) => {
+    if (leafy) return broadleaf(ctx, variant, inks, dark)
     const x = TREE / 2
     const y = TREE * 1.03
     const s = TREE * 0.96
@@ -154,13 +185,14 @@ export function paintPeaks(ctx: Ctx, scene: SketchScene, t: RouteTransform, inks
   }
 }
 
-export function paintTrees(ctx: Ctx, scene: SketchScene, t: RouteTransform, inks: Inks, page: Page, skip: (x: number, y: number) => boolean) {
+export function paintTrees(ctx: Ctx, scene: SketchScene, t: RouteTransform, inks: Inks, page: Page, skip: (x: number, y: number) => boolean, kind: TreeKind) {
   const zoom = glyphZoom(t)
   for (const one of scene.trees) {
     const [x, y] = toFrame(one.at, t)
     const size = one.size * zoom
     if (!page.visible(x, y, size) || skip(x, y)) continue
-    ctx.drawImage(tree(one.variant % TREE_VARIANTS, size, inks, page.scale), x - size / 2, y - size, size, size * 1.3)
+    const leafy = kind === 'broadleaf' || (kind === 'mixed' && one.leafy)
+    ctx.drawImage(tree(one.variant % TREE_VARIANTS, size, inks, page.scale, leafy), x - size / 2, y - size, size, size * 1.3)
   }
 }
 

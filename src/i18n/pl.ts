@@ -2196,6 +2196,8 @@ const pl = {
         ends: 'Znak startu i flaga mety',
         compass: 'Róża wiatrów',
         ribbon: 'Wstęga pod tytułem',
+        trees: 'Rodzaj lasu',
+        treeKinds: { conifer: 'Iglaste', mixed: 'Mieszane', broadleaf: 'Liściaste' },
         crayonNeedsPaper: 'Ziarno kredki to kolor papieru, więc bez papieru go nie ma.',
       },
       paper: 'Papier pod szkicem',
