@@ -5,9 +5,12 @@ import type { RouteColoring } from './coloring'
 import type { RouteSegment } from './geometry'
 import { coreDash, longDash } from './dash'
 import GradientRouteShape from './GradientRouteShape'
+import ThreadShape, { ThreadPin } from './ThreadShape'
 
 export interface RoutePainterProps {
   segments: RouteSegment[]
+  // Where a thread is pinned down.
+  ends?: number[][]
   style: RouteStyle
   coloring: RouteColoring
 }
@@ -116,7 +119,7 @@ function Echo({ segments, style }: { segments: RouteSegment[]; style: RouteStyle
   )
 }
 
-export default function RoutePainter({ segments, style, coloring }: RoutePainterProps) {
+export default function RoutePainter({ segments, ends = [], style, coloring }: RoutePainterProps) {
   return (
     <>
       <Casing segments={segments} style={style} />
@@ -131,9 +134,13 @@ export default function RoutePainter({ segments, style, coloring }: RoutePainter
             ) : (
               <GradientRouteShape segment={segment} style={style} coloring={coloring} />
             )}
+            {style.thread && <ThreadShape segment={segment} style={style} coloring={coloring} />}
           </Fragment>
         )
       })}
+      {ends.map(([x, y], i) => (
+        <ThreadPin key={`pin${i}`} x={x} y={y} width={style.coreWidth} color={style.color} />
+      ))}
     </>
   )
 }

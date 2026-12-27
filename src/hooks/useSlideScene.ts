@@ -7,12 +7,13 @@ import { RECEIPT_MONO } from '../utils/receipt'
 import { projectTextFont } from '../utils/fontPairs'
 import { useDayBreaks, useRangeStats, useTrackDays } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
-import { isDaysSlide, isMountainSlide, projectLook, seriesRoute } from '../utils/series'
+import { isDaysSlide, isMoodSlide, isMountainSlide, projectLook, seriesRoute } from '../utils/series'
 import { useSceneryAccent, useSceneryData } from '../features/scenery/useScenery'
 import type { SlideScene } from '../components/drawSlide'
 import { BOARD_FONT } from '../features/days/board'
 import { STAMP_FONTS } from '../features/days/stamps'
 import { POSTER_FONT, smallFont } from '../features/days/type'
+import { NOTE_FONT } from '../features/mood/layout'
 import useTripSource from '../features/days/useTripSource'
 import useReceiptHead from './useReceiptHead'
 import useSettled from './useSettled'
@@ -39,26 +40,28 @@ export default function useSlideScene(): Omit<SlideScene, 'look'> & { projectLoo
   useEffect(() => {
     if (monoReceipt) void ensureFontLoaded(RECEIPT_MONO).then(() => useAppStore.getState().bumpFontsVersion())
   }, [monoReceipt])
-  // No text element may use the body-text font yet; the hero's and the mountains' captions do.
+  // No text element may use the body-text font yet; the hero's, the mountains' and the mood's captions do.
   const textFont = projectTextFont({ titleStyle, statsStyle })
-  const ownText = useAppStore((s) => s.slides.some((sl) => (sl.kind === 'summary' && sl.summaryStyle === 'hero') || isDaysSlide(sl) || isMountainSlide(sl)))
+  const ownText = useAppStore((s) => s.slides.some((sl) => (sl.kind === 'summary' && sl.summaryStyle === 'hero') || isDaysSlide(sl) || isMountainSlide(sl) || isMoodSlide(sl)))
   useEffect(() => {
     if (ownText) void ensureFontLoaded(textFont).then(() => useAppStore.getState().bumpFontsVersion())
   }, [ownText, textFont])
   const daysFont = useAppStore((s) => (s.slides.some((sl) => isDaysSlide(sl)) ? smallFont({ title: '', text: textFont, data: s.statsStyle.fontFamily }) : null))
-  const headFonts = useAppStore((s) => [...new Set(s.slides.filter(isDaysSlide).map((sl) => sl.ownLook?.font ?? s.titleStyle.fontFamily))].join('|'))
+  const headFonts = useAppStore((s) => [...new Set(s.slides.filter((sl) => isDaysSlide(sl) || isMoodSlide(sl)).map((sl) => sl.ownLook?.font ?? s.titleStyle.fontFamily))].join('|'))
   const poster = useAppStore((s) => s.slides.some((sl) => isDaysSlide(sl) && sl.days?.fonts === 'poster'))
   const board = useAppStore((s) => s.slides.some((sl) => isDaysSlide(sl) && sl.days?.layout === 'board'))
   const stamps = useAppStore((s) => s.slides.some((sl) => isDaysSlide(sl) && sl.days?.layout === 'stamps'))
+  const notes = useAppStore((s) => s.slides.some(isMoodSlide))
   useEffect(() => {
     const bump = () => useAppStore.getState().bumpFontsVersion()
     if (headFonts) void Promise.all(headFonts.split('|').map(ensureFontLoaded)).then(bump)
     if (daysFont) void ensureFontLoaded(daysFont).then(bump)
     if (stamps) void Promise.all(STAMP_FONTS.map(ensureFontLoaded)).then(bump)
+    if (notes) void ensureFontLoaded(NOTE_FONT).then(bump)
     if (board) void ensureFontLoaded(BOARD_FONT).then(bump)
     // Part of the interface already, but its Polish letters load only when some text needs them.
     if (poster) void document.fonts.load(`900 40px "${POSTER_FONT}"`, 'AaĄąŁłŚśŻż0123').then(bump)
-  }, [headFonts, daysFont, poster, board, stamps])
+  }, [headFonts, daysFont, poster, board, stamps, notes])
   const trip = useTripSource()
   const mountains = {
     data: useSceneryData(),

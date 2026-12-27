@@ -12,7 +12,8 @@ import { paletteFrom } from '../../../core/model/mapColors'
 import Segmented from '../../../components/ui/Segmented'
 import { selectTrack } from '../../../store/derived'
 import { seedOf } from '../../../store/derived'
-import { DEFAULT_MAP, needsSketchExtras, scaleBarOf, SKETCH_EXTRAS, type MapSettings, type SketchSettings, type TreeKind } from '../../../core/model/map'
+import { DEFAULT_MAP, needsSketchExtras, paperOf, scaleBarOf, SKETCH_EXTRAS, type MapSettings, type SketchSettings, type TreeKind } from '../../../core/model/map'
+import { DEFAULT_PAPER, MAX_LAYERS, MIN_LAYERS, PAPER_LOOKS, type PaperPalette } from '../../../core/model/paper'
 import type { TKey } from '../../../i18n'
 import { sketchPalette } from '../sketch/draw'
 import ScaleBarFields from '../scaleBar/ScaleBarFields'
@@ -21,11 +22,13 @@ import BorderSettingsFields from '../../borders/BorderFields'
 import { parkKey } from '../../borders/parks'
 import { useParks, useParksLooked } from '../../borders/scene'
 import { useBorderScene, useMapView, useRouteLonLat } from '../../borders/useBorderScene'
-import { useTrackFit } from '../../../store/selectors'
+import { useThread, useTrackFit } from '../../../store/selectors'
 import { useViewTransform } from '../../../core/route/view'
+import { paperAreaOf } from '../paper/frame'
 import { FORMATS } from '../../../core/formats/registry'
 
 const SKETCH = 'sketch'
+const PAPER = 'paper'
 const SKETCH_SWATCH: MapSwatch = { land: '#f3ead6', water: '#dce3dd', road: '#3b342b' }
 
 function MapSwatchPicture({ swatch }: { swatch: MapSwatch }) {
@@ -35,6 +38,82 @@ function MapSwatchPicture({ swatch }: { swatch: MapSwatch }) {
       <path d="M0 28C12 22 22 34 34 30S52 22 60 26V40H0Z" fill={swatch.water} />
       <path d="M8 0C14 12 30 9 36 19S47 33 52 40" fill="none" stroke={swatch.road} strokeWidth="3" />
     </svg>
+  )
+}
+
+// Three sheets, the lake and the thread, in the colours of the chosen paper.
+function PaperSwatchPicture({ palette }: { palette: PaperPalette }) {
+  const { stops, water, thread } = PAPER_LOOKS[palette]
+  return (
+    <svg className="preset-swatch" viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden="true">
+      <rect width="60" height="40" fill={stops[0]} />
+      <path d="M0 14C10 8 18 16 28 11S48 4 60 9V40H0Z" fill={stops[2]} />
+      <path d="M0 24C9 17 17 25 27 19S46 12 60 19V40H0Z" fill={stops[3]} />
+      <path d="M9 40C12 31 22 33 29 28S46 21 60 30V40Z" fill={stops[5]} />
+      <ellipse cx="14" cy="27" rx="5" ry="2.4" fill={water} />
+      <path d="M8 8C17 12 24 20 34 21S47 27 52 33" fill="none" stroke={thread} strokeWidth="2.4" />
+    </svg>
+  )
+}
+
+const PALETTES = Object.keys(PAPER_LOOKS) as PaperPalette[]
+
+function PaperFields() {
+  const { t } = useTranslation()
+  const map = useAppStore((s) => s.map)
+  const updateMap = useAppStore((s) => s.updateMap)
+  const thread = useThread()
+  const paper = paperOf(map)
+  return (
+    <>
+      <div className="field">
+        <span className="field-label">{t('map.paper.palette')}</span>
+        <div className="preset-grid" role="radiogroup" aria-label={t('map.paper.palette')}>
+          {PALETTES.map((palette) => (
+            <button
+              key={palette}
+              type="button"
+              role="radio"
+              aria-checked={palette === paper.palette}
+              className={palette === paper.palette ? 'preset-tile active' : 'preset-tile'}
+              onClick={() => updateMap({ paper: { ...paper, palette } })}
+            >
+              <PaperSwatchPicture palette={palette} />
+              <span>{t(`map.paper.palettes.${palette}`)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <SliderField label={t('map.paper.layers')} min={MIN_LAYERS} max={MAX_LAYERS} value={paper.layers} defaultValue={DEFAULT_PAPER.layers} onChange={(layers) => updateMap({ paper: { ...paper, layers } })} />
+      <p className="hint">{t('map.paper.flatHint')}</p>
+      <CheckboxField label={t('map.paper.names')} checked={paper.names} onChange={(names) => updateMap({ paper: { ...paper, names } })} />
+      {thread && <p className="hint">{t('map.paper.threadHint')}</p>}
+    </>
+  )
+}
+
+function PaperStatus() {
+  const { t } = useTranslation()
+  // undefined while fetching, null when the terrain couldn't be fetched.
+  const ground = useAppStore((s) => {
+    const points = selectTrack(s)?.points
+    return points ? s.paperGrounds[seedOf(points)] : false
+  })
+  const loadPaperGround = useAppStore((s) => s.loadPaperGround)
+  const fit = useTrackFit()
+  return (
+    <>
+      {ground === undefined && <p className="hint">{t('map.paper.loading')}</p>}
+      {ground === null && (
+        <>
+          <p className="hint">{t('map.paper.failed')}</p>
+          <Button size="sm" onClick={() => fit && void loadPaperGround(paperAreaOf(useAppStore.getState(), fit))}>
+            {t('map.sketch.retry')}
+          </Button>
+        </>
+      )}
+      <p className="hint">{t('map.paper.fetchedOnce')}</p>
+    </>
   )
 }
 
@@ -48,7 +127,8 @@ function MapStylePicker() {
     const shading = !!mapStyle(id).hillshade
     updateMap({ kind: 'tiles', styleId: id, ...(shading || mapStyle(styleId).hillshade ? { hillshade: shading } : null) })
   }
-  const chosen = kind === 'sketch' ? SKETCH : styleId
+  const palette = useAppStore((s) => paperOf(s.map).palette)
+  const chosen = kind === 'tiles' ? styleId : kind
   // A newly chosen sketch starts with everything drawn; what was switched off before stays off.
   const sketch = () => {
     const { map } = useAppStore.getState()
@@ -56,7 +136,7 @@ function MapStylePicker() {
     const first = map.sketch.peaks === undefined
     updateMap({ kind: 'sketch', sketch: { ...SKETCH_EXTRAS, ...(first && { ribbon: true }), ...map.sketch } })
   }
-  const choices: { id: string; label: TKey; swatch: MapSwatch }[] = [...MAP_STYLES, { id: SKETCH, label: 'map.kinds.sketch', swatch: SKETCH_SWATCH }]
+  const choices: { id: string; label: TKey; swatch?: MapSwatch }[] = [...MAP_STYLES, { id: SKETCH, label: 'map.kinds.sketch', swatch: SKETCH_SWATCH }, { id: PAPER, label: 'map.kinds.paper' }]
   return (
     <div className="field">
       <span className="field-label">{t('map.kind')}</span>
@@ -68,9 +148,9 @@ function MapStylePicker() {
           role="radio"
           aria-checked={tile.id === chosen}
           className={tile.id === chosen ? 'preset-tile active' : 'preset-tile'}
-          onClick={() => (tile.id === SKETCH ? sketch() : tiles(tile.id))}
+          onClick={() => (tile.id === SKETCH ? sketch() : tile.id === PAPER ? updateMap({ kind: PAPER }) : tiles(tile.id))}
         >
-          <MapSwatchPicture swatch={tile.swatch} />
+          {tile.swatch ? <MapSwatchPicture swatch={tile.swatch} /> : <PaperSwatchPicture palette={palette} />}
           <span>{t(tile.label)}</span>
         </button>
       ))}
@@ -136,7 +216,9 @@ export default function MapPanel() {
   const textColor = useAppStore((s) => s.statsStyle.color)
   const updateMap = useAppStore((s) => s.updateMap)
   const sketch = map.kind === 'sketch'
-  const fixed = !sketch && !!mapStyle(map.styleId).fixedPalette
+  const paper = map.kind === 'paper'
+  const tiles = map.kind === 'tiles'
+  const fixed = paper || (tiles && !!mapStyle(map.styleId).fixedPalette)
   const scaleBar = scaleBarOf(map)
   const borders = bordersOf(map)
   // undefined while fetching, null when the features couldn't be fetched.
@@ -155,6 +237,7 @@ export default function MapPanel() {
     <>
       <Section title={t('map.label')}>
         <MapStylePicker />
+        {paper && <PaperFields />}
         {sketch && (
           <>
             <CheckboxField label={t('map.sketch.paper')} checked={map.sketch.paper} onChange={(paper) => updateMap({ sketch: { ...map.sketch, paper } })} />
@@ -194,7 +277,9 @@ export default function MapPanel() {
             )}
           </>
         )}
-        {sketch ? (
+        {paper ? (
+          <PaperStatus />
+        ) : sketch ? (
           <>
             {(layers === undefined || extras === undefined) && <p className="hint">{t('map.sketch.loading')}</p>}
             {(layers === null || extras === null) && (
@@ -226,7 +311,7 @@ export default function MapPanel() {
           <SketchExtrasFields />
         </Section>
       )}
-      {!sketch && borders.shown && (
+      {tiles && borders.shown && (
         <Section title={t('map.borders.toggle')} collapseId="map-borders" startCollapsed>
           <BorderFields />
         </Section>
@@ -237,10 +322,10 @@ export default function MapPanel() {
         </Section>
       )}
       <MoodSection />
-      {!sketch && <MapLookSection />}
+      {tiles && <MapLookSection />}
       <Section title={t('map.credit')} collapseId="map-credit" startCollapsed summary={creditFor(map)}>
         <p className="hint">
-          {t('map.creditHint', { credit: creditFor(map) })} {t(sketch ? OFM_TERMS : mapStyle(map.styleId).terms)}
+          {t('map.creditHint', { credit: creditFor(map) })} {t(!tiles ? OFM_TERMS : mapStyle(map.styleId).terms)}
         </p>
         <MapCreditFields />
       </Section>

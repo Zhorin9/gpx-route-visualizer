@@ -28,6 +28,7 @@ const ADD_KINDS: { kind: AddedSlide; label: TKey }[] = [
   { kind: 'collage', label: 'slideStrip.collage' },
   { kind: 'profile', label: 'slideStrip.profile' },
   { kind: 'scenery', label: 'scenery.label' },
+  { kind: 'mood', label: 'mood.label' },
   { kind: 'summary', label: 'slideStrip.summary' },
 ]
 

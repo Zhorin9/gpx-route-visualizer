@@ -19,6 +19,8 @@ import { drawnTone } from '../store'
 import { mapIsSeeThrough, needsSketchExtras } from '../../../core/model/map'
 import { useSlidesInView } from '../../../store/selectors'
 import BorderOverlay from './BorderOverlay'
+import PaperMap from './PaperMap'
+import { sizedContext } from './sizedContext'
 import { useMapWindow } from './useMapWindow'
 import { parkKey, parksOnRoute } from '../../borders/parks'
 import { addParks, useParks } from '../../borders/scene'
@@ -170,21 +172,10 @@ function SketchMap({ previewScale }: { previewScale: number }) {
     ensureFontLoaded('Caveat').then(() => useAppStore.getState().bumpFontsVersion())
   }, [])
 
-  // The whole sketch is painted again only when what it shows changes, at most once a render; resizing the
-  // canvas clears it, so its size is set only when it changes.
+  // The whole sketch is painted again only when what it shows changes, at most once a render.
   useLayoutEffect(() => {
-    const ctx = ref.current?.getContext('2d')
-    if (!ctx) return
-    const width = Math.round(shown * ratio)
-    const height = Math.round(frame.height * ratio)
-    // A fresh context either way: sizing the canvas clears it, reset() does the same without reallocating it.
-    if (ctx.canvas.width !== width || ctx.canvas.height !== height || typeof ctx.reset !== 'function') {
-      ctx.canvas.width = width
-      ctx.canvas.height = height
-    } else {
-      ctx.reset()
-    }
-    drawSketch(ctx, frame, ratio, left)
+    const ctx = sizedContext(ref.current, Math.round(shown * ratio), Math.round(frame.height * ratio))
+    if (ctx) drawSketch(ctx, frame, ratio, left)
   }, [frame, ratio, left, shown])
 
   return <canvas ref={ref} className="map-underlay" style={{ width: shown * previewScale, height: frame.height * previewScale }} aria-hidden="true" />
@@ -205,7 +196,7 @@ export default function MapUnderlay({ previewScale }: { previewScale: number }) 
   return (
     <div className="map-underlay" style={{ left: (x - from * w) * previewScale, width: width * previewScale, height: h * previewScale, background: mapIsSeeThrough(map) ? undefined : map.ground }} aria-hidden="true">
       <div className="map-mood" style={{ opacity: map.opacity, filter: map.sepia > 0 ? `sepia(${map.sepia})` : undefined }}>
-        {map.kind === 'sketch' ? <SketchMap previewScale={previewScale} /> : <LiveMap previewScale={previewScale} />}
+        {map.kind === 'sketch' ? <SketchMap previewScale={previewScale} /> : map.kind === 'paper' ? <PaperMap previewScale={previewScale} /> : <LiveMap previewScale={previewScale} />}
       </div>
       {vignette && <div className="map-mood" style={vignette} />}
       {grain && <div className="map-mood" style={grain} />}

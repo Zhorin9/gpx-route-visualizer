@@ -315,6 +315,7 @@ export async function buildStyle(settings: Pick<MapSettings, 'styleId' | 'palett
 export function creditFor(settings: Pick<MapSettings, 'styleId' | 'hillshade'> & Partial<Pick<MapSettings, 'kind' | 'borders' | 'sketch'>>): string {
   // The sketch is drawn from OpenFreeMap's tiles too.
   if (settings.kind === 'sketch') return settings.sketch?.peaks || settings.sketch?.tint ? `${OFM_CREDIT}, ${HILLSHADE_CREDIT}` : OFM_CREDIT
+  if (settings.kind === 'paper') return `${OFM_CREDIT}, ${HILLSHADE_CREDIT}`
   const style = mapStyle(settings.styleId)
   // The satellite's borders come from OpenFreeMap's tiles.
   const credit = typeof style.url !== 'string' && (drawsBorders(bordersOf(settings)) || drawsParks(bordersOf(settings))) ? `${style.credit}, ${OFM_CREDIT}` : style.credit

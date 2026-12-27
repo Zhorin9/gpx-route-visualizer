@@ -72,6 +72,7 @@ import type { ProfileSettings } from '../core/model/profile'
 import type { TravelSlice } from '../features/travel/store'
 import type { ArrowSlice } from '../features/annotation-arrow/store'
 import type { MapStickerSlice } from '../features/map-sticker/store'
+import type { Mood } from '../core/model/mood'
 import type { MarkerSlice } from '../features/marker/store'
 import type { ChatSlice } from '../features/chat-sticker/store'
 import type { BoardingSlice } from '../features/boarding/store'
@@ -203,6 +204,8 @@ export interface UiSlice {
   openDay: string | null
   // A field of Dni → Wygląd to put the cursor in, after a click on it on the slide.
   daysField: DaysField | null
+  // A point of the mood's curve whose note should get the cursor, after a click on it on the slide.
+  moodPoint: number | null
   // The tab to go back to when the slide with the days is left.
   tabBeforeDays: PanelTab
   // The last tab the panel turned to by itself, following the slide; a new object each time.
@@ -212,6 +215,7 @@ export interface UiSlice {
   setOpenDay: (key: string | null) => void
   showDay: (slide: number, key: string) => void
   showDaysField: (slide: number, field: DaysField | null) => void
+  showMoodPoint: (slide: number, id: number | null) => void
   setSubTab: (tab: TabKey, page: string) => void
   select: (selection: Selection | null) => void
   setAddingWaypoint: (value: boolean) => void
@@ -277,7 +281,7 @@ export interface MediaSlice {
 }
 
 // The carousel as a series: typed slides added, copied, moved, skipped and removed one by one.
-export type AddedSlide = SlideKind | 'collage' | 'scenery'
+export type AddedSlide = SlideKind | 'collage' | 'scenery' | 'mood'
 
 export interface SeriesSlice {
   // Photos read for "Dodaj zdjęcia jako slajdy", waiting for the dialog's answer.
@@ -289,6 +293,7 @@ export interface SeriesSlice {
   moveSlide: (from: number, to: number) => void
   toggleSkipSlide: (index: number) => void
   updateSlide: (index: number, patch: Partial<Slide>) => void
+  updateMood: (index: number, step: string, change: (mood: Mood) => Mood) => void
   // Changes a slide of the days together with the slides that carry the rest of them.
   updateDays: (index: number, step: string, change: (slide: SummarySlide) => Partial<Pick<SummarySlide, 'days' | 'ownLook' | 'background'>>) => void
   addRestOfDays: (index: number, pages: number) => void

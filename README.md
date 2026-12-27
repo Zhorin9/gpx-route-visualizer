@@ -66,6 +66,8 @@ A project can change kind later. `sample.gpx` in the repository is a short ride 
 - A hand-drawn **sketch** map: coastlines, lakes, rivers, roads and towns (as little houses or dots) from
   OpenStreetMap, drawn with a trembling pen. Paper, roads and rivers, place names, the coastline and the water's
   marking (hatching, watercolour or none) can each be switched.
+- **Paper mountains**: the terrain cut from sheets of card with shadows between them, lakes as cut-outs and the route as
+  a twisted thread between two pins. Three sets of colours, 4 to 16 layers, optional summit names.
 - Moods that fade, tint or blur the map.
 - **Map stickers**: a piece of map cut around the route, to the shape of the country it crosses, or as a window, in a
   circle, rounded or stamp frame. Each sticker has its own look (journal, notes, sticker, sketch), edge, shadow, zoom
@@ -180,7 +182,7 @@ Rules:
 
 ## Map data
 
-Map tiles and the sketch's features come from OpenFreeMap and OpenStreetMap, hill shading from the AWS Terrain Tiles,
+Map tiles and the sketch's features come from OpenFreeMap and OpenStreetMap, hill shading and the paper mountains' heights from the AWS Terrain Tiles,
 satellite imagery from Esri World Imagery (non-commercial use with attribution), place search from Photon and
 Nominatim, and routing from BRouter. The map's credit stays on the graphic, as its licence requires; it can be moved,
 resized and recoloured.

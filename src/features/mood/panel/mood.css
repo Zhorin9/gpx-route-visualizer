@@ -1,0 +1,59 @@
+.mood-points {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mood-point {
+  display: grid;
+  grid-template-columns: 28px minmax(46px, auto) 1fr 28px;
+  gap: 6px;
+  align-items: center;
+}
+
+.mood-point .field {
+  min-width: 0;
+}
+
+.mood-point .field input[type='text'] {
+  padding: 5px 8px;
+}
+
+.mood-at {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mood-face,
+.mood-remove {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.mood-face[aria-pressed='false'] {
+  opacity: 0.3;
+}
+
+.mood-remove {
+  opacity: 0.7;
+}
+
+.mood-remove:hover {
+  opacity: 1;
+}
+
+.mood-remove:disabled {
+  cursor: default;
+  opacity: 0.25;
+}

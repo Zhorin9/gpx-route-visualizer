@@ -115,6 +115,8 @@ export const isPhotoSlide = (slide: Slide): slide is PhotoSlide => slideKind(sli
 
 export const isMountainSlide = (slide: Slide): slide is ProfileSlide & { profileStyle: 'scenery' } => slide.kind === 'profile' && slide.profileStyle === 'scenery'
 
+export const isMoodSlide = (slide: Slide): slide is ProfileSlide & { profileStyle: 'mood' } => slide.kind === 'profile' && slide.profileStyle === 'mood'
+
 export const isDaysSlide = (slide: Slide): slide is SummarySlide & { summaryStyle: 'days' } => slide.kind === 'summary' && slide.summaryStyle === 'days'
 
 export const daysOf = (slide: Slide | undefined): DaysPoster | undefined => (slide?.kind === 'summary' ? slide.days : undefined)
@@ -138,7 +140,7 @@ export const nextTrip = (slides: Slide[]) => 1 + Math.max(0, ...slides.map((s) =
 export function slideLabel(slide: Slide, index: number, mode: ProjectMode | null): string {
   if (index === 0) return i18n.t(mode === 'collage' ? 'series.collage' : 'series.map')
   const kind = slideKind(slide)
-  if (kind === 'profile') return i18n.t(isMountainSlide(slide) ? 'scenery.label' : 'series.profile')
+  if (kind === 'profile') return i18n.t(isMountainSlide(slide) ? 'scenery.label' : isMoodSlide(slide) ? 'mood.label' : 'series.profile')
   if (kind === 'summary') return i18n.t('series.summary')
   return i18n.t(layoutDef(slide.layoutKey).cells.length > 1 ? 'series.collage' : 'series.photo')
 }
@@ -154,8 +156,9 @@ export const exportedSlides = (slides: Slide[]): number[] => slides.flatMap((sli
 
 export const roomForSlide = (slides: Slide[]) => exportedSlides(slides).length < MAX_EXPORT_SLIDES
 
-export function kindBlocker(kind: SlideKind, route: SeriesRoute | null): string | null {
-  if (kind === 'profile' && !route) return i18n.t('series.addGpx')
+// The mood needs the way alone: without heights it runs over flat ground.
+export function kindBlocker(kind: SlideKind | 'mood', route: SeriesRoute | null): string | null {
+  if ((kind === 'profile' || kind === 'mood') && !route) return i18n.t('series.addGpx')
   if (kind === 'profile' && !route?.hasElevation) return i18n.t('series.addGpxElevation')
   return null
 }
@@ -308,7 +311,7 @@ export function seriesWarnings(slides: Slide[], photos: Map<number, Photo>, poin
     if (noDays(slide)) return [i18n.t('series.noDays', { n })]
     // Without a route a hero summary shows the number typed in, and the days are typed in too.
     const typedIn = isDaysSlide(slide) || (slide.kind === 'summary' && slide.summaryStyle === 'hero' && (slide.heroFigure ?? 'custom') === 'custom')
-    if (!isPhotoSlide(slide)) return points || typedIn ? [] : [i18n.t(isMountainSlide(slide) ? 'scenery.slideNoRoute' : slide.kind === 'profile' ? 'series.profileNoRoute' : 'series.summaryNoRoute', { n })]
+    if (!isPhotoSlide(slide)) return points || typedIn ? [] : [i18n.t(isMountainSlide(slide) ? 'scenery.slideNoRoute' : isMoodSlide(slide) ? 'mood.slideNoRoute' : slide.kind === 'profile' ? 'series.profileNoRoute' : 'series.summaryNoRoute', { n })]
     const out: string[] = []
     if (Object.keys(slide.slots).length < layoutDef(slide.layoutKey).cells.length) out.push(i18n.t('series.emptySlot', { n }))
     const overlays = overlaysOf(slide)

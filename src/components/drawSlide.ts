@@ -7,8 +7,9 @@ import { fitMercator, projectWithFit } from '../utils/gpx'
 import { coverLayout } from '../utils/image'
 import { percentile } from '../core/data/smoothing'
 import { distanceIn, distanceUnit, formatDistance, formatGain, formatHeight, type Units } from '../core/units'
-import { DEFAULT_BACKGROUND, DEFAULT_FIGURES, backgroundPhoto, FIGURE_LABELS, figureValue, figuresFromStats, isDaysSlide, isMountainSlide, type SeriesRoute } from '../utils/series'
+import { DEFAULT_BACKGROUND, DEFAULT_FIGURES, backgroundPhoto, FIGURE_LABELS, figureValue, figuresFromStats, isDaysSlide, isMoodSlide, isMountainSlide, type SeriesRoute } from '../utils/series'
 import { drawMountainSlide, type MountainScene } from '../features/scenery/slide'
+import { drawMood } from '../features/mood/draw'
 import { drawHero, heroFigure } from '../utils/heroFigure'
 import { drawDays, type DaysScene } from '../features/days/draw'
 import { RECEIPT_MAX_LINES, RECEIPT_MONO, drawReceipt, receiptInk, seedDigits, type ReceiptContent } from '../utils/receipt'
@@ -241,7 +242,11 @@ export function drawDataSlide(ctx: CanvasRenderingContext2D, slide: DataSlide, s
   // On a photo or a colour the look's accent may vanish; the ink always reads.
   const accent = (slide.background ?? DEFAULT_BACKGROUND).source === 'style' ? scene.look.accent : ink
   if (isDaysSlide(slide)) drawDays(ctx, slide, scene)
-  else if (slide.kind === 'profile') drawProfile(ctx, slide, scene, ink, accent)
+  else if (isMoodSlide(slide)) {
+    const { route } = scene
+    if (route) drawMood(ctx, slide, { ...scene, route }, ink)
+    else noRoute(ctx, scene, ink)
+  } else if (slide.kind === 'profile') drawProfile(ctx, slide, scene, ink, accent)
   else drawSummary(ctx, slide, scene, ink)
   ctx.restore()
 }

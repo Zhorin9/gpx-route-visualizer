@@ -42,14 +42,16 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
     addSeriesSlide: (kind) => {
       if (!prepareSeries()) return
       commit('slide:add', (s) => {
-        const at = insertIndex(s.slides, Math.min(s.activeSlide, s.slides.length - 1), kind === 'collage' ? 'photos' : kind === 'scenery' ? 'profile' : kind)
+        const at = insertIndex(s.slides, Math.min(s.activeSlide, s.slides.length - 1), kind === 'collage' ? 'photos' : kind === 'scenery' || kind === 'mood' ? 'profile' : kind)
         // Without a route a summary starts as one number typed in.
         const slide: Slide =
           kind === 'scenery'
             ? { ...newSlide('profile'), profileStyle: 'scenery' as const, scenery: newSlideScenery(s.collage) }
-            : kind === 'summary' && !selectTrack(s)
-              ? { ...newSlide(kind), summaryStyle: 'hero' as const }
-              : newSlide(kind)
+            : kind === 'mood'
+              ? { ...newSlide('profile'), profileStyle: 'mood' as const }
+              : kind === 'summary' && !selectTrack(s)
+                ? { ...newSlide(kind), summaryStyle: 'hero' as const }
+                : newSlide(kind)
         return inserted(s, at, slide)
       })
     },
@@ -97,6 +99,9 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
 
     updateSlide: (index, patch) =>
       commit(`slide:${Object.keys(patch).join()}`, (s) => ({ slides: s.slides.map((sl, i) => (i === index ? ({ ...sl, ...patch } as Slide) : sl)) })),
+
+    updateMood: (index, step, change) =>
+      commit(`slide:mood:${step}`, (s) => ({ slides: s.slides.map((sl, i) => (i === index && sl.kind === 'profile' ? { ...sl, mood: change(sl.mood ?? {}) } : sl)) })),
 
     updateDays: (index, step, change) =>
       commit(`slide:days:${step}`, (s) => {

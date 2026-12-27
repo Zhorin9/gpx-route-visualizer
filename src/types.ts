@@ -2,6 +2,7 @@ import type { IconFinish, IconId } from './components/place/icons'
 import type { StickerSettings } from './utils/sticker'
 import type { PhotoLook } from './utils/photoLook'
 import type { MapStickerLookFields } from './core/model/mapSticker'
+import type { Mood } from './core/model/mood'
 import type { Scenery, SceneryText } from './core/model/scenery'
 import type { ReactNode } from 'react'
 import type { Units } from './core/units'
@@ -285,6 +286,8 @@ export interface RouteStyle {
   casing?: RouteCasing
   // Drawn by hand: how much the pen trembles (0.5–2), as on the sketch map, on any background.
   pen?: number
+  // A twisted thread between two pins; unset, it comes with the paper mountains.
+  thread?: boolean
   // A second, thinner and fainter stroke beside the line, as a pen goes over it twice.
   echo?: RouteEcho
 }
@@ -619,10 +622,11 @@ export interface ProfileSlide extends SlideBase {
   kind: 'profile'
   // The steepest climb drawn over the line.
   climb?: boolean
-  // A chart, or the route as mountains in a look of the slide's own.
-  profileStyle?: 'chart' | 'scenery'
+  // A chart, the route as mountains in a look of the slide's own, or how the day felt drawn over the profile.
+  profileStyle?: 'chart' | 'scenery' | 'mood'
   scenery?: Partial<Scenery>
   sceneryText?: SceneryText
+  mood?: Mood
 }
 
 export interface SummarySlide extends SlideBase {

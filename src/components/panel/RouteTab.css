@@ -310,6 +310,10 @@
   stroke: var(--text);
 }
 
+.line-look-drawing .look-twist {
+  stroke: color-mix(in srgb, var(--panel-bg) 60%, transparent);
+}
+
 .line-look-label {
   max-width: 100%;
   overflow: hidden;
