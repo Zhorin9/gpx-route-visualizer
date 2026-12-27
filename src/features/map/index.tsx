@@ -21,13 +21,14 @@ import { FORMATS } from '../../core/formats/registry'
 import { drawSketch } from './sketch/draw'
 import Crayon from './sketch/Crayon'
 import { addRouteDecoration } from '../../core/route/providers'
+import { sketchArea } from './sketch/area'
 import { sketchFrame } from './sketch/frame'
 import { drawPaper } from './paper/draw'
 import { paperAreaOf, paperFrame } from './paper/frame'
 import { MapCreditFields } from './panel/MapPanel'
 import MapPage, { MapSettingsLink } from './panel/MapPage'
 import { registerPanelSection } from '../../core/panel/registry'
-import { MAP_CREDIT_KIND, SCALE_BAR_KIND, mapIsSeeThrough, scaleBarOf } from '../../core/model/map'
+import { MAP_CREDIT_KIND, SCALE_BAR_KIND, mapIsSeeThrough, needsSketchExtras, scaleBarOf } from '../../core/model/map'
 import ScaleBarNode from './scaleBar/ScaleBarNode'
 import ScaleBarFields from './scaleBar/ScaleBarFields'
 import { currentCountries } from '../borders/countries'
@@ -48,7 +49,11 @@ function useScaleBarShown() {
 
 async function renderSketchImage(state: AppState, scene: MapScene, { x, width }: MapWindow, scale: number): Promise<HTMLCanvasElement> {
   await ensureFontLoaded('Caveat')
-  const frame = sketchFrame(state, scene.fit, scene.transform)
+  // The ground of a route moved a moment ago may still be on its way.
+  const area = sketchArea(state, scene.fit)
+  await Promise.all([state.loadSketchLayers(area), needsSketchExtras(state.map.sketch) && state.loadSketchExtras(area)])
+  const { sketchLayers, sketchExtras } = useAppStore.getState()
+  const frame = sketchFrame({ ...state, sketchLayers, sketchExtras }, scene.fit, scene.transform)
   const { canvas, ctx } = newCanvas(Math.round(width * scale), Math.round(frame.height * scale))
   if (ctx) drawSketch(ctx, frame, scale, x)
   return canvas

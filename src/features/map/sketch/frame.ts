@@ -21,8 +21,8 @@ const shapeOf = memoOne((layers: SketchLayers | null | undefined, route: Pt[], f
   layers ? sketchShape(layers, fit, route, w, h) : null,
 )
 
-const sceneOf = memoOne((extras: SketchExtras | null | undefined, layers: SketchLayers | null | undefined, route: Pt[] | null, fit: MercatorFit | null, short: number, seed: number) =>
-  extras && layers && route && fit ? sketchScene(extras, layers.bbox, fit, route, short, seed) : null,
+const sceneOf = memoOne((extras: SketchExtras | null | undefined, route: Pt[] | null, fit: MercatorFit | null, short: number, seed: number) =>
+  extras && route && fit ? sketchScene(extras, fit, route, short, seed) : null,
 )
 
 // With the detailed water on, the sea takes its closer outline and the lakes are drawn with the rest of the scene.
@@ -37,7 +37,7 @@ export function sketchFrame(s: Pick<AppState, 'routeSource' | 'trackCache' | 'as
   const seed = selectSeed(s)
   const shape = route && fit ? shapeOf(s.sketchLayers[seed], route, fit, w, h) : null
   const { safeZone } = FORMATS[s.aspectKey]
-  const scene = sceneOf(s.sketchExtras[seed], s.sketchLayers[seed], route, fit, Math.min(w, h), seed)
+  const scene = sceneOf(s.sketchLayers[seed] && s.sketchExtras[seed], route, fit, Math.min(w, h), seed)
   return {
     shape: watered(shape, scene, !!s.map.sketch.lakes),
     scene,

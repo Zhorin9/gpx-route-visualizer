@@ -8,10 +8,8 @@ import { publishMapScene } from '../maplibre'
 import { drawPaper } from '../paper/draw'
 import { paperAreaOf, paperFrame } from '../paper/frame'
 import { sizedContext } from './sizedContext'
+import { SETTLE_MS } from './settle'
 import { useMapWindow } from './useMapWindow'
-
-// While the route is being moved or zoomed the ground is left as it is; the rest is fetched once it stops.
-const SETTLE_MS = 200
 
 export default function PaperMap({ previewScale }: { previewScale: number }) {
   const state = useAppStore(

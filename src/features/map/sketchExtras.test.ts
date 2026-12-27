@@ -68,7 +68,7 @@ function country(): SketchExtras {
   const [s, w, n, e] = bbox
   const square: [number, number][] = [[w, s], [e, s], [e, n], [w, n], [w, s]]
   return {
-    ...emptyExtras(),
+    ...emptyExtras(bbox),
     wood: [[square]],
     tops: [0.3, 0.301, 0.6].map((k, i) => ({ x: mercatorX(w + (e - w) * k), y: mercatorY(s + (n - s) * k), ele: 2000 - i * 100, relief: 600 })),
   }
@@ -76,13 +76,13 @@ function country(): SketchExtras {
 
 describe('the drawn country', () => {
   it('is the same every time, and another seed scatters it otherwise', () => {
-    const scene = sketchScene(country(), bbox, fit, flatRoute, 1080, 7)
-    expect(sketchScene(country(), bbox, fit, flatRoute, 1080, 7)).toEqual(scene)
-    expect(sketchScene(country(), bbox, fit, flatRoute, 1080, 8).trees).not.toEqual(scene.trees)
+    const scene = sketchScene(country(), fit, flatRoute, 1080, 7)
+    expect(sketchScene(country(), fit, flatRoute, 1080, 7)).toEqual(scene)
+    expect(sketchScene(country(), fit, flatRoute, 1080, 8).trees).not.toEqual(scene.trees)
   })
 
   it('keeps mountains apart and the forest off the route', () => {
-    const scene = sketchScene(country(), bbox, fit, flatRoute, 1080, 7)
+    const scene = sketchScene(country(), fit, flatRoute, 1080, 7)
     expect(scene.peaks).toHaveLength(2)
     expect(scene.trees.length).toBeGreaterThan(200)
     const nearest = Math.min(...scene.trees.map((t) => Math.min(...flatRoute.map((p) => Math.hypot(p[0] - t.at[0], p[1] - t.at[1])))))
@@ -90,7 +90,7 @@ describe('the drawn country', () => {
   })
 
   it('mixes the forest about half and half, in patches that stay put', () => {
-    const { trees } = sketchScene(country(), bbox, fit, flatRoute, 1080, 7)
+    const { trees } = sketchScene(country(), fit, flatRoute, 1080, 7)
     const leafy = trees.filter((t) => t.leafy).length / trees.length
     expect(leafy).toBeGreaterThan(0.4)
     expect(leafy).toBeLessThan(0.6)
@@ -131,7 +131,7 @@ describe('the closer tiles', () => {
         Object.entries(layers).map(([name, features]) => [name, { length: features.length, extent: 4096, feature: (i: number) => ({ type: 1, ...features[i], loadGeometry: () => features[i].geometry.map((l) => l.map(([x, y]) => ({ x, y }))) }) }]),
       ),
     } as TileLayers
-    const into = emptyExtras()
+    const into = emptyExtras(bbox)
     readDetail(tile, { z: 1, x: 1, y: 0 }, into)
     expect(into.wood).toHaveLength(1)
     expect(into.streams).toHaveLength(1)

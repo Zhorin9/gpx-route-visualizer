@@ -6,6 +6,8 @@ import { clamp } from '../../../utils/math'
 import { clipLine } from './lines'
 
 export type LonLat = [number, number]
+// South, west, north, east.
+export type Bbox = [number, number, number, number]
 
 export interface SketchPlace {
   name: string
@@ -17,8 +19,8 @@ export interface SketchPlace {
 }
 
 export interface SketchLayers {
-  // South, west, north, east: the route's area.
-  bbox: [number, number, number, number]
+  // The area it covers.
+  bbox: Bbox
   // Rings wind as in the tiles, so they fill under nonzero; `shores` skip the seams where tiles are cut.
   water: { ring: LonLat[]; shores: LonLat[][] }[]
   rivers: LonLat[][]
@@ -35,10 +37,10 @@ const LANDSCAPE = 1.4
 const ROADS = new Set(['motorway', 'trunk', 'primary'])
 const PLACES = new Set(['city', 'town', 'village'])
 
-const toLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI
-const toLon = (x: number) => x * 360 - 180
+export const toLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI
+export const toLon = (x: number) => x * 360 - 180
 
-export function sketchBbox(points: GpxPoint[]): [number, number, number, number] {
+export function sketchBbox(points: GpxPoint[]): Bbox {
   let x0 = Infinity
   let x1 = -Infinity
   let y0 = Infinity
@@ -139,8 +141,7 @@ export function readTile(tile: TileLayers, { z, x, y }: { z: number; x: number; 
 
 let tileUrl: Promise<string> | null = null
 
-export async function fetchSketchLayers(points: GpxPoint[]): Promise<SketchLayers> {
-  const bbox = sketchBbox(points)
+export async function fetchSketchLayers(bbox: Bbox): Promise<SketchLayers> {
   tileUrl ??= fetch(TILEJSON)
     .then((r) => r.json())
     .then((j: { tiles: string[] }) => j.tiles[0])

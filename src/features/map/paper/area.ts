@@ -22,7 +22,7 @@ export function tilesIn(b: Bounds, z: number): TileRect {
 }
 
 // The part of the world under a rectangle of the frame, in Web Mercator.
-function under(fit: MercatorFit, t: RouteTransform, x0: number, y0: number, x1: number, y1: number): Bounds {
+export function boundsUnder(fit: MercatorFit, t: RouteTransform, x0: number, y0: number, x1: number, y1: number): Bounds {
   const corners = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => {
     const r = rotate(x - t.x, y - t.y, -t.rotation)
     return { x: fit.x0 + r.x / t.scaleX / fit.scale, y: fit.y0 + r.y / t.scaleY / fit.scale }
@@ -40,7 +40,7 @@ export interface PaperArea {
 
 // `spare`: how far past the frame the ground is fetched, in frame pixels.
 export function paperArea(fit: MercatorFit, transform: RouteTransform, width: number, height: number, spare: number): PaperArea {
-  const around = (by: number) => under(fit, transform, -by, -by, width + by, height + by)
+  const around = (by: number) => boundsUnder(fit, transform, -by, -by, width + by, height + by)
   const wide = around(spare)
   let z = clamp(Math.ceil(Math.log2((fit.scale * Math.abs(transform.scaleX)) / (TILE * MAX_CELL))), 0, MAX_TERRAIN_ZOOM)
   while (z > 0 && tileCount(tilesIn(wide, z)) > MAX_TILES) z--

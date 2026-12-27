@@ -2239,7 +2239,7 @@ const en: typeof pl = {
       loading: 'Fetching coastline, rivers, roads and towns from OpenStreetMap…',
       failed: 'Couldn\'t fetch the background (no connection?). The sketch shows only the route with start and finish labels.',
       retry: 'Try again',
-      fetchedOnce: 'The background is fetched once per route, then always drawn the same: in the preview, in the file and in every video frame.',
+      fetchedOnce: 'The background is drawn the same in the preview, in the file and in every video frame. Move or shrink the route and more of its surroundings is drawn.',
     },
     paletteFromStyle: 'Colors from the style template',
     refreshPalette: 'Refresh colors from the current style',

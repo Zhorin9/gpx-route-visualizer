@@ -14,12 +14,14 @@ import { grainCss, vignetteCss } from '../model/mood'
 import { buildStyle, mapFilter, setBorderScale, withBorderScale } from '../model/styles'
 import { mapColors } from '../../../core/model/mapColors'
 import { drawSketch } from '../sketch/draw'
+import { sketchArea } from '../sketch/area'
 import { sketchFrame } from '../sketch/frame'
 import { drawnTone } from '../store'
 import { mapIsSeeThrough, needsSketchExtras } from '../../../core/model/map'
 import { useSlidesInView } from '../../../store/selectors'
 import BorderOverlay from './BorderOverlay'
 import PaperMap from './PaperMap'
+import { SETTLE_MS } from './settle'
 import { sizedContext } from './sizedContext'
 import { useMapWindow } from './useMapWindow'
 import { parkKey, parksOnRoute } from '../../borders/parks'
@@ -162,11 +164,20 @@ function SketchMap({ previewScale }: { previewScale: number }) {
 
   useLayoutEffect(() => publishMapScene({ settings: state.map, fit, transform }))
   useEffect(() => () => publishMapScene(null), [])
-  useEffect(() => loadSketchLayers(), [loadSketchLayers, state.routeSource, state.trackCache])
   const extras = needsSketchExtras(state.map.sketch)
+  const areaKey = JSON.stringify(sketchArea(state, fit))
+  // At once for a route not drawn yet; while one is being moved, once it stops.
+  const drawn = !!frame.shape
   useEffect(() => {
-    if (extras) loadSketchExtras()
-  }, [extras, loadSketchExtras, state.routeSource, state.trackCache])
+    const load = () => {
+      const area = JSON.parse(areaKey)
+      void loadSketchLayers(area)
+      if (extras) void loadSketchExtras(area)
+    }
+    if (!drawn) return load()
+    const timer = setTimeout(load, SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [areaKey, drawn, extras, loadSketchLayers, loadSketchExtras, state.routeSource, state.trackCache])
   // Names are drawn in Caveat; canvas text won't wait for it.
   useEffect(() => {
     ensureFontLoaded('Caveat').then(() => useAppStore.getState().bumpFontsVersion())
