@@ -19,6 +19,8 @@ import { mapWindow, type MapWindow } from './model/window'
 import { slideBox } from '../../utils/wrappers'
 import { FORMATS } from '../../core/formats/registry'
 import { drawSketch } from './sketch/draw'
+import Crayon from './sketch/Crayon'
+import { addRouteDecoration } from '../../core/route/providers'
 import { sketchFrame } from './sketch/frame'
 import { MapCreditFields } from './panel/MapPanel'
 import MapPage, { MapSettingsLink } from './panel/MapPage'
@@ -51,6 +53,7 @@ async function renderSketchImage(state: AppState, scene: MapScene, { x, width }:
 }
 
 export function registerMap() {
+  addRouteDecoration(Crayon)
   registerBackgroundKind({ kind: 'map', label: 'map.label', select: () => useAppStore.getState().showMapBackground(), Panel: MapSettingsLink })
   registerPanelSection({ id: 'map', label: 'map.label', tab: 'route', modes: ['map'], order: 35, Component: MapPage })
   addStageUnderlay(MapUnderlay)
@@ -101,7 +104,7 @@ export function registerMap() {
     const state = useAppStore.getState()
     if (state.collage.bgKind !== 'map' || !scene) return null
     const key = JSON.stringify([scene, slide, scale, state.aspectKey, selectSeed(state), currentCountries().version, styleFonts(state)])
-    const refs = [state.routeSource, state.trackCache, state.slides, state.wrapper, state.sketchLayers]
+    const refs = [state.routeSource, state.trackCache, state.slides, state.wrapper, state.sketchLayers, state.sketchExtras, state.range, state.routeStyle, state.routeTransform, state.texts, state.statsContent, state.statsStyle, state.statsLayout]
     if (lastUnderlay?.key === key && lastUnderlay.refs.every((r, i) => r === refs[i])) return lastUnderlay.image
     const image = await renderUnderlay(state, scene, slide, scale)
     if (image) lastUnderlay = { key, refs, image }

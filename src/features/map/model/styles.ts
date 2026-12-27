@@ -81,7 +81,7 @@ function fixedStyle(id: keyof typeof FIXED_LOOKS, tone: Tone, swatch: MapSwatch,
 }
 
 // Terrain shading from elevation tiles in the Terrarium encoding (AWS open data, no key).
-const TERRARIUM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
+export const TERRARIUM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 const HILLSHADE_CREDIT = 'teren: Mapzen Terrarium'
 
 export interface StyleJson {
@@ -312,9 +312,9 @@ export async function buildStyle(settings: Pick<MapSettings, 'styleId' | 'palett
   return { ...base, sources, layers }
 }
 
-export function creditFor(settings: Pick<MapSettings, 'styleId' | 'hillshade'> & Partial<Pick<MapSettings, 'kind' | 'borders'>>): string {
+export function creditFor(settings: Pick<MapSettings, 'styleId' | 'hillshade'> & Partial<Pick<MapSettings, 'kind' | 'borders' | 'sketch'>>): string {
   // The sketch is drawn from OpenFreeMap's tiles too.
-  if (settings.kind === 'sketch') return OFM_CREDIT
+  if (settings.kind === 'sketch') return settings.sketch?.peaks || settings.sketch?.tint ? `${OFM_CREDIT}, ${HILLSHADE_CREDIT}` : OFM_CREDIT
   const style = mapStyle(settings.styleId)
   // The satellite's borders come from OpenFreeMap's tiles.
   const credit = typeof style.url !== 'string' && (drawsBorders(bordersOf(settings)) || drawsParks(bordersOf(settings))) ? `${style.credit}, ${OFM_CREDIT}` : style.credit

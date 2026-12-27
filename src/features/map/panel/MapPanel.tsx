@@ -12,8 +12,9 @@ import { paletteFrom } from '../../../core/model/mapColors'
 import Segmented from '../../../components/ui/Segmented'
 import { selectTrack } from '../../../store/derived'
 import { seedOf } from '../../../store/derived'
-import { DEFAULT_MAP, scaleBarOf, type SketchSettings } from '../../../core/model/map'
+import { DEFAULT_MAP, needsSketchExtras, scaleBarOf, SKETCH_EXTRAS, type MapSettings, type SketchSettings } from '../../../core/model/map'
 import type { TKey } from '../../../i18n'
+import { sketchPalette } from '../sketch/draw'
 import ScaleBarFields from '../scaleBar/ScaleBarFields'
 import { bordersOf } from '../../../core/model/borders'
 import BorderSettingsFields from '../../borders/BorderFields'
@@ -48,6 +49,15 @@ function MapStylePicker() {
     updateMap({ kind: 'tiles', styleId: id, ...(shading || mapStyle(styleId).hillshade ? { hillshade: shading } : null) })
   }
   const chosen = kind === 'sketch' ? SKETCH : styleId
+  // A newly chosen sketch starts with everything drawn; what was switched off before stays off.
+  const sketch = () => {
+    const { map, texts, updateText } = useAppStore.getState()
+    if (map.kind === 'sketch') return
+    const first = map.sketch.peaks === undefined
+    updateMap({ kind: 'sketch', sketch: { ...SKETCH_EXTRAS, ...map.sketch } })
+    const title = texts.find((x) => x.role === 'title')
+    if (first && title && !title.badge) updateText(title.id, { badge: ribbon(map) })
+  }
   const choices: { id: string; label: TKey; swatch: MapSwatch }[] = [...MAP_STYLES, { id: SKETCH, label: 'map.kinds.sketch', swatch: SKETCH_SWATCH }]
   return (
     <div className="field">
@@ -60,7 +70,7 @@ function MapStylePicker() {
           role="radio"
           aria-checked={tile.id === chosen}
           className={tile.id === chosen ? 'preset-tile active' : 'preset-tile'}
-          onClick={() => (tile.id === SKETCH ? updateMap({ kind: 'sketch' }) : tiles(tile.id))}
+          onClick={() => (tile.id === SKETCH ? sketch() : tiles(tile.id))}
         >
           <MapSwatchPicture swatch={tile.swatch} />
           <span>{t(tile.label)}</span>
@@ -68,6 +78,28 @@ function MapStylePicker() {
       ))}
       </div>
     </div>
+  )
+}
+
+// The ribbon is the sheet's own paper, so the title keeps its contrast on it.
+const ribbon = (map: MapSettings) => ({ shape: 'ribbon', color: sketchPalette(map).paper }) as const
+const EXTRAS = ['peaks', 'summits', 'forest', 'lakes', 'tint', 'crayon', 'ends', 'compass'] as const
+
+// The sketch's drawings, each on its own switch; the ribbon is the title's own badge.
+function SketchExtrasFields() {
+  const { t } = useTranslation()
+  const map = useAppStore((s) => s.map)
+  const title = useAppStore((s) => s.texts.find((x) => x.role === 'title'))
+  const updateMap = useAppStore((s) => s.updateMap)
+  const updateText = useAppStore((s) => s.updateText)
+  return (
+    <>
+      {EXTRAS.map((key) => (
+        <CheckboxField key={key} label={t(`map.sketch.extras.${key}`)} checked={!!map.sketch[key]} onChange={(on) => updateMap({ sketch: { ...map.sketch, [key]: on } })} />
+      ))}
+      {map.sketch.crayon && !map.sketch.paper && <p className="hint">{t('map.sketch.extras.crayonNeedsPaper')}</p>}
+      <CheckboxField label={t('map.sketch.extras.ribbon')} checked={title?.badge?.shape === 'ribbon'} disabled={!title} onChange={(on) => title && updateText(title.id, { badge: on ? ribbon(map) : undefined })} />
+    </>
   )
 }
 
@@ -104,6 +136,11 @@ export default function MapPanel() {
     return points ? s.sketchLayers[seedOf(points)] : false
   })
   const loadSketchLayers = useAppStore((s) => s.loadSketchLayers)
+  const extras = useAppStore((s) => {
+    const points = selectTrack(s)?.points
+    return points && needsSketchExtras(s.map.sketch) ? s.sketchExtras[seedOf(points)] : false
+  })
+  const loadSketchExtras = useAppStore((s) => s.loadSketchExtras)
 
   return (
     <>
@@ -150,11 +187,14 @@ export default function MapPanel() {
         )}
         {sketch ? (
           <>
-            {layers === undefined && <p className="hint">{t('map.sketch.loading')}</p>}
-            {layers === null && (
+            {(layers === undefined || extras === undefined) && <p className="hint">{t('map.sketch.loading')}</p>}
+            {(layers === null || extras === null) && (
               <>
                 <p className="hint">{t('map.sketch.failed')}</p>
-                <Button size="sm" onClick={() => loadSketchLayers(true)}>
+                <Button size="sm" onClick={() => {
+                    if (layers === null) loadSketchLayers(true)
+                    loadSketchExtras(true)
+                  }}>
                   {t('map.sketch.retry')}
                 </Button>
               </>
@@ -172,6 +212,11 @@ export default function MapPanel() {
         {scaleBar.shown && <p className="hint">{t('map.scaleBar.panelHint')}</p>}
         <p className="hint">{t('map.hint')}</p>
       </Section>
+      {sketch && (
+        <Section title={t('map.sketch.extras.title')} collapseId="map-sketch-extras">
+          <SketchExtrasFields />
+        </Section>
+      )}
       {!sketch && borders.shown && (
         <Section title={t('map.borders.toggle')} collapseId="map-borders" startCollapsed>
           <BorderFields />

@@ -6,12 +6,16 @@ import { mapStyle } from './model/styles'
 import { sketchPalette } from './sketch/draw'
 import { seedOf } from '../../store/derived'
 import type { SketchLayers } from './sketch/tiles'
+import type { SketchExtras } from './sketch/extras'
 import type { MapSettings } from '../../core/model/map'
 
 export interface MapSlice {
   // By route seed; null when fetching failed. Outside the history, like the routes' points.
   sketchLayers: Record<number, SketchLayers | null>
   loadSketchLayers: (retry?: boolean) => void
+  // The same, for the peaks, forests and summits of the richer sketch.
+  sketchExtras: Record<number, SketchExtras | null>
+  loadSketchExtras: (retry?: boolean) => void
   updateMap: (patch: Partial<MapSettings>) => void
   showMapBackground: () => void
 }
@@ -32,6 +36,7 @@ function mapTone(map: MapSettings): Tone {
 }
 
 const loading = new Set<number>()
+const loadingExtras = new Set<number>()
 
 export function createMapSlice({ set, get, commit }: SliceContext): MapSlice {
   return {
@@ -48,6 +53,21 @@ export function createMapSlice({ set, get, commit }: SliceContext): MapSlice {
         .then((layers) => {
           loading.delete(seed)
           set((s) => ({ sketchLayers: { ...s.sketchLayers, [seed]: layers } }))
+        })
+    },
+    sketchExtras: {},
+    loadSketchExtras: (retry = false) => {
+      const points = selectTrack(get())?.points
+      if (!points) return
+      const seed = seedOf(points)
+      if (loadingExtras.has(seed) || (get().sketchExtras[seed] !== undefined && !(retry && get().sketchExtras[seed] === null))) return
+      loadingExtras.add(seed)
+      import('./sketch/extras')
+        .then(({ fetchSketchExtras }) => fetchSketchExtras(points))
+        .catch(() => null)
+        .then((extras) => {
+          loadingExtras.delete(seed)
+          set((s) => ({ sketchExtras: { ...s.sketchExtras, [seed]: extras } }))
         })
     },
     updateMap: (patch) =>
