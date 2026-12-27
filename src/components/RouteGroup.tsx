@@ -5,13 +5,12 @@ import { useForcedGhost } from '../core/animation/layers'
 import { CHROME_ACCENT } from '../core/canvas/chrome'
 import { SNAP_BOX, SNAP_TARGET, snapDragEnd, snapDragMove } from '../core/canvas/snapDrag'
 import { styleColoring, type RouteColoring } from '../core/route/coloring'
-import { useStickerColor } from '../store/selectors'
 import { routeDecorations, routeLabelLayers, useProvidedColoring, useWorldView } from '../core/route/providers'
 import RoutePainter from '../core/route/RoutePainter'
 import { routeScene } from '../core/route/scene'
 import { useRouteGeometry } from '../core/route/useRouteGeometry'
 import { composeView, steadyStyle } from '../core/route/view'
-import { useProjectedTrack } from '../store/selectors'
+import { useProjectedTrack, useStickerColor, useThread } from '../store/selectors'
 import { useAppStore } from '../store/useAppStore'
 import { UI_ONLY } from '../utils/exportImage'
 import { nearestPointOnPolyline } from '../utils/geometry'
@@ -50,6 +49,8 @@ function RouteLine({ style, coloring, editable, adding, onHit, groupRef, transfo
     tr.getLayer()?.batchDraw()
   }, [editable, active, groupRef, transformerRef])
 
+  const ends = useMemo(() => (style.thread && active.length >= 4 ? [active.slice(0, 2), active.slice(-2)] : []), [style.thread, active])
+
   // The strokes alone are too thin to grab; listens only while needed, so the photo underneath stays clickable.
   const hitBox = useMemo(() => {
     if (active.length < 4) return null
@@ -69,7 +70,7 @@ function RouteLine({ style, coloring, editable, adding, onHit, groupRef, transfo
       {hitBox && <Rect {...hitBox} fill="#000" opacity={0} listening={adding || editable} onClick={onHit} onTap={onHit} />}
       {/* The drawn route, without the padded hit box, is what others line up with. */}
       <Group name={SNAP_BOX}>
-        <RoutePainter segments={geometry.segments} style={style} coloring={coloring} />
+        <RoutePainter segments={geometry.segments} ends={ends} style={style} coloring={coloring} />
         {routeDecorations().map((Decoration, i) => (
           <Decoration key={i} geometry={geometry} />
         ))}
@@ -81,7 +82,8 @@ function RouteLine({ style, coloring, editable, adding, onHit, groupRef, transfo
 function RouteGroup() {
   const ownStyle = useAppStore((s) => s.routeStyle)
   const sticker = useStickerColor(0)
-  const savedStyle = useMemo(() => (sticker ? { ...ownStyle, color: sticker } : ownStyle), [ownStyle, sticker])
+  const thread = useThread()
+  const savedStyle = useMemo(() => ({ ...ownStyle, thread, ...(sticker && { color: sticker }) }), [ownStyle, sticker, thread])
   const forcedGhost = useForcedGhost()
   const view = useWorldView()
   const zoom = view?.zoom ?? 1

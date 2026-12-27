@@ -40,6 +40,9 @@ export function useRouteBox() {
   return useAppStore(useShallow(routeBox))
 }
 
+// The route's thread: as set, else on with the paper mountains.
+export const useThread = () => useAppStore((s) => s.routeStyle.thread ?? (s.collage.bgKind === 'map' && s.map.kind === 'paper'))
+
 export function useProjectedTrack() {
   const track = useAppStore(selectTrack)
   const [boxW, boxH, top, bottom] = useAppStore(useShallow(routeBox))

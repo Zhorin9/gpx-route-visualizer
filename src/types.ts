@@ -285,6 +285,8 @@ export interface RouteStyle {
   casing?: RouteCasing
   // Drawn by hand: how much the pen trembles (0.5–2), as on the sketch map, on any background.
   pen?: number
+  // A twisted thread between two pins; unset, it comes with the paper mountains.
+  thread?: boolean
   // A second, thinner and fainter stroke beside the line, as a pen goes over it twice.
   echo?: RouteEcho
 }
