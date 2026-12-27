@@ -16,8 +16,8 @@ interface Look {
   shore?: string
   waterway: string
   boundary: string
-  // Which names stay; left out, the style has none.
-  names?: (layer: LayerJson) => boolean
+  // Which names stay.
+  names: (layer: LayerJson) => boolean
   text?: Paint
   font?: string
 }
@@ -46,7 +46,7 @@ function restyle(layer: LayerJson, look: Look): LayerJson[] {
   if (layer.type === 'symbol') {
     const { 'icon-image': icon, ...layout } = layer.layout ?? {}
     // Road shields are text on an icon; without the icon they would be bare numbers.
-    if (!look.names?.(layer) || !('text-field' in layout) || (icon && /shield/.test(layer.id))) return []
+    if (!look.names(layer) || !('text-field' in layout) || (icon && /shield/.test(layer.id))) return []
     return [
       {
         ...layer,
@@ -148,6 +148,8 @@ const INK: Look = {
   shore: '#141414',
   waterway: '#8c8c89',
   boundary: '#141414',
+  names: (l) => l['source-layer'] === 'place' && /city|town|village|country|state/.test(l.id),
+  text: { 'text-halo-width': 1.8 },
 }
 
 const blueprintLayers = transformWith(BLUEPRINT)

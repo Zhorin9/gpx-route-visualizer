@@ -20,8 +20,6 @@ export interface MapStyleDef {
   // A style with a character of its own: its layers are rewritten and no palette repaints them.
   transform?: (style: StyleJson) => StyleJson
   fixedPalette?: MapPalette
-  // It has no names to switch on.
-  noLabels?: boolean
   // Terrain shading comes on with the style.
   hillshade?: boolean
 }
@@ -71,7 +69,7 @@ export const MAP_STYLES: MapStyleDef[] = [
   fixedStyle('vintage', 'light', { land: '#f1e6cb', water: '#b4c2b1', road: '#7a4f2a' }, { hillshade: true }),
   fixedStyle('blueprint', 'dark', { land: '#1d4e89', water: '#17406f', road: '#ffffff' }),
   fixedStyle('night', 'dark', { land: '#0e1422', water: '#05070d', road: '#ffb347' }),
-  fixedStyle('ink', 'light', { land: '#ffffff', water: '#d8d8d5', road: '#141414' }, { noLabels: true }),
+  fixedStyle('ink', 'light', { land: '#ffffff', water: '#d8d8d5', road: '#141414' }),
 ]
 
 // Liberty is the richest of OpenFreeMap's styles, so the looks are cut from it.
