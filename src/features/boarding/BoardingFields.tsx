@@ -15,8 +15,11 @@ import { legName } from '../travel/model/journey'
 import { usePassLeg } from './hooks'
 import { EMPTY_FIELDS, resolveFields, variantOf, type BoardingFields as Fields, type BoardingPass, type BoardingVariant } from './model'
 import { boardingIdOf, boardingKind } from '../../core/model/boarding'
+import type { TrackPart } from '../../types'
 
 const MANUAL = 'manual'
+// One and the same list every time: a new one on each read would render without end.
+const NO_PARTS: TrackPart[] = []
 
 export default function BoardingFields() {
   const pass = useAppStore((s) => {
@@ -31,7 +34,7 @@ function BoardingEditor({ pass }: { pass: BoardingPass }) {
   const update = useAppStore((s) => s.updateBoardingPass)
   const duplicate = useAppStore((s) => s.duplicateBoardingPass)
   const remove = useAppStore((s) => s.removeBoardingPass)
-  const parts = useAppStore((s) => s.routeSource?.parts ?? [])
+  const parts = useAppStore((s) => s.routeSource?.parts ?? NO_PARTS)
   const units = useAppStore((s) => s.statsContent.units)
   const set = (patch: Partial<BoardingPass>) => update(pass.id, patch)
   const leg = usePassLeg(pass)
