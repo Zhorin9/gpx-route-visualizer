@@ -6,6 +6,7 @@ import ColorField from '../fields/ColorField'
 import Section from '../ui/Section'
 import { DEFAULT_ROUTE_STYLE, STYLE_PRESETS } from '../../store/defaults'
 import { useAppStore } from '../../store/useAppStore'
+import { useThread } from '../../store/selectors'
 import type { RouteCasing, RouteEcho, RouteStyle, StylePreset } from '../../types'
 import type { TKey } from '../../i18n'
 
@@ -88,6 +89,20 @@ const LOOKS: Look[] = [
     ),
   },
   {
+    id: 'thread',
+    label: 'styleTab.lookThread',
+    on: (s) => !!s.thread,
+    toggle: (s) => ({ thread: !s.thread }),
+    Drawing: ({ color }) => (
+      <>
+        <path d={CURVE} stroke={color} strokeWidth={5} />
+        <path className="look-twist" d={CURVE} strokeWidth={5} strokeDasharray="1.2 3" strokeLinecap="butt" />
+        <circle cx={4} cy={20} r={4} fill={color} />
+        <circle cx={52} cy={8} r={4} fill={color} />
+      </>
+    ),
+  },
+  {
     id: 'dashed',
     label: 'styleTab.lookDashed',
     on: (s) => s.dashed,
@@ -114,7 +129,9 @@ const LOOKS: Look[] = [
 // on or off (a hand-drawn tremble, a sticker's outline, dashes). Fine settings of each stay under Efekty.
 export function LineStyleSections() {
   const { t } = useTranslation()
-  const style = useAppStore((s) => s.routeStyle)
+  const ownStyle = useAppStore((s) => s.routeStyle)
+  const thread = useThread()
+  const style = { ...ownStyle, thread }
   const update = useAppStore((s) => s.updateRouteStyle)
   const applyStylePreset = useAppStore((s) => s.applyStylePreset)
   const isSchematic = style.shape === 'schematic'

@@ -1544,6 +1544,7 @@ const en: typeof pl = {
     lookCasing: 'Sticker',
     lookDashed: 'Dashed',
     lookDotted: 'Dotted',
+    lookThread: 'Thread',
     noEffects: 'no effects',
   },
   templatesPage: {
@@ -2186,6 +2187,18 @@ const en: typeof pl = {
     kind: 'Map style',
     kinds: {
       sketch: 'Sketch',
+      paper: 'Paper mountains',
+    },
+    paper: {
+      palette: 'Colours',
+      palettes: { forest: 'Forest', dusk: 'Dusk', card: 'White card' },
+      layers: 'Layers',
+      names: 'Summit names',
+      threadHint: 'The route is a thread between two pins. Turn it off in the line look.',
+      flatHint: 'Flat country gets fewer layers, as its heights differ little.',
+      loading: 'Fetching heights and lakes…',
+      failed: 'Couldn\'t fetch the terrain (no connection?). Only the sheet of paper with the route is left.',
+      fetchedOnce: 'The terrain is fetched once per route, then always drawn the same: in the preview, in the file and in every video frame.',
     },
     sketch: {
       extras: {

@@ -22,6 +22,8 @@ import { drawSketch } from './sketch/draw'
 import Crayon from './sketch/Crayon'
 import { addRouteDecoration } from '../../core/route/providers'
 import { sketchFrame } from './sketch/frame'
+import { drawPaper } from './paper/draw'
+import { paperAreaOf, paperFrame } from './paper/frame'
 import { MapCreditFields } from './panel/MapPanel'
 import MapPage, { MapSettingsLink } from './panel/MapPage'
 import { registerPanelSection } from '../../core/panel/registry'
@@ -49,6 +51,16 @@ async function renderSketchImage(state: AppState, scene: MapScene, { x, width }:
   const frame = sketchFrame(state, scene.fit, scene.transform)
   const { canvas, ctx } = newCanvas(Math.round(width * scale), Math.round(frame.height * scale))
   if (ctx) drawSketch(ctx, frame, scale, x)
+  return canvas
+}
+
+async function renderPaperImage(state: AppState, scene: MapScene, { x, width }: MapWindow, scale: number): Promise<HTMLCanvasElement> {
+  await ensureFontLoaded('Archivo')
+  // The format being saved may need more ground than the preview has.
+  const ground = scene.fit ? await state.loadPaperGround(paperAreaOf(state, scene.fit)) : null
+  const frame = paperFrame(state, scene.fit, scene.transform, ground)
+  const { canvas, ctx } = newCanvas(Math.round(width * scale), Math.round(frame.height * scale))
+  if (ctx) drawPaper(ctx, frame, scale, x)
   return canvas
 }
 
@@ -104,7 +116,7 @@ export function registerMap() {
     const state = useAppStore.getState()
     if (state.collage.bgKind !== 'map' || !scene) return null
     const key = JSON.stringify([scene, slide, scale, state.aspectKey, selectSeed(state), currentCountries().version, styleFonts(state)])
-    const refs = [state.routeSource, state.trackCache, state.slides, state.wrapper, state.sketchLayers, state.sketchExtras, state.range, state.routeStyle, state.routeTransform, state.texts, state.statsContent, state.statsStyle, state.statsLayout]
+    const refs = [state.routeSource, state.trackCache, state.slides, state.wrapper, state.sketchLayers, state.sketchExtras, state.paperGrounds, state.range, state.routeStyle, state.routeTransform, state.texts, state.statsContent, state.statsStyle, state.statsLayout]
     if (lastUnderlay?.key === key && lastUnderlay.refs.every((r, i) => r === refs[i])) return lastUnderlay.image
     const image = await renderUnderlay(state, scene, slide, scale)
     if (image) lastUnderlay = { key, refs, image }
@@ -133,6 +145,7 @@ async function renderUnderlay(state: AppState, scene: MapScene, slide: number, s
   const part = mapWindow(state, { from: slide, count: 1 })
   if (!part.width) return null
   const finish = (map: HTMLCanvasElement) => finishMap(map, scene.settings, w, part.x, scale, !mapIsSeeThrough(scene.settings), selectSeed(state))
+  if (scene.settings.kind === 'paper') return ontoSlide(finish(await renderPaperImage(state, scene, part, scale)), state, part, slide, scale)
   if (scene.settings.kind === 'sketch') return ontoSlide(finish(await renderSketchImage(state, scene, part, scale)), state, part, slide, scale)
   let map: HTMLCanvasElement
   try {

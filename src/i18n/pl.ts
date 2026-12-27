@@ -1542,6 +1542,7 @@ const pl = {
     lookCasing: 'Naklejka',
     lookDashed: 'Przerywana',
     lookDotted: 'Kropki',
+    lookThread: 'Nitka',
     noEffects: 'bez efektów',
   },
   templatesPage: {
@@ -2184,6 +2185,18 @@ const pl = {
     kind: 'Styl mapy',
     kinds: {
       sketch: 'Szkic',
+      paper: 'Góry z papieru',
+    },
+    paper: {
+      palette: 'Kolory',
+      palettes: { forest: 'Las', dusk: 'Zmierzch', card: 'Karton' },
+      layers: 'Warstwy',
+      names: 'Nazwy szczytów',
+      threadHint: 'Trasa jest nitką między szpilkami. Wyłączysz ją w wyglądzie linii.',
+      flatHint: 'Na równinach warstw jest mniej, bo różnice wysokości są małe.',
+      loading: 'Pobieram wysokości i jeziora…',
+      failed: 'Nie udało się pobrać terenu (brak połączenia?). Zostaje sam arkusz papieru z trasą.',
+      fetchedOnce: 'Teren pobierany raz dla trasy, potem rysowany zawsze tak samo: w podglądzie, w pliku i w każdej klatce filmu.',
     },
     sketch: {
       extras: {
