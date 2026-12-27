@@ -51,12 +51,10 @@ function MapStylePicker() {
   const chosen = kind === 'sketch' ? SKETCH : styleId
   // A newly chosen sketch starts with everything drawn; what was switched off before stays off.
   const sketch = () => {
-    const { map, texts, updateText } = useAppStore.getState()
+    const { map } = useAppStore.getState()
     if (map.kind === 'sketch') return
     const first = map.sketch.peaks === undefined
-    updateMap({ kind: 'sketch', sketch: { ...SKETCH_EXTRAS, ...map.sketch } })
-    const title = texts.find((x) => x.role === 'title')
-    if (first && title && !title.badge) updateText(title.id, { badge: ribbon(map) })
+    updateMap({ kind: 'sketch', sketch: { ...SKETCH_EXTRAS, ...(first && { ribbon: true }), ...map.sketch } })
   }
   const choices: { id: string; label: TKey; swatch: MapSwatch }[] = [...MAP_STYLES, { id: SKETCH, label: 'map.kinds.sketch', swatch: SKETCH_SWATCH }]
   return (

@@ -33,6 +33,8 @@ export interface SketchSettings {
   crayon?: boolean
   ends?: boolean
   compass?: boolean
+  // The ribbon waits here for its sketch while another map is shown.
+  ribbon?: boolean
 }
 
 // Odcinek: one bracket and its length; checker: four fields, 0 · half · whole; ticks: a line cut in quarters.
