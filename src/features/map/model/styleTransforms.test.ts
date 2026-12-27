@@ -46,8 +46,8 @@ describe('fixed map looks', () => {
     expect(layer(base, 'water')?.paint?.['fill-color']).toBe('#00f')
   })
 
-  it('keeps only water, main roads and borders in ink', () => {
-    expect(ids(FIXED_LOOKS.ink.transform(base))).toEqual(['background', 'water', 'road_motorway', 'road_motorway_link', 'boundary_2'])
+  it('keeps only water, main roads, borders and places in ink', () => {
+    expect(ids(FIXED_LOOKS.ink.transform(base))).toEqual(['background', 'water', 'road_motorway', 'road_motorway_link', 'boundary_2', 'label_city'])
   })
 
   it('lays the glow of the night under all the roads', () => {

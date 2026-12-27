@@ -297,7 +297,7 @@ export default function MapPanel() {
           </>
         ) : (
           <>
-            {!mapStyle(map.styleId).noLabels && <CheckboxField label={t('map.labels')} checked={map.labels} onChange={(labels) => updateMap({ labels })} />}
+            <CheckboxField label={t('map.labels')} checked={map.labels} onChange={(labels) => updateMap({ labels })} />
             <CheckboxField label={t('map.hillshade')} checked={map.hillshade} onChange={(hillshade) => updateMap({ hillshade })} />
             <CheckboxField label={t('map.borders.toggle')} checked={borders.shown} onChange={(shown) => updateMap({ borders: { ...borders, shown } })} />
           </>
