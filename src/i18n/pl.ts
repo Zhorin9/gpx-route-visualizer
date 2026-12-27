@@ -2237,7 +2237,7 @@ const pl = {
       loading: 'Pobieram wybrzeże, rzeki, drogi i miejscowości z OpenStreetMap…',
       failed: 'Nie udało się pobrać tła (brak połączenia?). Szkic pokazuje samą trasę z podpisami start i meta.',
       retry: 'Spróbuj ponownie',
-      fetchedOnce: 'Tło pobierane raz dla trasy, potem rysowane zawsze tak samo: w podglądzie, w pliku i w każdej klatce filmu.',
+      fetchedOnce: 'Tło rysowane tak samo w podglądzie, w pliku i w każdej klatce filmu. Gdy przesuniesz lub zmniejszysz trasę, okolica dorysuje się sama.',
     },
     paletteFromStyle: 'Kolory z szablonu stylu',
     refreshPalette: 'Odśwież kolory z obecnego stylu',

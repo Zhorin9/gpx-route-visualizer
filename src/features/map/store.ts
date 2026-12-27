@@ -5,7 +5,7 @@ import type { AppState, SliceContext } from '../../store/types'
 import { mapStyle } from './model/styles'
 import { sketchPalette } from './sketch/draw'
 import { seedOf } from '../../store/derived'
-import type { SketchLayers } from './sketch/tiles'
+import type { Bbox, SketchLayers } from './sketch/tiles'
 import type { SketchExtras } from './sketch/extras'
 import type { PaperGround } from './paper/cut'
 import type { PaperArea } from './paper/area'
@@ -16,10 +16,10 @@ import { covers } from './terrain/heights'
 export interface MapSlice {
   // By route seed; null when fetching failed. Outside the history, like the routes' points.
   sketchLayers: Record<number, SketchLayers | null>
-  loadSketchLayers: (retry?: boolean) => void
+  loadSketchLayers: (area: Bbox | null, retry?: boolean) => Promise<void>
   // The same, for the peaks, forests and summits of the richer sketch.
   sketchExtras: Record<number, SketchExtras | null>
-  loadSketchExtras: (retry?: boolean) => void
+  loadSketchExtras: (area: Bbox | null, retry?: boolean) => Promise<void>
   // The same for the paper mountains, whose ground grows with the view.
   paperGrounds: Record<number, PaperGround | null>
   loadPaperGround: (area: PaperArea) => Promise<PaperGround | null>
@@ -57,7 +57,6 @@ function withRibbon(s: AppState, patch: Partial<AppState> & { map: MapSettings }
   return { ...patch, map: { ...map, sketch: { ...map.sketch, ribbon: map.kind !== 'sketch' } }, texts: texts.map((t) => (t === title ? { ...t, badge } : t)) }
 }
 
-const loadingExtras = new Set<number>()
 const threadOf = (map: MapSettings) => (map.kind === 'paper' ? PAPER_LOOKS[paperOf(map).palette].thread : null)
 
 // With auto contrast the paper brings its thread's colour and takes it away when it goes; one picked meanwhile stays.
@@ -67,41 +66,41 @@ function withThread(s: AppState, from: string | null, to: string | null, patch: 
   return { ...patch, routeStyle: { ...(patch.routeStyle ?? s.routeStyle), color } }
 }
 
-const loading = new Set<number>()
 let lastPaperRequest = 0
 
 export function createMapSlice({ set, get, commit }: SliceContext): MapSlice {
+  type Kept = Pick<MapSlice, 'sketchLayers' | 'sketchExtras'>
+  const inFlight = new Map<string, Promise<void>>()
+  const wanted: Partial<Record<keyof Kept, string>> = {}
+
+  // What there was stays drawn until the new area comes, and also when it can't be fetched.
+  function loadSketch<K extends keyof Kept>(kind: K, area: Bbox | null, fetchArea: (area: Bbox) => Promise<Kept[K][number]>, retry = false): Promise<void> {
+    const points = selectTrack(get())?.points
+    if (!points || !area) return Promise.resolve()
+    const seed = seedOf(points)
+    const key = [kind, seed, ...area].join()
+    wanted[kind] = key
+    const had = get()[kind][seed]
+    if (had ? had.bbox.join() === area.join() : had === null && !retry) return Promise.resolve()
+    const running = inFlight.get(key)
+    if (running) return running
+    const load = fetchArea(area)
+      .catch(() => null)
+      .then((got) => {
+        inFlight.delete(key)
+        // Overtaken by another area: only better than nothing.
+        if (get()[kind][seed] && (!got || wanted[kind] !== key)) return
+        set((s) => ({ [kind]: { ...s[kind], [seed]: got } }) as Partial<AppState>)
+      })
+    inFlight.set(key, load)
+    return load
+  }
+
   return {
     sketchLayers: {},
-    loadSketchLayers: (retry = false) => {
-      const points = selectTrack(get())?.points
-      if (!points) return
-      const seed = seedOf(points)
-      if (loading.has(seed) || (!retry && seed in get().sketchLayers)) return
-      loading.add(seed)
-      import('./sketch/tiles')
-        .then(({ fetchSketchLayers }) => fetchSketchLayers(points))
-        .catch(() => null)
-        .then((layers) => {
-          loading.delete(seed)
-          set((s) => ({ sketchLayers: { ...s.sketchLayers, [seed]: layers } }))
-        })
-    },
+    loadSketchLayers: (area, retry) => loadSketch('sketchLayers', area, async (bbox) => (await import('./sketch/tiles')).fetchSketchLayers(bbox), retry),
     sketchExtras: {},
-    loadSketchExtras: (retry = false) => {
-      const points = selectTrack(get())?.points
-      if (!points) return
-      const seed = seedOf(points)
-      if (loadingExtras.has(seed) || (get().sketchExtras[seed] !== undefined && !(retry && get().sketchExtras[seed] === null))) return
-      loadingExtras.add(seed)
-      import('./sketch/extras')
-        .then(({ fetchSketchExtras }) => fetchSketchExtras(points))
-        .catch(() => null)
-        .then((extras) => {
-          loadingExtras.delete(seed)
-          set((s) => ({ sketchExtras: { ...s.sketchExtras, [seed]: extras } }))
-        })
-    },
+    loadSketchExtras: (area, retry) => loadSketch('sketchExtras', area, async (bbox) => (await import('./sketch/extras')).fetchSketchExtras(bbox), retry),
     paperGrounds: {},
     loadPaperGround: async (area) => {
       const points = selectTrack(get())?.points

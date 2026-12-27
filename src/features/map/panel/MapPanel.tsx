@@ -15,6 +15,7 @@ import { seedOf } from '../../../store/derived'
 import { DEFAULT_MAP, needsSketchExtras, paperOf, scaleBarOf, SKETCH_EXTRAS, type MapSettings, type SketchSettings, type TreeKind } from '../../../core/model/map'
 import { DEFAULT_PAPER, MAX_LAYERS, MIN_LAYERS, PAPER_LOOKS, type PaperPalette } from '../../../core/model/paper'
 import type { TKey } from '../../../i18n'
+import { sketchArea } from '../sketch/area'
 import { sketchPalette } from '../sketch/draw'
 import ScaleBarFields from '../scaleBar/ScaleBarFields'
 import { bordersOf } from '../../../core/model/borders'
@@ -227,6 +228,7 @@ export default function MapPanel() {
     return points ? s.sketchLayers[seedOf(points)] : false
   })
   const loadSketchLayers = useAppStore((s) => s.loadSketchLayers)
+  const fit = useTrackFit()
   const extras = useAppStore((s) => {
     const points = selectTrack(s)?.points
     return points && needsSketchExtras(s.map.sketch) ? s.sketchExtras[seedOf(points)] : false
@@ -286,8 +288,9 @@ export default function MapPanel() {
               <>
                 <p className="hint">{t('map.sketch.failed')}</p>
                 <Button size="sm" onClick={() => {
-                    if (layers === null) loadSketchLayers(true)
-                    loadSketchExtras(true)
+                    const area = sketchArea(useAppStore.getState(), fit)
+                    if (layers === null) void loadSketchLayers(area, true)
+                    if (extras === null) void loadSketchExtras(area, true)
                   }}>
                   {t('map.sketch.retry')}
                 </Button>

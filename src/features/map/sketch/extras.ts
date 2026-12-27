@@ -1,17 +1,18 @@
 import { mercatorX, mercatorY } from '../../../utils/gpx'
-import type { GpxPoint } from '../../../types'
 import { clamp } from '../../../utils/math'
 import type { Pt } from '../../../utils/pen'
 import { fetchHeights, TILE, type TileRect } from '../terrain/heights'
 import { fetchVectorTile } from '../vectorTiles'
 import { clipLine } from './lines'
-import { sketchBbox, type LonLat, type TileLayers } from './tiles'
+import type { Bbox, LonLat, TileLayers } from './tiles'
 import { downsampled, findTops, slopeTint, type TerrainGrid, type Top } from './terrain'
 
 export type Water = { rings: LonLat[][]; shores: LonLat[][] }
 
 // What the richer sketch needs beyond the plain one, read closer in.
 export interface SketchExtras {
+  // The area it covers.
+  bbox: Bbox
   // One entry per forest, its rings filled even-odd.
   wood: LonLat[][][]
   // Lakes and wide rivers, and apart from them the sea. Holes wind against their outline.
@@ -23,10 +24,10 @@ export interface SketchExtras {
   tint: (Pick<TerrainGrid, 'cols' | 'rows' | 'x0' | 'y0' | 'x1' | 'y1'> & { alpha: Uint8ClampedArray }) | null
 }
 
-export const emptyExtras = (): SketchExtras => ({ wood: [], lakes: [], sea: [], streams: [], summits: [], tops: [], tint: null })
+export const emptyExtras = (bbox: Bbox): SketchExtras => ({ bbox, wood: [], lakes: [], sea: [], streams: [], summits: [], tops: [], tint: null })
 
 // The closest zoom at which the area still takes no more than `budget` tiles.
-export function areaTiles([s, w, n, e]: [number, number, number, number], maxZoom: number, budget: number): TileRect {
+export function areaTiles([s, w, n, e]: Bbox, maxZoom: number, budget: number): TileRect {
   for (let z = maxZoom; ; z--) {
     const n2 = 2 ** z
     const rect = {
@@ -74,14 +75,13 @@ export function readDetail(tile: TileLayers, { z, x, y }: { z: number; x: number
   })
 }
 
-export async function fetchSketchExtras(points: GpxPoint[]): Promise<SketchExtras> {
-  const bbox = sketchBbox(points)
+export async function fetchSketchExtras(bbox: Bbox): Promise<SketchExtras> {
   const vector = areaTiles(bbox, 13, 64)
   const vectorTiles: { z: number; x: number; y: number }[] = []
   for (let y = vector.y0; y <= vector.y1; y++) for (let x = vector.x0; x <= vector.x1; x++) vectorTiles.push({ z: vector.z, x, y })
   const ground = areaTiles(bbox, 12, 20)
   const [tiles, heights] = await Promise.all([Promise.all(vectorTiles.map(fetchVectorTile)), fetchHeights(ground)])
-  const extras = emptyExtras()
+  const extras = emptyExtras(bbox)
   tiles.forEach((tile, i) => readDetail(tile, vectorTiles[i], extras))
 
   const small = downsampled(heights.data, heights.cols, heights.rows, 700)

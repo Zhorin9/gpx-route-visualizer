@@ -2,6 +2,7 @@ import { mercatorX, mercatorY, type MercatorFit } from '../../../utils/gpx'
 import { clamp01, seededRandom } from '../../../utils/math'
 import type { Pt } from '../../../utils/pen'
 import type { SketchExtras } from './extras'
+import { SCENE_PAD } from './area'
 import { clipLine, inside, joinLines, rounded, type Rect } from './lines'
 import type { LonLat } from './tiles'
 
@@ -112,14 +113,14 @@ function markGroves(trees: Tree[], patch: number, seed: number) {
   trees.forEach((t, i) => (t.leafy = field[i] >= middle))
 }
 
-export function sketchScene(extras: SketchExtras, bbox: [number, number, number, number], fit: MercatorFit, route: Pt[], short: number, seed: number): SketchScene {
+export function sketchScene(extras: SketchExtras, fit: MercatorFit, route: Pt[], short: number, seed: number): SketchScene {
   const px = (x: number, y: number): Pt => [(x - fit.x0) * fit.scale, (y - fit.y0) * fit.scale]
   const project = ([lon, lat]: LonLat): Pt => px(mercatorX(lon), mercatorY(lat))
-  const [s, w, n, e] = bbox
+  const [s, w, n, e] = extras.bbox
   const [x0, y1] = project([w, s])
   const [x1, y0] = project([e, n])
   // A little past the area asked for: a carousel or a moved route shows more than it.
-  const pad = Math.max(x1 - x0, y1 - y0) * 0.15
+  const pad = Math.max(x1 - x0, y1 - y0) * SCENE_PAD
   const area = { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad }
 
   // The highest first, each keeping the others at arm's length.
