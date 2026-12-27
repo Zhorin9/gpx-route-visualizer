@@ -3,6 +3,7 @@ import { Line, Text } from 'react-konva'
 import DraggableElement from '../../../core/canvas/DraggableElement'
 import { useAppStore } from '../../../store/useAppStore'
 import { useStickerColor } from '../../../store/selectors'
+import { tornInk } from '../../../store/tornInk'
 import { defaultStatsY, textColumn } from '../../../core/formats/registry'
 import { konvaFontStyle } from '../../../utils/fonts'
 import { measureTextWidth } from '../../../utils/measureText'
@@ -27,7 +28,9 @@ export default function StatsHeaderNode() {
   const chips = useStatsChips()
   const ownStyle = useAppStore((s) => s.statsStyle)
   const sticker = useStickerColor(0)
-  const style = sticker ? { ...ownStyle, color: sticker } : ownStyle
+  const inked = useAppStore((s) => tornInk(s, 'stats', s.statsStyle.color, s.placements[STATS_KIND]?.slide ?? s.slides[0].id))
+  const color = sticker ?? inked
+  const style = color === ownStyle.color ? ownStyle : { ...ownStyle, color }
   const title = useAppStore((s) => s.texts.find((t) => t.role === 'title'))
   const chipOffsets = useAppStore((s) => s.statsLayout.chipOffsets)
   const aspectKey = useAppStore((s) => s.aspectKey)

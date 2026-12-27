@@ -4,6 +4,7 @@ import { useState } from 'react'
 import SliderField from '../fields/SliderField'
 import ColorField from '../fields/ColorField'
 import CheckboxField from '../fields/CheckboxField'
+import Button from '../ui/Button'
 import Section from '../ui/Section'
 import Segmented from '../ui/Segmented'
 import { IconChevron } from '../icons'
@@ -12,7 +13,7 @@ import { useAppStore } from '../../store/useAppStore'
 import { DEFAULT_COLLAGE } from '../../store/defaults'
 import { FORMATS } from '../../core/formats/registry'
 import { LAYOUTS, NO_PHOTO_LAYOUT, hasBackdrop, layoutDef, layoutFits, slideException, type LayoutDef } from '../../utils/layouts'
-import { slideKind } from '../../utils/series'
+import { isPhotoSlide, slideKind } from '../../utils/series'
 import ThisSlideSection from './ThisSlideSection'
 import { CROP_OPTIONS } from './cropOptions'
 import LayoutGlyph from './LayoutGlyph'
@@ -23,12 +24,15 @@ import { MAX_SLIDES, MIN_CAROUSEL_SLIDES } from '../../store/defaults'
 import type { CarouselKind, FrameKind, LayoutGroup, LayoutKey, Photo, SelectOption, Slide, SlotCrop } from '../../types'
 import type { TKey } from '../../i18n'
 import { useTranslation } from 'react-i18next'
+import TornGlyph from '../../features/torn/panel/TornGlyph'
+import { isTorn } from '../../core/torn/model'
 import PhotoLookSection from './PhotoLookSection'
 import './Photos.css'
 
 const GROUP_OPTIONS: { value: LayoutGroup; label: TKey }[] = [
   { value: 'grid', label: 'mediaTab.groupGrid' },
   { value: 'creative', label: 'mediaTab.groupCreative' },
+  { value: 'torn', label: 'mediaTab.groupTorn' },
 ]
 
 const CAROUSEL_KIND_OPTIONS: { value: CarouselKind; label: TKey }[] = [
@@ -90,7 +94,7 @@ function LayoutThumb({ def, active, size, onApply, onPreview }: { def: LayoutDef
       onFocus={() => onPreview(true)}
       onBlur={() => onPreview(false)}
     >
-      <LayoutGlyph def={def} width={size.w} height={size.h} />
+      {isTorn(def.key) ? <TornGlyph layout={def.key} width={size.w} height={size.h} /> : <LayoutGlyph def={def} width={size.w} height={size.h} />}
       <span className="layout-thumb-label">{t(def.label)}</span>
     </button>
   )
@@ -133,6 +137,7 @@ function LayoutPicker() {
   const setPreviewLayout = useAppStore((s) => s.setPreviewLayout)
   const setSlideBackdrop = useAppStore((s) => s.setSlideBackdrop)
   const assignPhoto = useAppStore((s) => s.assignPhoto)
+  const updateTorn = useAppStore((s) => s.updateTorn)
   const collageMode = useAppStore((s) => s.mode === 'collage')
   const format = useAppStore((s) => FORMATS[s.aspectKey])
   const activeSlide = useActiveSlide()
@@ -191,13 +196,13 @@ function LayoutPicker() {
     <section className="layout-picker" aria-label={collageMode ? t('mediaTab.frameSplit') : t('mediaTab.layout')}>
       <div className="layout-now">
         <span className="layout-now-glyph">
-          <LayoutGlyph def={currentDef} width={now.w} height={now.h} />
+          {isTorn(currentDef.key) ? <TornGlyph layout={currentDef.key} width={now.w} height={now.h} /> : <LayoutGlyph def={currentDef} width={now.w} height={now.h} />}
         </span>
         <span className="layout-now-text">
           <span className="focus-meta">{frames ? t('mediaTab.nowFrames', { count: frames }) : t('mediaTab.nowNoPhoto')}</span>
           <strong className="layout-now-name">{t(currentDef.label)}</strong>
           <span className="layout-now-where">
-            {t(isCreative ? 'mediaTab.groupCreative' : 'mediaTab.groupGrid')}
+            {t(GROUP_OPTIONS.find((o) => o.value === currentDef.group)!.label)}
             {slides.length > 1 && ` · ${t('mediaTab.slideN', { n: activeSlide + 1 })}`}
           </span>
         </span>
@@ -217,7 +222,7 @@ function LayoutPicker() {
       <div className="layout-all">
         <button type="button" className="layout-all-toggle" aria-expanded={open} aria-controls="layout-all-list" onClick={toggleAll}>
           <span className="layout-all-name">{t('mediaTab.allLayouts')}</span>
-          <span className="layout-all-count">{t('mediaTab.allCounts', { grids: gridCount, creative: creativeCount })}</span>
+          <span className="layout-all-count">{t('mediaTab.allCounts', { grids: gridCount, creative: creativeCount, torn: LAYOUTS.filter((l) => l.group === 'torn').length })}</span>
           <IconChevron className={open ? 'chevron' : 'chevron collapsed'} />
         </button>
         {open && (
@@ -238,6 +243,11 @@ function LayoutPicker() {
           </div>
         )}
       </div>
+      {isTorn(currentDef.key) && isPhotoSlide(slide) && (
+        <Button size="sm" onClick={() => updateTorn(activeSlide, { seed: (slide.torn?.seed ?? 0) + 1 })}>
+          {t('mediaTab.tearAgain')}
+        </Button>
+      )}
       <p className="hint">{t('mediaTab.layoutHint')}</p>
     </section>
   )

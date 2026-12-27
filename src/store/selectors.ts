@@ -4,6 +4,7 @@ import { workspaceFor } from '../core/canvas/chrome'
 import { FORMATS, bottomInset } from '../core/formats/registry'
 import { profileBand } from '../core/model/profile'
 import { headerBottom } from '../core/stats/header'
+import { tornOpening } from '../core/torn/edge'
 import { mapIsSeeThrough } from '../core/model/map'
 import { manualFlags } from '../utils/reflow'
 import { slideBox } from '../utils/wrappers'
@@ -29,6 +30,8 @@ const EDGE_GAP = 60
 // borders), or in a landscape format the area left of the side column and above the profile.
 function routeBox(s: AppState): [number, number, number, number] {
   const { w, h, columns, safeZone } = FORMATS[s.aspectKey]
+  const open = isRibbon(s.slides, s.carouselKind) ? null : tornOpening(s.slides[0], w, h)
+  if (open) return [columns?.routeW ?? w, h, open.top + EDGE_GAP, Math.max(h - open.bottom, bottomInset(s.aspectKey) + profileBand(s)) + EDGE_GAP]
   if (columns) return [columns.routeW, h - bottomInset(s.aspectKey) + ROUTE_PAD_OVERLAP - profileBand(s), 0, 0]
   const stats = rangeStats(selectTrack(s), s.range, dayBreaks(selectRouteDays(s)), selectRouteParts(s))
   const title = s.texts.find((t) => t.role === 'title')

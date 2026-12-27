@@ -45,7 +45,7 @@ export function placedAt(order: LayerKey[], key: LayerKey, target: LayerKey): La
 }
 
 export const framedPhotoLayers = (slides: Slide[]) =>
-  slides.flatMap((slide, i) => (slotCount(slide) ? layoutDef(slide.layoutKey).cells.flatMap((c, index) => (c.kind === 'framed' ? [slotLayer(i, index)] : [])) : []))
+  slides.flatMap((slide, i) => (slotCount(slide) ? layoutDef(slide.layoutKey).cells.flatMap((c, index) => (c.kind === 'framed' || c.kind === 'torn' ? [slotLayer(i, index)] : [])) : []))
 
 export function stickersUnderPhotos(order: LayerKey[], stickers: LayerKey[], photos: LayerKey[]): LayerKey[] {
   if (!photos.length) return order

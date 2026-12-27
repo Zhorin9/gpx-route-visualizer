@@ -1,0 +1,6 @@
+.torn-glyph-edge {
+  fill: none;
+  stroke: var(--panel-bg);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}

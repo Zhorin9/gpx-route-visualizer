@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { canvasElements, type CanvasElementDefinition } from '../core/canvas/registry'
 import { ROUTE_LAYER, elementLayer, orderedLayers, slotLayer, textLayer, type LayerKey } from '../core/canvas/layers'
-import { useShownSlots } from '../components/PhotoLayer'
+import { isLoose, useShownSlots } from '../components/PhotoLayer'
 import { useHasRoute } from '../store/selectors'
 import { routeHidden as selectRouteHidden } from '../store/sceneryData'
 import { useAppStore } from '../store/useAppStore'
@@ -24,7 +24,7 @@ export default function useLayerOrder(): LayerKey[] {
   // every render: the rule against hooks in a callback guards against a list that changes, which this one doesn't.
   // oxlint-disable-next-line react-hooks/rules-of-hooks
   const elements = canvasElements().flatMap((def) => useElementLayers(def))
-  const framed = (shown ?? []).flatMap((slots, slide) => slots.filter((s) => s.kind === 'framed').map((s) => slotLayer(slide, s.index)))
+  const framed = (shown ?? []).flatMap((slots, slide) => slots.filter(isLoose).map((s) => slotLayer(slide, s.index)))
   const signature = [...framed, ...(hasRoute && !routeHidden ? [ROUTE_LAYER] : []), ...elements, ...textIds.map(textLayer)].join('|')
   return useMemo(() => orderedLayers(signature ? signature.split('|') : [], stored), [signature, stored])
 }
