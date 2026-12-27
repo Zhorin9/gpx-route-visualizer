@@ -7,6 +7,8 @@ export interface MapPalette {
   label: string
 }
 
+export type TreeKind = 'conifer' | 'mixed' | 'broadleaf'
+
 export interface SketchSettings {
   // How the sea and lakes are marked inside their shores; none leaves them blank.
   water: 'hatch' | 'wash' | 'none'
@@ -19,6 +21,20 @@ export interface SketchSettings {
   // Off: no roads or rivers; lakes, the sea and the places stay.
   lines: boolean
   marks: 'icons' | 'dots'
+  // All below are absent, so off, in sketches saved before them.
+  peaks?: boolean
+  forest?: boolean
+  // Absent: conifers.
+  trees?: TreeKind
+  // Small lakes and streams.
+  lakes?: boolean
+  tint?: boolean
+  summits?: boolean
+  crayon?: boolean
+  ends?: boolean
+  compass?: boolean
+  // The ribbon waits here for its sketch while another map is shown.
+  ribbon?: boolean
 }
 
 // Odcinek: one bracket and its length; checker: four fields, 0 · half · whole; ticks: a line cut in quarters.
@@ -69,6 +85,12 @@ export interface MapSettings {
   // Absent from documents saved before the borders.
   borders?: BorderSettings
 }
+
+// What a newly chosen sketch starts with.
+export const SKETCH_EXTRAS = { peaks: true, forest: true, lakes: true, tint: true, summits: true, crayon: true, ends: true, compass: true } as const
+
+// Whether the sketch needs the closer tiles and the ground's heights.
+export const needsSketchExtras = (s: SketchSettings) => !!(s.peaks || s.forest || s.lakes || s.tint || s.summits)
 
 export const DEFAULT_MAP: MapSettings = {
   kind: 'tiles',

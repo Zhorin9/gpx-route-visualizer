@@ -16,7 +16,7 @@ import { mapColors } from '../../../core/model/mapColors'
 import { drawSketch } from '../sketch/draw'
 import { sketchFrame } from '../sketch/frame'
 import { drawnTone } from '../store'
-import { mapIsSeeThrough } from '../../../core/model/map'
+import { mapIsSeeThrough, needsSketchExtras } from '../../../core/model/map'
 import { useSlidesInView } from '../../../store/selectors'
 import BorderOverlay from './BorderOverlay'
 import { useMapWindow } from './useMapWindow'
@@ -144,10 +144,10 @@ function LiveMap({ previewScale }: { previewScale: number }) {
 
 function SketchMap({ previewScale }: { previewScale: number }) {
   const state = useAppStore(
-    useShallow((s) => ({ routeSource: s.routeSource, trackCache: s.trackCache, aspectKey: s.aspectKey, slides: s.slides, map: s.map, sketchLayers: s.sketchLayers })),
+    useShallow((s) => ({ routeSource: s.routeSource, trackCache: s.trackCache, aspectKey: s.aspectKey, slides: s.slides, map: s.map, sketchLayers: s.sketchLayers, sketchExtras: s.sketchExtras, range: s.range, routeStyle: s.routeStyle, routeTransform: s.routeTransform, texts: s.texts, statsContent: s.statsContent, statsStyle: s.statsStyle, statsLayout: s.statsLayout, fontsVersion: s.fontsVersion })),
   )
   const loadSketchLayers = useAppStore((s) => s.loadSketchLayers)
-  const fontsVersion = useAppStore((s) => s.fontsVersion)
+  const loadSketchExtras = useAppStore((s) => s.loadSketchExtras)
   const fit = useTrackFit()
   const transform = useViewTransform()
   const { x: left, width: shown } = useMapWindow()
@@ -161,6 +161,10 @@ function SketchMap({ previewScale }: { previewScale: number }) {
   useLayoutEffect(() => publishMapScene({ settings: state.map, fit, transform }))
   useEffect(() => () => publishMapScene(null), [])
   useEffect(() => loadSketchLayers(), [loadSketchLayers, state.routeSource, state.trackCache])
+  const extras = needsSketchExtras(state.map.sketch)
+  useEffect(() => {
+    if (extras) loadSketchExtras()
+  }, [extras, loadSketchExtras, state.routeSource, state.trackCache])
   // Names are drawn in Caveat; canvas text won't wait for it.
   useEffect(() => {
     ensureFontLoaded('Caveat').then(() => useAppStore.getState().bumpFontsVersion())
@@ -181,7 +185,7 @@ function SketchMap({ previewScale }: { previewScale: number }) {
       ctx.reset()
     }
     drawSketch(ctx, frame, ratio, left)
-  }, [frame, ratio, left, shown, fontsVersion])
+  }, [frame, ratio, left, shown])
 
   return <canvas ref={ref} className="map-underlay" style={{ width: shown * previewScale, height: frame.height * previewScale }} aria-hidden="true" />
 }
