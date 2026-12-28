@@ -1,4 +1,5 @@
 import { DEFAULT_BORDERS, type BorderSettings } from './borders'
+import { DEFAULT_EMBROIDERY, type EmbroiderySettings } from './embroidery'
 import { DEFAULT_PAPER, type PaperSettings } from './paper'
 
 export interface MapPalette {
@@ -58,7 +59,7 @@ export interface ScaleBarSettings {
 export const DEFAULT_SCALE_BAR: ScaleBarSettings = { shown: false, variant: 'segment', width: 300, size: 26, color: null, shadow: true }
 
 export interface MapSettings {
-  kind: 'tiles' | 'sketch' | 'paper'
+  kind: 'tiles' | 'sketch' | 'paper' | 'embroidery'
   sketch: SketchSettings
   styleId: string
   // null keeps the style's own colours.
@@ -88,6 +89,8 @@ export interface MapSettings {
   borders?: BorderSettings
   // Absent from documents saved before the paper mountains.
   paper?: PaperSettings
+  // Absent from documents saved before the embroidery.
+  embroidery?: EmbroiderySettings
 }
 
 // What a newly chosen sketch starts with.
@@ -123,6 +126,8 @@ export const mapIsSeeThrough = (map: MapSettings) => map.kind === 'sketch' && !m
 export const scaleBarOf = (map: MapSettings): ScaleBarSettings => ({ ...DEFAULT_SCALE_BAR, ...map.scaleBar })
 
 export const paperOf = (map: Pick<MapSettings, 'paper'>): PaperSettings => ({ ...DEFAULT_PAPER, ...map.paper })
+
+export const embroideryOf = (map: Pick<MapSettings, 'embroidery'>): EmbroiderySettings => ({ ...DEFAULT_EMBROIDERY, ...map.embroidery })
 
 export const MAP_CREDIT_KIND = 'mapCredit'
 export const SCALE_BAR_KIND = 'scaleBar'

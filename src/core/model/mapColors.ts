@@ -1,6 +1,7 @@
 import { mixHex, toneOf } from '../../utils/color'
 import type { GradientStyle } from '../../types'
-import { paperOf, type MapPalette, type MapSettings } from './map'
+import { EMBROIDERY_LOOKS } from './embroidery'
+import { embroideryOf, paperOf, type MapPalette, type MapSettings } from './map'
 import { PAPER_LOOKS } from './paper'
 
 // The map styles with colours of their own, which no palette repaints.
@@ -12,10 +13,14 @@ export const FIXED_PALETTES: Record<string, MapPalette> = {
 }
 
 // The colours the map is drawn in where they are not the style's own: a fixed look's, else the chosen palette.
-export function mapColors(map: Pick<MapSettings, 'styleId' | 'palette'> & Partial<Pick<MapSettings, 'kind' | 'paper'>>): MapPalette | null {
+export function mapColors(map: Pick<MapSettings, 'styleId' | 'palette'> & Partial<Pick<MapSettings, 'kind' | 'paper' | 'embroidery'>>): MapPalette | null {
   if (map.kind === 'paper') {
     const { stops, water, thread, ink, tone } = PAPER_LOOKS[paperOf(map).palette]
     return { land: stops[1], water, green: stops[2], road: thread, label: tone === 'dark' ? stops[5] : ink }
+  }
+  if (map.kind === 'embroidery') {
+    const { cloth, route, ink, threads } = EMBROIDERY_LOOKS[embroideryOf(map).palette]
+    return { land: cloth, water: threads.lake[0], green: threads.trees[1], road: route, label: ink }
   }
   // The sketch takes the palette whatever style the tiles had.
   return (map.kind === 'sketch' ? undefined : FIXED_PALETTES[map.styleId]) ?? map.palette

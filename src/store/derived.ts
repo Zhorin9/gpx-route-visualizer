@@ -1,4 +1,6 @@
-import { computeRangeStats, cumulativeDistanceKm, fitMercator, projectWithFit, splitIntoDays, type Span } from '../utils/gpx'
+import { routeRoom, type Circle } from '../core/model/embroidery'
+import { enclosingCircle } from '../utils/geometry'
+import { computeRangeStats, cumulativeDistanceKm, fitMercator, projectWithFit, splitIntoDays, type MercatorFit, type Span } from '../utils/gpx'
 import { memoOne } from '../utils/memo'
 import { routeSeed, wobble } from '../utils/pen'
 import type { GpxPoint, GpxTrack, RoutePart, RouteRange, RouteSource, TrackDay } from '../types'
@@ -64,13 +66,27 @@ const ROUTE_PADDING = 80
 
 // Fitted to a box at the frame's top-left corner (the whole carousel ribbon, or the route area),
 // clear of the title and stats by `top` pixels and of the bottom safe zone by `bottom`.
-export const trackFit = memoOne((track: GpxTrack | null, boxW: number, boxH: number, top: number, bottom: number) =>
-  track ? fitMercator(track.points, boxW, boxH, ROUTE_PADDING, Math.max(ROUTE_PADDING, top), Math.max(ROUTE_PADDING, bottom)) : null,
-)
+// `hoop`: the room to leave between the route and an embroidery hoop, null without one; the route then fills a circle.
+export const trackFit = memoOne((track: GpxTrack | null, boxW: number, boxH: number, top: number, bottom: number, hoop: number | null) => {
+  if (!track) return null
+  if (hoop == null) return fitMercator(track.points, boxW, boxH, ROUTE_PADDING, Math.max(ROUTE_PADDING, top), Math.max(ROUTE_PADDING, bottom))
+  const own = worldCircle(track.points)
+  const room = routeRoom(boxW, boxH, top, bottom, hoop)
+  const scale = room.r / (own.r || 1e-9)
+  return { scale, x0: own.x - room.x / scale, y0: own.y - room.y / scale }
+})
+
+const worldCircle = memoOne((points: GpxPoint[]): Circle => enclosingCircle(projectWithFit(points, { scale: 1, x0: 0, y0: 0 })))
+
+// Around the whole route, before its own transform.
+export const routeCircle = memoOne((points: GpxPoint[], fit: MercatorFit): Circle => {
+  const { x, y, r } = worldCircle(points)
+  return { x: (x - fit.x0) * fit.scale, y: (y - fit.y0) * fit.scale, r: r * fit.scale }
+})
 
 // `tremble` (pixels) draws the line by hand, as on the sketch map; it keeps every point's index.
-export const projectTrack = memoOne((track: GpxTrack | null, boxW: number, boxH: number, top: number, bottom: number, tremble: number) => {
-  const fit = trackFit(track, boxW, boxH, top, bottom)
+export const projectTrack = memoOne((track: GpxTrack | null, boxW: number, boxH: number, top: number, bottom: number, hoop: number | null, tremble: number) => {
+  const fit = trackFit(track, boxW, boxH, top, bottom, hoop)
   if (!track || !fit) return null
   const flat = projectWithFit(track.points, fit)
   return tremble ? wobble(flat, routeSeed(track.points) + 5000, tremble, tremble * 150) : flat

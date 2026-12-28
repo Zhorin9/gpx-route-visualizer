@@ -2293,6 +2293,18 @@ const en: typeof pl = {
     kinds: {
       sketch: 'Sketch',
       paper: 'Paper mountains',
+      embroidery: 'Embroidery',
+    },
+    embroidery: {
+      palette: 'Cloth and threads',
+      palettes: { linen: 'Light linen', navy: 'Navy', redwork: 'Redwork' },
+      hoop: 'Hoop',
+      hoopHint: 'The route fits in the hoop with its start and finish. Move it and the hoop follows.',
+      crossTitle: 'Title in cross stitch',
+      crossTitleHint: 'A bent title, or one filled with a photo, stays as it is.',
+      threadHint: 'The route is sewn in chain stitch. Turn on a plain line in the line look.',
+      loading: 'Fetching forests, water and summits…',
+      failed: 'Couldn\'t fetch the terrain (no connection?). Only the cloth with the route is left.',
     },
     paper: {
       palette: 'Colours',

@@ -9,7 +9,7 @@ import SelectionOutline from '../SelectionOutline'
 import type { PlaceLayout } from './placeLayout'
 import { RIDING_TURN } from '../../core/canvas/ridingText'
 import { textShadow } from '../../core/canvas/shadows'
-import { useStickerColor } from '../../store/selectors'
+import { useClothHalo, useStickerColor, type ClothHalo } from '../../store/selectors'
 import { STICKER_INK } from '../../utils/sticker'
 
 const PRINT_INK = '#2b2620'
@@ -31,8 +31,9 @@ function writtenOnMarker(area: NonNullable<PlaceLayout['nameOnMarker']>, fontSiz
 }
 
 // In a sticker style a name is written in its colour with a thick ink edge, as on the board.
-function standingFree(waypoint: Waypoint, sticker: string | null) {
+function standingFree(waypoint: Waypoint, sticker: string | null, halo: ClothHalo | null) {
   if (sticker) return { fontSize: waypoint.fontSize, fill: sticker, stroke: STICKER_INK, strokeWidth: waypoint.fontSize * 0.18, lineJoin: 'round' as const, fillAfterStrokeEnabled: true }
+  if (halo) return { fontSize: waypoint.fontSize, fill: waypoint.color, stroke: halo.color, strokeWidth: Math.max(8, waypoint.fontSize * 0.36), lineJoin: 'round' as const, fillAfterStrokeEnabled: true }
   return { fontSize: waypoint.fontSize, fill: waypoint.color, ...textShadow(waypoint.color), shadowEnabled: waypoint.shadowEnabled ?? true }
 }
 
@@ -42,6 +43,7 @@ export default function PlaceName({ waypoint, layout, selected, riding = false }
   const textRef = useRef<Konva.Text>(null)
   const area = layout.nameOnMarker
   const sticker = useStickerColor(0)
+  const halo = useClothHalo(waypoint.color)
 
   function startEditing(e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
     edit(e.target as Konva.Text, { value: waypoint.text, onCommit: (text) => updateWaypoint(waypoint.id, { text }) })
@@ -55,7 +57,7 @@ export default function PlaceName({ waypoint, layout, selected, riding = false }
         text={waypoint.text}
         fontFamily={waypoint.fontFamily}
         fontStyle={konvaFontStyle(waypoint.fontFamily)}
-        {...(area ? writtenOnMarker(area, waypoint.fontSize) : standingFree(waypoint, sticker))}
+        {...(area ? writtenOnMarker(area, waypoint.fontSize) : standingFree(waypoint, sticker, halo))}
         perfectDrawEnabled={false}
         visible={!hidden}
         onDblClick={startEditing}

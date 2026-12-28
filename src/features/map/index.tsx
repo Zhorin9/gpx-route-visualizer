@@ -23,6 +23,8 @@ import Crayon from './sketch/Crayon'
 import { addRouteDecoration } from '../../core/route/providers'
 import { sketchArea } from './sketch/area'
 import { sketchFrame } from './sketch/frame'
+import { drawEmbroidery } from './embroidery/draw'
+import { embroideryFrame } from './embroidery/frame'
 import { drawPaper } from './paper/draw'
 import { paperAreaOf, paperFrame } from './paper/frame'
 import { MapCreditFields } from './panel/MapPanel'
@@ -58,6 +60,16 @@ async function renderSketchImage(state: AppState, scene: MapScene, { x, width }:
   const frame = sketchFrame({ ...state, sketchLayers, sketchExtras }, scene.fit, scene.transform)
   const { canvas, ctx } = newCanvas(Math.round(width * scale), Math.round(frame.height * scale))
   if (ctx) drawSketch(ctx, frame, scale, x)
+  return canvas
+}
+
+async function renderEmbroideryImage(state: AppState, scene: MapScene, { x, width }: MapWindow, scale: number): Promise<HTMLCanvasElement> {
+  const area = sketchArea(state, scene.fit)
+  await Promise.all([state.loadSketchLayers(area), state.loadSketchExtras(area)])
+  const { sketchLayers, sketchExtras } = useAppStore.getState()
+  const frame = embroideryFrame({ ...state, sketchLayers, sketchExtras }, scene.fit, scene.transform)
+  const { canvas, ctx } = newCanvas(Math.round(width * scale), Math.round(frame.height * scale))
+  if (ctx) drawEmbroidery(ctx, frame, scale, x)
   return canvas
 }
 
@@ -155,6 +167,7 @@ async function renderUnderlay(state: AppState, scene: MapScene, slide: number, s
   if (!part.width) return null
   const finish = (map: HTMLCanvasElement) => finishMap(map, scene.settings, w, part.x, scale, !mapIsSeeThrough(scene.settings), selectSeed(state))
   if (scene.settings.kind === 'paper') return ontoSlide(finish(await renderPaperImage(state, scene, part, scale)), state, part, slide, scale)
+  if (scene.settings.kind === 'embroidery') return ontoSlide(finish(await renderEmbroideryImage(state, scene, part, scale)), state, part, slide, scale)
   if (scene.settings.kind === 'sketch') return ontoSlide(finish(await renderSketchImage(state, scene, part, scale)), state, part, slide, scale)
   let map: HTMLCanvasElement
   try {

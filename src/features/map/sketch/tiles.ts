@@ -1,4 +1,5 @@
 import { VectorTile } from '@mapbox/vector-tile'
+import { fetchInTime, LIST_MS, TILE_MS } from '../fetchInTime'
 import { PbfReader } from 'pbf'
 import { mercatorX, mercatorY } from '../../../utils/gpx'
 import type { GpxPoint } from '../../../types'
@@ -142,7 +143,7 @@ export function readTile(tile: TileLayers, { z, x, y }: { z: number; x: number; 
 let tileUrl: Promise<string> | null = null
 
 export async function fetchSketchLayers(bbox: Bbox): Promise<SketchLayers> {
-  tileUrl ??= fetch(TILEJSON)
+  tileUrl ??= fetchInTime(TILEJSON, LIST_MS)
     .then((r) => r.json())
     .then((j: { tiles: string[] }) => j.tiles[0])
     .catch((err) => {
@@ -154,7 +155,7 @@ export async function fetchSketchLayers(bbox: Bbox): Promise<SketchLayers> {
   const tiles = sketchTiles(bbox)
   const buffers = await Promise.all(
     tiles.map(async (t) => {
-      const res = await fetch(template.replace('{z}', `${t.z}`).replace('{x}', `${t.x}`).replace('{y}', `${t.y}`))
+      const res = await fetchInTime(template.replace('{z}', `${t.z}`).replace('{x}', `${t.x}`).replace('{y}', `${t.y}`), TILE_MS)
       if (!res.ok) throw new Error(`OpenFreeMap ${res.status}`)
       return res.arrayBuffer()
     }),

@@ -12,8 +12,9 @@ import { paletteFrom } from '../../../core/model/mapColors'
 import Segmented from '../../../components/ui/Segmented'
 import { selectTrack } from '../../../store/derived'
 import { seedOf } from '../../../store/derived'
-import { DEFAULT_MAP, needsSketchExtras, paperOf, scaleBarOf, SKETCH_EXTRAS, type MapSettings, type SketchSettings, type TreeKind } from '../../../core/model/map'
+import { DEFAULT_MAP, embroideryOf, needsSketchExtras, paperOf, scaleBarOf, SKETCH_EXTRAS, type MapSettings, type SketchSettings, type TreeKind } from '../../../core/model/map'
 import { DEFAULT_PAPER, MAX_LAYERS, MIN_LAYERS, PAPER_LOOKS, type PaperPalette } from '../../../core/model/paper'
+import { EMBROIDERY_LOOKS, type EmbroideryPalette } from '../../../core/model/embroidery'
 import type { TKey } from '../../../i18n'
 import { sketchArea } from '../sketch/area'
 import { sketchPalette } from '../sketch/draw'
@@ -30,6 +31,7 @@ import { FORMATS } from '../../../core/formats/registry'
 
 const SKETCH = 'sketch'
 const PAPER = 'paper'
+const EMBROIDERY = 'embroidery'
 const SKETCH_SWATCH: MapSwatch = { land: '#f3ead6', water: '#dce3dd', road: '#3b342b' }
 
 function MapSwatchPicture({ swatch }: { swatch: MapSwatch }) {
@@ -93,6 +95,62 @@ function PaperFields() {
   )
 }
 
+// Cloth in its hoop: two trees, a lake and the chain between its flowers.
+function EmbroiderySwatchPicture({ palette }: { palette: EmbroideryPalette }) {
+  const { cloth, loose, route, start, threads } = EMBROIDERY_LOOKS[palette]
+  return (
+    <svg className="preset-swatch" viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect x="-20" width="100" height="40" fill={loose} />
+      <circle cx="30" cy="20" r="17" fill={cloth} stroke="#b98a55" strokeWidth="2.6" />
+      <path d="M21 13l-3 4M21 13l3 4M21 16l-3.6 4.4M21 16l3.6 4.4M37 23l-2.6 3.6M37 23l2.6 3.6M37 26l-3 4M37 26l3 4" stroke={threads.trees[1]} strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M33 11h7M32 13h8.6M34 15h5.4" stroke={threads.lake[0]} strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M19 26C24 31 27 21 32 20S40 21 42 18" fill="none" stroke={route} strokeWidth="2.6" strokeDasharray="3 0.9" />
+      <circle cx="19" cy="26" r="2.2" fill={start} />
+      <circle cx="42" cy="18" r="2.2" fill={route} />
+    </svg>
+  )
+}
+
+const CLOTHS = Object.keys(EMBROIDERY_LOOKS) as EmbroideryPalette[]
+
+function EmbroideryFields() {
+  const { t } = useTranslation()
+  const map = useAppStore((s) => s.map)
+  const updateMap = useAppStore((s) => s.updateMap)
+  const thread = useThread()
+  // Bent letters and letters filled with a photo stay as they are.
+  const plain = useAppStore((s) => s.texts.some((x) => x.role === 'title' && !x.warp && !x.photoFill))
+  const embroidery = embroideryOf(map)
+  const update = (patch: Partial<typeof embroidery>) => updateMap({ embroidery: { ...embroidery, ...patch } })
+  return (
+    <>
+      <div className="field">
+        <span className="field-label">{t('map.embroidery.palette')}</span>
+        <div className="preset-grid" role="radiogroup" aria-label={t('map.embroidery.palette')}>
+          {CLOTHS.map((palette) => (
+            <button
+              key={palette}
+              type="button"
+              role="radio"
+              aria-checked={palette === embroidery.palette}
+              className={palette === embroidery.palette ? 'preset-tile active' : 'preset-tile'}
+              onClick={() => update({ palette })}
+            >
+              <EmbroiderySwatchPicture palette={palette} />
+              <span>{t(`map.embroidery.palettes.${palette}`)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <CheckboxField label={t('map.embroidery.hoop')} checked={embroidery.hoop} onChange={(hoop) => update({ hoop })} />
+      {embroidery.hoop && <p className="hint">{t('map.embroidery.hoopHint')}</p>}
+      <CheckboxField label={t('map.embroidery.crossTitle')} checked={embroidery.crossTitle} disabled={!plain} onChange={(crossTitle) => update({ crossTitle })} />
+      {!plain && <p className="hint">{t('map.embroidery.crossTitleHint')}</p>}
+      {thread && <p className="hint">{t('map.embroidery.threadHint')}</p>}
+    </>
+  )
+}
+
 function PaperStatus() {
   const { t } = useTranslation()
   // undefined while fetching, null when the terrain couldn't be fetched.
@@ -129,6 +187,7 @@ function MapStylePicker() {
     updateMap({ kind: 'tiles', styleId: id, ...(shading || mapStyle(styleId).hillshade ? { hillshade: shading } : null) })
   }
   const palette = useAppStore((s) => paperOf(s.map).palette)
+  const cloth = useAppStore((s) => embroideryOf(s.map).palette)
   const chosen = kind === 'tiles' ? styleId : kind
   // A newly chosen sketch starts with everything drawn; what was switched off before stays off.
   const sketch = () => {
@@ -137,7 +196,7 @@ function MapStylePicker() {
     const first = map.sketch.peaks === undefined
     updateMap({ kind: 'sketch', sketch: { ...SKETCH_EXTRAS, ...(first && { ribbon: true }), ...map.sketch } })
   }
-  const choices: { id: string; label: TKey; swatch?: MapSwatch }[] = [...MAP_STYLES, { id: SKETCH, label: 'map.kinds.sketch', swatch: SKETCH_SWATCH }, { id: PAPER, label: 'map.kinds.paper' }]
+  const choices: { id: string; label: TKey; swatch?: MapSwatch }[] = [...MAP_STYLES, { id: SKETCH, label: 'map.kinds.sketch', swatch: SKETCH_SWATCH }, { id: PAPER, label: 'map.kinds.paper' }, { id: EMBROIDERY, label: 'map.kinds.embroidery' }]
   return (
     <div className="field">
       <span className="field-label">{t('map.kind')}</span>
@@ -149,9 +208,9 @@ function MapStylePicker() {
           role="radio"
           aria-checked={tile.id === chosen}
           className={tile.id === chosen ? 'preset-tile active' : 'preset-tile'}
-          onClick={() => (tile.id === SKETCH ? sketch() : tile.id === PAPER ? updateMap({ kind: PAPER }) : tiles(tile.id))}
+          onClick={() => (tile.id === SKETCH ? sketch() : tile.id === PAPER || tile.id === EMBROIDERY ? updateMap({ kind: tile.id }) : tiles(tile.id))}
         >
-          {tile.swatch ? <MapSwatchPicture swatch={tile.swatch} /> : <PaperSwatchPicture palette={palette} />}
+          {tile.swatch ? <MapSwatchPicture swatch={tile.swatch} /> : tile.id === EMBROIDERY ? <EmbroiderySwatchPicture palette={cloth} /> : <PaperSwatchPicture palette={palette} />}
           <span>{t(tile.label)}</span>
         </button>
       ))}
@@ -218,8 +277,9 @@ export default function MapPanel() {
   const updateMap = useAppStore((s) => s.updateMap)
   const sketch = map.kind === 'sketch'
   const paper = map.kind === 'paper'
+  const embroidery = map.kind === 'embroidery'
   const tiles = map.kind === 'tiles'
-  const fixed = paper || (tiles && !!mapStyle(map.styleId).fixedPalette)
+  const fixed = paper || embroidery || (tiles && !!mapStyle(map.styleId).fixedPalette)
   const scaleBar = scaleBarOf(map)
   const borders = bordersOf(map)
   // undefined while fetching, null when the features couldn't be fetched.
@@ -231,7 +291,7 @@ export default function MapPanel() {
   const fit = useTrackFit()
   const extras = useAppStore((s) => {
     const points = selectTrack(s)?.points
-    return points && needsSketchExtras(s.map.sketch) ? s.sketchExtras[seedOf(points)] : false
+    return points && (s.map.kind === 'embroidery' || needsSketchExtras(s.map.sketch)) ? s.sketchExtras[seedOf(points)] : false
   })
   const loadSketchExtras = useAppStore((s) => s.loadSketchExtras)
 
@@ -240,6 +300,7 @@ export default function MapPanel() {
       <Section title={t('map.label')}>
         <MapStylePicker />
         {paper && <PaperFields />}
+        {embroidery && <EmbroideryFields />}
         {sketch && (
           <>
             <CheckboxField label={t('map.sketch.paper')} checked={map.sketch.paper} onChange={(paper) => updateMap({ sketch: { ...map.sketch, paper } })} />
@@ -281,12 +342,12 @@ export default function MapPanel() {
         )}
         {paper ? (
           <PaperStatus />
-        ) : sketch ? (
+        ) : sketch || embroidery ? (
           <>
-            {(layers === undefined || extras === undefined) && <p className="hint">{t('map.sketch.loading')}</p>}
+            {(layers === undefined || extras === undefined) && <p className="hint">{t(embroidery ? 'map.embroidery.loading' : 'map.sketch.loading')}</p>}
             {(layers === null || extras === null) && (
               <>
-                <p className="hint">{t('map.sketch.failed')}</p>
+                <p className="hint">{t(embroidery ? 'map.embroidery.failed' : 'map.sketch.failed')}</p>
                 <Button size="sm" onClick={() => {
                     const area = sketchArea(useAppStore.getState(), fit)
                     if (layers === null) void loadSketchLayers(area, true)

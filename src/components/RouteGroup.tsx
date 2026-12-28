@@ -4,13 +4,15 @@ import type Konva from 'konva'
 import { useForcedGhost } from '../core/animation/layers'
 import { CHROME_ACCENT } from '../core/canvas/chrome'
 import { SNAP_BOX, SNAP_TARGET, snapDragEnd, snapDragMove } from '../core/canvas/snapDrag'
-import { styleColoring, type RouteColoring } from '../core/route/coloring'
+import { finishColor, styleColoring, type RouteColoring } from '../core/route/coloring'
 import { routeDecorations, routeLabelLayers, useProvidedColoring, useWorldView } from '../core/route/providers'
-import RoutePainter from '../core/route/RoutePainter'
+import RoutePainter, { type Sewn } from '../core/route/RoutePainter'
+import { strandWidth } from '../core/model/embroidery'
 import { routeScene } from '../core/route/scene'
 import { useRouteGeometry } from '../core/route/useRouteGeometry'
 import { composeView, steadyStyle } from '../core/route/view'
-import { useProjectedTrack, useStickerColor, useThread } from '../store/selectors'
+import { useEmbroideryLook, useProjectedTrack, useStickerColor, useThread } from '../store/selectors'
+import { selectRouteDays } from '../store/derived'
 import { useAppStore } from '../store/useAppStore'
 import { UI_ONLY } from '../utils/exportImage'
 import { nearestPointOnPolyline } from '../utils/geometry'
@@ -31,6 +33,7 @@ const ANYWHERE = 1e5
 interface RouteLineProps {
   style: RouteStyle
   coloring: RouteColoring
+  sewn: Sewn | null
   editable: boolean
   adding: boolean
   onHit: (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => void
@@ -38,7 +41,7 @@ interface RouteLineProps {
   transformerRef: RefObject<Konva.Transformer | null>
 }
 
-function RouteLine({ style, coloring, editable, adding, onHit, groupRef, transformerRef }: RouteLineProps) {
+function RouteLine({ style, coloring, sewn, editable, adding, onHit, groupRef, transformerRef }: RouteLineProps) {
   const geometry = useRouteGeometry()
   const { active } = geometry
 
@@ -70,7 +73,7 @@ function RouteLine({ style, coloring, editable, adding, onHit, groupRef, transfo
       {hitBox && <Rect {...hitBox} fill="#000" opacity={0} listening={adding || editable} onClick={onHit} onTap={onHit} />}
       {/* The drawn route, without the padded hit box, is what others line up with. */}
       <Group name={SNAP_BOX}>
-        <RoutePainter segments={geometry.segments} ends={ends} style={style} coloring={coloring} />
+        <RoutePainter segments={geometry.segments} ends={ends} style={style} coloring={coloring} sewn={sewn} />
         {routeDecorations().map((Decoration, i) => (
           <Decoration key={i} geometry={geometry} />
         ))}
@@ -92,7 +95,11 @@ function RouteGroup() {
     () => steadyStyle(forcedGhost && !savedStyle.remainingVisible ? { ...savedStyle, remainingVisible: true } : savedStyle, zoom),
     [forcedGhost, savedStyle, zoom],
   )
-  const transform = composeView(useAppStore((s) => s.routeTransform), view)
+  const rest = useAppStore((s) => s.routeTransform)
+  const transform = composeView(rest, view)
+  // On cloth the camera draws near the stitches too, and they keep their size when the route is scaled.
+  const cloth = useEmbroideryLook()
+  const strand = strandWidth(savedStyle.coreWidth) / (Math.abs(rest.scaleX) || 1)
   // Moving the route by hand sets where it sits in the static view, so not while the camera moves it.
   const editable = useAppStore((s) => s.routeEditable) && !view
   const adding = useAppStore((s) => s.addingWaypoint)
@@ -104,6 +111,14 @@ function RouteGroup() {
   const projected = useProjectedTrack()
   const provided = useProvidedColoring()
   const coloring = useMemo(() => provided ?? styleColoring(style), [provided, style])
+  const days = useAppStore(selectRouteDays)
+  const sewn = useMemo(
+    () =>
+      cloth && thread
+        ? { strand, start: cloth.start, finish: finishColor(coloring, days, range.end), heart: cloth.heart, cloth: cloth.cloth, ink: cloth.ink }
+        : null,
+    [cloth, thread, strand, coloring, days, range.end],
+  )
 
   const groupRef = useRef<Konva.Group>(null)
   const transformerRef = useRef<Konva.Transformer>(null)
@@ -150,6 +165,7 @@ function RouteGroup() {
         <RouteLine
           style={style}
           coloring={coloring}
+          sewn={sewn}
           editable={editable}
           adding={adding}
           onHit={handleHitClick}

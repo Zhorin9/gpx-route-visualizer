@@ -50,10 +50,17 @@ export function withTornInk(s: AppState, patch: Partial<AppState>, recoloured = 
 
 const titleColor = (s: AppState) => s.texts.find((t) => t.role === 'title')?.color ?? s.titleStyle.color
 
+function inkOf(s: AppState, slideId: SlideId | undefined) {
+  const slide = s.slides[0]
+  if (!s.collage.autoContrast || slide.id !== slideId || !isPhotoSlide(slide) || !isTorn(slide.layoutKey)) return undefined
+  return slide.torn?.ink
+}
+
+// Whether the title and the stats of a slide stand on a torn photo rather than on the background.
+export const onTornPhoto = (s: AppState, slideId: SlideId | undefined) => !!inkOf(s, slideId)
+
 // The colour to draw the title or the stats of a slide in.
 export function tornInk(s: AppState, key: 'title' | 'stats', color: string, slideId: SlideId | undefined): string {
-  const slide = s.slides[0]
-  if (!s.collage.autoContrast || slide.id !== slideId || !isPhotoSlide(slide) || !isTorn(slide.layoutKey)) return color
-  const ink = slide.torn?.ink
+  const ink = inkOf(s, slideId)
   return ink && ink[key] === color ? ink.to[key] : color
 }

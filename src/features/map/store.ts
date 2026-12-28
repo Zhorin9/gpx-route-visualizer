@@ -9,7 +9,9 @@ import type { Bbox, SketchLayers } from './sketch/tiles'
 import type { SketchExtras } from './sketch/extras'
 import type { PaperGround } from './paper/cut'
 import type { PaperArea } from './paper/area'
-import { paperOf, type MapSettings } from '../../core/model/map'
+import { embroideryOf, paperOf, type MapSettings } from '../../core/model/map'
+import { EMBROIDERY_LOOKS } from '../../core/model/embroidery'
+import { withEmbroideryColors } from '../../store/embroideryColors'
 import { PAPER_LOOKS } from '../../core/model/paper'
 import { covers } from './terrain/heights'
 
@@ -30,6 +32,7 @@ export interface MapSlice {
 export function drawnTone(map: MapSettings): Tone {
   if (map.kind === 'sketch') return toneOf(sketchPalette(map).paper)
   if (map.kind === 'paper') return PAPER_LOOKS[paperOf(map).palette].tone
+  if (map.kind === 'embroidery') return EMBROIDERY_LOOKS[embroideryOf(map).palette].tone
   if (map.dim >= 0.35) return 'dark'
   if (map.dim <= -0.35) return 'light'
   const style = mapStyle(map.styleId)
@@ -119,10 +122,10 @@ export function createMapSlice({ set, get, commit }: SliceContext): MapSlice {
         const map = { ...s.map, ...patch }
         const onMap = s.collage.bgKind === 'map'
         const next = withRibbon(s, { map, ...(onMap ? withContrast(s, s.collage, mapTone(s.map), mapTone(map)) : null) })
-        return onMap ? withThread(s, threadOf(s.map), threadOf(map), next) : next
+        return onMap ? withEmbroideryColors(s, withThread(s, threadOf(s.map), threadOf(map), next)) : next
       }),
     showMapBackground: () => commit('collage:background', (s) =>
-        withThread(s, null, threadOf(s.map), withContrast(s, { ...s.collage, bgKind: 'map' }, collageTone(s.collage), mapTone(s.map))),
+        withEmbroideryColors(s, withThread(s, null, threadOf(s.map), withContrast(s, { ...s.collage, bgKind: 'map' }, collageTone(s.collage), mapTone(s.map)))),
       ),
   }
 }

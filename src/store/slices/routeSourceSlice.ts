@@ -6,6 +6,7 @@ import { joinTrack } from '../derived'
 import { INITIAL_DOCUMENT } from '../document'
 import { shiftSections } from '../../core/model/sections'
 import { withoutTrip } from '../../core/model/dayEdits'
+import { sewnTitleColor } from '../embroideryColors'
 import type { RouteSource, RouteStyle, TrackPart } from '../../types'
 import type { RouteSourceSlice, SliceContext } from '../types'
 
@@ -73,7 +74,7 @@ export function createRouteSourceSlice({ set, get, commit }: SliceContext): Rout
       commit('route:load', (s) => ({
         texts: [
           ...s.texts.filter((t) => t.role !== 'title'),
-          ...(name ? [makeTitle(nextId(s.texts), name, s.titleStyle, { slide: s.slides[0].id, ...defaultTitlePlace(s.aspectKey) })] : []),
+          ...(name ? [makeTitle(nextId(s.texts), name, { ...s.titleStyle, color: sewnTitleColor(s) ?? s.titleStyle.color }, { slide: s.slides[0].id, ...defaultTitlePlace(s.aspectKey) })] : []),
         ],
         routeSource: { name: parsed.name, parts: [first] },
         range: { start: 0, end: parsed.points.length - 1 },

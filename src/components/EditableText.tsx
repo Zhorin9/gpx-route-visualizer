@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Text } from 'react-konva'
 import type Konva from 'konva'
 import { useLayerAnimation, useTypedCount } from '../core/animation/layers'
@@ -7,10 +7,11 @@ import useInlineTextEditor from '../hooks/useInlineTextEditor'
 import { useAppStore } from '../store/useAppStore'
 import { textColumn } from '../core/formats/registry'
 import { konvaFontStyle } from '../utils/fonts'
+import { crossStitched } from '../core/canvas/crossStitch'
 import { displayText, fittedTitleSize } from '../utils/title'
 import SelectionOutline from './SelectionOutline'
-import { useSlideIndex, useStickerColor } from '../store/selectors'
-import { tornInk } from '../store/tornInk'
+import { useClothHalo, useCrossStitchCloth, useSlideIndex, useStickerColor } from '../store/selectors'
+import { onTornPhoto, tornInk } from '../store/tornInk'
 import SlideBox from '../core/canvas/SlideBox'
 import { elementNodeId } from '../utils/exportElement'
 import type { TextNode, TextWarp } from '../types'
@@ -31,6 +32,7 @@ export default function EditableText({ node }: { node: TextNode }) {
   const shapeRef = useRef<Konva.Text>(null)
   const warpedRef = useRef<Konva.Shape>(null)
   const outlineRef = useRef<Konva.Text>(null)
+  const haloRef = useRef<Konva.Text>(null)
   const span = useAppStore((s) => textColumn(s.aspectKey).w)
   const isTitle = node.role === 'title'
   const fontsVersion = useAppStore((s) => s.fontsVersion)
@@ -46,12 +48,15 @@ export default function EditableText({ node }: { node: TextNode }) {
   const fontStyle = konvaFontStyle(node.fontFamily, { bold: node.bold, italic: node.italic })
   const warp = node.warp ?? STRAIGHT
   const line = useWarpedLine(node, node.warp ? full : '', warp, fontSize, fontStyle)
+  const halo = useClothHalo(color, useAppStore((s) => isTitle && onTornPhoto(s, node.slide)))
+  const cloth = useCrossStitchCloth(node)
+  const crossed = useMemo(() => (cloth ? crossStitched(color, cloth, halo?.width ?? 0, fontsVersion) : undefined), [cloth, color, halo?.width, fontsVersion])
   const fillImage = useAppStore((s) => (node.photoFill ? (s.photos.find((p) => p.id === node.photoFill?.photoId)?.image ?? null) : null))
   const [box, setBox] = useState<{ x: number; w: number; h: number } | null>(null)
 
   // Konva lays text out once; widths measured with a fallback font would stay wrong after the real one loads.
   useEffect(() => {
-    for (const shape of [shapeRef.current, outlineRef.current]) {
+    for (const shape of [shapeRef.current, outlineRef.current, haloRef.current]) {
       shape?._setTextData()
       shape?.getLayer()?.batchDraw()
     }
@@ -161,8 +166,11 @@ export default function EditableText({ node }: { node: TextNode }) {
           width={isTitle ? span : undefined}
         />
       )}
+      {halo && !crossed && !node.badge && !node.outlineEnabled && !node.hardShadow && (
+        <Text ref={haloRef} {...shared} fill={halo.color} stroke={halo.color} strokeWidth={Math.max(8, fontSize * 0.36)} lineJoin="round" visible={!hidden} listening={false} />
+      )}
       {/* The outline casts the shadow too, so it is a copy of glyphs and outline together. */}
-      {node.hardShadow && (
+      {node.hardShadow && !crossed && (
         <Text
           {...shared}
           x={shared.x + node.hardShadow.dx}
@@ -176,7 +184,7 @@ export default function EditableText({ node }: { node: TextNode }) {
         />
       )}
       {/* Stroke drawn on a copy underneath, so the outline doesn't eat into the glyphs. */}
-      {node.outlineEnabled && (
+      {node.outlineEnabled && !crossed && (
         <Text
           ref={outlineRef}
           {...shared}
@@ -206,7 +214,8 @@ export default function EditableText({ node }: { node: TextNode }) {
           updateText(node.id, { x: e.target.x(), y: e.target.y() - animation.offsetY })
         }}
         {...textShadow(color)}
-        shadowEnabled={node.shadowEnabled && !node.hardShadow}
+        shadowEnabled={node.shadowEnabled && !node.hardShadow && !crossed}
+        sceneFunc={crossed}
       />
       <SelectionOutline targetRef={shapeRef} visible={isSelected && !hidden} />
     </SlideBox>

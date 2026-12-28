@@ -71,7 +71,7 @@ export function rasterise(polygons: Pt[][][], area: Rect, cell: number) {
       }
     }
   }
-  return { at: ([x, y]: Pt) => inside([x, y], area) && mask[Math.min(rows - 1, Math.floor((y - area.y0) / cell)) * cols + Math.min(cols - 1, Math.floor((x - area.x0) / cell))] === 1 }
+  return { mask, cols, rows, at: ([x, y]: Pt) => inside([x, y], area) && mask[Math.min(rows - 1, Math.floor((y - area.y0) / cell)) * cols + Math.min(cols - 1, Math.floor((x - area.x0) / cell))] === 1 }
 }
 
 const gap = (p: Pt, q: Pt) => Math.hypot(p[0] - q[0], p[1] - q[1])
@@ -82,7 +82,7 @@ function areaOf(ring: Pt[]) {
   return Math.abs(a / 2)
 }
 
-const lengthOf = (pts: Pt[]) => pts.reduce((sum, p, i) => (i ? sum + gap(p, pts[i - 1]) : 0), 0)
+export const lengthOf = (pts: Pt[]) => pts.reduce((sum, p, i) => (i ? sum + gap(p, pts[i - 1]) : 0), 0)
 
 const meanWidth = (ring: Pt[]) => (2 * areaOf(ring)) / (lengthOf([...ring, ring[0]]) || 1)
 
@@ -111,6 +111,28 @@ function markGroves(trees: Tree[], patch: number, seed: number) {
   })
   const middle = [...field].sort((a, b) => a - b)[Math.floor(field.length / 2)]
   trees.forEach((t, i) => (t.leafy = field[i] >= middle))
+}
+
+// Whether a point lies closer to the line than `clear`. The line's points go by cell, so only those around are measured.
+export function nearLine(line: Pt[], clear: number): (p: Pt) => boolean {
+  const near = new Map<string, Pt[]>()
+  for (let i = 0; i < line.length; i++) {
+    const [ax, ay] = line[i]
+    const [bx, by] = line[Math.min(line.length - 1, i + 1)]
+    const steps = Math.max(1, Math.ceil((Math.hypot(bx - ax, by - ay) * 4) / clear))
+    for (let j = 0; j < steps; j++) {
+      const p: Pt = [ax + ((bx - ax) * j) / steps, ay + ((by - ay) * j) / steps]
+      const key = `${Math.floor(p[0] / clear)},${Math.floor(p[1] / clear)}`
+      const list = near.get(key)
+      if (list) list.push(p)
+      else near.set(key, [p])
+    }
+  }
+  return ([x, y]: Pt) => {
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) if (near.get(`${Math.floor(x / clear) + i},${Math.floor(y / clear) + j}`)?.some((p) => gap(p, [x, y]) < clear)) return true
+    return false
+  }
 }
 
 export function sketchScene(extras: SketchExtras, fit: MercatorFit, route: Pt[], short: number, seed: number): SketchScene {
@@ -160,26 +182,7 @@ export function sketchScene(extras: SketchExtras, fit: MercatorFit, route: Pt[],
   const inWood = rasterise(wood, area, cell)
   const inLake = rasterise([...lakes.map((l) => l.rings), sea.water], area, cell)
   const spacing = Math.max(short * 0.022, Math.sqrt(((area.x1 - area.x0) * (area.y1 - area.y0)) / (MAX_TREES * 1.6)))
-  // Route points by cell, so each tree is measured only against those around it.
-  const near = new Map<string, Pt[]>()
-  const clear = short * 0.024
-  for (let i = 0; i < route.length; i++) {
-    const [ax, ay] = route[i]
-    const [bx, by] = route[Math.min(route.length - 1, i + 1)]
-    const steps = Math.max(1, Math.ceil((Math.hypot(bx - ax, by - ay) * 4) / clear))
-    for (let j = 0; j < steps; j++) {
-      const p: Pt = [ax + ((bx - ax) * j) / steps, ay + ((by - ay) * j) / steps]
-      const key = `${Math.floor(p[0] / clear)},${Math.floor(p[1] / clear)}`
-      const list = near.get(key)
-      if (list) list.push(p)
-      else near.set(key, [p])
-    }
-  }
-  const onRoute = ([x, y]: Pt) => {
-    for (let i = -1; i <= 1; i++)
-      for (let j = -1; j <= 1; j++) if (near.get(`${Math.floor(x / clear) + i},${Math.floor(y / clear) + j}`)?.some((p) => gap(p, [x, y]) < clear)) return true
-    return false
-  }
+  const onRoute = nearLine(route, short * 0.024)
   const random = seededRandom(seed + 31)
   const trees: Tree[] = []
   for (let y = area.y0 + spacing / 2; y < area.y1; y += spacing) {
