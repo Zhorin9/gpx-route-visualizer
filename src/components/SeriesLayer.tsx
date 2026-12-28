@@ -4,9 +4,10 @@ import useSlideScene from '../hooks/useSlideScene'
 import { useAppStore } from '../store/useAppStore'
 import { useRibbon, useSlideDrawn } from '../store/selectors'
 import { drawDataSlide, drawOverlays } from './drawSlide'
-import { isDaysSlide, isMoodSlide, isPhotoSlide, slideLook, slidePlace } from '../utils/series'
+import { isDaysSlide, isMoodSlide, isPhotoSlide, isTerrainSlide, slideLook, slidePlace } from '../utils/series'
 import DaysHits from '../features/days/DaysHits'
 import MoodHits from '../features/mood/MoodHits'
+import { TerrainSlideNode } from '../features/terrain-element/SceneNode'
 import SlideBox from '../core/canvas/SlideBox'
 import type { Slide } from '../types'
 
@@ -32,6 +33,7 @@ function SeriesLayer() {
 
   const drawn = (slide: Slide, i: number) => {
     const full = { ...scene, look: slideLook(slide, look) }
+    if (isTerrainSlide(slide)) return <TerrainSlideNode key={slide.id} id={slide.id} index={i} width={scene.w} height={scene.h} />
     if (!isPhotoSlide(slide)) return <SlideShape key={i} index={i} draw={(ctx) => drawDataSlide(ctx, slide, full)} />
     const place = slide.overlays ? slidePlace(slide, scene.photos, points, clocks) : null
     if (!place || (!slide.overlays?.marker && slide.overlays?.miniMap === 'off')) return null

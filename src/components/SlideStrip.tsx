@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Drag
 import { useTranslation } from 'react-i18next'
 import { IconChevron, IconMore, IconPlus } from './icons'
 import { useActiveSlide } from '../store/selectors'
-import { sceneryHidesRoute } from '../store/sceneryData'
+import { sceneryHidesRoute, terrainInSight } from '../store/sceneryData'
 import { useAppStore } from '../store/useAppStore'
 import useDismiss from '../hooks/useDismiss'
 import { FORMATS } from '../core/formats/registry'
@@ -11,8 +11,11 @@ import SlideBackdrop from './SlideBackdrop'
 import LayoutCells from './LayoutCells'
 import StoryTemplatesDialog from './StoryTemplatesDialog'
 import { drawDataSlide } from './drawSlide'
-import { LIMIT_MESSAGE, isPhotoSlide, kindBlocker, roomForSlide, slideLabel, slideLook, slideNumbers } from '../utils/series'
+import { LIMIT_MESSAGE, isPhotoSlide, isTerrainSlide, kindBlocker, roomForSlide, slideLabel, slideLook, slideNumbers } from '../utils/series'
 import useSlideScene from '../hooks/useSlideScene'
+import { TERRAIN_MODEL_ON } from '../features/terrain-element/on'
+import ItemThumbs from '../features/terrain-element/ItemThumbs'
+import SceneThumb from '../features/terrain-element/SceneThumb'
 import type { AddedSlide } from '../store/types'
 import type { Slide, DataSlide } from '../types'
 import type { TKey } from '../i18n'
@@ -29,6 +32,7 @@ const ADD_KINDS: { kind: AddedSlide; label: TKey }[] = [
   { kind: 'profile', label: 'slideStrip.profile' },
   { kind: 'scenery', label: 'scenery.label' },
   { kind: 'mood', label: 'mood.label' },
+  ...(TERRAIN_MODEL_ON ? [{ kind: 'terrain' as const, label: 'terrainModel.label' as const }] : []),
   { kind: 'summary', label: 'slideStrip.summary' },
 ]
 
@@ -177,12 +181,13 @@ export default function SlideStrip({ vertical }: { vertical: boolean }) {
   const activeSlide = useActiveSlide()
   // Mountains in the map's place: the first slide is called what it shows.
   const mountains = useAppStore(sceneryHidesRoute)
+  const land = useAppStore(terrainInSight)
   const { t } = useTranslation()
   const [menu, setMenu] = useState<{ of: number | 'add'; at: CSSProperties } | null>(null)
   const [dropAt, setDropAt] = useState<number | null>(null)
   const [railHidden, setRailHidden] = useState(false)
   const [storyOpen, setStoryOpen] = useState(false)
-  const labelOf = (slide: Slide, index: number) => (index === 0 && mountains ? t('scenery.label') : slideLabel(slide, index, mode))
+  const labelOf = (slide: Slide, index: number) => (index === 0 && mountains ? t('scenery.label') : index === 0 && land ? t('terrainModel.addLabel') : slideLabel(slide, index, mode))
   const closeMenu = useCallback(() => setMenu(null), [])
   useFirstUseHint(slides.length)
   // Menus open beside the rail or above the strip, on the page: the scrolling strip would cut them off.
@@ -268,7 +273,8 @@ export default function SlideStrip({ vertical }: { vertical: boolean }) {
                 onClick={() => setActiveSlide(index)}
               >
                 <span className="slide-thumb-frame" style={thumb}>
-                  {isPhotoSlide(slide) ? <PhotoThumb slide={slide} index={index} {...thumb} /> : <DataThumb slide={slide} {...thumb} />}
+                  {isPhotoSlide(slide) ? <PhotoThumb slide={slide} index={index} {...thumb} /> : isTerrainSlide(slide) ? <SceneThumb sceneKey={slide.id} /> : <DataThumb slide={slide} {...thumb} />}
+                  <ItemThumbs index={index} />
                   <span className="slide-thumb-number">{n ?? '—'}</span>
                 </span>
                 <span className="slide-thumb-label">{labelOf(slide, index)}</span>

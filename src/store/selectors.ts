@@ -1,4 +1,5 @@
 import { sceneryGround } from '../core/model/sceneryColors'
+import { terrainGround } from '../core/model/terrainModel'
 import { useDeferredValue, useMemo } from 'react'
 import { workspaceFor } from '../core/canvas/chrome'
 import { FORMATS, bottomInset } from '../core/formats/registry'
@@ -27,12 +28,15 @@ const EDGE_GAP = 60
 
 // Box the route is fitted to: the first slide (a panorama's whole ribbon, so it can cross slide
 // borders), or in a landscape format the area left of the side column and above the profile.
+export function selectHeaderBottom(s: AppState): number {
+  const stats = rangeStats(selectTrack(s), s.range, dayBreaks(selectRouteDays(s)), selectRouteParts(s))
+  return headerBottom(s.aspectKey, s.texts.find((t) => t.role === 'title'), stats, s.statsContent, s.statsStyle, s.statsLayout, s.fontsVersion)
+}
+
 function routeBox(s: AppState): [number, number, number, number] {
   const { w, h, columns, safeZone } = FORMATS[s.aspectKey]
   if (columns) return [columns.routeW, h - bottomInset(s.aspectKey) + ROUTE_PAD_OVERLAP - profileBand(s), 0, 0]
-  const stats = rangeStats(selectTrack(s), s.range, dayBreaks(selectRouteDays(s)), selectRouteParts(s))
-  const title = s.texts.find((t) => t.role === 'title')
-  const header = headerBottom(s.aspectKey, title, stats, s.statsContent, s.statsStyle, s.statsLayout, s.fontsVersion)
+  const header = selectHeaderBottom(s)
   return [isRibbon(s.slides, s.carouselKind) ? w * s.slides.length : w, h, header ? header + EDGE_GAP : 0, safeZone ? safeZone.bottom + EDGE_GAP : 0]
 }
 
@@ -99,6 +103,7 @@ function backgroundColor(s: AppState): string | null {
   if (bgKind === 'color') return bgColor
   if (bgKind === 'map') return mapColors(s.map)?.land ?? null
   if (bgKind === 'scenery') return sceneryGround(s.collage)
+  if (bgKind === 'terrain') return terrainGround(s.collage.terrain)
   return null
 }
 
@@ -120,7 +125,7 @@ export function slideIsOpaque(s: AppState, index: number): boolean {
   if (!slide) return true
   if (slideKind(slide) !== 'photos') return true
   const collage = slideCollage(s.collage, s, index)
-  if (collage.bgKind === 'color' || collage.bgKind === 'gradient' || collage.bgKind === 'scenery') return true
+  if (collage.bgKind === 'color' || collage.bgKind === 'gradient' || collage.bgKind === 'scenery' || collage.bgKind === 'terrain') return true
   if (collage.bgKind === 'map' && !mapIsSeeThrough(s.map)) return true
   // Over a see-through background only a photo filling the whole slide (margin and gaps included) keeps it opaque.
   const { w, h } = FORMATS[s.aspectKey]

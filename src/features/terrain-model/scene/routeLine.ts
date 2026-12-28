@@ -50,7 +50,7 @@ export class RouteLine {
     }
   }
 
-  draw(ctx: CanvasRenderingContext2D, w: number, h: number, zoom: number, progress: number, style: RouteStyle) {
+  draw(ctx: CanvasRenderingContext2D, w: number, h: number, zoom: number, progress: number, thick: number, style: RouteStyle) {
     const last = this.open.length - 1
     const end = last * progress
     if (end <= 0) return
@@ -79,7 +79,7 @@ export class RouteLine {
       if (end > whole) point(end, !!this.open[whole])
       ctx.stroke()
     }
-    const width = Math.min(w, h * 0.8) * BASE_WIDTH * zoom ** 0.55
+    const width = Math.min(w, h * 0.8) * BASE_WIDTH * thick * zoom ** 0.55
     ctx.save()
     ctx.lineCap = ctx.lineJoin = 'round'
     stroke(width * 0.72, style.line, 0.8, false)

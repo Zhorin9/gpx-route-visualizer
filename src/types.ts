@@ -3,6 +3,7 @@ import type { StickerSettings } from './utils/sticker'
 import type { PhotoLook } from './utils/photoLook'
 import type { MapStickerLookFields } from './core/model/mapSticker'
 import type { Mood } from './core/model/mood'
+import type { TerrainScene } from './core/model/terrainModel'
 import type { Scenery, SceneryText } from './core/model/scenery'
 import type { ReactNode } from 'react'
 import type { Units } from './core/units'
@@ -623,10 +624,11 @@ export interface ProfileSlide extends SlideBase {
   // The steepest climb drawn over the line.
   climb?: boolean
   // A chart, the route as mountains in a look of the slide's own, or how the day felt drawn over the profile.
-  profileStyle?: 'chart' | 'scenery' | 'mood'
+  profileStyle?: 'chart' | 'scenery' | 'mood' | 'terrain'
   scenery?: Partial<Scenery>
   sceneryText?: SceneryText
   mood?: Mood
+  terrain?: Partial<TerrainScene>
 }
 
 export interface SummarySlide extends SlideBase {
@@ -704,8 +706,8 @@ export interface GradientStyle {
 export type BackgroundPattern = 'none' | 'grid' | 'contours'
 
 // transparent: nothing behind the photos (a PNG to lay over a photo in Instagram);
-// color / gradient / map / scenery: the whole frame is filled, so the file can also be a JPG.
-export type BackgroundKind = 'transparent' | 'color' | 'gradient' | 'map' | 'scenery'
+// color / gradient / map / scenery / terrain: the whole frame is filled, so the file can also be a JPG.
+export type BackgroundKind = 'transparent' | 'color' | 'gradient' | 'map' | 'scenery' | 'terrain'
 
 export interface CollageStyle {
   gap: number
@@ -719,10 +721,12 @@ export interface CollageStyle {
   fit: 'cover' | 'contain'
   // The route as mountains (kind scenery); absent until first picked.
   scenery?: Partial<Scenery>
+  // The land in 3D filling the first slide (kind terrain); absent until first picked.
+  terrain?: Partial<TerrainScene>
 }
 
-// Background a photo slide can have instead of the project's; a map and the mountains stay shared, so they're not an option here.
-export type SlideBgKind = Exclude<BackgroundKind, 'map' | 'scenery'>
+// Background a photo slide can have instead of the project's; a map, the mountains and the land stay shared, so they're not an option here.
+export type SlideBgKind = Exclude<BackgroundKind, 'map' | 'scenery' | 'terrain'>
 
 export interface SlideBackgroundOverride {
   bgKind: SlideBgKind

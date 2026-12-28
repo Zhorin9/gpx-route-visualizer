@@ -3,7 +3,7 @@ import { INITIAL_DOCUMENT } from '../document'
 import { MODE_LABELS } from '../../utils/modeChange'
 import { hidesRouteTab } from '../../utils/panelTabs'
 import { showsDaysTab } from '../../utils/series'
-import { sceneryHidesRoute } from '../sceneryData'
+import { backgroundHidesRoute } from '../sceneryData'
 import i18n from '../../i18n'
 import type { SliceContext, UiSlice } from '../types'
 import type { PanelTab, Selection } from '../../types'
@@ -41,7 +41,7 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
               routeTransform: INITIAL_DOCUMENT.routeTransform,
               waypoints: [],
               sections: [],
-              collage: s.collage.bgKind === 'map' || s.collage.bgKind === 'scenery' ? { ...s.collage, bgKind: 'gradient' as const } : s.collage,
+              collage: s.collage.bgKind === 'map' || s.collage.bgKind === 'scenery' || s.collage.bgKind === 'terrain' ? { ...s.collage, bgKind: 'gradient' as const } : s.collage,
             }
           : null
       commit('mode', { mode, ...dropRoute })
@@ -121,9 +121,10 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
         }
       })
     },
+    showRouteOnBackground: () => get().updateBackground(get().collage.bgKind === 'terrain' ? { terrain: { showRoute: true } } : { scenery: { showRoute: true } }),
     setAddingWaypoint: (value) => {
       // A place is put on the route line by a click, so the line has to be on the card to take one.
-      if (value && sceneryHidesRoute(get())) get().updateBackground({ scenery: { showRoute: true } })
+      if (value && backgroundHidesRoute(get())) get().showRouteOnBackground()
       set({ addingWaypoint: value, ...(value ? { selection: null, routeEditable: false } : {}) })
     },
     setRouteEditable: (value) => set({ routeEditable: value, ...(value ? { addingWaypoint: false } : {}) }),

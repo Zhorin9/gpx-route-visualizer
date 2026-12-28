@@ -1,3 +1,4 @@
+import { KINDS, kindOf, readDistricts } from './data/districts'
 import { describe, expect, it } from 'vitest'
 import { fitRoute, heightScale, toModel } from './data/block'
 import { BUILT, WATER, WOOD, type Land } from './data/land'
@@ -8,7 +9,7 @@ import type { TileLayers } from '../map/sketch/tiles'
 import { ROUND, lampAt } from './light/lamps'
 import { LOOKS } from './looks'
 import { fitDistance, FOV } from './scene/camera'
-import { Hiding } from './scene/hiding'
+import { Hiding, LINE_LIFT } from './scene/hiding'
 
 const ends = (line: Float32Array) => [Math.min(...line.filter((_, i) => i % 2 === 0)), Math.max(...line.filter((_, i) => i % 2 === 0)), Math.min(...line.filter((_, i) => i % 2 === 1)), Math.max(...line.filter((_, i) => i % 2 === 1))]
 
@@ -28,6 +29,18 @@ describe('fitting the block to a route', () => {
     expect(Math.min(block.hx, block.hz)).toBeGreaterThan(0.67)
     expect(Math.min(x0 + block.hx, block.hx - x1, z0 + block.hz, block.hz - z1)).toBeGreaterThan(0.2)
     expect([x0 + x1, z0 + z1].every((v) => Math.abs(v) < 0.01)).toBe(true)
+  })
+
+  it('takes in more or less land around the same middle, never past the map or into the ride', () => {
+    const { block } = fitRoute(routes.wide)
+    const more = fitRoute(routes.wide, 2)
+    expect([more.block.cx, more.block.cy, more.block.hx, more.block.hz]).toEqual([block.cx, block.cy, block.hx, block.hz])
+    expect(more.block.metresPerUnit / block.metresPerUnit).toBeCloseTo(2)
+    const near = fitRoute(routes.wide, 0.1)
+    expect(1 - Math.max(...ends(near.line).map(Math.abs))).toBeGreaterThan(0.05)
+    const world = fitRoute([{ lat: 60, lon: -90 }, { lat: 40, lon: 100 }], 3).block
+    expect(world.unit * 2).toBeLessThanOrEqual(1)
+    expect(world.cy - world.unit * world.hz).toBeGreaterThanOrEqual(-1e-9)
   })
 
   it('stays small over the date line and never too small for the heights', () => {
@@ -71,6 +84,15 @@ describe('what hides', () => {
     return [...new Hiding(things, line).shown(eye, new Float32Array(things.length))]
   }
 
+  it('is told the same for land raised later as for land built that high', () => {
+    const things = [tree(0.02, 0.01), tree(0.05, 0.03), tree(0.08, 0.02)]
+    const eye = { x: 0.3, y: 4, z: 5 }
+    const ride = line.map((v, i) => (i % 3 === 1 ? LINE_LIFT : v))
+    const tall = new Hiding(things.map((t) => ({ ...t, y: t.y * 2.5 })), ride).shown(eye, new Float32Array(3))
+    const raised = new Hiding(things, ride).shown(eye, new Float32Array(3), 2.5)
+    raised.forEach((v, i) => expect(v).toBeCloseTo(tall[i], 5))
+  })
+
   it('is only what stands between the ride and the viewer', () => {
     expect(shown([tree(0.025), tree(-0.025)], 0)).toEqual([0, 1])
     expect(shown([tree(0.025), tree(-0.025)], 180)).toEqual([1, 0])
@@ -97,6 +119,8 @@ describe('what hides', () => {
   })
 })
 
+const ordinary = { x: 0, z: 0, area: 120, long: 0, wide: 0, height: 5 }
+
 function madeUpLand(): Land {
   const { block, line } = fitRoute([{ lat: 50, lon: 15 }, { lat: 50.05, lon: 15.1 }, { lat: 50, lon: 15.2 }])
   const grid = (cols: number, dot: (u: number, v: number) => number[]) => {
@@ -110,7 +134,8 @@ function madeUpLand(): Land {
     dot[u < 0.4 ? WOOD : u < 0.6 ? WATER : BUILT] = v < 0.9 ? 255 : 0
     return dot
   })
-  return { sights: [], block, line, low: 100, metre: 0.001, heights: { cols: 2, rows: 2, channels: 1, data: Float32Array.from([0, 10, 20, 30]) }, cover, ways: grid(200, () => [0, 0, 0, 0]), streams: grid(200, (u) => [Math.abs(u - 0.2) < 0.006 ? 255 : 0, 0, 0, 0]) }
+  const districts = { cols: 2, rows: 2, channels: KINDS.length, data: new Float32Array(4 * KINDS.length) }
+  return { sights: [], towns: [], districts, block, line, low: 100, metre: 0.001, heights: { cols: 2, rows: 2, channels: 1, data: Float32Array.from([0, 10, 20, 30]) }, cover, ways: grid(200, () => [0, 0, 0, 0]), streams: grid(200, (u) => [Math.abs(u - 0.2) < 0.006 ? 255 : 0, 0, 0, 0]) }
 }
 
 describe('rivers and streams', () => {
@@ -143,6 +168,47 @@ describe('Kraina', () => {
     expect(LOOKS.kraina.furnish(madeUpLand())).toEqual(props)
   })
 
+  it('adds or takes away trees and houses without moving the rest', () => {
+    const at = (list: typeof props, kinds: string[]) => list.filter((p) => kinds.includes(p.kind)).map((p) => `${p.x},${p.z}`)
+    const [tree, home] = [['fir', 'leafy'], ['house', 'tallHouse']]
+    const with_ = (trees: number, houses: number) => LOOKS.kraina.furnish(land, { trees, houses })
+    expect(with_(1, 1)).toEqual(props)
+    expect(at(with_(0, 0), [...tree, ...home])).toEqual([])
+    const [few, usual, many] = [0.4, 1, 2].map((n) => at(with_(n, 1), tree))
+    expect(few.length).toBeLessThan(usual.length * 0.55)
+    expect(many.length).toBeGreaterThan(usual.length * 1.4)
+    expect(usual).toEqual(expect.arrayContaining(few))
+    expect(many).toEqual(expect.arrayContaining(usual))
+    const homes = [0.5, 1, 2].map((n) => at(with_(1, n), home))
+    expect(homes[0].length).toBeLessThan(homes[1].length)
+    expect(homes[2].length).toBeGreaterThan(homes[1].length)
+    expect(homes[2]).toEqual(expect.arrayContaining(homes[1]))
+  })
+
+  it('tells houses, tenements, flats and halls apart', () => {
+    const of = (long: number, wide: number, height: number) => kindOf({ ...ordinary, long, wide, height, area: long * wide || 120 })
+    expect([of(0, 0, 5), of(60, 12, 19), of(25, 14, 15), of(40, 14, 41), of(80, 40, 5), of(60, 12, 5)]).toEqual(['house', 'block', 'tenement', 'high', 'hall', null])
+  })
+
+  it('builds each district the way it really is, and guesses only where the map was not read', () => {
+    const flats = Array.from({ length: 400 }, (_, i) => ({ ...ordinary, x: 0.3 + 0.03 * (i % 20), z: -0.3 + 0.03 * Math.floor(i / 20), area: 700, long: 58, wide: 12, height: 15 }))
+    const all = LOOKS.kraina.furnish({ ...land, districts: readDistricts(flats, land.block) })
+    const built = all.filter((p) => ['panel', 'wall', 'front', 'shed'].includes(p.paint[0].name))
+    const count = (kind: string) => built.filter((p) => p.kind === kind).length
+    expect(count('block')).toBeGreaterThan(15)
+    const inside = built.filter((p) => p.x > 0.3 && p.x < 0.87 && p.z > -0.3 && p.z < 0.27)
+    expect(new Set(inside.map((p) => p.kind))).toEqual(new Set(['block']))
+    const large = built.filter((p) => p.kind === 'block')
+    for (const a of large) for (const b of built) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.015)
+  })
+
+  it('has different churches, always the same one in its place', () => {
+    const sights = [[0.7, -0.4], [0.9, -0.4], [0.7, 0.3], [0.95, 0.3]].map(([share, z], i): Sight => ({ kind: 'church', name: 'a', x: (share - 0.5) * 2 * land.block.hx, z, rank: i, make: i === 3 ? 'eastern' : undefined }))
+    const kinds = () => LOOKS.kraina.furnish({ ...land, sights }).filter((p) => p.stays).map((p) => p.kind)
+    expect(kinds().sort()).toEqual(['church', 'churchBrick', 'churchEastern', 'churchTwin'])
+    expect(kinds()).toEqual(kinds())
+  })
+
   it('has trees in woods, houses in towns, only boats on water', () => {
     const houses = props.filter((p) => p.paint[0].name === 'wall')
     expect(houses.length).toBeGreaterThan(50)
@@ -168,7 +234,7 @@ describe('Kraina', () => {
     const asked = [at('sailship', 0.62, 0.45), at('castle', 0.8, 0.4), at('church', 0.2, -0.45), at('church', 0.21, -0.44)]
     const all = LOOKS.kraina.furnish({ ...land, sights: asked })
     const sights = all.filter((p) => p.stays)
-    expect(sights.map((p) => p.kind)).toEqual(['sailship', 'castle', 'church'])
+    expect(sights.map((p) => p.kind.replace(/^church.*/, 'church'))).toEqual(['sailship', 'castle', 'church'])
     expect(u(sights[0].x)).toBeLessThan(0.6)
     for (const [i, s] of sights.entries()) {
       expect(Math.hypot(s.x - asked[i].x, s.z - asked[i].z)).toBeLessThan(0.15)
@@ -180,8 +246,8 @@ describe('Kraina', () => {
   it('tells a large castle, a small one and ruins apart by what is built there', () => {
     const at = (x: number, name: string, listed = true) => ({ kind: 'castle' as const, name, x, z: 0, rank: 1, listed })
     const found = [at(0, 'large'), at(0.2, 'same castle again'), at(1, 'small'), at(2, 'ruins'), at(3, 'only a name', false), at(4, 'in a town')]
-    const town = Array.from({ length: 20 }, () => ({ x: 4, z: 0.01, area: 200 }))
-    const judged = judgeCastles(found, [{ x: 0, z: 0, area: 5000 }, { x: 0, z: 0, area: -900 }, { x: 1, z: 0, area: 1200 }, { x: 2, z: 0, area: 90 }, ...town], 1000)
+    const town = Array.from({ length: 20 }, () => ({ ...ordinary, x: 4, z: 0.01, area: 200 }))
+    const judged = judgeCastles(found, [{ ...ordinary, area: 5000 }, { ...ordinary, area: -900 }, { ...ordinary, x: 1, area: 1200 }, { ...ordinary, x: 2, area: 90 }, ...town], 1000)
     expect(judged.map((s) => [s.name, s.kind])).toEqual([['large', 'castle'], ['small', 'keep'], ['in a town', 'keep'], ['ruins', 'ruin']])
     expect(sightKind({ class: 'castle', subclass: 'ruins', name: 'Ruiny zamku' })).toBe('ruin')
   })

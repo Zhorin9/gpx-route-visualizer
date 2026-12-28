@@ -10,12 +10,16 @@ export interface Sight {
   z: number
   // The tiles' importance, 1 first.
   rank: number
+  // What a church is like, where its name tells.
+  make?: 'eastern' | 'wooden'
 }
 
 const CASTLE = /^(zamek|castle|château|burg|schloss|hrad|castello|castillo)\b/i
 // The map also files palaces, colleges and arsenals under castles.
 const CASTLE_WORD = /zam(ek|ku|czysk)|twierdz|warowni|castle|fortress|château|burg|schloss|festung|kasteel|hrad|zámek|castello|rocca|castillo|alcázar|castelo|slott?\b/i
 const CHAPEL = /kaplic|chapel|kapelle|cmentarn/i
+const EASTERN = /cerkiew|orthodox|prawosławn|greckokatolick|церква|церковь|храм|собор|pravoslav/i
+const WOODEN = /drewnian|wooden|dřevěn|holzkirche|stavkirke/i
 const SAILSHIP = /^dar (pomorza|młodzieży)|żaglowiec|sailing ship|tall ship|segelschiff|cutty sark/i
 
 export function sightKind({ class: kind, subclass, name }: Record<string, unknown>): SightKind | null {
@@ -40,13 +44,47 @@ export interface Building {
   z: number
   // In square metres; below 0 for a courtyard.
   area: number
+  // Metres: its sides (0 for a small one) and its height, 5 when the map doesn't know it.
+  long: number
+  wide: number
+  height: number
+}
+
+// Sides matter only for what is larger than an ordinary house.
+const MEASURED = 250
+
+// Of the tightest box along one of the walls.
+function sides(points: readonly (readonly [number, number])[]): [long: number, wide: number] {
+  let best: [number, number] = [0, 0]
+  let least = Infinity
+  points.forEach(([x, z], k) => {
+    const [nx, nz] = points[(k + 1) % points.length]
+    const length = Math.hypot(nx - x, nz - z)
+    if (!length) return
+    const [dx, dz] = [(nx - x) / length, (nz - z) / length]
+    const box = [Infinity, -Infinity, Infinity, -Infinity]
+    for (const [a, b] of points) {
+      const [u, v] = [a * dx + b * dz, b * dx - a * dz]
+      box[0] = Math.min(box[0], u)
+      box[1] = Math.max(box[1], u)
+      box[2] = Math.min(box[2], v)
+      box[3] = Math.max(box[3], v)
+    }
+    const [p, q] = [box[1] - box[0], box[3] - box[2]]
+    if (p * q >= least) return
+    least = p * q
+    best = [Math.max(p, q), Math.min(p, q)]
+  })
+  return best
 }
 
 export function readBuildings(tile: TileLayers, place: Place, metresPerUnit: number): Building[] {
   const layer = tile.layers.building
   const out: Building[] = []
   for (let i = 0; i < (layer?.length ?? 0); i++) {
-    for (const ring of layer.feature(i).loadGeometry()) {
+    const feature = layer.feature(i)
+    const height = Number(feature.properties.render_height) || 5
+    for (const ring of feature.loadGeometry()) {
       let twice = 0
       let sx = 0
       let sy = 0
@@ -62,7 +100,9 @@ export function readBuildings(tile: TileLayers, place: Place, metresPerUnit: num
       // Tiles overlap a little, so each building counts only where its middle is.
       if (!(px >= 0 && px < 1 && py >= 0 && py < 1)) continue
       const [x, z] = place(px, py)
-      out.push({ x, z, area: (twice / 2) * metresPerUnit ** 2 })
+      const area = (twice / 2) * metresPerUnit ** 2
+      const [long, wide] = area < MEASURED ? [0, 0] : sides(points)
+      out.push({ x, z, area, long: long * metresPerUnit, wide: wide * metresPerUnit, height })
     }
   }
   return out
@@ -105,7 +145,7 @@ export function readSights(tile: TileLayers, place: Place): Found[] {
     const at = feature.loadGeometry()[0]?.[0]
     if (!kind || !at) continue
     const [x, z] = place(at.x / layer.extent, at.y / layer.extent)
-    out.push({ kind, name: String(feature.properties.name), x, z, rank: Number(feature.properties.rank) || 99, listed: feature.properties.class === 'castle' })
+    out.push({ kind, name: String(feature.properties.name), x, z, rank: Number(feature.properties.rank) || 99, make: EASTERN.test(String(feature.properties.name)) ? 'eastern' : WOODEN.test(String(feature.properties.name)) ? 'wooden' : undefined, listed: feature.properties.class === 'castle' })
   }
   return out
 }

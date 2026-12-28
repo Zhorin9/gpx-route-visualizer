@@ -45,6 +45,7 @@ export default function SlideBackdrop({ index }: { index: number }) {
   const paint = {
     transparent: undefined,
     scenery: undefined,
+    terrain: undefined,
     color: bgColor,
     map: land ?? gradient.from,
     gradient: `linear-gradient(${gradient.angle}deg, ${gradient.from}, ${gradient.to})`,

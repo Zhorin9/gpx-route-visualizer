@@ -3,7 +3,7 @@ import { applyTransform, pointAt } from '../../utils/geometry'
 import { fitMercator, mercatorX, mercatorY, projectWithFit } from '../../utils/gpx'
 import { mapCamera, type MapCamera } from './model/placement'
 import { DEFAULT_BORDERS } from '../../core/model/borders'
-import { buildStyle, creditFor, withBorderScale, type StyleJson } from './model/styles'
+import { buildStyle, creditFor, creditShown, withBorderScale, type StyleJson } from './model/styles'
 import { paletteFrom } from '../../core/model/mapColors'
 import type { GpxPoint, RouteTransform } from '../../types'
 
@@ -109,6 +109,9 @@ describe('map style', () => {
     const off = await buildStyle({ styleId: 'liberty', palette: null, labels: true, hillshade: false, borders: { ...borders, level: 'none' } })
     expect(off.layers.map((l) => l.id)).toContain('boundary_2')
     // The satellite borrows OpenFreeMap's tiles and credits them.
+    const both = creditShown({ styleId: 'satellite', hillshade: true }, true)
+    expect(['Esri', 'OpenStreetMap', 'Terrarium'].map((c) => both.split(c).length - 1)).toEqual([1, 1, 1])
+    expect(creditShown(null, true)).toContain('OpenStreetMap')
     const satellite = await buildStyle({ styleId: 'satellite', palette: null, labels: true, hillshade: false, borders: { ...borders, level: 'countries', line: 'dash' } })
     expect(satellite.sources.openmaptiles).toBeDefined()
     expect(satellite.layers.map((l) => l.id)).toEqual(['satellite', 'tc-border-country-casing', 'tc-border-country-line'])

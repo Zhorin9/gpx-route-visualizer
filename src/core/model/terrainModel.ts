@@ -1,0 +1,127 @@
+import { FORMATS } from '../formats/registry'
+import { clamp } from '../../utils/math'
+import type { AspectKey, SlideId } from '../../types'
+
+export const TERRAIN_MODEL_KIND = 'terrainModel'
+export const terrainKind = (id: number) => `${TERRAIN_MODEL_KIND}:${id}`
+export const terrainIdOf = (kind: string): number | null => (kind.startsWith(`${TERRAIN_MODEL_KIND}:`) ? Number(kind.slice(TERRAIN_MODEL_KIND.length + 1)) : null)
+
+// The document's own copy of what the engine takes, so a saved project doesn't hang on the engine's code.
+export interface TerrainSettings {
+  look: 'kraina'
+  light: 'day' | 'night'
+  // How much land around the route: 1 is the usual block, 2 one with sides twice as long.
+  area: number
+  terrainHeight: number
+  groundThickness: number
+  // 0–2, 1 as many as the land asks for.
+  trees: number
+  houses: number
+  // Degrees the sun is turned by.
+  sun: number
+  routeWidth: number
+  // What the project's places on the route show on the land.
+  boards: 'none' | 'names' | 'photos' | 'both'
+  boardSize: number
+}
+
+export interface TerrainView {
+  yaw: number
+  pitch: number
+  zoom: number
+  // On a slide of its own: how far the block was moved, in parts of the slide.
+  x?: number
+  y?: number
+}
+
+// A slide that is the land from edge to edge: the first one's background, or a further slide.
+export interface TerrainScene {
+  settings: TerrainSettings
+  view: TerrainView
+  // The flat route is drawn over it too.
+  showRoute: boolean
+  // The land fades under the title and the stats.
+  haze: boolean
+}
+
+export const TERRAIN_BACKGROUND = 'background'
+
+export interface TerrainModelItem {
+  id: number
+  slide: SlideId
+  // Off its usual place in each format, until it is placed by hand.
+  x: number
+  y: number
+  width: number
+  settings: TerrainSettings
+  view: TerrainView
+  // The flat route stays on the slide next to the model.
+  routeOutside: boolean
+}
+
+export const DEFAULT_TERRAIN_SETTINGS: TerrainSettings = { look: 'kraina', light: 'day', area: 1, terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, boards: 'both', boardSize: 1 }
+export const DEFAULT_TERRAIN_VIEW: TerrainView = { yaw: 137, pitch: 40, zoom: 1 }
+
+// The picture's height for each unit of its width: the block fits it closely whichever way it is turned.
+export const TERRAIN_ASPECT = 0.8
+export const MIN_TERRAIN_WIDTH = 300
+export const MAX_TERRAIN_WIDTH = 2400
+
+export const terrainHeightOf = (item: Pick<TerrainModelItem, 'width'>) => item.width * TERRAIN_ASPECT
+
+export function defaultTerrainWidth(key: AspectKey): number {
+  const { w, h, columns } = FORMATS[key]
+  return Math.round(Math.min(columns?.routeW ?? w, (h * 0.8) / TERRAIN_ASPECT))
+}
+
+// Under the title and the stats; in landscape beside them, where the route goes. Around one middle whatever the width.
+export function terrainPlace(item: Pick<TerrainModelItem, 'x' | 'y' | 'width'>, key: AspectKey): { x: number; y: number } {
+  const { w, h, columns } = FORMATS[key]
+  const usual = defaultTerrainWidth(key) * TERRAIN_ASPECT
+  const middleY = columns ? h / 2 : Math.min(h * 0.25, h - usual) + usual / 2
+  return { x: (columns?.routeW ?? w) / 2 - item.width / 2 + item.x, y: middleY - terrainHeightOf(item) / 2 + item.y }
+}
+
+export const terrainScene = (scene: Partial<TerrainScene> | undefined): TerrainScene => ({
+  settings: { ...DEFAULT_TERRAIN_SETTINGS, ...scene?.settings },
+  view: { ...DEFAULT_TERRAIN_VIEW, ...scene?.view },
+  showRoute: scene?.showRoute ?? false,
+  haze: scene?.haze ?? true,
+})
+
+// The colour of the ground around the block, for what is told from one colour: the ink, a slide beside it.
+const GROUNDS = { day: '#e3d3b8', night: '#1b2534' } as const
+export const terrainGround = (scene: Partial<TerrainScene> | undefined): string => GROUNDS[scene?.settings?.light ?? 'day']
+
+type Shot = 'corner' | 'along' | 'low' | 'top' | 'close'
+export const TERRAIN_SHOTS: Record<Shot, TerrainView> = {
+  corner: DEFAULT_TERRAIN_VIEW,
+  along: { yaw: 92, pitch: 38, zoom: 1 },
+  low: { yaw: 152, pitch: 24, zoom: 1 },
+  top: { yaw: 180, pitch: 75, zoom: 1 },
+  close: { yaw: 150, pitch: 32, zoom: 2, x: 0, y: 0.16 },
+}
+// A model standing on a slide is always whole; it grows with its frame.
+export const shotsOf = (key: string): Shot[] => (terrainIdOf(key) == null ? ['corner', 'low', 'top', 'close'] : ['corner', 'along', 'low', 'top'])
+
+export const MIN_SCENE_ZOOM = 0.6
+export const MAX_SCENE_ZOOM = 5
+
+// Finer steps than these can't be seen, and only fill the saved project with digits.
+const round = (v: number, step: number) => Math.round(v * step) / step
+
+export const cleanSceneView = ({ yaw, pitch, zoom, x = 0, y = 0 }: TerrainView): TerrainView => {
+  const k = clamp(zoom, MIN_SCENE_ZOOM, MAX_SCENE_ZOOM)
+  const far = 0.45 * Math.max(1, k)
+  return { yaw: round(((yaw % 360) + 360) % 360, 100), pitch: round(clamp(pitch, 20, 85), 100), zoom: round(k, 1000), x: round(clamp(x, -far, far), 10000) || 0, y: round(clamp(y, -far, far), 10000) || 0 }
+}
+
+// The person's view as the engine takes it: on every format the untouched block stands clear of the title and the stats.
+export function framedView(view: TerrainView, key: AspectKey, ribbon = false): Required<TerrainView> {
+  const { w, h, columns } = FORMATS[key]
+  const middle = terrainPlace({ x: 0, y: 0, width: 0 }, key)
+  const square = !columns && h < w * 1.2
+  const zoom = columns ? 0.68 : square ? 0.86 : 0.94
+  const lower = square ? 0.04 : h > w * 1.5 ? 0.03 : 0
+  return { yaw: view.yaw, pitch: view.pitch, zoom: view.zoom * zoom, x: (view.x ?? 0) + (ribbon ? 0 : middle.x / w - 0.5), y: (view.y ?? 0) + middle.y / h - 0.5 + lower }
+}

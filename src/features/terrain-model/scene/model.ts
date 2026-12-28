@@ -1,18 +1,19 @@
 import { Mesh, PerspectiveCamera, Scene, WebGLRenderer, type BufferGeometry } from 'three'
 import { newCanvas } from '../../../utils/image'
 import { landAt, type Land } from '../data/land'
-import { ROUND } from '../light/lamps'
+import { ROUND, turnedSun } from '../light/lamps'
 import { Studio, type Part } from '../light/studio'
 import { LOOKS } from '../looks'
 import type { Look } from '../looks/look'
-import { TerrainModelError, type ModelSettings, type ModelView } from '../types'
+import { TerrainModelError, type Board, type ModelSettings, type ModelView } from '../types'
+import { Boards, type Rect } from './boards'
 import { cleanView, placeCamera, type Extent } from './camera'
 import { floorGeometry, groundGeometry, wallGeometry } from './ground'
+import { LINE_LIFT } from './hiding'
 import { Props } from './props'
 import { RouteLine } from './routeLine'
 
 const THICKNESS = 0.4
-const LINE_LIFT = 0.004
 
 // `low` is for phones.
 const DETAIL = {
@@ -24,6 +25,8 @@ export interface ModelOptions {
   width: number
   height: number
   detail?: keyof typeof DETAIL
+  // No floor under the block, only its shadow: everything else is see-through.
+  cutout?: boolean
   // The graphics card gave up: nothing can be drawn any more, make a new model.
   onLost?: () => void
 }
@@ -34,6 +37,7 @@ export class TerrainModel {
   private readonly ctx: CanvasRenderingContext2D
   private readonly land: Land
   private readonly detail: (typeof DETAIL)['high']
+  private readonly cutout: boolean
   private readonly renderer: WebGLRenderer
   private readonly gl: WebGL2RenderingContext
   private readonly scene = new Scene()
@@ -44,61 +48,75 @@ export class TerrainModel {
   private studio: Studio
   private props: Props
   private shapes: Mesh[] = []
+  private readonly highest: number
   private extent!: Extent
   private route!: RouteLine
+  private readonly boards = new Boards()
   private view: ModelView | null = null
   private pose = ''
+  // The pose the 3D canvas shows now, quick or sharp.
+  private shown = ''
   private sharp = false
   private job = 0
   private closed = false
   private lost = false
 
-  constructor(land: Land, settings: ModelSettings, { width, height, detail = 'high', onLost }: ModelOptions) {
+  constructor(land: Land, settings: ModelSettings, { width, height, detail = 'high', cutout = false, onLost }: ModelOptions) {
     const { canvas, ctx } = newCanvas(width, height)
     const glCanvas = document.createElement('canvas')
     glCanvas.width = width
     glCanvas.height = height
-    const gl = glCanvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
+    const gl = glCanvas.getContext('webgl2', { antialias: true, alpha: cutout, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
     if (!gl || !ctx || !(gl.getExtension('EXT_color_buffer_float') ?? gl.getExtension('EXT_color_buffer_half_float'))) throw new TerrainModelError('no-webgl2')
     this.canvas = canvas
     this.ctx = ctx
     this.gl = gl
     this.land = land
+    this.highest = land.heights.data.reduce((a, b) => Math.max(a, b), 0)
     this.settings = settings
     this.detail = DETAIL[detail]
+    this.cutout = cutout
     this.onLost = () => {
       this.lost = true
       this.job++
       onLost?.()
     }
     glCanvas.addEventListener('webglcontextlost', this.onLost)
-    this.renderer = new WebGLRenderer({ canvas: glCanvas, context: gl })
+    this.renderer = new WebGLRenderer({ canvas: glCanvas, context: gl, alpha: cutout })
     this.look = LOOKS[settings.look]
-    this.studio = new Studio(this.renderer, this.look, this.detail)
+    this.studio = new Studio(this.renderer, this.look, this.detail, cutout)
     this.props = this.furnish()
-    this.shape()
+    this.build()
+    this.raise()
     this.paint()
   }
 
   private furnish() {
-    const props = new Props(this.look, this.look.furnish(this.land), this.studio.material('prop'))
+    const props = new Props(this.look, this.look.furnish(this.land, this.settings), this.studio.material('prop'))
     for (const mesh of props.meshes) {
       mesh.name = 'prop'
       this.scene.add(mesh)
     }
+    props.settle(this.usualHeightAt, this.rideAt(this.usualHeightAt))
     return props
   }
 
-  private readonly heightAt = (x: number, z: number) => landAt(this.land, this.land.heights, x, z) * this.land.metre * this.settings.terrainHeight
+  private readonly usualHeightAt = (x: number, z: number) => landAt(this.land, this.land.heights, x, z) * this.land.metre
+  private readonly heightAt = (x: number, z: number) => this.usualHeightAt(x, z) * this.settings.terrainHeight
 
-  private shape() {
-    const { land, settings, detail } = this
-    const { hx, hz } = land.block
-    const metre = land.metre * settings.terrainHeight
-    const base = -THICKNESS * settings.groundThickness
-    const top = land.heights.data.reduce((a, b) => Math.max(a, b), 0) * metre
-    this.extent = { hx, hz, top, base }
-    this.clearShapes()
+  // x, y, z of the ride.
+  private rideAt(heightAt: (x: number, z: number) => number) {
+    const { line } = this.land
+    const out = new Float32Array((line.length / 2) * 3)
+    for (let i = 0; i < line.length / 2; i++) {
+      const [x, z] = [line[i * 2], line[i * 2 + 1]]
+      out.set([x, heightAt(x, z) + LINE_LIFT, z], i * 3)
+    }
+    return out
+  }
+
+  private build() {
+    const { land, detail } = this
     const add = (part: Part, geometry: BufferGeometry) => {
       const mesh = new Mesh(geometry, this.studio.material(part))
       mesh.name = part
@@ -106,24 +124,34 @@ export class TerrainModel {
       this.shapes.push(mesh)
       this.scene.add(mesh)
     }
-    add('ground', groundGeometry(land, detail.net, metre))
-    add('wall', wallGeometry(land, detail.net, metre, base))
-    add('floor', floorGeometry().translate(0, base, 0))
-    const line = new Float32Array((land.line.length / 2) * 3)
-    for (let i = 0; i < land.line.length / 2; i++) {
-      const [x, z] = [land.line[i * 2], land.line[i * 2 + 1]]
-      line.set([x, this.heightAt(x, z) + LINE_LIFT, z], i * 3)
-    }
-    this.props.settle(this.heightAt, line)
-    this.route = new RouteLine(line, this.heightAt, top)
+    add('ground', groundGeometry(land, detail.net, land.metre))
+    add('wall', wallGeometry(land, detail.net, land.metre))
+    add('floor', floorGeometry())
+  }
+
+  // The height and the thickness follow a slider, so they never build the land anew.
+  private raise() {
+    const { land, settings } = this
+    const { hx, hz } = land.block
+    const base = -THICKNESS * settings.groundThickness
+    const top = this.highest * land.metre * settings.terrainHeight
+    this.extent = { hx, hz, top, base }
+    this.route = new RouteLine(this.rideAt(this.heightAt), this.heightAt, top)
+    this.studio.raise(settings.terrainHeight, base)
     this.studio.frame(Math.hypot(hx, hz, (top - base) / 2) + 0.05, (top + base) / 2)
   }
 
   private paint() {
     const palette = this.look.palette[this.settings.light]
-    this.studio.dress(this.look.light[this.settings.light], this.look, palette)
+    this.lightUp()
     this.studio.paintGround(this.land, this.look, palette)
     this.props.colour(palette)
+  }
+
+  private lightUp() {
+    const { light, sun } = this.settings
+    const rig = this.look.light[light]
+    this.studio.dress({ ...rig, sun: turnedSun(rig.sun, sun) }, this.look, this.look.palette[light])
   }
 
   private alive() {
@@ -142,12 +170,30 @@ export class TerrainModel {
       this.scene.clear()
       this.props.dispose()
       this.studio.dispose()
-      this.studio = new Studio(this.renderer, this.look, this.detail)
+      this.studio = new Studio(this.renderer, this.look, this.detail, this.cutout)
       this.props = this.furnish()
+      this.build()
+    } else if (settings.trees !== old.trees || settings.houses !== old.houses) {
+      this.scene.remove(...this.props.meshes)
+      this.props.dispose()
+      this.props = this.furnish()
+      this.props.colour(this.look.palette[settings.light])
     }
-    if (newLook || settings.terrainHeight !== old.terrainHeight || settings.groundThickness !== old.groundThickness) this.shape()
+    if (newLook || settings.terrainHeight !== old.terrainHeight || settings.groundThickness !== old.groundThickness) this.raise()
     if (newLook || settings.light !== old.light) this.paint()
-    this.pose = ''
+    else if (settings.sun !== old.sun) this.lightUp()
+    this.pose = this.shown = ''
+  }
+
+  // Drawn over the picture, so the land needn't be lit again.
+  // They keep off `clear` as far as they can, in parts of the picture.
+  setBoards(list: readonly Board[], size: number, clear?: Rect) {
+    this.boards.set(list, size, clear)
+    this.lookAtBoards()
+  }
+
+  private lookAtBoards() {
+    if (this.pose) this.boards.look(this.camera, this.land.block, this.heightAt)
   }
 
   resize(width: number, height: number) {
@@ -157,33 +203,44 @@ export class TerrainModel {
     this.canvas.height = height
     this.renderer.setPixelRatio(1)
     this.renderer.setSize(width, height, false)
-    this.pose = ''
+    this.pose = this.shown = ''
   }
 
-  // At once, with hard shadows. When only the progress has changed, a sharp picture stays sharp.
-  draw(view: ModelView): HTMLCanvasElement {
+  private turnTo(view: ModelView) {
     this.alive()
     const v = cleanView(view)
     this.view = v
-    const pose = `${v.yaw},${v.pitch},${v.zoom}`
+    const pose = `${v.yaw},${v.pitch},${v.zoom},${v.x},${v.y}`
     if (pose !== this.pose) {
       this.pose = pose
       this.job++
       this.sharp = false
       placeCamera(this.camera, this.extent, v, this.canvas.width / this.canvas.height)
-      this.props.look(this.camera.position)
+      this.props.look(this.camera.position, this.settings.terrainHeight)
+      this.lookAtBoards()
       const { hx, hz } = this.extent
       this.route.look(this.camera, (x, z) => Math.abs(x) <= hx && Math.abs(z) <= hz)
+    }
+  }
+
+  // At once, with hard shadows. When only the progress has changed, a sharp picture stays sharp.
+  draw(view: ModelView): HTMLCanvasElement {
+    this.turnTo(view)
+    if (this.shown !== this.pose) {
+      this.shown = this.pose
       this.studio.quickPicture(this.scene, this.camera)
     }
     this.compose()
     return this.canvas
   }
 
-  // The same picture with soft shadows, getting better as it goes. False when another view, setting or `dispose` came first.
-  async sharpen(view: ModelView): Promise<boolean> {
-    this.draw(view)
-    if (this.sharp) return true
+  // The same picture with soft shadows, getting better as it goes; `draw` first to have something to see meanwhile. False when another view, setting or `dispose` came first, or it isn't `wanted` any more.
+  async sharpen(view: ModelView, wanted = () => true): Promise<boolean> {
+    this.turnTo(view)
+    if (this.sharp) {
+      this.compose()
+      return true
+    }
     const job = ++this.job
     this.studio.begin(this.canvas.width, this.canvas.height)
     let batch = ROUND
@@ -197,8 +254,10 @@ export class TerrainModel {
         if (this.lost && !this.closed) throw new TerrainModelError('context-lost')
         return false
       }
+      if (!wanted()) return false
       if (done >= ROUND * 5 || done >= this.detail.lamps) {
         this.studio.showSum()
+        this.shown = this.pose
         this.compose()
       }
       // Short turns, so that a finger on the model is answered at once.
@@ -210,8 +269,10 @@ export class TerrainModel {
 
   private compose() {
     const { width, height } = this.canvas
+    if (this.cutout) this.ctx.clearRect(0, 0, width, height)
     this.ctx.drawImage(this.renderer.domElement, 0, 0)
-    this.route.draw(this.ctx, width, height, this.view!.zoom, this.view!.progress, this.look.route)
+    this.route.draw(this.ctx, width, height, this.view!.zoom, this.view!.progress, this.settings.routeWidth, this.look.route)
+    this.boards.draw(this.ctx, width, height, this.view!.zoom, this.look.boards[this.settings.light])
   }
 
   private async cardIdle() {

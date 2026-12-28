@@ -31,14 +31,14 @@ export function groundGeometry({ block, heights }: Land, cols: number, metre: nu
       k += 6
     }
   }
-  return geometry({ position, normal }, index)
+  return geometry({ position, normal, low: new Float32Array(nx * nz) }, index)
 }
 
-// The four plain walls. `depth` tells how far under the grass each point lies.
-export function wallGeometry({ block: { hx, hz }, heights }: Land, cols: number, metre: number, base: number): BufferGeometry {
+// The four plain walls. Where `low` is 1 the point hangs at the walls' lower edge, under the height it holds.
+export function wallGeometry({ block: { hx, hz }, heights }: Land, cols: number, metre: number): BufferGeometry {
   const position: number[] = []
   const normal: number[] = []
-  const depth: number[] = []
+  const low: number[] = []
   const index: number[] = []
   const sides = [[-hx, hz, hx, hz, 0, 1], [hx, hz, hx, -hz, 1, 0], [hx, -hz, -hx, -hz, 0, -1], [-hx, -hz, -hx, hz, -1, 0]]
   for (const [ax, az, bx, bz, nx, nz] of sides) {
@@ -49,23 +49,22 @@ export function wallGeometry({ block: { hx, hz }, heights }: Land, cols: number,
       const z = az + ((bz - az) * i) / n
       const top = sample(heights, x / hx / 2 + 0.5, z / hz / 2 + 0.5) * metre
       const a = position.length / 3
-      position.push(x, top, z, x, base, z)
+      position.push(x, top, z, x, top, z)
       normal.push(nx, 0, nz, nx, 0, nz)
-      depth.push(0, top - base)
+      low.push(0, 1)
       if (i) index.push(a - 2, a - 1, a, a, a - 1, a + 1)
     }
   }
-  const out = geometry({ position: Float32Array.from(position), normal: Float32Array.from(normal) }, Uint32Array.from(index))
-  out.setAttribute('depth', new BufferAttribute(Float32Array.from(depth), 1))
-  return out
+  return geometry({ position: Float32Array.from(position), normal: Float32Array.from(normal), low: Float32Array.from(low) }, Uint32Array.from(index))
 }
 
-export const floorGeometry = () => new PlaneGeometry(140, 140).rotateX(-Math.PI / 2)
+export const floorGeometry = () => new PlaneGeometry(140, 140).rotateX(-Math.PI / 2).setAttribute('low', new BufferAttribute(new Float32Array(4).fill(1), 1))
 
-function geometry(parts: { position: Float32Array; normal: Float32Array }, index: Uint32Array): BufferGeometry {
+function geometry(parts: { position: Float32Array; normal: Float32Array; low: Float32Array }, index: Uint32Array): BufferGeometry {
   const out = new BufferGeometry()
   out.setAttribute('position', new BufferAttribute(parts.position, 3))
   out.setAttribute('normal', new BufferAttribute(parts.normal, 3))
+  out.setAttribute('low', new BufferAttribute(parts.low, 1))
   out.setIndex(new BufferAttribute(index, 1))
   return out
 }

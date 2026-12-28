@@ -12,6 +12,7 @@ import { registerScenery } from './scenery'
 import { registerSections } from './sections'
 import { registerStamp } from './stamp'
 import { registerStats } from './stats'
+import { registerTerrainModel } from './terrain-element'
 import { registerTravel } from './travel'
 import { registerVideoExport } from './video-export'
 import { registerWeather } from './weather'
@@ -34,4 +35,5 @@ export function registerFeatures() {
   registerBoardingPass()
   registerWeather()
   registerSections()
+  registerTerrainModel()
 }

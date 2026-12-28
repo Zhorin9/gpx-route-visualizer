@@ -1,8 +1,9 @@
 import { landAt, SLOPE, WATER, type Land } from '../../data/land'
 import { hash } from '../../data/noise'
-import type { SightKind } from '../../data/sights'
+import type { Sight, SightKind } from '../../data/sights'
 import { DEFAULT_VIEW } from '../../types'
 import type { Prop } from '../look'
+import { cityAround } from './buildings'
 import { nearest, onStream, ring, spots } from './spots'
 
 // Far larger than life. `wide` is the ground each one needs, `tall` its height, `most` how many of a kind a block takes.
@@ -32,6 +33,20 @@ function afloat(land: Land, x: number, z: number, room: number) {
   return [[x, z], ...ring(x, z, room), ...ring(x, z, room / 2)].every(([a, b]) => Math.abs(a) < hx && Math.abs(b) < hz && landAt(land, land.cover, a, b, WATER) > 200)
 }
 
+const CHURCHES = ['church', 'churchTwin', 'churchBrick']
+
+// Each church on a block is different as long as there are enough of them.
+function churchForm(land: Land, { make, x, z }: Sight, seed: number, used: readonly string[]) {
+  if (make === 'eastern') return 'churchEastern'
+  const village = cityAround(land)(x, z) < 0.3
+  const mountains = land.low + landAt(land, land.heights, x, z) > 480
+  if (make === 'wooden' || (village && mountains && seed < 0.5)) return 'churchWood'
+  const fitting = mountains ? CHURCHES.slice(0, 2) : CHURCHES
+  const from = Math.floor(seed * 97) % fitting.length
+  const order = fitting.map((_, i) => fitting[(from + i) % fitting.length])
+  return order.find((k) => !used.includes(k)) ?? order[0]
+}
+
 export function placeSights(land: Land): Prop[] {
   const { hx, hz } = land.block
   const near = nearest(land.line, 0.12)
@@ -58,12 +73,13 @@ export function placeSights(land: Land): Prop[] {
     let count = 0
     for (const s of found) {
       if (count >= most) break
-      if (out.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < APART * (p.kind === kind ? 1 : 0.4))) continue
+      if (out.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < APART * (p.kind.startsWith(kind) ? 1 : 0.4))) continue
       const spot = around(s.x, s.z, (x, z) => fits(kind, x, z))
       if (!spot) continue
       count++
       const seed = hash(Math.round(s.x * 1000), Math.round(s.z * 1000), 300)
-      out.push({ kind, x: spot[0], z: spot[1], size: [size, size, size], turn: (kind === 'sailship' ? BROADSIDE : -0.3) + (seed - 0.5) * 0.4, paint: [PLAIN, PLAIN], seed, tall, wide, stays: true })
+      const form = kind === 'church' ? churchForm(land, s, seed, out.map((p) => p.kind)) : kind
+      out.push({ kind: form, x: spot[0], z: spot[1], size: [size, size, size], turn: (kind === 'sailship' ? BROADSIDE : -0.3) + (seed - 0.5) * 0.4, paint: [PLAIN, PLAIN], seed, tall, wide, stays: true })
     }
   }
   return out

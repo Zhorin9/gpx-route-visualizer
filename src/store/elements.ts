@@ -6,6 +6,7 @@ import { stickerKind } from '../core/model/mapSticker'
 import { drawingCentre, moveDrawing } from '../core/model/marker'
 import { gathered, gatheredX, settledX, slideIndex } from '../core/model/place'
 import { boardingKind } from '../core/model/boarding'
+import { terrainKind } from '../core/model/terrainModel'
 import { nextId } from './defaults'
 import type { ElementKind, Slide, SlideId } from '../types'
 import type { AppState, DocumentState } from './types'
@@ -56,7 +57,7 @@ export function standsOn(s: Pick<DocumentState, 'placements'>, kind: ElementKind
   return placed?.x != null ? placed.slide : own
 }
 
-type OnSlides = Pick<DocumentState, 'texts' | 'arrows' | 'markers' | 'chatStickers' | 'boardingPasses' | 'mapStickers' | 'placements'>
+type OnSlides = Pick<DocumentState, 'texts' | 'arrows' | 'markers' | 'chatStickers' | 'boardingPasses' | 'terrainModels' | 'mapStickers' | 'placements'>
 
 // The document's elements once only `slides` are left: those of the others go with them.
 export function elementsOf(s: OnSlides, slides: Slide[]): OnSlides {
@@ -74,6 +75,7 @@ export function elementsOf(s: OnSlides, slides: Slide[]): OnSlides {
     markers: s.markers.filter(own),
     chatStickers: placed(s.chatStickers, chatKind),
     boardingPasses: placed(s.boardingPasses, boardingKind),
+    terrainModels: placed(s.terrainModels, terrainKind),
     mapStickers: s.mapStickers.filter((m) => here(standsOn(s, stickerKind(m.id)))),
     placements: Object.fromEntries(Object.entries(s.placements).filter(([, p]) => p.x == null || here(p.slide))),
   }
@@ -87,6 +89,7 @@ export function elementsOnto(s: OnSlides, slides: Slide[], w: number): Omit<OnSl
     markers: s.markers.map((d) => gathered(d, drawingCentre(d)?.x ?? 0, slides, w, (drawing, dx) => moveDrawing(drawing, dx, 0))),
     chatStickers: s.chatStickers.map((c) => gatheredX(c, slides, w)),
     boardingPasses: s.boardingPasses.map((p) => gatheredX(p, slides, w)),
+    terrainModels: s.terrainModels.map((m) => gatheredX(m, slides, w)),
     placements: Object.fromEntries(Object.entries(s.placements).map(([kind, { slide, x, y }]) => [kind, x == null ? { slide, x, y } : gatheredX({ slide, x, y }, slides, w)])),
   }
 }

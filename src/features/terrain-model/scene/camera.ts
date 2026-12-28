@@ -21,6 +21,8 @@ export const cleanView = (v: ModelView): ModelView => ({
   yaw: v.yaw,
   pitch: clamp(v.pitch, MIN_PITCH, MAX_PITCH),
   zoom: clamp(v.zoom, MIN_ZOOM, MAX_ZOOM),
+  x: v.x ?? 0,
+  y: v.y ?? 0,
   progress: clamp(v.progress, 0, 1),
 })
 
@@ -58,5 +60,9 @@ export function placeCamera(camera: PerspectiveCamera, extent: Extent, view: Mod
   camera.position.set(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw)).multiplyScalar(dist).add(target)
   camera.lookAt(target)
   camera.updateProjectionMatrix()
+  // Slides the finished picture; turning the camera instead would bend the block.
+  camera.projectionMatrix.elements[8] = -2 * (view.x ?? 0)
+  camera.projectionMatrix.elements[9] = 2 * (view.y ?? 0)
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
   camera.updateMatrixWorld()
 }

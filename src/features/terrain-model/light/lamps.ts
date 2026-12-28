@@ -18,6 +18,11 @@ const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] -
 export const ROUND = 5
 const SUNS = 2
 
+export function turnedSun([x, y, z]: LightRig['sun'], degrees: number): LightRig['sun'] {
+  const a = (degrees * Math.PI) / 180
+  return [x * Math.cos(a) - z * Math.sin(a), y, x * Math.sin(a) + z * Math.cos(a)]
+}
+
 // Points spread evenly over a square, in an order that is even from the start.
 const spread = (i: number) => [(i * 0.754877666 + 0.5) % 1, (i * 0.569840291 + 0.5) % 1]
 

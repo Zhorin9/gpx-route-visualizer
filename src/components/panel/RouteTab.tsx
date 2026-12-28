@@ -23,7 +23,7 @@ import PlaceEditor from './PlaceEditor'
 import ElementRow from './ElementRow'
 import useGpxImport, { GPX_ACCEPT } from '../../hooks/useGpxImport'
 import { useHasRoute, useTrackCumKm } from '../../store/selectors'
-import { sceneryHidesRoute } from '../../store/sceneryData'
+import { backgroundHidesRoute, modelsHidingRoute, terrainHidesRoute } from '../../store/sceneryData'
 import { useAppStore } from '../../store/useAppStore'
 import { formatDistance } from '../../core/units'
 import { distanceAt } from '../../utils/geometry'
@@ -91,31 +91,34 @@ function GpxFileButton() {
   )
 }
 
-// A map sticker can take the route off the card (it draws its own); here, where the missing route is looked for,
+// A map sticker or a model of the land can take the route off the card (it draws its own); here, where the missing route is looked for,
 // it says so and brings it back in one step.
 function RouteHiddenNote() {
   const { t } = useTranslation()
   const hiding = useAppStore(useShallow((s) => s.mapStickers.filter((m) => !m.routeOutside).map((m) => m.id)))
-  const mountains = useAppStore(sceneryHidesRoute)
-  if (mountains)
+  const models = useAppStore(useShallow(modelsHidingRoute))
+  const land = useAppStore(terrainHidesRoute)
+  const covered = useAppStore(backgroundHidesRoute)
+  if (covered)
     return (
       <div className="route-hidden-note" role="status">
-        <p className="hint">{t('routeTab.hiddenByMountains')}</p>
-        <Button size="sm" onClick={() => useAppStore.getState().updateBackground({ scenery: { showRoute: true } })}>
+        <p className="hint">{t(land ? 'routeTab.hiddenByModel' : 'routeTab.hiddenByMountains')}</p>
+        <Button size="sm" onClick={() => useAppStore.getState().showRouteOnBackground()}>
           {t('routeTab.showOnCard')}
         </Button>
       </div>
     )
-  if (!hiding.length) return null
+  if (!hiding.length && !models.length) return null
   const show = () => {
     const s = useAppStore.getState()
     s.startDraft()
     for (const id of hiding) s.updateMapSticker(id, { routeOutside: true })
+    for (const id of models) s.updateTerrainModel(id, { routeOutside: true })
     s.endDraft(true)
   }
   return (
     <div className="route-hidden-note" role="status">
-      <p className="hint">{t('routeTab.hiddenBySticker', { count: hiding.length })}</p>
+      <p className="hint">{hiding.length ? t('routeTab.hiddenBySticker', { count: hiding.length }) : t('routeTab.hiddenByModel')}</p>
       <Button size="sm" onClick={show}>
         {t('routeTab.showOnCard')}
       </Button>

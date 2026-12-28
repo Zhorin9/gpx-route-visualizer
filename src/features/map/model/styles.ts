@@ -320,6 +320,13 @@ export function creditFor(settings: Pick<MapSettings, 'styleId' | 'hillshade'> &
   return settings.hillshade ? `${credit}, ${HILLSHADE_CREDIT}` : credit
 }
 
+// What the slides need: the map behind them, the models of the land, or both, each source once.
+export function creditShown(map: Parameters<typeof creditFor>[0] | null, models: boolean): string {
+  const own = map ? creditFor(map) : ''
+  const more = models ? [OFM_CREDIT, HILLSHADE_CREDIT].filter((c) => !own.includes(c)) : []
+  return [own, ...more].filter(Boolean).join(', ')
+}
+
 export function mapFilter(settings: Pick<MapSettings, 'dim' | 'saturation' | 'blur'>, pixelScale = 1): string {
   const parts: string[] = []
   if (settings.saturation !== 1) parts.push(`saturate(${settings.saturation})`)

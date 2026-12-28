@@ -4,6 +4,9 @@ import { useAppStore } from '../useAppStore'
 import { FORMATS } from '../../core/formats/registry'
 import { makeText } from '../defaults'
 import { selectStampTime } from '../../features/stamp/model'
+import { terrainPlace } from '../../core/model/terrainModel'
+import { modelsOnFrame } from '../../features/terrain-element/scenes'
+import { routeHidden } from '../sceneryData'
 import { freshStore, get, fakePhoto } from '../testing'
 
 freshStore()
@@ -270,6 +273,77 @@ describe('boarding passes', () => {
     expect(copy.fields).toMatchObject({ from: 'Kraków', fromCode: 'KRK' })
     get().removeBoardingPass(copy.id)
     expect(get().boardingPasses.map((p) => p.id)).toEqual([pass.id])
+  })
+})
+
+describe('terrain models', () => {
+  const model = (id: number) => get().terrainModels.find((m) => m.id === id)!
+
+  it('adds, changes, duplicates and removes one, each undone in one step', () => {
+    const kind = get().addTerrainModel()
+    expect(get().selection).toEqual({ kind: 'element', element: kind })
+    expect(model(1)).toMatchObject({ width: 1080, x: 0, settings: { light: 'day' }, view: { yaw: 137, zoom: 1 } })
+    vi.advanceTimersByTime(1000)
+    get().updateTerrainModel(1, { view: { yaw: 10, pitch: 50, zoom: 2 } })
+    get().duplicateTerrainModel(1)
+    expect(model(2).view).toEqual({ yaw: 10, pitch: 50, zoom: 2 })
+    get().removeTerrainModel(2)
+    get().undo()
+    expect(get().terrainModels.map((m) => m.id)).toEqual([1, 2])
+    get().undo()
+    get().undo()
+    expect(model(1).view.yaw).toBe(137)
+    get().undo()
+    expect(get().terrainModels).toEqual([])
+    get().redo()
+    expect(get().terrainModels).toHaveLength(1)
+  })
+
+  it('grows around its middle, placed by hand or not', () => {
+    const kind = get().addTerrainModel()
+    const place = () => terrainPlace(model(1), get().aspectKey)
+    const middle = { x: place().x + 540, y: place().y + 432 }
+    get().resizeTerrainModel(1, 600)
+    expect({ x: place().x + 300, y: place().y + 240 }).toEqual(middle)
+    get().setPlacement(kind, { slide: get().slides[0].id, x: 100, y: 200 })
+    get().resizeTerrainModel(1, 800)
+    expect(get().placements[kind]).toMatchObject({ x: 0, y: 120 })
+    get().resizeTerrainModel(1, 9)
+    expect(model(1).width).toBe(300)
+  })
+
+  it('has a whole place of its own in every format', () => {
+    get().addTerrainModel()
+    for (const key of ['4:5', '9:16', '1:1', '16:9'] as const) {
+      get().setAspectKey(key)
+      const { x, y } = terrainPlace(model(1), key)
+      expect(x).toBeGreaterThanOrEqual(0)
+      expect(x + model(1).width).toBeLessThanOrEqual(key === '16:9' ? 1152 : 1080)
+      expect(y).toBeGreaterThan(FORMATS[key].h * 0.09)
+      expect(y + model(1).width * 0.8).toBeLessThanOrEqual(FORMATS[key].h)
+    }
+  })
+
+  it('stands for the route only on the slide the route is on', () => {
+    const kind = get().addTerrainModel()
+    expect(routeHidden(get())).toBe(true)
+    get().updateTerrainModel(1, { routeOutside: true })
+    expect(routeHidden(get())).toBe(false)
+    get().updateTerrainModel(1, { routeOutside: false })
+    get().setCarousel(true)
+    get().addSeriesSlide('photos')
+    get().setPlacement(kind, { slide: get().slides[1].id, x: 0, y: 0 })
+    expect(routeHidden(get())).toBe(false)
+  })
+
+  it('is drawn into a file for every slide it reaches', () => {
+    const kind = get().addTerrainModel()
+    get().setCarousel(true)
+    get().addSeriesSlide('photos')
+    get().setPlacement(kind, { slide: get().slides[0].id, x: 0, y: 0 })
+    expect([0, 1].map((i) => modelsOnFrame(get(), i).length)).toEqual([1, 0])
+    get().setPlacement(kind, { slide: get().slides[0].id, x: 200, y: 0 })
+    expect([0, 1].map((i) => modelsOnFrame(get(), i).length)).toEqual([1, 1])
   })
 })
 

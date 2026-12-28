@@ -57,7 +57,7 @@ function PlanStrip({ plan, w, h }: { plan: StoryPlan; w: number; h: number }) {
   )
 }
 
-const LOSABLE = ['texts', 'arrows', 'markers', 'chatStickers', 'boardingPasses', 'mapStickers'] as const
+const LOSABLE = ['texts', 'arrows', 'markers', 'chatStickers', 'boardingPasses', 'terrainModels', 'mapStickers'] as const
 
 export default function StoryTemplatesDialog({ onClose }: { onClose: () => void }) {
   const photos = useAppStore((s) => s.photos)

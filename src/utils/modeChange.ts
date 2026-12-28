@@ -19,6 +19,7 @@ export function describeModeChange(to: ProjectMode, doc: Pick<DocumentState, 'ro
       ...(doc.waypoints.length ? [i18n.t('modeChange.places', { n: doc.waypoints.length })] : []),
       ...(doc.collage.bgKind === 'map' ? [i18n.t('modeChange.mapBackground')] : []),
       ...(doc.collage.bgKind === 'scenery' ? [i18n.t('modeChange.sceneryBackground')] : []),
+      ...(doc.collage.bgKind === 'terrain' ? [i18n.t('terrainModel.label')] : []),
     ],
   }
 }

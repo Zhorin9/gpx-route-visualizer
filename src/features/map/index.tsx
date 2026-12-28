@@ -36,11 +36,13 @@ import { borderScene, currentParks, viewOf } from '../borders/scene'
 import { parkKey } from '../borders/parks'
 import { bordersOf } from '../../core/model/borders'
 import type { LonLat } from '../borders/geo'
+import { landShown } from '../../store/sceneryData'
 import { selectTrack } from '../../store/derived'
 import { drawMapBorderMarks, mapBorderMarks, styleFonts } from './borderMarks'
 import './map.css'
 
-const useMapShown = () => useAppStore((s) => s.collage.bgKind === 'map')
+// The models of the land are made of the same data.
+const useCreditDue = () => useAppStore((s) => s.collage.bgKind === 'map' || landShown(s))
 // Kept when the map goes away, and back with it.
 function useScaleBarShown() {
   const on = useAppStore((s) => s.collage.bgKind === 'map' && !!s.map.scaleBar?.shown)
@@ -82,7 +84,7 @@ export function registerMap() {
     meta: 'map.creditMeta',
     icon: <IconMapPin />,
     order: 90,
-    useIsAvailable: useMapShown,
+    useIsAvailable: useCreditDue,
     Node: MapCreditNode,
     Editor: MapCreditFields,
     tab: 'route',

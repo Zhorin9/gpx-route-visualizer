@@ -12,6 +12,8 @@ import { NO_PHOTO_LOOK } from '../../utils/photoLook'
 import { BUILT_IN_TEMPLATES, templateTextFont } from '../../utils/templates'
 import i18n from '../../i18n'
 import { sceneryGround } from '../../core/model/sceneryColors'
+import { terrainGround } from '../../core/model/terrainModel'
+import { INK, PAPER, contrastRatio, toneOf } from '../../utils/color'
 import type { CollageStyle, GradientStyle, Slide, SlideCollageOverride, StyleTemplate, TemplateParts, TextNode, WrapperField } from '../../types'
 import type { AppState, DocumentState, SliceContext, TemplatesSlice } from '../types'
 import { projectTextFont, textLevel } from '../../utils/fontPairs'
@@ -20,10 +22,20 @@ import { isPhotoSlide } from '../../utils/series'
 type Look = Pick<AppState, 'collage' | 'map' | 'statsStyle' | 'titleStyle' | 'texts' | 'waypoints'>
 type TemplateTarget = DocumentState & Pick<AppState, 'activeSlide'>
 
-const keepsKind = (c: CollageStyle) => c.bgKind === 'map' || (c.bgKind === 'scenery' && c.scenery?.palette === 'project')
+const keepsKind = (c: CollageStyle) => c.bgKind === 'map' || c.bgKind === 'terrain' || (c.bgKind === 'scenery' && c.scenery?.palette === 'project')
+
+// The land keeps its own colours, so a style's ink may not read on it.
+function onLand(c: CollageStyle, ink: string): string {
+  if (c.bgKind !== 'terrain') return ink
+  const ground = terrainGround(c.terrain)
+  if (contrastRatio(ink, ground) >= 4.5) return ink
+  return toneOf(ground) === 'dark' ? PAPER : INK
+}
 
 // A map stays the background, repainted in these colours, and so do mountains that take their colours from the style; otherwise the gradient. Titles take `title`, the rest `text`.
-function recolor(s: Look, gradient: GradientStyle, text: string, title = text): Look {
+function recolor(s: Look, gradient: GradientStyle, wanted: string, wantedTitle = wanted): Look {
+  const text = onLand(s.collage, wanted)
+  const title = onLand(s.collage, wantedTitle)
   return {
     collage: { ...s.collage, bgKind: keepsKind(s.collage) ? s.collage.bgKind : 'gradient', gradient },
     map: { ...s.map, palette: paletteFrom(gradient, text) },
@@ -258,7 +270,7 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
       const titleFont = title?.fontFamily ?? s.statsStyle.fontFamily
       const titleColor = title && title.color !== s.statsStyle.color ? title.color : undefined
       // Templates always carry a gradient; a plain colour background is saved as a flat one, and so is the mountains' sky.
-      const flat = s.collage.bgKind === 'scenery' ? sceneryGround(s.collage) : s.collage.bgColor
+      const flat = s.collage.bgKind === 'scenery' ? sceneryGround(s.collage) : s.collage.bgKind === 'terrain' ? terrainGround(s.collage.terrain) : s.collage.bgColor
       const gradient = s.collage.bgKind === 'gradient' ? s.collage.gradient : { ...s.collage.gradient, from: flat, to: flat, grain: 0 }
       const template: StyleTemplate = {
         id: `custom-${Date.now()}`,

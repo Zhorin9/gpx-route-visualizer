@@ -13,6 +13,8 @@ export interface LightRig {
   // Half the sun's width: the softness of its shadows.
   softness: number
   floor: Rgb
+  // The shadow's colour where there is no floor, as sRGB.
+  shade: Rgb
   // Multiplies the colour of the walls.
   wall: number
   // How strongly lit windows shine; 0 by day.
@@ -26,6 +28,16 @@ export interface RouteStyle {
   line: string
   edge: string
   shine: string
+}
+
+export interface BoardStyle {
+  plate: string
+  // The plate's side, seen under it.
+  edge: string
+  ink: string
+  post: string
+  postDark: string
+  shade: string
 }
 
 // Colours by name, as #rrggbb. A name holds one colour or a list to choose from.
@@ -56,6 +68,7 @@ export interface Look {
   light: Record<LightMode, LightRig>
   palette: Record<LightMode, Palette>
   route: RouteStyle
+  boards: Record<LightMode, BoardStyle>
   // GLSL: `vec3 paintGround(vec2 at, vec2 uv)`, the colour of the ground as sRGB. Lists of colours come as uniform arrays
   // named `c_<name>`, the land as `uCover`, `uWays` and `uStreams`.
   ground: { glsl: string; colours: readonly string[] }
@@ -65,6 +78,6 @@ export interface Look {
   extra: readonly string[]
   // Forms of size 1 standing on 0,0,0. See `Form` for how they are coloured.
   forms: Record<string, () => BufferGeometry>
-  // The same land must always give the same things in the same places.
-  furnish: (land: Land) => Prop[]
+  // The same land must always give the same things in the same places; more of them never moves those already there.
+  furnish: (land: Land, much?: { trees: number; houses: number }) => Prop[]
 }

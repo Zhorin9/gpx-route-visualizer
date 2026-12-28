@@ -4,6 +4,7 @@ import { Circle, Group, Image as KonvaImage, Layer, Line, Rect, Text } from 'rea
 import type Konva from 'konva'
 import { useActiveSlide, usePanorama, useSlideDrawn } from '../store/selectors'
 import { CHROME_ACCENT as ACCENT } from '../core/canvas/chrome'
+import { terrainInSight } from '../store/sceneryData'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS } from '../core/formats/registry'
 import { UI_ONLY } from '../utils/exportImage'
@@ -29,6 +30,8 @@ interface SlotViewProps {
   photo?: Photo
   selected: boolean
   emptyLabel?: string
+  // What is behind the empty slot is worth seeing: a small button instead of a veil.
+  clear?: boolean
   order: number
   count: number
   dim?: number
@@ -287,7 +290,7 @@ function MissingChip({ inner, label, onPick }: { inner: Box; label: string; onPi
   )
 }
 
-function SlotView({ slot, slide, collage, assignment, photo, selected, emptyLabel, order, count, dim = 0 }: SlotViewProps) {
+function SlotView({ slot, slide, collage, assignment, photo, selected, emptyLabel, clear = slot.kind === 'backdrop' && !emptyLabel, order, count, dim = 0 }: SlotViewProps) {
   const { t } = useTranslation()
   const animation = usePhotoAnimation(order, count)
   const select = useAppStore((s) => s.select)
@@ -332,10 +335,10 @@ function SlotView({ slot, slide, collage, assignment, photo, selected, emptyLabe
       <Group {...(seamless ? { clipFunc: pixelSnappedClip(inner) } : { clipX: inner.x, clipY: inner.y, clipWidth: inner.w, clipHeight: inner.h })}>
         {photo && assignment ? (
           <PhotoImage photo={photo} assignment={assignment} inner={inner} fit={collage.fit} slide={slide} index={slot.index} seamless={seamless} />
-        ) : slot.kind === 'backdrop' && !emptyLabel ? (
-          <EmptyBackdrop inner={inner} label={t('photoLayer.addBackdropPhoto')} onPick={() => requestPhoto({ slide, index: slot.index })} />
+        ) : clear ? (
+          <EmptyBackdrop inner={inner} label={emptyLabel ?? t('photoLayer.addBackdropPhoto')} onPick={() => requestPhoto({ slide, index: slot.index })} />
         ) : (
-          <EmptySlot inner={inner} label={emptyLabel ?? (slot.kind === 'backdrop' ? t('photoLayer.addBackdropPhoto') : t('photoLayer.addPhoto'))} onPick={() => requestPhoto({ slide, index: slot.index })} />
+          <EmptySlot inner={inner} label={emptyLabel ?? t('photoLayer.addPhoto')} onPick={() => requestPhoto({ slide, index: slot.index })} />
         )}
         {dim > 0 && photo && assignment && (
           // Past the box too where the clip may reach a sliver beyond it.
@@ -429,6 +432,7 @@ function PhotoLayer() {
   const panorama = usePanorama()
   const shown = useShownSlots()
   const drawn = useSlideDrawn()
+  const land = useAppStore(terrainInSight)
   const { w, h } = FORMATS[aspectKey]
   if (!shown) return null
 
@@ -445,6 +449,7 @@ function PhotoLayer() {
           photo={assignment ? photos.find((p) => p.id === assignment.photoId) : undefined}
           selected={selection?.kind === 'slot'}
           emptyLabel={t('photoLayer.addPanoramaPhoto')}
+          clear={land}
           order={0}
           count={1}
         />
