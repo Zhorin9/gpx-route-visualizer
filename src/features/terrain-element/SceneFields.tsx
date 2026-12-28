@@ -68,6 +68,17 @@ export default function SceneFields({ sceneKey }: { sceneKey: string }) {
           {t(adjusting ? 'terrainModel.done' : 'terrainModel.adjust')}
         </Button>
       </Section>
+      <Section title={t('terrainModel.look')}>
+        <Segmented
+          label={t('terrainModel.look')}
+          value={settings.look}
+          options={[
+            { value: 'kraina', label: t('terrainModel.looks.kraina') },
+            { value: 'origami', label: t('terrainModel.looks.origami') },
+          ]}
+          onChange={(look) => update(sceneKey, { settings: { look } })}
+        />
+      </Section>
       <Section title={t('terrainModel.lightTitle')}>
         <Segmented
           label={t('terrainModel.light')}

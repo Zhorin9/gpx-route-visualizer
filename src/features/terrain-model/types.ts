@@ -1,4 +1,4 @@
-export type LookId = 'kraina'
+export type LookId = 'kraina' | 'origami'
 export type LightMode = 'day' | 'night'
 
 export interface ModelSettings {

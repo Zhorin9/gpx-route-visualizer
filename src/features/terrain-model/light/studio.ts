@@ -11,6 +11,8 @@ import { FINISH, FLOOR_SURFACE, GROUND_SURFACE, lit, NOISE, PROP_SURFACE, SHADE,
 import { lampAt, type Lamp } from './lamps'
 
 const FULL_VERTEX = 'void main() { gl_Position = vec4(position, 1.0); }'
+// The land's faces seen from above.
+const FACES_VERTEX = 'attribute vec4 sheet; attribute vec3 edge; uniform vec2 uHalf; varying vec4 vSheet; varying vec3 vEdge; void main() { vSheet = sheet; vEdge = edge; gl_Position = vec4(position.xz / uHalf, 0.0, 1.0); }'
 // In dots of the picture.
 const BLUR = 0.8
 
@@ -135,7 +137,8 @@ export class Studio {
     for (const [uniform, name] of [['uTrunk', 'trunk'], ['uGlass', 'glass'], ['uDarkGlass', 'darkGlass']]) u[uniform].value = vec(rgb(palette[name] as string))
   }
 
-  paintGround(land: Land, look: Look, palette: Palette) {
+  // `faces` when the land is folded.
+  paintGround(land: Land, look: Look, palette: Palette, faces?: BufferGeometry) {
     const { hx, hz } = land.block
     const texture = ({ data, cols, rows, channels }: Grid<Uint8Array>) => {
       const t = new DataTexture(data, cols, rows, channels === 1 ? RedFormat : RGBAFormat)
@@ -147,8 +150,8 @@ export class Studio {
     const [cover, ways, streams] = [texture(land.cover), texture(land.ways), texture(land.streams)]
     const colours = look.ground.colours.map((name) => [palette[name]].flat().map((c) => vec(rgb(c))))
     const material = new ShaderMaterial({
-      vertexShader: FULL_VERTEX,
-      fragmentShader: `uniform sampler2D uCover, uWays, uStreams; uniform vec2 uHalf, uSize; ${look.ground.colours.map((name, i) => `uniform vec3 c_${name}[${colours[i].length}];`).join(' ')}
+      vertexShader: faces ? FACES_VERTEX : FULL_VERTEX,
+      fragmentShader: `${faces ? 'varying vec4 vSheet; varying vec3 vEdge;' : ''}uniform sampler2D uCover, uWays, uStreams; uniform vec2 uHalf, uSize; ${look.ground.colours.map((name, i) => `uniform vec3 c_${name}[${colours[i].length}];`).join(' ')}
 ${NOISE}${look.ground.glsl}
 void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround((uv * 2.0 - 1.0) * uHalf, uv), 1.0); }`,
       uniforms: {
@@ -158,6 +161,7 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
       depthTest: false,
       depthWrite: false,
       blending: NoBlending,
+      side: DoubleSide,
     })
     const w = Math.min(this.size.ground, this.renderer.capabilities.maxTextureSize)
     const [cols, rows] = [Math.round(w * hx), Math.round(w * hz)]
@@ -166,7 +170,12 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
       this.ground = new WebGLRenderTarget(cols, rows, { depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: this.renderer.capabilities.getMaxAnisotropy() })
     }
     material.uniforms.uSize.value.set(cols, rows)
-    this.lay(material, this.ground)
+    if (faces) {
+      const mesh = new Mesh(faces, material)
+      mesh.frustumCulled = false
+      this.renderer.setRenderTarget(this.ground)
+      this.renderer.render(new Scene().add(mesh), this.shadowCamera)
+    } else this.lay(material, this.ground)
     material.dispose()
     cover.dispose()
     ways.dispose()

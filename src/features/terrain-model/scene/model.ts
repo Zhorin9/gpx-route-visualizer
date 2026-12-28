@@ -4,14 +4,14 @@ import { landAt, type Land } from '../data/land'
 import { ROUND, turnedSun } from '../light/lamps'
 import { Studio, type Part } from '../light/studio'
 import { LOOKS } from '../looks'
-import type { Look, Prop } from '../looks/look'
+import type { Folded, Look, Prop } from '../looks/look'
 import { TerrainModelError, type Board, type Captions, type ModelSettings, type ModelView } from '../types'
 import { Boards, type Rect } from './boards'
 import { cleanView, placeCamera, type Extent } from './camera'
-import { floorGeometry, groundGeometry, wallGeometry } from './ground'
+import { floorGeometry, foldedGeometry, groundGeometry, ledgeGeometry, wallGeometry } from './ground'
 import { LINE_LIFT } from './hiding'
 import { Props } from './props'
-import { RouteLine } from './routeLine'
+import { bent, RouteLine } from './routeLine'
 import { Tags } from './tags'
 
 const THICKNESS = 0.4
@@ -49,7 +49,10 @@ export class TerrainModel {
   private studio: Studio
   private props: Props
   private shapes: Mesh[] = []
-  private readonly highest: number
+  private folded: Folded | null = null
+  private faces?: BufferGeometry
+  private highest = 0
+  private line!: Float32Array
   private extent!: Extent
   private route!: RouteLine
   private readonly boards = new Boards()
@@ -75,7 +78,6 @@ export class TerrainModel {
     this.ctx = ctx
     this.gl = gl
     this.land = land
-    this.highest = land.heights.data.reduce((a, b) => Math.max(a, b), 0)
     this.settings = settings
     this.detail = DETAIL[detail]
     this.cutout = cutout
@@ -87,11 +89,23 @@ export class TerrainModel {
     glCanvas.addEventListener('webglcontextlost', this.onLost)
     this.renderer = new WebGLRenderer({ canvas: glCanvas, context: gl, alpha: cutout })
     this.look = LOOKS[settings.look]
+    this.shape()
     this.studio = new Studio(this.renderer, this.look, this.detail, cutout)
     this.props = this.furnish()
     this.build()
     this.raise()
     this.paint()
+  }
+
+  private shape() {
+    const { land, look } = this
+    this.folded = look.fold?.(land) ?? null
+    this.highest = this.heights.data.reduce((a, b) => Math.max(a, b), 0)
+    this.line = look.route.ribbon ? bent(land.line) : land.line
+  }
+
+  private get heights() {
+    return this.folded?.heights ?? this.land.heights
   }
 
   private furnish() {
@@ -106,12 +120,12 @@ export class TerrainModel {
     return props
   }
 
-  private readonly usualHeightAt = (x: number, z: number) => landAt(this.land, this.land.heights, x, z) * this.land.metre
+  private readonly usualHeightAt = (x: number, z: number) => landAt(this.land, this.heights, x, z) * this.land.metre
   private readonly heightAt = (x: number, z: number) => this.usualHeightAt(x, z) * this.settings.terrainHeight
 
   // x, y, z of the ride.
   private rideAt(heightAt: (x: number, z: number) => number) {
-    const { line } = this.land
+    const { line } = this
     const out = new Float32Array((line.length / 2) * 3)
     for (let i = 0; i < line.length / 2; i++) {
       const [x, z] = [line[i * 2], line[i * 2 + 1]]
@@ -121,7 +135,7 @@ export class TerrainModel {
   }
 
   private build() {
-    const { land, detail } = this
+    const { land, detail, folded, look } = this
     const add = (part: Part, geometry: BufferGeometry) => {
       const mesh = new Mesh(geometry, this.studio.material(part))
       mesh.name = part
@@ -129,8 +143,9 @@ export class TerrainModel {
       this.shapes.push(mesh)
       this.scene.add(mesh)
     }
-    add('ground', groundGeometry(land, detail.net, land.metre))
-    add('wall', wallGeometry(land, detail.net, land.metre))
+    this.faces = folded ? foldedGeometry(folded, land.metre) : undefined
+    add('ground', this.faces ?? groundGeometry(land, detail.net, land.metre))
+    add('wall', folded && look.ledges ? ledgeGeometry(land, folded, look.ledges, land.metre) : wallGeometry({ ...land, heights: this.heights }, detail.net, land.metre))
     add('floor', floorGeometry())
   }
 
@@ -149,7 +164,7 @@ export class TerrainModel {
   private paint() {
     const palette = this.look.palette[this.settings.light]
     this.lightUp()
-    this.studio.paintGround(this.land, this.look, palette)
+    this.studio.paintGround(this.land, this.look, palette, this.faces)
     this.props.colour(palette)
   }
 
@@ -171,6 +186,7 @@ export class TerrainModel {
     this.settings = settings
     if (newLook) {
       this.look = LOOKS[settings.look]
+      this.shape()
       this.clearShapes()
       this.scene.clear()
       this.props.dispose()

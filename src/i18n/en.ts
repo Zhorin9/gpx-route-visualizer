@@ -1966,6 +1966,8 @@ const en: typeof pl = {
     zoomOut: 'Zoom out',
     resetView: 'Reset the view',
     surface: 'Model: drag to turn it. Arrows turn, with Shift they move, plus and minus zoom, Enter finishes.',
+    look: 'Look',
+    looks: { kraina: 'Painted', origami: 'Origami' },
     light: 'Time of day',
     day: 'Day',
     night: 'Night',

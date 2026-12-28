@@ -16,7 +16,7 @@ export interface SightChoice extends NamedPlace {
 
 // The document's own copy of what the engine takes, so a saved project doesn't hang on the engine's code.
 export interface TerrainSettings {
-  look: 'kraina'
+  look: 'kraina' | 'origami'
   light: 'day' | 'night'
   // How much land around the route: 1 is the usual block, 2 one with sides twice as long.
   area: number
@@ -99,8 +99,8 @@ export const terrainScene = (scene: Partial<TerrainScene> | undefined): TerrainS
 })
 
 // The colour of the ground around the block, for what is told from one colour: the ink, a slide beside it.
-const GROUNDS = { day: '#e3d3b8', night: '#1b2534' } as const
-export const terrainGround = (scene: Partial<TerrainScene> | undefined): string => GROUNDS[scene?.settings?.light ?? 'day']
+const GROUNDS = { kraina: { day: '#e3d3b8', night: '#1b2534' }, origami: { day: '#d8d5cd', night: '#262f3f' } } as const
+export const terrainGround = (scene: Partial<TerrainScene> | undefined): string => GROUNDS[scene?.settings?.look ?? 'kraina'][scene?.settings?.light ?? 'day']
 
 type Shot = 'corner' | 'along' | 'low' | 'top' | 'close'
 export const TERRAIN_SHOTS: Record<Shot, TerrainView> = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TERRAIN_BACKGROUND, cleanSceneView, framedView, terrainScene, DEFAULT_TERRAIN_SETTINGS, DEFAULT_TERRAIN_VIEW, TERRAIN_SHOTS, type TerrainView } from '../../core/model/terrainModel'
+import { TERRAIN_BACKGROUND, cleanSceneView, framedView, terrainGround, terrainScene, DEFAULT_TERRAIN_SETTINGS, DEFAULT_TERRAIN_VIEW, TERRAIN_SHOTS, type TerrainView } from '../../core/model/terrainModel'
 import { INITIAL_DOCUMENT } from '../../store/document'
 import { backgroundHidesRoute, landShown, landSlide } from '../../store/sceneryData'
 import { useAppStore } from '../../store/useAppStore'
@@ -57,8 +57,19 @@ describe('the land filling a slide', () => {
     expect(backgroundHidesRoute(get())).toBe(false)
   })
 
+  it('changes its look in one step, and stays Kraina in a project from before', () => {
+    get().updateBackground({ bgKind: 'terrain' })
+    const look = () => terrainScene(sceneOf(get(), TERRAIN_BACKGROUND)).settings.look
+    expect(look()).toBe('kraina')
+    get().updateTerrainScene(TERRAIN_BACKGROUND, { settings: { look: 'origami' } })
+    expect(look()).toBe('origami')
+    expect(contrastRatio(get().statsStyle.color, terrainGround(get().collage.terrain))).toBeGreaterThan(4.5)
+    get().undo()
+    expect(look()).toBe('kraina')
+  })
+
   it('comes back from a saved project as settings alone', () => {
-    const terrain = { settings: { look: 'kraina' as const, light: 'night' as const, area: 1.5, terrainHeight: 1, groundThickness: 1, trees: 0.5, houses: 2, sun: 40, routeWidth: 1, boards: 'names' as const, boardSize: 1.2, sights: [{ name: 'Zamek', lat: 54, lon: 18, shown: true, labelled: false, text: 'Mój zamek' }] }, view: { yaw: 20, pitch: 35, zoom: 1.5, x: 0.1, y: 0 }, showRoute: false }
+    const terrain = { settings: { look: 'origami' as const, light: 'night' as const, area: 1.5, terrainHeight: 1, groundThickness: 1, trees: 0.5, houses: 2, sun: 40, routeWidth: 1, boards: 'names' as const, boardSize: 1.2, sights: [{ name: 'Zamek', lat: 54, lon: 18, shown: true, labelled: false, text: 'Mój zamek' }] }, view: { yaw: 20, pitch: 35, zoom: 1.5, x: 0.1, y: 0 }, showRoute: false }
     const record = projectRecord({ ...INITIAL_DOCUMENT, collage: { ...INITIAL_DOCUMENT.collage, bgKind: 'terrain', terrain }, photos: [], activeSlide: 0, trackCache: {} }, 'p', 'Trip', 1)
     const saved = JSON.stringify(record)
     expect(saved).not.toContain('data:')

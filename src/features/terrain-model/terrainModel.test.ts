@@ -1,12 +1,14 @@
 import { KINDS, kindOf, readDistricts } from './data/districts'
 import { describe, expect, it } from 'vitest'
 import { fitRoute, heightScale, toModel, toWorld } from './data/block'
-import { BUILT, WATER, WOOD, type Land } from './data/land'
+import { landAt, BUILT, WATER, WOOD, type Land } from './data/land'
 import { mercatorX, mercatorY } from '../../utils/gpx'
 import { judgeCastles, mergeSights, namedAtFirst, sightKind, type Sight } from './data/sights'
 import { shortName } from './data/sightNames'
 import { sightsOf } from './scene/sightList'
-import { placeTag, type Around } from './scene/tags'
+import { beakOf, placeTag, type Around } from './scene/tags'
+import { ledgeGeometry } from './scene/ground'
+import { bent } from './scene/routeLine'
 import { wideRivers } from './data/mapLayers'
 import type { TileLayers } from '../map/sketch/tiles'
 import { ROUND, lampAt } from './light/lamps'
@@ -331,13 +333,58 @@ describe('Kraina', () => {
       expect(Math.abs(p.x) < land.block.hx && Math.abs(p.z) < land.block.hz).toBe(true)
     }
   })
+})
 
-  it('has a colour for day and night for everything it paints', () => {
-    const { palette, ground } = LOOKS.kraina
-    for (const colours of Object.values(palette)) {
-      expect(Object.keys(colours)).toEqual(expect.arrayContaining([...new Set(props.flatMap((p) => p.paint.map((c) => c.name))), ...ground.colours, ...LOOKS.kraina.extra, 'trunk', 'glass', 'darkGlass']))
+it.each(Object.values(LOOKS))('$id has a colour for day and night for everything it paints, and a form for all it places', ({ palette, ground, extra, furnish, forms }) => {
+  const props = furnish(madeUpLand())
+  for (const colours of Object.values(palette)) {
+    expect(Object.keys(colours)).toEqual(expect.arrayContaining([...new Set(props.flatMap((p) => p.paint.map((c) => c.name))), ...ground.colours, ...extra, 'trunk', 'glass', 'darkGlass']))
+  }
+  for (const name of ground.colours) expect(palette.day[name].length).toBe(palette.night[name].length)
+  expect(Object.keys(forms).sort()).toEqual(Object.keys(LOOKS.kraina.forms).sort())
+})
+
+describe('Origami', () => {
+  const land = madeUpLand()
+  const { hx, hz } = land.block
+  const folded = LOOKS.origami.fold!(land)
+  const { corners, heights, sheets } = folded
+
+  it('folds the whole block, with no hole and no face over another', () => {
+    let area = 0
+    for (let i = 0; i < corners.length; i += 9) {
+      const [ax, az, , bx, bz, , cx, cz] = corners.subarray(i, i + 9)
+      const twice = (bx - ax) * (cz - az) - (cx - ax) * (bz - az)
+      expect(Math.abs(twice)).toBeGreaterThan(0)
+      area += Math.abs(twice) / 2
     }
-    for (const name of ground.colours) expect(palette.day[name].length).toBe(palette.night[name].length)
+    expect(area).toBeCloseTo(4 * hx * hz, 3)
+    expect(LOOKS.origami.fold!(madeUpLand())).toEqual(folded)
+  })
+
+  it('gives the heights of its faces to whatever stands on them', () => {
+    for (let i = 0; i < corners.length; i += 9) {
+      const [ax, az, ay, bx, bz, by, cx, cz, cy] = corners.subarray(i, i + 9)
+      const range = Math.max(ay, by, cy) - Math.min(ay, by, cy)
+      expect(Math.abs(landAt(land, heights, (ax + bx + cx) / 3, (az + bz + cz) / 3) - (ay + by + cy) / 3)).toBeLessThanOrEqual(0.02 * range + 0.01)
+    }
+    expect(sheets.length / 4).toBe(corners.length / 9)
+  })
+
+  it('leaves no gap between the land and its walls', () => {
+    const wall = ledgeGeometry(land, folded, LOOKS.origami.ledges!, land.metre).getAttribute('position')
+    const tops = new Set(Array.from({ length: wall.count }, (_, i) => [wall.getX(i), wall.getZ(i), wall.getY(i)].map((v) => v.toFixed(5)).join()))
+    for (let i = 0; i < corners.length; i += 3) {
+      if (Math.abs(Math.abs(corners[i]) - hx) > 1e-5 && Math.abs(Math.abs(corners[i + 1]) - hz) > 1e-5) continue
+      expect(tops).toContain([corners[i], corners[i + 1], corners[i + 2] * land.metre].map((v) => v.toFixed(5)).join())
+    }
+  })
+
+  it('lays the ride straight between its corners, close to where it was', () => {
+    const line = bent(land.line)
+    expect(line.length).toBe(land.line.length)
+    const last = line.length - 2
+    expect([line[0], line[1], line[last], line[last + 1]]).toEqual([land.line[0], land.line[1], land.line[last], land.line[last + 1]])
   })
 })
 
@@ -367,6 +414,15 @@ describe('the names of sights', () => {
   it('stand over a sight, and under it where they would cover the ride', () => {
     expect(placeTag(tag, around())).toMatchObject({ under: false, x: 440 })
     expect(placeTag(tag, around({ ride: row(375) }))).toMatchObject({ under: true, x: 440 })
+  })
+
+  it('keep their beaks off a board too', () => {
+    // Between the sight and the place a little farther off.
+    const board = { x: 380, y: 384, w: 240, h: 12 }
+    const placed = placeTag(tag, around({ taken: [board] }))!
+    const beak = beakOf(placed, 1)
+    expect(beak.y >= board.y + board.h || beak.y + beak.h <= board.y).toBe(true)
+    expect(placeTag(tag, around({ taken: [board, { x: 380, y: 455, w: 240, h: 10 }] }))).toBeNull()
   })
 
   it('never cover a board, another name or the edge, and give way where there is no room', () => {

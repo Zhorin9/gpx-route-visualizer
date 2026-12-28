@@ -52,6 +52,20 @@ function rideIn({ x, y, w, h }: Rect, ride: ArrayLike<number>, thick: number) {
   return count
 }
 
+// Where the beak grows out of the plate.
+function beakAt({ x, w }: Rect, tip: At, u: number) {
+  const r = 4 * u
+  const half = Math.min(6.5 * u, w / 2 - r)
+  return { r, half, at: Math.min(x + w - r - half, Math.max(x + r + half, tip.x)) }
+}
+
+export function beakOf(tag: PlacedTag, u: number): Rect {
+  const { half, at } = beakAt(tag, tag.tip, u)
+  const [left, right] = [Math.min(tag.tip.x, at - half), Math.max(tag.tip.x, at + half)]
+  const y = tag.under ? tag.tip.y : tag.y + tag.h
+  return { x: left, y, w: right - left, h: (tag.under ? tag.y : tag.tip.y) - y }
+}
+
 // Null where it could only cover something that has to be read.
 export function placeTag({ w, h, top, foot }: Pointed, { taken, picture, ride, sights, u }: Around): PlacedTag | null {
   let best: PlacedTag | null = null
@@ -66,11 +80,13 @@ export function placeTag({ w, h, top, foot }: Pointed, { taken, picture, ride, s
         const edge = GAP * u
         if (at.x < edge || at.y < edge || at.x + w > picture.w - edge || at.y + h > picture.h - edge) continue
         const wide = { x: at.x - edge, y: at.y - edge, w: w + edge * 2, h: h + edge * 2 }
-        if (taken.some((t) => shared(wide, t) > 0)) continue
+        const placed = { ...at, tip, under }
+        const beak = beakOf(placed, u)
+        if (taken.some((t) => shared(wide, t) > 0 || shared(beak, t) > 0)) continue
         const cost = rideIn(at, ride, 4 * u) * 100 + sights.reduce((sum, s) => sum + shared(at, s), 0) / (w * h) + tried * 0.01
         if (cost < least) {
           least = cost
-          best = { ...at, tip, under }
+          best = placed
         }
       }
     }
@@ -140,7 +156,7 @@ export class Tags {
         const { name, size, width } = fitted(ctx, s.text, captions.font, FONT * u, MAX_NAME * u)
         const tag = placeTag(
           { w: width + 22 * u, h: size + 14 * u, top: on(s.top), foot: on(s.foot) },
-          { taken: [...kept, ...tags], picture: { w, h }, ride: line, sights: bodies.filter((_, k) => k !== s.i), u },
+          { taken: [...kept, ...tags.flatMap((t) => [t, beakOf(t, u)])], picture: { w, h }, ride: line, sights: bodies.filter((_, k) => k !== s.i), u },
         )
         if (tag) tags.push({ ...tag, name, size })
       }
@@ -153,10 +169,9 @@ export class Tags {
     ctx.restore()
   }
 
-  private drawOne(ctx: CanvasRenderingContext2D, { x, y, w, h, tip, under, name, size }: PlacedTag & { name: string; size: number }, u: number, { font }: Captions, style: TagStyle) {
-    const r = 4 * u
-    const half = Math.min(6.5 * u, w / 2 - r)
-    const at = Math.min(x + w - r - half, Math.max(x + r + half, tip.x))
+  private drawOne(ctx: CanvasRenderingContext2D, tag: PlacedTag & { name: string; size: number }, u: number, { font }: Captions, style: TagStyle) {
+    const { x, y, w, h, tip, under, name, size } = tag
+    const { r, half, at } = beakAt(tag, tip, u)
     ctx.beginPath()
     ctx.moveTo(x + r, y)
     if (under) {

@@ -31,11 +31,11 @@ function Swatch({ want, ground }: { want: PictureWant | null; ground: string }) 
   return <canvas ref={ref} className="preset-swatch" {...SIZE} style={{ width: '100%', background: ground }} aria-hidden="true" />
 }
 
-// The usual land in the usual light of the day or night: the sliders don't draw them again.
-function useWants(key: string, route: Route | null, light: TerrainSettings['light'], area: number, ground: boolean) {
+// The usual land in its look, in the usual light of the day or night: the sliders don't draw them again.
+function useWants(key: string, route: Route | null, look: TerrainSettings['look'], light: TerrainSettings['light'], area: number, ground: boolean) {
   return useMemo(
-    () => route && shotsOf(key).map((shot): PictureWant => ({ route, area, settings: { ...DEFAULT_TERRAIN_SETTINGS, light, routeWidth: 1.4 }, view: { ...TERRAIN_SHOTS[shot], zoom: TERRAIN_SHOTS[shot].zoom * 1.25 }, ground, quick: true, ...SIZE })),
-    [key, route, light, area, ground],
+    () => route && shotsOf(key).map((shot): PictureWant => ({ route, area, settings: { ...DEFAULT_TERRAIN_SETTINGS, look, light, routeWidth: 1.4 }, view: { ...TERRAIN_SHOTS[shot], zoom: TERRAIN_SHOTS[shot].zoom * 1.25 }, ground, quick: true, ...SIZE })),
+    [key, route, look, light, area, ground],
   )
 }
 
@@ -50,8 +50,8 @@ export default function ShotTiles({ sceneKey }: { sceneKey: string }) {
   const { view, settings } = terrainScene(stored)
   const model = terrainIdOf(sceneKey) != null
   const now = JSON.stringify(cleanSceneView(view))
-  const { light, area } = settings
-  const wants = useWants(sceneKey, free && !adjusting ? route : null, light, area, !model)
+  const { look, light, area } = settings
+  const wants = useWants(sceneKey, free && !adjusting ? route : null, look, light, area, !model)
   return (
     <div className="preset-grid" role="group" aria-label={t('terrainModel.shot')}>
       {shotsOf(sceneKey).map((shot, i) => {

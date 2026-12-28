@@ -1964,6 +1964,8 @@ const pl = {
     zoomOut: 'Oddal',
     resetView: 'Przywróć widok',
     surface: 'Makieta: przeciągnij, żeby obrócić. Strzałki obracają, z Shift przesuwają, plus i minus przybliżają, Enter kończy.',
+    look: 'Wygląd',
+    looks: { kraina: 'Kraina', origami: 'Origami' },
     light: 'Pora',
     day: 'Dzień',
     night: 'Noc',

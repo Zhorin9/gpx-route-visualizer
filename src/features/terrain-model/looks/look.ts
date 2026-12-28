@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three'
-import type { Land } from '../data/land'
+import type { Grid, Land } from '../data/land'
 import type { Sight } from '../data/sights'
 import type { Standing } from '../scene/hiding'
 import type { LightMode, LookId, SightChoice } from '../types'
@@ -29,6 +29,8 @@ export interface RouteStyle {
   line: string
   edge: string
   shine: string
+  // A flat strip of paper bent at its corners, lying on the wider `edge`; without it a round line.
+  ribbon?: boolean
 }
 
 export interface BoardStyle {
@@ -71,6 +73,16 @@ export interface Prop extends Omit<Standing, 'y'> {
   sight?: Sight
 }
 
+// Land made of flat faces.
+export interface Folded {
+  // The same faces as heights, for whatever stands on them.
+  heights: Grid<Float32Array>
+  // Three corners of x, z and metres for each.
+  corners: Float32Array
+  // Four numbers for each face, handed on to `paintGround`.
+  sheets: Float32Array
+}
+
 // Everything that makes one way of drawing the land; the engine asks for nothing else.
 export interface Look {
   id: LookId
@@ -81,7 +93,12 @@ export interface Look {
   tags: Record<LightMode, TagStyle>
   // GLSL: `vec3 paintGround(vec2 at, vec2 uv)`, the colour of the ground as sRGB. Lists of colours come as uniform arrays
   // named `c_<name>`, the land as `uCover`, `uWays` and `uStreams`.
+  // On folded land there is also the face's `vSheet`, and `vEdge`: how far each of its edges is.
   ground: { glsl: string; colours: readonly string[] }
+  // Smooth land without it.
+  fold?: (land: Land) => Folded
+  // How far each sheet of the walls sticks out under the one above, and where they end, as parts of the way down.
+  ledges?: { out: number; ends: readonly number[] }
   // GLSL: `vec3 paintWall(vec3 p, float depth)`, a linear colour.
   wall: string
   // More colours for the forms, by name; see `FIRST_EXTRA`.
