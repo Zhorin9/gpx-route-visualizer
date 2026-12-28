@@ -1,0 +1,233 @@
+import { describe, expect, it } from 'vitest'
+import { fitRoute, heightScale, toModel } from './data/block'
+import { BUILT, WATER, WOOD, type Land } from './data/land'
+import { mercatorX, mercatorY } from '../../utils/gpx'
+import { judgeCastles, sightKind, type Sight } from './data/sights'
+import { wideRivers } from './data/mapLayers'
+import type { TileLayers } from '../map/sketch/tiles'
+import { ROUND, lampAt } from './light/lamps'
+import { LOOKS } from './looks'
+import { fitDistance, FOV } from './scene/camera'
+import { Hiding } from './scene/hiding'
+
+const ends = (line: Float32Array) => [Math.min(...line.filter((_, i) => i % 2 === 0)), Math.max(...line.filter((_, i) => i % 2 === 0)), Math.min(...line.filter((_, i) => i % 2 === 1)), Math.max(...line.filter((_, i) => i % 2 === 1))]
+
+describe('fitting the block to a route', () => {
+  const routes = {
+    wide: [{ lat: 50, lon: 15 }, { lat: 50.02, lon: 16 }],
+    tall: [{ lat: 46, lon: 8 }, { lat: 47, lon: 8.05 }],
+    south: [{ lat: -33.9, lon: 18.4 }, { lat: -34.2, lon: 18.6 }],
+    overTheDateLine: [{ lat: -17, lon: 179.8 }, { lat: -17.1, lon: -179.9 }],
+    onePlace: [{ lat: 52, lon: 21 }, { lat: 52, lon: 21 }],
+  }
+
+  it.each(Object.entries(routes))('keeps the whole route inside with a margin: %s', (_, points) => {
+    const { block, line } = fitRoute(points)
+    const [x0, x1, z0, z1] = ends(line)
+    expect(Math.max(block.hx, block.hz)).toBeCloseTo(1)
+    expect(Math.min(block.hx, block.hz)).toBeGreaterThan(0.67)
+    expect(Math.min(x0 + block.hx, block.hx - x1, z0 + block.hz, block.hz - z1)).toBeGreaterThan(0.2)
+    expect([x0 + x1, z0 + z1].every((v) => Math.abs(v) < 0.01)).toBe(true)
+  })
+
+  it('stays small over the date line and never too small for the heights', () => {
+    expect(fitRoute(routes.overTheDateLine).block.metresPerUnit).toBeLessThan(40_000)
+    expect(fitRoute(routes.onePlace).block.metresPerUnit).toBeCloseTo(1200, 0)
+  })
+
+  it('puts north away and east to the right, and knows its real size', () => {
+    const { block } = fitRoute(routes.wide)
+    const [x, z] = toModel(block, mercatorX(15.9), mercatorY(50.1))
+    expect(x).toBeGreaterThan(0)
+    expect(z).toBeLessThan(0)
+    // One degree of longitude at 50° N is 71.7 km, and the margins add 28 %.
+    expect((block.metresPerUnit * 2) / 1000).toBeCloseTo(71.7 * 1.28, 0)
+  })
+
+  it('steps evenly along the ride, from its start to its end', () => {
+    const { block, line } = fitRoute([{ lat: 50, lon: 15 }, { lat: 50, lon: 15.001 }, { lat: 50.3, lon: 15.4 }])
+    const steps = []
+    for (let i = 2; i < line.length; i += 2) steps.push(Math.hypot(line[i] - line[i - 2], line[i + 1] - line[i - 1]))
+    expect(Math.max(...steps)).toBeLessThan(0.00401)
+    expect(Math.min(...steps)).toBeGreaterThan(0.0035)
+    expect(line[line.length - 2]).toBeCloseTo(toModel(block, mercatorX(15.4), 0)[0], 5)
+  })
+
+  it('raises low land much and high mountains hardly', () => {
+    expect(heightScale(5, 8000)).toBe(8)
+    expect(heightScale(190, 7600)).toBeGreaterThan(5)
+    expect(heightScale(2500, 7000)).toBeLessThan(1.1)
+    expect(heightScale(0, 7000)).toBe(1)
+  })
+})
+
+describe('what hides', () => {
+  // The ride runs from west to east; one tree south of it, one north.
+  const line = Float32Array.from(Array.from({ length: 101 }, (_, i) => [i / 50 - 1, 0, 0]).flat())
+  const tree = (z: number, y = 0) => ({ x: 0, z, y, tall: 0.03, wide: 0.009 })
+  const shown = (things: ReturnType<typeof tree>[], yaw: number, pitch = 40) => {
+    const [a, p] = [(yaw * Math.PI) / 180, (pitch * Math.PI) / 180]
+    const eye = { x: 8 * Math.cos(p) * Math.sin(a), y: 8 * Math.sin(p), z: 8 * Math.cos(p) * Math.cos(a) }
+    return [...new Hiding(things, line).shown(eye, new Float32Array(things.length))]
+  }
+
+  it('is only what stands between the ride and the viewer', () => {
+    expect(shown([tree(0.025), tree(-0.025)], 0)).toEqual([0, 1])
+    expect(shown([tree(0.025), tree(-0.025)], 180)).toEqual([1, 0])
+  })
+
+  it('leaves trees that the view passes over', () => {
+    expect(shown([tree(0.08)], 0)).toEqual([1])
+    expect(shown([tree(0.08)], 0, 20)[0]).toBeLessThan(0.3)
+    expect(shown([tree(0.025)], 0, 80)).toEqual([1])
+    expect(shown([tree(0.025, -0.05)], 0)).toEqual([1])
+  })
+
+  it('changes little by little as the model turns', () => {
+    let before = shown([tree(0.03)], 0)[0]
+    let between = 0
+    for (let yaw = 0.25; yaw <= 180; yaw += 0.25) {
+      const now = shown([tree(0.03)], yaw)[0]
+      expect(Math.abs(now - before)).toBeLessThan(0.2)
+      if (now > 0.02 && now < 0.98) between++
+      before = now
+    }
+    expect(before).toBe(1)
+    expect(between).toBeGreaterThan(4)
+  })
+})
+
+function madeUpLand(): Land {
+  const { block, line } = fitRoute([{ lat: 50, lon: 15 }, { lat: 50.05, lon: 15.1 }, { lat: 50, lon: 15.2 }])
+  const grid = (cols: number, dot: (u: number, v: number) => number[]) => {
+    const rows = Math.round(cols * block.hz)
+    const data = new Uint8Array(cols * rows * 4)
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) data.set(dot(i / (cols - 1), j / (rows - 1)), (j * cols + i) * 4)
+    return { cols, rows, channels: 4, data }
+  }
+  const cover = grid(200, (u, v) => {
+    const dot = [0, 0, 0, 0]
+    dot[u < 0.4 ? WOOD : u < 0.6 ? WATER : BUILT] = v < 0.9 ? 255 : 0
+    return dot
+  })
+  return { sights: [], block, line, low: 100, metre: 0.001, heights: { cols: 2, rows: 2, channels: 1, data: Float32Array.from([0, 10, 20, 30]) }, cover, ways: grid(200, () => [0, 0, 0, 0]), streams: grid(200, (u) => [Math.abs(u - 0.2) < 0.006 ? 255 : 0, 0, 0, 0]) }
+}
+
+describe('rivers and streams', () => {
+  const layer = (features: { properties: Record<string, unknown>; rings: number[][][] }[]) => ({ length: features.length, extent: 1000, feature: (i: number) => ({ properties: features[i].properties, loadGeometry: () => features[i].rings.map((r) => r.map(([x, y]) => ({ x, y }))) }) })
+  const box = (y0: number, y1: number, x1 = 1000) => [[[0, y0], [x1, y0], [x1, y1], [0, y1], [0, y0]]]
+  const line = (y: number) => [Array.from({ length: 11 }, (_, i) => [i * 100, y])]
+  const tile = {
+    layers: {
+      waterway: layer([
+        { properties: { class: 'river', name: 'great' }, rings: line(100) },
+        { properties: { class: 'river', name: 'narrow, with banks' }, rings: line(300) },
+        { properties: { class: 'river', name: 'no banks' }, rings: line(500) },
+        { properties: { class: 'river', name: 'through a lake' }, rings: line(700) },
+      ]),
+      water: layer([{ properties: {}, rings: box(80, 120) }, { properties: {}, rings: box(295, 305) }, { properties: {}, rings: box(600, 800, 300) }]),
+    },
+  } as unknown as TileLayers
+
+  it('takes only truly wide ones for rivers', () => {
+    expect([...wideRivers([tile], 1000)]).toEqual(['great'])
+  })
+})
+
+describe('Kraina', () => {
+  const land = madeUpLand()
+  const props = LOOKS.kraina.furnish(land)
+  const u = (x: number) => x / land.block.hx / 2 + 0.5
+
+  it('puts the same things in the same places every time', () => {
+    expect(LOOKS.kraina.furnish(madeUpLand())).toEqual(props)
+  })
+
+  it('has trees in woods, houses in towns, only boats on water', () => {
+    const houses = props.filter((p) => p.paint[0].name === 'wall')
+    expect(houses.length).toBeGreaterThan(50)
+    expect(houses.every((p) => u(p.x) > 0.59)).toBe(true)
+    expect(props.length - houses.length).toBeGreaterThan(500)
+    expect(props.filter((p) => p.kind !== 'boat' && u(p.x) > 0.41 && u(p.x) < 0.59 && p.z / land.block.hz / 2 + 0.5 < 0.88)).toEqual([])
+  })
+
+  it('keeps trees, houses and boats off a stream', () => {
+    expect(props.some((p) => Math.abs(u(p.x) - 0.2) < 0.03)).toBe(true)
+    expect(props.some((p) => Math.abs(u(p.x) - 0.2) < 0.006)).toBe(false)
+  })
+
+  it('sails boats on open water only', () => {
+    const boats = props.filter((p) => p.kind === 'boat')
+    expect(boats.length).toBeGreaterThan(0)
+    expect(boats.length).toBeLessThanOrEqual(7)
+    expect(boats.every((p) => u(p.x) > 0.41 && u(p.x) < 0.59)).toBe(true)
+  })
+
+  it('puts sights near their real places: a ship on water, the rest on land, clear of trees, houses and the ride', () => {
+    const at = (kind: Sight['kind'], share: number, z: number): Sight => ({ kind, name: kind, x: (share - 0.5) * 2 * land.block.hx, z, rank: 1 })
+    const asked = [at('sailship', 0.62, 0.45), at('castle', 0.8, 0.4), at('church', 0.2, -0.45), at('church', 0.21, -0.44)]
+    const all = LOOKS.kraina.furnish({ ...land, sights: asked })
+    const sights = all.filter((p) => p.stays)
+    expect(sights.map((p) => p.kind)).toEqual(['sailship', 'castle', 'church'])
+    expect(u(sights[0].x)).toBeLessThan(0.6)
+    for (const [i, s] of sights.entries()) {
+      expect(Math.hypot(s.x - asked[i].x, s.z - asked[i].z)).toBeLessThan(0.15)
+      for (const p of all) if (p !== s) expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeGreaterThanOrEqual(s.wide)
+      for (let k = 0; k < land.line.length; k += 2) expect(Math.hypot(land.line[k] - s.x, land.line[k + 1] - s.z)).toBeGreaterThan(s.wide)
+    }
+  })
+
+  it('tells a large castle, a small one and ruins apart by what is built there', () => {
+    const at = (x: number, name: string, listed = true) => ({ kind: 'castle' as const, name, x, z: 0, rank: 1, listed })
+    const found = [at(0, 'large'), at(0.2, 'same castle again'), at(1, 'small'), at(2, 'ruins'), at(3, 'only a name', false), at(4, 'in a town')]
+    const town = Array.from({ length: 20 }, () => ({ x: 4, z: 0.01, area: 200 }))
+    const judged = judgeCastles(found, [{ x: 0, z: 0, area: 5000 }, { x: 0, z: 0, area: -900 }, { x: 1, z: 0, area: 1200 }, { x: 2, z: 0, area: 90 }, ...town], 1000)
+    expect(judged.map((s) => [s.name, s.kind])).toEqual([['large', 'castle'], ['small', 'keep'], ['in a town', 'keep'], ['ruins', 'ruin']])
+    expect(sightKind({ class: 'castle', subclass: 'ruins', name: 'Ruiny zamku' })).toBe('ruin')
+  })
+
+  it('knows a sight from an ordinary place', () => {
+    const kind = (c: string, subclass: string, name?: string) => sightKind({ class: c, subclass, name })
+    expect(kind('museum', 'museum', 'Dar Pomorza')).toBe('sailship')
+    expect(kind('castle', 'castle', 'Zamek w Malborku')).toBe('castle')
+    expect(kind('attraction', 'attraction', 'Zamek Królewski na Wawelu')).toBe('castle')
+    expect(kind('place_of_worship', 'christian', 'Kościół pw. Świętego Mikołaja')).toBe('church')
+    expect(kind('attraction', 'viewpoint', 'Góra Donas')).toBe('tower')
+    expect([kind('castle', 'castle', 'Pałac Biskupi'), kind('castle', 'ruins', 'Dawna strzelnica'), kind('place_of_worship', 'christian', 'Kaplica cmentarna'), kind('playground', 'playground', 'Labirynt/Zamek'), kind('shop', 'ticket', 'Kasa ORP Błyskawica'), kind('castle', 'castle')]).toEqual([null, null, null, null, null, null])
+  })
+
+  it('keeps off the ride and inside the block', () => {
+    for (const p of props) {
+      let d = Infinity
+      for (let i = 0; i < land.line.length; i += 2) d = Math.min(d, Math.hypot(land.line[i] - p.x, land.line[i + 1] - p.z))
+      expect(d).toBeGreaterThanOrEqual(0.0239)
+      expect(Math.abs(p.x) < land.block.hx && Math.abs(p.z) < land.block.hz).toBe(true)
+    }
+  })
+
+  it('has a colour for day and night for everything it paints', () => {
+    const { palette, ground } = LOOKS.kraina
+    for (const colours of Object.values(palette)) {
+      expect(Object.keys(colours)).toEqual(expect.arrayContaining([...new Set(props.flatMap((p) => p.paint.map((c) => c.name))), ...ground.colours, ...LOOKS.kraina.extra, 'trunk', 'glass', 'darkGlass']))
+    }
+    for (const name of ground.colours) expect(palette.day[name].length).toBe(palette.night[name].length)
+  })
+})
+
+it('the camera stands back just enough for the whole block, from every side', () => {
+  const extent = { hx: 1, hz: 0.7, top: 0.2, base: -0.4 }
+  for (const pitch of [20, 40, 85]) {
+    const near = fitDistance(extent, pitch, 0.8)
+    expect(near).toBeGreaterThan(Math.hypot(1, 0.7) / (Math.tan((FOV * Math.PI) / 360) * 0.8))
+    expect(near).toBeLessThan(12)
+    expect(fitDistance(extent, pitch, 1.6)).toBeLessThanOrEqual(near)
+  }
+})
+
+it('the lamps of each round give the light of the sun and the sky', () => {
+  const rig = LOOKS.kraina.light.day
+  const all = Array.from({ length: ROUND * 25 }, (_, i) => lampAt(i, rig))
+  expect(all.every(({ to }) => Math.abs(Math.hypot(...to) - 1) < 1e-9 && to[1] > 0)).toBe(true)
+  const mean = all.reduce((s, l) => s + l.light[0], 0) / all.length
+  expect(mean).toBeCloseTo(rig.sunLight[0] + rig.skyLight[0] * 2)
+})

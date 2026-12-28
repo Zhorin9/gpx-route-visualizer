@@ -1,0 +1,62 @@
+import { PerspectiveCamera, Vector3 } from 'three'
+import { clamp } from '../../../utils/math'
+import type { ModelView } from '../types'
+
+export const FOV = 24
+export const MIN_PITCH = 20
+export const MAX_PITCH = 85
+export const MIN_ZOOM = 0.5
+export const MAX_ZOOM = 5
+// The part of the picture the block may fill.
+const FILL = 0.92
+
+export interface Extent {
+  hx: number
+  hz: number
+  top: number
+  base: number
+}
+
+export const cleanView = (v: ModelView): ModelView => ({
+  yaw: v.yaw,
+  pitch: clamp(v.pitch, MIN_PITCH, MAX_PITCH),
+  zoom: clamp(v.zoom, MIN_ZOOM, MAX_ZOOM),
+  progress: clamp(v.progress, 0, 1),
+})
+
+// How far the camera stands for the whole block to fit, whichever way it is turned; so it never moves closer or away while turning.
+export function fitDistance({ hx, hz, top, base }: Extent, pitch: number, aspect: number): number {
+  const p = (pitch * Math.PI) / 180
+  const tan = Math.tan((FOV * Math.PI) / 360) * FILL
+  const middle = (top + base) / 2
+  let dist = 0
+  for (let a = 0; a < 360; a += 3) {
+    const [sin, cos] = [Math.sin((a * Math.PI) / 180), Math.cos((a * Math.PI) / 180)]
+    for (const x of [-hx, hx]) {
+      for (const z of [-hz, hz]) {
+        for (const y of [top - middle, base - middle]) {
+          const side = Math.abs(x * cos - z * sin)
+          const towards = (x * sin + z * cos) * Math.cos(p) + y * Math.sin(p)
+          const up = Math.abs(y * Math.cos(p) - (x * sin + z * cos) * Math.sin(p))
+          dist = Math.max(dist, towards + side / (tan * aspect), towards + up / tan)
+        }
+      }
+    }
+  }
+  return dist
+}
+
+export function placeCamera(camera: PerspectiveCamera, extent: Extent, view: ModelView, aspect: number) {
+  const dist = fitDistance(extent, view.pitch, aspect) / view.zoom
+  const yaw = (view.yaw * Math.PI) / 180
+  const pitch = (view.pitch * Math.PI) / 180
+  const target = new Vector3(0, (extent.top + extent.base) / 2, 0)
+  camera.fov = FOV
+  camera.aspect = aspect
+  camera.near = Math.max(0.05, dist - 2.2)
+  camera.far = dist + 70
+  camera.position.set(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw)).multiplyScalar(dist).add(target)
+  camera.lookAt(target)
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+}
