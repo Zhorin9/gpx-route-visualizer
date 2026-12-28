@@ -144,6 +144,7 @@ const en: typeof pl = {
     photos: 'adding photos',
     slot: 'photo change',
     layout: 'layout change',
+    torn: 'photo tear',
     collage: 'background change',
     frame: 'frame change',
     dim: 'dimming change',
@@ -489,6 +490,9 @@ const en: typeof pl = {
     n6: 'Two postcards',
     n7: 'Film strip ×4',
     n8: 'Tower ×3',
+    t1: 'Top',
+    t2: 'Gap',
+    t3: 'Strips ×3',
   },
   gradients: {
     goldenHour: 'Golden hour',
@@ -1213,6 +1217,8 @@ const en: typeof pl = {
   mediaTab: {
     groupGrid: 'Grids',
     groupCreative: 'Creative / scrapbook',
+    groupTorn: 'Torn',
+    tearAgain: 'Tear again',
     onePhoto: 'One photo',
     photoPerSlide: 'Photo per slide',
     separateLayouts: 'Separate layouts',
@@ -1277,7 +1283,7 @@ const en: typeof pl = {
     forPhotos_many: 'For {{count}} photos',
     forPhotos_other: 'For {{count}} photos',
     allLayouts: 'All layouts',
-    allCounts: 'grids: {{grids}} · creative: {{creative}}',
+    allCounts: 'grids: {{grids}} · creative: {{creative}} · torn: {{torn}}',
     finishEmpty: 'Add photos to set the spacing, frame and fit.',
   },
   cropOptions: {

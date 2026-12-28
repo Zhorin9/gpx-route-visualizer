@@ -82,6 +82,7 @@ const STEP_LABELS: Record<string, TKey> = {
   photos: 'history.photos',
   slot: 'history.slot',
   layout: 'history.layout',
+  torn: 'history.torn',
   collage: 'history.collage',
   frame: 'history.frame',
   dim: 'history.dim',

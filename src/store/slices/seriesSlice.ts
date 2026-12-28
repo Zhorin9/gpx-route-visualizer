@@ -66,7 +66,7 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
       commit('slide:dup', (s) => {
         const copy: Slide =
           index === 0
-            ? { id: newSlideId(), layoutKey: source.layoutKey, slots: source.slots, kind: 'photos', ...(isPhotoSlide(source) && source.collageOverride && { collageOverride: source.collageOverride }) }
+            ? { id: newSlideId(), layoutKey: source.layoutKey, slots: source.slots, kind: 'photos', ...(isPhotoSlide(source) && source.collageOverride && { collageOverride: source.collageOverride }), ...(isPhotoSlide(source) && source.torn && { torn: source.torn }) }
             : { ...source, id: newSlideId(), skipped: false, ...(daysOf(source)?.trip && { days: { ...daysOf(source), trip: undefined } }) }
         return inserted(s, index + 1, copy)
       })

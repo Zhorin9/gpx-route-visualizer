@@ -5,6 +5,7 @@ import { workspaceFor } from '../core/canvas/chrome'
 import { FORMATS, bottomInset } from '../core/formats/registry'
 import { profileBand } from '../core/model/profile'
 import { headerBottom } from '../core/stats/header'
+import { tornOpening } from '../core/torn/edge'
 import { mapIsSeeThrough } from '../core/model/map'
 import { manualFlags } from '../utils/reflow'
 import { slideBox } from '../utils/wrappers'
@@ -35,6 +36,8 @@ export function selectHeaderBottom(s: AppState): number {
 
 function routeBox(s: AppState): [number, number, number, number] {
   const { w, h, columns, safeZone } = FORMATS[s.aspectKey]
+  const open = isRibbon(s.slides, s.carouselKind) ? null : tornOpening(s.slides[0], w, h)
+  if (open) return [columns?.routeW ?? w, h, open.top + EDGE_GAP, Math.max(h - open.bottom, bottomInset(s.aspectKey) + profileBand(s)) + EDGE_GAP]
   if (columns) return [columns.routeW, h - bottomInset(s.aspectKey) + ROUTE_PAD_OVERLAP - profileBand(s), 0, 0]
   const header = selectHeaderBottom(s)
   return [isRibbon(s.slides, s.carouselKind) ? w * s.slides.length : w, h, header ? header + EDGE_GAP : 0, safeZone ? safeZone.bottom + EDGE_GAP : 0]

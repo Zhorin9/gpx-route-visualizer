@@ -142,6 +142,7 @@ const pl = {
     photos: 'dodanie zdjęć',
     slot: 'zmiana zdjęcia',
     layout: 'zmiana układu',
+    torn: 'rozdarcie zdjęcia',
     collage: 'zmiana tła',
     frame: 'zmiana ramek',
     dim: 'zmiana przyciemnienia',
@@ -487,6 +488,9 @@ const pl = {
     n6: 'Dwie pocztówki',
     n7: 'Pas filmowy ×4',
     n8: 'Wieża ×3',
+    t1: 'Góra',
+    t2: 'Szczelina',
+    t3: 'Paski ×3',
   },
   gradients: {
     goldenHour: 'Złota godzina',
@@ -1211,6 +1215,8 @@ const pl = {
   mediaTab: {
     groupGrid: 'Siatki',
     groupCreative: 'Kreatywne / scrapbook',
+    groupTorn: 'Rozdarte',
+    tearAgain: 'Inne rozdarcie',
     onePhoto: 'Jedno zdjęcie',
     photoPerSlide: 'Zdjęcie na slajd',
     separateLayouts: 'Osobne układy',
@@ -1275,7 +1281,7 @@ const pl = {
     forPhotos_many: 'Dla {{count}} zdjęć',
     forPhotos_other: 'Dla {{count}} zdjęcia',
     allLayouts: 'Wszystkie układy',
-    allCounts: 'siatki: {{grids}} · kreatywne: {{creative}}',
+    allCounts: 'siatki: {{grids}} · kreatywne: {{creative}} · rozdarte: {{torn}}',
     finishEmpty: 'Dodaj zdjęcia, żeby ustawić odstępy, ramkę i dopasowanie.',
   },
   cropOptions: {

@@ -5,6 +5,7 @@ import type { MapStickerLookFields } from './core/model/mapSticker'
 import type { Mood } from './core/model/mood'
 import type { TerrainScene } from './core/model/terrainModel'
 import type { Scenery, SceneryText } from './core/model/scenery'
+import type { TornSettings } from './core/torn/model'
 import type { ReactNode } from 'react'
 import type { Units } from './core/units'
 import type { TKey } from './i18n'
@@ -435,9 +436,9 @@ export interface StatChip {
   value: string
 }
 
-export type LayoutKey = 'g0' | 'g1' | 'g2h' | 'g2v' | 'g2v1h' | 'g22' | 'g1b2s' | 'g2s1b' | 'g3h' | 'g3v' | 'g4v' | 'g23' | 'g1b3s' | 'g3s1b' | 'w1b2s' | 'w1p' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5' | 'c6' | 'c7' | 'c8' | 'c9' | 'c10' | 'c11' | 'c2n' | 'c3n' | 'c8n' | 'c4b' | 'c5b' | 'c6b' | 'c7b' | 'c9b' | 'c10b' | 'n1' | 'n2' | 'n3' | 'n4' | 'n5' | 'n6' | 'n7' | 'n8' | 'n1b' | 'n2b' | 'n3b' | 'n4b' | 'n5b' | 'n6b' | 'n7b' | 'n8b'
+export type LayoutKey = 'g0' | 'g1' | 'g2h' | 'g2v' | 'g2v1h' | 'g22' | 'g1b2s' | 'g2s1b' | 'g3h' | 'g3v' | 'g4v' | 'g23' | 'g1b3s' | 'g3s1b' | 'w1b2s' | 'w1p' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5' | 'c6' | 'c7' | 'c8' | 'c9' | 'c10' | 'c11' | 'c2n' | 'c3n' | 'c8n' | 'c4b' | 'c5b' | 'c6b' | 'c7b' | 'c9b' | 'c10b' | 'n1' | 'n2' | 'n3' | 'n4' | 'n5' | 'n6' | 'n7' | 'n8' | 'n1b' | 'n2b' | 'n3b' | 'n4b' | 'n5b' | 'n6b' | 'n7b' | 'n8b' | 't1' | 't2' | 't3'
 
-export type LayoutGroup = 'grid' | 'creative'
+export type LayoutGroup = 'grid' | 'creative' | 'torn'
 
 export interface Photo {
   id: number
@@ -617,6 +618,8 @@ export interface PhotoSlide extends SlideBase {
   place?: number
   // This slide's own background, frame or spacing in place of the project's.
   collageOverride?: SlideCollageOverride
+  // How the paper is torn in a torn layout; kept while another layout is on.
+  torn?: TornSettings
 }
 
 export interface ProfileSlide extends SlideBase {

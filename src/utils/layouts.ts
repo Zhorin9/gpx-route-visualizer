@@ -1,8 +1,10 @@
 import { rotate } from './geometry'
+import { isTorn, onPaper, tornSlots, type TornEdge } from '../core/torn/model'
 import type { CarouselKind, CollageStyle, FrameKind, LayoutGroup, LayoutKey, ProjectMode, Slide, SlideCollageOverride } from '../types'
 import type { TKey } from '../i18n'
 
-export type SlotKind = 'cell' | 'backdrop' | 'framed'
+// torn: a photo with a torn edge; its frames come from the tears, `cells` only stand for them in a symbol.
+export type SlotKind = 'cell' | 'backdrop' | 'framed' | 'torn'
 
 // Fractions of the frame.
 interface LayoutCell {
@@ -35,6 +37,7 @@ const grid = (key: LayoutKey, label: TKey, cells: LayoutCell[], orientation?: La
   ({ key, label, group: 'grid', cells, ...(orientation && { orientation }) })
 const creative = (key: LayoutKey, label: TKey, cells: LayoutCell[], backdropPair?: LayoutKey): LayoutDef =>
   ({ key, label, group: 'creative', cells, ...(backdropPair && { backdropPair }) })
+const torn = (key: LayoutKey, label: TKey, ...heights: number[]): LayoutDef => ({ key, label, group: 'torn', cells: heights.map((h, i) => ({ x: 0, y: i * T, w: 1, h, kind: 'torn' })) })
 
 export const LAYOUTS: LayoutDef[] = [
   // No photo: the slide shows its own background (a map, a colour), the route and the texts.
@@ -91,6 +94,9 @@ export const LAYOUTS: LayoutDef[] = [
   creative('n7b', 'layouts.n7', [BACKDROP, ...[framed(0.04, 0.72, 0.22, 0.2, 0), framed(0.275, 0.72, 0.22, 0.2, 0), framed(0.51, 0.72, 0.22, 0.2, 0), framed(0.745, 0.72, 0.22, 0.2, 0)]], 'n7'),
   creative('n8', 'layouts.n8', [framed(0.56, 0.05, 0.38, 0.27, 3), framed(0.56, 0.37, 0.38, 0.27, -3), framed(0.56, 0.68, 0.38, 0.27, 3)], 'n8b'),
   creative('n8b', 'layouts.n8', [BACKDROP, ...[framed(0.56, 0.05, 0.38, 0.27, 3), framed(0.56, 0.37, 0.38, 0.27, -3), framed(0.56, 0.68, 0.38, 0.27, 3)]], 'n8'),
+  torn('t1', 'layouts.t1', 0.46),
+  torn('t2', 'layouts.t2', 1),
+  torn('t3', 'layouts.t3', T, T, T),
 ]
 
 const LAYOUT_BY_KEY = new Map(LAYOUTS.map((l) => [l.key, l]))
@@ -119,6 +125,7 @@ export interface SlotRect {
   h: number
   rotation: number
   kind: SlotKind
+  edges?: TornEdge[]
 }
 
 export function computeSlots(def: LayoutDef, W: number, H: number, gap: number, margin: number): SlotRect[] {
@@ -159,7 +166,7 @@ export function slotAt(slots: SlotRect[], px: number, py: number): SlotRect | nu
   for (let i = slots.length - 1; i >= 0; i--) {
     const s = slots[i]
     const local = rotate(px - s.x - s.w / 2, py - s.y - s.h / 2, -s.rotation)
-    if (Math.abs(local.x) <= s.w / 2 && Math.abs(local.y) <= s.h / 2) return s
+    if (Math.abs(local.x) <= s.w / 2 && Math.abs(local.y) <= s.h / 2 && (!s.edges || onPaper(s.edges, px, py, s.w))) return s
   }
   return null
 }
@@ -213,7 +220,7 @@ export function slideCovered(collage: CollageStyle, scope: OverrideScope, index:
   const slide = scope.slides[index]
   if (!slide) return false
   return slideSlots(collage, scope, index, W, H).some(
-    (slot) => slide.slots[slot.index] && (slot.kind === 'backdrop' || (slot.rotation === 0 && slot.x <= 0.5 && slot.y <= 0.5 && slot.w >= W - 1 && slot.h >= H - 1)),
+    (slot) => slide.slots[slot.index] && (slot.kind === 'backdrop' || (slot.kind !== 'torn' && slot.rotation === 0 && slot.x <= 0.5 && slot.y <= 0.5 && slot.w >= W - 1 && slot.h >= H - 1)),
   )
 }
 
@@ -254,6 +261,8 @@ export function slideCollage(collage: CollageStyle, scope: OverrideScope, index:
 
 // Slot rectangles of a slide, with its own gap and margin. layoutKey lets a preview use another layout.
 export function slideSlots(collage: CollageStyle, scope: OverrideScope, index: number, W: number, H: number, layoutKey = scope.slides[index]?.layoutKey ?? 'g1'): SlotRect[] {
+  const slide = scope.slides[index]
+  if (isTorn(layoutKey)) return tornSlots(layoutKey, slide && 'torn' in slide ? slide.torn : undefined, W, H)
   const c = slideCollage(collage, scope, index)
   return computeSlots(layoutDef(layoutKey), W, H, c.gap, c.margin)
 }

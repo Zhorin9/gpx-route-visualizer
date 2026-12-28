@@ -17,6 +17,8 @@ import { withPhotoLook } from '../utils/photoLook'
 import { frameInsets, hasVisiblePhotos, layoutDef, ribbonSlot, slideCollage, showsBareBackground, slideSlots, slotCount, type SlotRect } from '../utils/layouts'
 import SlideBox from '../core/canvas/SlideBox'
 import type { CollageStyle, Photo, SlotAssignment } from '../types'
+import { useDraggedSlot } from '../features/torn/drag'
+import TornPaper, { tornClip } from '../features/torn/canvas/TornPaper'
 import { clamp } from '../utils/math'
 import type { Box } from '../utils/geometry'
 
@@ -307,7 +309,7 @@ function SlotView({ slot, slide, collage, assignment, photo, selected, emptyLabe
   const handleSelect = () => select({ kind: 'slot', slide, index: slot.index })
   const { w: W, h: H } = FORMATS[useAppStore((s) => s.aspectKey)]
   // Cells that touch with no gap: their shared edges must meet on a whole pixel.
-  const seamless = !framed && !slot.rotation && collage.gap === 0 && (slot.w < W - 0.5 || slot.h < H - 0.5)
+  const seamless = !framed && !slot.edges && !slot.rotation && collage.gap === 0 && (slot.w < W - 0.5 || slot.h < H - 0.5)
   const bleed = seamless ? BACKING_BLEED : 0
 
   return (
@@ -332,7 +334,9 @@ function SlotView({ slot, slide, collage, assignment, photo, selected, emptyLabe
           shadowOpacity={0.35}
         />
       )}
-      <Group {...(seamless ? { clipFunc: pixelSnappedClip(inner) } : { clipX: inner.x, clipY: inner.y, clipWidth: inner.w, clipHeight: inner.h })}>
+      {slot.edges && <TornPaper edges={slot.edges} top={slot.y} w={W} h={H} part="paper" />}
+      <Group {...(slot.edges?.length ? { clipFunc: tornClip(slot.edges, slot.y, W) } : seamless ? { clipFunc: pixelSnappedClip(inner) } : { clipX: inner.x, clipY: inner.y, clipWidth: inner.w, clipHeight: inner.h })}>
+        {slot.edges && <Rect width={slot.w} height={slot.h} fill="#f9f7f1" listening={false} />}
         {photo && assignment ? (
           <PhotoImage photo={photo} assignment={assignment} inner={inner} fit={collage.fit} slide={slide} index={slot.index} seamless={seamless} />
         ) : clear ? (
@@ -345,6 +349,7 @@ function SlotView({ slot, slide, collage, assignment, photo, selected, emptyLabe
           <Rect x={inner.x - bleed} y={inner.y - bleed} width={inner.w + bleed * 2} height={inner.h + bleed * 2} fill="#000000" opacity={dim} listening={false} />
         )}
       </Group>
+      {slot.edges && <TornPaper edges={slot.edges} top={slot.y} w={W} h={H} part="light" />}
       {photo?.missing && assignment && <MissingChip inner={inner} label={t('photoLayer.missingPhoto')} onPick={() => requestPhoto({ slide, index: slot.index })} />}
       {selected && (
         <Rect
@@ -371,9 +376,9 @@ export function useShownSlots(): SlotRect[][] | null {
   const panorama = usePanorama()
   const activeSlide = useActiveSlide()
   const { w, h } = FORMATS[aspectKey]
-  const cellCount = layoutDef(previewLayoutKey ?? slides[0].layoutKey).cells.length
+  const { cells, group } = layoutDef(previewLayoutKey ?? slides[0].layoutKey)
   // A lone empty slot is the plain "no photo" state: the transparent canvas stays visible.
-  if (!hasVisiblePhotos(slides, carouselKind) && slides.length === 1 && cellCount <= 1) return null
+  if (!hasVisiblePhotos(slides, carouselKind) && slides.length === 1 && cells.length <= 1 && group !== 'torn') return null
   if (panorama) return [[ribbonSlot(w, h, slides.length)]]
   const scope = { slides, carouselKind, mode }
   return slides.map((slide, slideIndex) => {
@@ -405,8 +410,11 @@ function useSlotProps(slideIndex: number, slot: SlotRect, order: number, count: 
 }
 
 function SlotInLayer({ slideIndex, slot, order, count, dim }: { slideIndex: number; slot: SlotRect; order: number; count: number; dim?: number }) {
-  return <SlotView {...useSlotProps(slideIndex, slot, order, count)} dim={dim} />
+  return <SlotView {...useSlotProps(slideIndex, useDraggedSlot(slideIndex, slot), order, count)} dim={dim} />
 }
+
+// Drawn in the order of the elements, not with the rest of the photos.
+export const isLoose = (slot: SlotRect) => slot.kind === 'framed' || slot.kind === 'torn'
 
 export function FramedPhoto({ slide, index }: { slide: number; index: number }) {
   const slots = useShownSlots()?.[slide] ?? []
@@ -463,7 +471,7 @@ function PhotoLayer() {
       {shown.map((slots, slideIndex) =>
         drawn(slideIndex) ? (
           <SlideBox key={slideIndex} slide={slideIndex}>
-            {slots.map((slot, order) => (slot.kind === 'framed' ? null : <SlotInLayer key={slot.index} slideIndex={slideIndex} slot={slot} order={order} count={slots.length} />))}
+            {slots.map((slot, order) => (isLoose(slot) ? null : <SlotInLayer key={slot.index} slideIndex={slideIndex} slot={slot} order={order} count={slots.length} />))}
           </SlideBox>
         ) : null,
       )}
