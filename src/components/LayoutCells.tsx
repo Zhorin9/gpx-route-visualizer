@@ -22,6 +22,7 @@ export default function LayoutCells({ def, slide, photos, width, height, margin 
           top: cell.y,
           width: cell.w,
           height: cell.h,
+          clipPath: def.key === 't2' ? 'polygon(0 0, 100% 0, 100% 25%, 0 30%, 0 87%, 100% 82%, 100% 100%, 0 100%)' : undefined,
           transform: cell.rotation ? `rotate(${cell.rotation}deg)` : undefined,
           backgroundImage: photo ? `url(${photo.thumb})` : undefined,
         }}

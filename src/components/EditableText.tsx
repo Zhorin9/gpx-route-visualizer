@@ -10,6 +10,7 @@ import { konvaFontStyle } from '../utils/fonts'
 import { displayText, fittedTitleSize } from '../utils/title'
 import SelectionOutline from './SelectionOutline'
 import { useSlideIndex, useStickerColor } from '../store/selectors'
+import { tornInk } from '../store/tornInk'
 import SlideBox from '../core/canvas/SlideBox'
 import { elementNodeId } from '../utils/exportElement'
 import type { TextNode, TextWarp } from '../types'
@@ -36,7 +37,8 @@ export default function EditableText({ node }: { node: TextNode }) {
   const animation = useLayerAnimation('header')
   const slide = useSlideIndex(node.slide)
   const sticker = useStickerColor(slide)
-  const color = sticker ?? node.color
+  const ownColor = useAppStore((s) => (isTitle ? tornInk(s, 'title', node.color, node.slide) : node.color))
+  const color = sticker ?? ownColor
   const full = displayText(node)
   const typed = useTypedCount(full.length, node.typing?.cps ?? 0)
   const shown = node.typing ? typed : full.length

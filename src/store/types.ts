@@ -64,6 +64,7 @@ import type { AnimationSettings } from '../features/animation/types'
 import type { CameraSlice } from '../features/camera/store'
 import type { CameraSettings } from '../features/camera/model/camera'
 import type { MapSlice } from '../features/map/store'
+import type { TornSettings } from '../core/torn/model'
 import type { MapSettings } from '../core/model/map'
 import type { DataColorSlice } from '../features/data-color/store'
 import type { DataColorSettings } from '../features/data-color/types'
@@ -259,6 +260,7 @@ export interface MediaSlice {
   // How one slot's photo is cropped, or with no target every placed photo's.
   setCrop: (crop: SlotCrop, target: { slide: number; index: number } | null) => void
   setLayout: (slide: number, key: LayoutKey) => void
+  updateTorn: (slide: number, patch: TornSettings) => void
   // Same frames with or without the backdrop under them; photos keep their frames.
   setSlideBackdrop: (slide: number, on: boolean) => void
   setCarousel: (on: boolean) => void

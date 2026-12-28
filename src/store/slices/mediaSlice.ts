@@ -9,6 +9,7 @@ import { readExif } from '../../utils/exif'
 import { matchMissing } from '../../utils/matchMissing'
 import { CAROUSEL_SLIDES, DEFAULT_SLOT_CROP, MAX_SLIDES, MIN_CAROUSEL_SLIDES, makeText, makeWaypoint, nextId } from '../defaults'
 import { styledWaypoint } from '../newElementLook'
+import { withTornInk } from '../tornInk'
 import type { CarouselKind, CollageStyle, LayoutKey, Photo, Slide, SlideCollageOverride, FrameKind } from '../../types'
 import { sceneryGround } from '../../core/model/sceneryColors'
 import type { AppState, MediaSlice, SliceContext } from '../types'
@@ -176,15 +177,17 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
           }
           return { ...slide, slots }
         })
-        return { photos, slides }
+        return withTornInk(s, { photos, slides })
       })
       if (relinkedCount) get().showToast(i18n.t('session.relinked', { count: relinkedCount }))
     },
 
     assignPhoto: (slide, index, photoId) =>
-      commit('slot:assign', (s) => ({
-        slides: withSlide(s.slides, slide, (sl) => ({ ...sl, slots: { ...sl.slots, [index]: { photoId, ...DEFAULT_SLOT_CROP } } })),
-      })),
+      commit('slot:assign', (s) =>
+        withTornInk(s, {
+          slides: withSlide(s.slides, slide, (sl) => ({ ...sl, slots: { ...sl.slots, [index]: { photoId, ...DEFAULT_SLOT_CROP } } })),
+        }),
+      ),
 
     placePhoto: (photoId) => {
       const s = get()
@@ -208,23 +211,27 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
 
     // Not an undo step: the library isn't part of the history, so undo couldn't bring the file back.
     removePhoto: (photoId) =>
-      set((s) => ({
-        photos: s.photos.filter((p) => p.id !== photoId),
-        slides: s.slides.map((slide) => ({
-          ...slide,
-          slots: Object.fromEntries(Object.entries(slide.slots).filter(([, a]) => a.photoId !== photoId)),
-        })),
-        selection: s.selection?.kind === 'slot' ? null : s.selection,
-      })),
+      set((s) =>
+        withTornInk(s, {
+          photos: s.photos.filter((p) => p.id !== photoId),
+          slides: s.slides.map((slide) => ({
+            ...slide,
+            slots: Object.fromEntries(Object.entries(slide.slots).filter(([, a]) => a.photoId !== photoId)),
+          })),
+          selection: s.selection?.kind === 'slot' ? null : s.selection,
+        }),
+      ),
 
     clearSlot: (slide, index) =>
-      commit('slot:clear', (s) => ({
-        slides: withSlide(s.slides, slide, (sl) => {
-          const slots = { ...sl.slots }
-          delete slots[index]
-          return { ...sl, slots }
+      commit('slot:clear', (s) =>
+        withTornInk(s, {
+          slides: withSlide(s.slides, slide, (sl) => {
+            const slots = { ...sl.slots }
+            delete slots[index]
+            return { ...sl, slots }
+          }),
         }),
-      })),
+      ),
 
     updateSlot: (slide, index, patch) =>
       commit(`slot:${slide}:${index}:${Object.keys(patch).join()}`, (s) => ({
@@ -249,16 +256,19 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
         }),
       })),
 
+    updateTorn: (slide, patch) =>
+      commit(`torn:${slide}:${patch.seed ?? 'lines'}`, (s) => ({ slides: withSlide(s.slides, slide, (sl) => (isPhotoSlide(sl) ? { ...sl, torn: { ...sl.torn, ...patch } } : sl)) })),
+
     // Photos stay in their slot numbers, so switching layouts reuses them.
     // A slide with its own frame takes the new frame style on that exception; the shared frame stays as it is.
     setLayout: (slide, key) =>
       commit('layout', (s) => {
         const ownFrame = slideException(s, slide)?.frame
         const style = frameStyleFor(key)
-        return {
+        return withTornInk(s, {
           slides: withSlide(s.slides, slide, (sl) => framed({ ...sl, layoutKey: key }, ownFrame, style)),
           collage: ownFrame ? s.collage : { ...s.collage, frame: { ...s.collage.frame, style } },
-        }
+        })
       }),
 
     // Switches a layout to its twin with (or without) the backdrop. The backdrop is slot 0, so the frames' photos move by one slot;

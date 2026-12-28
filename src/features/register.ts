@@ -9,6 +9,7 @@ import { registerMap } from './map'
 import { registerMapSticker } from './map-sticker'
 import { registerMarker } from './marker'
 import { registerScenery } from './scenery'
+import { registerTorn } from './torn'
 import { registerSections } from './sections'
 import { registerStamp } from './stamp'
 import { registerStats } from './stats'
@@ -26,6 +27,7 @@ export function registerFeatures() {
   registerTravel()
   registerMap()
   registerScenery()
+  registerTorn()
   registerStamp()
   registerMapSticker()
   registerAnnotationArrow()

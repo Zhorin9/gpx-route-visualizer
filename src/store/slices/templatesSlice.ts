@@ -6,6 +6,7 @@ import { frameStyleFor, layoutDef, layoutFits } from '../../utils/layouts'
 import { FORMATS } from '../../core/formats/registry'
 import { routeFields } from '../../utils/wrappers'
 import { joinTrack } from '../derived'
+import { withTornInk } from '../tornInk'
 import { pickDocument } from '../document'
 import { rememberTemplate, setPreferences, usePreferences } from '../preferences'
 import { NO_PHOTO_LOOK } from '../../utils/photoLook'
@@ -201,7 +202,7 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
     photoOnlyParts: { layout: 'auto', photo: true },
 
     applyTemplate: (template, parts) => {
-      commit(`template:${template.id}`, (s) => ({ ...withTemplate(s, template, parts), templateId: template.id }))
+      commit(`template:${template.id}`, (s) => ({ ...withTornInk(s, withTemplate(s, template, parts), parts.colors), templateId: template.id }))
       rememberTemplate(template.id)
     },
 
@@ -209,7 +210,8 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
       const s = get()
       const base = s.templatePreview?.base ?? pickDocument(s)
       const target = { ...s, ...base }
-      set({ ...base, ...withTemplate(target, template, templatePartsFor(target, template)), templatePreview: { template, base } })
+      const parts = templatePartsFor(target, template)
+      set({ ...base, ...withTornInk(target, withTemplate(target, template, parts), parts.colors), templatePreview: { template, base } })
     },
 
     keepPreview: () => {
