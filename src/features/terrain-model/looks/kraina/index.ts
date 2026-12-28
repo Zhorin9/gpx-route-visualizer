@@ -6,6 +6,7 @@ import { SIGHT_FORMS } from './sightForms'
 import { furnish } from './furnish'
 import { GROUND, GROUND_COLOURS, WALL } from './paint'
 import { DAY, NIGHT } from './palette'
+import { placeSights } from './sights'
 
 const SUN = [-0.72, 0.62, -0.18] as const
 
@@ -21,9 +22,14 @@ export const kraina: Look = {
     day: { plate: '#fbf5e6', edge: '#c9b48c', ink: '#3a2c1f', post: '#8a6748', postDark: '#6b4d35', shade: 'rgba(45, 30, 15, 0.42)' },
     night: { plate: '#e4dccd', edge: '#8d8796', ink: '#232a3c', post: '#6d6470', postDark: '#4b4656', shade: 'rgba(6, 10, 22, 0.6)' },
   },
+  tags: {
+    day: { plate: '#4a3226', edge: 'rgba(252, 243, 223, 0.16)', ink: '#fcf3df', shade: 'rgba(30, 18, 8, 0.42)' },
+    night: { plate: '#4d372c', edge: 'rgba(252, 243, 223, 0.34)', ink: '#fcf3df', shade: 'rgba(4, 7, 16, 0.65)' },
+  },
   ground: { glsl: GROUND, colours: GROUND_COLOURS },
   wall: WALL,
   extra: EXTRA,
   forms: { ...FORMS, ...BUILDING_FORMS, ...SIGHT_FORMS },
   furnish,
+  sights: placeSights,
 }

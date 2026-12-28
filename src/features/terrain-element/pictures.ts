@@ -1,4 +1,4 @@
-import type { Land, ModelSettings, Town, TerrainModel } from '../terrain-model'
+import type { Captions, FoundSight, Land, ModelSettings, SightChoice, Town, TerrainModel } from '../terrain-model'
 import { newCanvas } from '../../utils/image'
 import type { TerrainView } from '../../core/model/terrainModel'
 import { ensureFontLoaded } from '../../utils/fonts'
@@ -19,6 +19,8 @@ export interface PictureWant {
   settings: ModelSettings
   view: TerrainView
   boards?: BoardSet
+  // Names of the sights; none when left out.
+  captions?: { choices: readonly SightChoice[]; size: number }
   width: number
   height: number
   // With the ground around the block, not cut out.
@@ -36,7 +38,7 @@ export interface Live {
   close: () => void
 }
 
-type Engine = Pick<typeof import('../terrain-model'), 'loadLand' | 'TerrainModel'>
+type Engine = Pick<typeof import('../terrain-model'), 'loadLand' | 'sightsOf' | 'TerrainModel'>
 
 interface Open {
   model: TerrainModel
@@ -60,8 +62,8 @@ const DOTS_KEPT = 25_000_000
 const IDLE_MS = 4000
 const LAND_TIMEOUT_MS = 45_000
 
-export const pictureKey = ({ route, area = 1, settings: s, view, boards = NO_BOARDS, width, height, ground, quick }: PictureWant) =>
-  [route.key, area, s.look, s.light, s.terrainHeight, s.groundThickness, s.trees, s.houses, s.sun, s.routeWidth, view.yaw, view.pitch, view.zoom, view.x ?? 0, view.y ?? 0, width, height, !!ground, !!quick, boards.key, boards.key && boards.size].join('|')
+export const pictureKey = ({ route, area = 1, settings: s, view, boards = NO_BOARDS, captions, width, height, ground, quick }: PictureWant) =>
+  [route.key, area, s.look, s.light, s.terrainHeight, s.groundThickness, s.trees, s.houses, s.sun, s.routeWidth, view.yaw, view.pitch, view.zoom, view.x ?? 0, view.y ?? 0, width, height, !!ground, !!quick, boards.key, boards.key && boards.size, JSON.stringify([s.sights, captions])].join('|')
 
 const REASONS: readonly string[] = ['no-webgl2', 'context-lost', 'network'] satisfies Failure[]
 
@@ -86,7 +88,8 @@ function latest<K, V>(map: Map<K, V>, key: K): V | undefined {
 }
 
 // Text on a canvas doesn't wait for its font.
-const fontsOf = ({ boards }: PictureWant) => Promise.all([...new Set(boards?.list.flatMap((b) => (b.name ? [b.font.family] : [])))].map(ensureFontLoaded))
+const CAPTION_FONT: Captions['font'] = { family: 'Lora', weight: 600 }
+const fontsOf = ({ boards, captions }: PictureWant) => Promise.all([...new Set([...(boards?.list.flatMap((b) => (b.name ? [b.font.family] : [])) ?? []), ...(captions ? [CAPTION_FONT.family] : [])])].map(ensureFontLoaded))
 
 // Turns a model's settings into a picture. At most one 3D model is open at a time, and none for long.
 export class Pictures {
@@ -214,6 +217,7 @@ export class Pictures {
     const model = this.openFor(engine, land, want)
     const { list, size, clear } = want.boards ?? NO_BOARDS
     model.setBoards(list, size, clear)
+    model.setCaptions(want.captions ? { ...want.captions, font: CAPTION_FONT } : null, clear)
     return model
   }
 
@@ -239,6 +243,11 @@ export class Pictures {
   // The named places the route goes through.
   async towns(route: Route, area?: number): Promise<readonly Town[]> {
     return (await this.landOf(route, area)).towns
+  }
+
+  async sights(route: Route, area: number, choices: readonly SightChoice[]): Promise<FoundSight[]> {
+    const [{ sightsOf }, land] = await Promise.all([this.options.loadEngine(), this.landOf(route, area)])
+    return sightsOf(land, choices)
   }
 
   private async landOf(route: Route, area = 1): Promise<Land> {

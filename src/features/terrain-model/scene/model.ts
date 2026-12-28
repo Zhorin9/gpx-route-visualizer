@@ -4,14 +4,15 @@ import { landAt, type Land } from '../data/land'
 import { ROUND, turnedSun } from '../light/lamps'
 import { Studio, type Part } from '../light/studio'
 import { LOOKS } from '../looks'
-import type { Look } from '../looks/look'
-import { TerrainModelError, type Board, type ModelSettings, type ModelView } from '../types'
+import type { Look, Prop } from '../looks/look'
+import { TerrainModelError, type Board, type Captions, type ModelSettings, type ModelView } from '../types'
 import { Boards, type Rect } from './boards'
 import { cleanView, placeCamera, type Extent } from './camera'
 import { floorGeometry, groundGeometry, wallGeometry } from './ground'
 import { LINE_LIFT } from './hiding'
 import { Props } from './props'
 import { RouteLine } from './routeLine'
+import { Tags } from './tags'
 
 const THICKNESS = 0.4
 
@@ -52,6 +53,8 @@ export class TerrainModel {
   private extent!: Extent
   private route!: RouteLine
   private readonly boards = new Boards()
+  private readonly tags = new Tags()
+  private sights: Prop[] = []
   private view: ModelView | null = null
   private pose = ''
   // The pose the 3D canvas shows now, quick or sharp.
@@ -92,7 +95,9 @@ export class TerrainModel {
   }
 
   private furnish() {
-    const props = new Props(this.look, this.look.furnish(this.land, this.settings), this.studio.material('prop'))
+    const all = this.look.furnish(this.land, this.settings)
+    this.sights = all.filter((p) => p.sight)
+    const props = new Props(this.look, all, this.studio.material('prop'))
     for (const mesh of props.meshes) {
       mesh.name = 'prop'
       this.scene.add(mesh)
@@ -173,7 +178,7 @@ export class TerrainModel {
       this.studio = new Studio(this.renderer, this.look, this.detail, this.cutout)
       this.props = this.furnish()
       this.build()
-    } else if (settings.trees !== old.trees || settings.houses !== old.houses) {
+    } else if (settings.trees !== old.trees || settings.houses !== old.houses || JSON.stringify(settings.sights) !== JSON.stringify(old.sights)) {
       this.scene.remove(...this.props.meshes)
       this.props.dispose()
       this.props = this.furnish()
@@ -192,8 +197,16 @@ export class TerrainModel {
     this.lookAtBoards()
   }
 
+  // The names of the sights that stand; null for none.
+  setCaptions(captions: Captions | null, clear?: Rect) {
+    this.tags.set(captions, clear)
+    this.lookAtBoards()
+  }
+
   private lookAtBoards() {
-    if (this.pose) this.boards.look(this.camera, this.land.block, this.heightAt)
+    if (!this.pose) return
+    this.boards.look(this.camera, this.land.block, this.heightAt)
+    this.tags.look(this.camera, this.land.block, this.sights, this.heightAt)
   }
 
   resize(width: number, height: number) {
@@ -272,7 +285,8 @@ export class TerrainModel {
     if (this.cutout) this.ctx.clearRect(0, 0, width, height)
     this.ctx.drawImage(this.renderer.domElement, 0, 0)
     this.route.draw(this.ctx, width, height, this.view!.zoom, this.view!.progress, this.settings.routeWidth, this.look.route)
-    this.boards.draw(this.ctx, width, height, this.view!.zoom, this.look.boards[this.settings.light])
+    const boards = this.boards.draw(this.ctx, width, height, this.view!.zoom, this.look.boards[this.settings.light])
+    this.tags.draw(this.ctx, width, height, this.view!.zoom, boards, this.route.screen, this.look.tags[this.settings.light])
   }
 
   private async cardIdle() {

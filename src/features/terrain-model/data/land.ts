@@ -9,7 +9,7 @@ import { drawRivers, drawTile, WIDE_BLOCK, wideRivers, type Paper } from './mapL
 import { readDistricts } from './districts'
 import { mix } from './noise'
 import { readTowns, townsAlong, type Town } from './towns'
-import { CASTLES, judgeCastles, readBuildings, readSights, SITE, type Sight } from './sights'
+import { CASTLES, judgeCastles, mergeSights, readBuildings, readSights, SITE, type Sight } from './sights'
 
 // One value (or `channels` of them) per dot, row by row over the whole block, its edges included.
 export interface Grid<T extends Float32Array | Uint8Array> {
@@ -247,7 +247,7 @@ async function loadBuildings(block: Block, line: Float32Array): Promise<Pick<Lan
   }
   const more = await read([...beside.values()])
   const buildings = [...found, ...more].flatMap((f) => f.buildings)
-  return { sights: judgeCastles(sights, buildings, block.metresPerUnit), districts: readDistricts(buildings, block) }
+  return { sights: mergeSights(judgeCastles(sights, buildings, block.metresPerUnit), block.metresPerUnit), districts: readDistricts(buildings, block) }
 }
 
 export async function loadLand(points: readonly LatLon[], area = 1): Promise<Land> {

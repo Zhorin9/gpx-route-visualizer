@@ -1,7 +1,9 @@
 import { landAt, SLOPE, WATER, type Land } from '../../data/land'
 import { hash } from '../../data/noise'
-import type { Sight, SightKind } from '../../data/sights'
-import { DEFAULT_VIEW } from '../../types'
+import { isTower, type Sight, type SightKind } from '../../data/sights'
+import { samePlace } from '../../../../utils/samePlace'
+import { toWorld } from '../../data/block'
+import { DEFAULT_VIEW, type SightChoice } from '../../types'
 import type { Prop } from '../look'
 import { cityAround } from './buildings'
 import { nearest, onStream, ring, spots } from './spots'
@@ -26,7 +28,6 @@ const MOST_BOATS = 7
 const BROADSIDE = -0.75
 
 const PLAIN = { name: 'wall', pick: 0 }
-const NAMED_TOWER = /wież|tower|turm|latarni|lighthouse|rozhledn/i
 
 function afloat(land: Land, x: number, z: number, room: number) {
   const { hx, hz } = land.block
@@ -47,39 +48,81 @@ function churchForm(land: Land, { make, x, z }: Sight, seed: number, used: reado
   return order.find((k) => !used.includes(k)) ?? order[0]
 }
 
-export function placeSights(land: Land): Prop[] {
+const ORDER = ['sailship', 'castle', 'keep', 'ruin', 'tower', 'church'] as const
+
+function placer(land: Land) {
   const { hx, hz } = land.block
   const near = nearest(land.line, 0.12)
   const yaw = (DEFAULT_VIEW.yaw * Math.PI) / 180
   const steep = Math.tan((DEFAULT_VIEW.pitch * Math.PI) / 180)
-  const out: Prop[] = []
 
-  const fits = (kind: SightKind, x: number, z: number) => {
+  // `strict` asks for a calm place where, in the first view, it hides none of the ride.
+  const fits = (kind: SightKind, x: number, z: number, out: readonly Prop[], strict: boolean) => {
     const { wide, tall } = SIZES[kind]
     if (Math.abs(x) > hx - wide || Math.abs(z) > hz - wide || out.some((p) => Math.hypot(p.x - x, p.z - z) < p.wide + wide)) return false
-    // In the first view it hides none of the ride.
-    for (let t = 0; t <= tall / steep; t += 0.01) if (near(x - Math.sin(yaw) * t, z - Math.cos(yaw) * t) < wide * 0.8 + FROM_WAY) return false
+    if (strict) for (let t = 0; t <= tall / steep; t += 0.01) if (near(x - Math.sin(yaw) * t, z - Math.cos(yaw) * t) < wide * 0.8 + FROM_WAY) return false
     if (near(x, z) < wide + FROM_WAY) return false
     if (kind === 'sailship') return afloat(land, x, z, wide * 0.8)
-    return [[x, z], ...ring(x, z, wide * 0.8)].every(([a, b]) => landAt(land, land.cover, a, b, WATER) < 40) && !onStream(land, x, z, wide * 0.8) && !onStream(land, x, z, wide * 0.4) && landAt(land, land.ways, x, z, SLOPE) < 150
+    if (![[x, z], ...ring(x, z, wide * 0.8)].every(([a, b]) => landAt(land, land.cover, a, b, WATER) < 40)) return false
+    return !strict || (!onStream(land, x, z, wide * 0.8) && !onStream(land, x, z, wide * 0.4) && landAt(land, land.ways, x, z, SLOPE) < 150)
   }
 
-  for (const kind of ['sailship', 'castle', 'keep', 'ruin', 'tower', 'church'] as const) {
-    const { size, wide, tall, most } = SIZES[kind]
-    const found = land.sights
-      .filter((s) => s.kind === kind && Math.abs(s.x) < hx && Math.abs(s.z) < hz)
-      .map((s) => ({ ...s, order: Math.min(0.2, near(s.x, s.z)) + s.rank * 0.004 - (kind === 'tower' && NAMED_TOWER.test(s.name) ? 1 : 0) }))
-      .sort((a, b) => a.order - b.order || a.x - b.x || a.z - b.z)
+  const place = (s: Sight, out: readonly Prop[], strict: boolean): Prop | null => {
+    const { size, wide, tall } = SIZES[s.kind]
+    const spot = around(s.x, s.z, (x, z) => fits(s.kind, x, z, out, strict))
+    if (!spot) return null
+    const seed = hash(Math.round(s.x * 1000), Math.round(s.z * 1000), 300)
+    const form = s.kind === 'church' ? churchForm(land, s, seed, out.map((p) => p.kind)) : s.kind
+    return { kind: form, x: spot[0], z: spot[1], size: [size, size, size], turn: (s.kind === 'sailship' ? BROADSIDE : -0.3) + (seed - 0.5) * 0.4, paint: [PLAIN, PLAIN], seed, tall, wide, stays: true, sight: s }
+  }
+  return { near, place }
+}
+
+const inside = ({ block: { hx, hz }, sights }: Land) => sights.filter((s) => Math.abs(s.x) < hx && Math.abs(s.z) < hz)
+
+const usual = new WeakMap<Land, Prop[]>()
+
+// The few that stand when nobody has picked any.
+function usualSights(land: Land): Prop[] {
+  const known = usual.get(land)
+  if (known) return known
+  const { near, place } = placer(land)
+  const out: Prop[] = []
+  for (const kind of ORDER) {
+    const found = inside(land)
+      .filter((s) => s.kind === kind)
+      .map((sight) => ({ sight, order: Math.min(0.2, near(sight.x, sight.z)) + sight.rank * 0.004 - (isTower(sight) ? 1 : 0) }))
+      .sort((a, b) => a.order - b.order || a.sight.x - b.sight.x || a.sight.z - b.sight.z)
     let count = 0
-    for (const s of found) {
-      if (count >= most) break
-      if (out.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < APART * (p.kind.startsWith(kind) ? 1 : 0.4))) continue
-      const spot = around(s.x, s.z, (x, z) => fits(kind, x, z))
-      if (!spot) continue
+    for (const { sight } of found) {
+      if (count >= SIZES[kind].most) break
+      if (out.some((p) => Math.hypot(p.x - sight.x, p.z - sight.z) < APART * (p.kind.startsWith(kind) ? 1 : 0.4))) continue
+      const prop = place(sight, out, true)
+      if (!prop) continue
       count++
-      const seed = hash(Math.round(s.x * 1000), Math.round(s.z * 1000), 300)
-      const form = kind === 'church' ? churchForm(land, s, seed, out.map((p) => p.kind)) : kind
-      out.push({ kind: form, x: spot[0], z: spot[1], size: [size, size, size], turn: (kind === 'sailship' ? BROADSIDE : -0.3) + (seed - 0.5) * 0.4, paint: [PLAIN, PLAIN], seed, tall, wide, stays: true })
+      out.push(prop)
+    }
+  }
+  usual.set(land, out)
+  return out
+}
+
+// Picking one never moves the others, nor brings in another where one was taken away.
+export function placeSights(land: Land, choices: readonly SightChoice[] = []): Prop[] {
+  const first = usualSights(land)
+  if (!choices.length) return first
+  const choiceOf = (s: Sight) => {
+    const at = { ...s, ...toWorld(land.block, s.x, s.z) }
+    return choices.find((c) => samePlace(c, at))?.shown
+  }
+  const out = first.filter((p) => choiceOf(p.sight!) !== false)
+  const added = inside(land).filter((s) => choiceOf(s) && !first.some((p) => p.sight === s))
+  if (!added.length) return out
+  const { place } = placer(land)
+  for (const kind of ORDER) {
+    for (const s of added) {
+      const prop = s.kind === kind && (place(s, out, true) ?? place(s, out, false))
+      if (prop) out.push(prop)
     }
   }
   return out

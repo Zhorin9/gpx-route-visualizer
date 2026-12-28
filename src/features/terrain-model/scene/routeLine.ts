@@ -11,7 +11,8 @@ export class RouteLine {
   private readonly line: Float32Array
   private readonly heightAt: (x: number, z: number) => number
   private readonly top: number
-  private readonly screen: Float32Array
+  // x, y in parts of the picture.
+  readonly screen: Float32Array
   private readonly open: Uint8Array
 
   constructor(line: Float32Array, heightAt: (x: number, z: number) => number, top: number) {

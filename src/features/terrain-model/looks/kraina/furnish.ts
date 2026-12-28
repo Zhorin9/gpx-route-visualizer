@@ -1,5 +1,6 @@
 import { BARE, BUILT, ICE, landAt, ROADS, SLOPE, WATER, WAY, WOOD, type Land } from '../../data/land'
 import { noise, smooth } from '../../data/noise'
+import type { SightChoice } from '../../types'
 import type { Prop } from '../look'
 import { placeBuildings } from './buildings'
 import { boats, placeSights } from './sights'
@@ -16,11 +17,11 @@ function* places(land: Land, much: number, step: [number, number], loose: number
   if (much > 1) for (const spot of spots(land, ...step, loose, edge, salt + 1000, 0.5)) if (spot.random(20) < much - 1) yield spot
 }
 
-export function furnish(land: Land, { trees, houses } = { trees: 1, houses: 1 }): Prop[] {
+export function furnish(land: Land, { trees, houses, sights: chosen }: { trees: number; houses: number; sights?: readonly SightChoice[] } = { trees: 1, houses: 1 }): Prop[] {
   const cover = (x: number, z: number, k: number) => landAt(land, land.cover, x, z, k) / 255
   const ways = (x: number, z: number, k: number) => landAt(land, land.ways, x, z, k) / 255
   const toWay = nearest(land.line, 0.04)
-  const sights = placeSights(land)
+  const sights = placeSights(land, chosen)
   const taken = (x: number, z: number, r: number) => sights.some((s) => Math.hypot(s.x - x, s.z - z) < s.wide + r)
   const { props: buildings, footings } = placeBuildings(land, houses, taken)
   const props: Prop[] = [...sights, ...boats(land, sights), ...buildings]

@@ -5,6 +5,7 @@ import { clamp } from '../../../utils/math'
 import { toModel, type Block } from '../data/block'
 import type { BoardStyle } from '../looks/look'
 import type { Board } from '../types'
+import { fitted, fontOf } from './lettering'
 
 const FONT = 30
 const MAX_NAME = 330
@@ -26,7 +27,7 @@ export interface Rect {
 }
 
 // A board that already hangs, with the foot of its post.
-interface Hung extends Rect {
+export interface Hung extends Rect {
   foot?: { x: number; y: number }
 }
 
@@ -39,7 +40,10 @@ interface Placed extends Rect {
   size: number
 }
 
-const shared = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+// One dot of a picture 1080 wide, a little larger from close by.
+export const unitOf = (w: number, h: number, zoom: number) => (Math.min(w, h * 0.8) / 1080) * clamp(zoom, 0.6, 5) ** 0.3
+
+export const shared = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
 
 const postOf = ({ y, h, foot }: Hung, thick: number): Rect => (foot ? { x: foot.x - thick / 2, y: y + h, w: thick, h: Math.max(0, foot.y - y - h) } : { x: 0, y: 0, w: 0, h: 0 })
 
@@ -53,8 +57,6 @@ function crossed(a: Hung, b: Hung, thick: number) {
 export function covered(all: readonly Hung[], thick: number, clear?: Rect): number {
   return all.reduce((sum, a, i) => sum + (clear ? shared(a, clear) : 0) + all.slice(i + 1).reduce((s, b) => s + shared(a, b) + crossed(a, b, thick), 0), 0)
 }
-
-const fontOf = ({ font }: Board, size: number) => `${font.weight} ${size}px "${font.family}", sans-serif`
 
 export function modelPlace(block: Block, { lat, lon }: LatLon): [number, number] {
   const x = mercatorX(lon)
@@ -103,9 +105,10 @@ export class Boards {
     })
   }
 
-  draw(ctx: CanvasRenderingContext2D, w: number, h: number, zoom: number, style: BoardStyle) {
-    if (!this.list.length) return
-    const usual = (Math.min(w, h * 0.8) / 1080) * this.size * clamp(zoom, 0.6, 5) ** 0.3
+  // Where they hang, and how much smaller than usual they had to be.
+  draw(ctx: CanvasRenderingContext2D, w: number, h: number, zoom: number, style: BoardStyle): { hung: readonly Hung[]; smaller: number } {
+    if (!this.list.length) return { hung: [], smaller: 1 }
+    const usual = unitOf(w, h, zoom) * this.size
     ctx.save()
     ctx.textBaseline = 'alphabetic'
     ctx.textAlign = 'center'
@@ -120,6 +123,7 @@ export class Boards {
     }
     for (const p of best.placed.reverse()) this.drawOne(ctx, p, best.u, style)
     ctx.restore()
+    return { hung: best.placed, smaller: best.u / usual }
   }
 
   private clearOn = (w: number, h: number) => this.clear && { x: this.clear.x * w, y: this.clear.y * h, w: this.clear.w * w, h: this.clear.h * h }
@@ -132,7 +136,7 @@ export class Boards {
     const standing = this.list.map((board, i) => ({ board, foot: { x: this.feet[i].x * w, y: this.feet[i].y * h } })).sort((a, b) => b.foot.y - a.foot.y)
     for (const { board, foot } of standing) {
       if (!(foot.x >= 0 && foot.x <= w && foot.y >= 0 && foot.y <= h)) continue
-      const { name, size, width } = this.fitName(ctx, board, u)
+      const { name, size, width } = fitted(ctx, board.name ?? '', board.font, FONT * u, (board.photo ? PHOTO * 1.35 : MAX_NAME) * u)
       const box = board.photo ? { w: Math.max(PHOTO * u, width) + FRAME * 2 * u, h: (PHOTO + FRAME * 2) * u + (name ? size * 1.45 : 0) } : { w: width + 30 * u, h: size + 22 * u }
       placed.push({ board, foot, name, size, ...hang(foot, box, POST * u, 8 * u, placed, { w, h }, clear, THICK * u) })
     }
@@ -141,22 +145,6 @@ export class Boards {
       for (const [i, p] of placed.entries()) Object.assign(p, hang(p.foot, p, POST * u, 8 * u, placed.filter((_, k) => k !== i), { w, h }, clear, THICK * u))
     }
     return placed
-  }
-
-  private fitName(ctx: CanvasRenderingContext2D, board: Board, u: number) {
-    let name = board.name?.trim() ?? ''
-    if (!name) return { name, size: 0, width: 0 }
-    const most = (board.photo ? PHOTO * 1.35 : MAX_NAME) * u
-    const wide = (size: number, text = name) => {
-      ctx.font = fontOf(board, size)
-      return ctx.measureText(text).width
-    }
-    const size = FONT * u * clamp(most / wide(FONT * u), 0.72, 1)
-    if (wide(size) > most) {
-      while (name.length > 1 && wide(size, `${name}…`) > most) name = name.slice(0, -1).trimEnd()
-      name += '…'
-    }
-    return { name, size, width: wide(size) }
   }
 
   private drawOne(ctx: CanvasRenderingContext2D, { board, foot, name, size, x, y, w, h }: Placed, u: number, style: BoardStyle) {
@@ -194,7 +182,7 @@ export class Boards {
       ctx.restore()
     }
     if (!name) return
-    ctx.font = fontOf(board, size)
+    ctx.font = fontOf(board.font, size)
     ctx.fillStyle = style.ink
     ctx.fillText(name, x + w / 2, board.photo ? y + h - FRAME * u - size * 0.24 : y + h / 2 + size * 0.34)
   }

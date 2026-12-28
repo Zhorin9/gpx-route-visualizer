@@ -21,6 +21,7 @@ class FakeModel {
   update = vi.fn()
   resize = vi.fn()
   setBoards = vi.fn()
+  setCaptions = vi.fn()
   draw = vi.fn()
   sharpen = async (_view: unknown, wanted = () => true) => {
     await new Promise((r) => setTimeout(r, 100))
@@ -184,6 +185,12 @@ describe('pictures of the model', () => {
     expect(pictureKey(want({ boards }))).not.toBe(pictureKey(want()))
     expect(pictureKey(want({ boards: { ...boards, size: 2 } }))).not.toBe(pictureKey(want({ boards })))
     expect(pictureKey(want({ boards: { ...boards, key: '', size: 2 } }))).toBe(pictureKey(want()))
+  })
+
+  it('draws again when a sight is picked, named or has its caption taken off', () => {
+    const sight = { name: 'Zamek', lat: 50, lon: 19 }
+    const keys = [want(), want({ captions: { choices: [], size: 1 } }), want({ captions: { choices: [{ ...sight, labelled: false }], size: 1 } }), want({ captions: { choices: [{ ...sight, text: 'Mój zamek' }], size: 1 } }), want({ settings: { ...DEFAULT_TERRAIN_SETTINGS, sights: [{ ...sight, shown: true }] } })].map(pictureKey)
+    expect(new Set(keys).size).toBe(keys.length)
   })
 
   it('starts as the engine does', () => {

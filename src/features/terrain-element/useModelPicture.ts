@@ -42,8 +42,10 @@ export const setProblem = (key: string, problem: Failure | undefined) =>
 export const tryAgain = (key: string) => useModelStates.setState((s) => ({ tries: { ...s.tries, [key]: (s.tries[key] ?? 0) + 1 }, problems: { ...s.problems, [key]: undefined } }))
 
 export function wantOf({ settings: own, view, width, height, ground }: Omit<Subject, 'key'>, route: Route, scale: number, places: Omit<BoardSet, 'size'>): PictureWant {
-  const { boards: _shown, boardSize, area, ...settings } = { ...DEFAULT_TERRAIN_SETTINGS, ...own }
-  return { route, area, settings, boards: { ...places, size: boardSize }, view: { ...DEFAULT_TERRAIN_VIEW, ...view }, ground, ...pictureSize(width, height, scale) }
+  const { boards: shownBoards, boardSize, area, sights: choices, ...settings } = { ...DEFAULT_TERRAIN_SETTINGS, ...own }
+  const sights = choices.flatMap(({ name, lat, lon, shown }) => (shown === undefined ? [] : [{ name, lat, lon, shown }]))
+  const captions = { choices, size: shownBoards === 'none' ? 1 : boardSize }
+  return { route, area, settings: { ...settings, sights }, captions, boards: { ...places, size: boardSize }, view: { ...DEFAULT_TERRAIN_VIEW, ...view }, ground, ...pictureSize(width, height, scale) }
 }
 
 // The picture for the preview. The last one of the same route stays until the next is ready.

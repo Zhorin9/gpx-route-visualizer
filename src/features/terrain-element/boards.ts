@@ -67,14 +67,14 @@ const MIST = 70
 
 const withClear = memoOne((places: Places, x: number, y: number, w: number, h: number): Places => ({ ...places, key: `${places.key}:${[x, y, w, h].map((v) => v.toFixed(3)).join()}`, clear: { x, y, w, h } }))
 
-// The project's places on the route, as the model shows them; on the first slide clear of its title and stats, or of the photo they are on.
+// The project's places on the route, as the model shows them; on the first slide, for the names of the sights too, clear of its title and stats, or of the photo they are on.
 export function selectBoards(s: AppState, { key, settings }: Pick<Subject, 'key' | 'settings'>): Places {
   const shown = settings.boards ?? DEFAULT_TERRAIN_SETTINGS.boards
   const places = kept[shown](shown, s.waypoints, s.photos, selectTrack(s)?.points, s.range)
   const { w, h } = FORMATS[s.aspectKey]
-  const room = places.list.length ? roomOf(s, key) : null
+  const room = roomOf(s, key)
   if (room) return withClear(places, 0, 0, 1, room.y / h)
-  const texts = places.list.length && key === TERRAIN_BACKGROUND ? textsArea(s) : null
+  const texts = key === TERRAIN_BACKGROUND ? textsArea(s) : null
   if (!texts) return places
   const across = w * slidesAcross(s, key)
   // The mist under the texts would dim a board right below them.

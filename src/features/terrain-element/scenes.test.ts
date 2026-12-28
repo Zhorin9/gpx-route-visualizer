@@ -58,11 +58,31 @@ describe('the land filling a slide', () => {
   })
 
   it('comes back from a saved project as settings alone', () => {
-    const terrain = { settings: { look: 'kraina' as const, light: 'night' as const, area: 1.5, terrainHeight: 1, groundThickness: 1, trees: 0.5, houses: 2, sun: 40, routeWidth: 1, boards: 'names' as const, boardSize: 1.2 }, view: { yaw: 20, pitch: 35, zoom: 1.5, x: 0.1, y: 0 }, showRoute: false }
+    const terrain = { settings: { look: 'kraina' as const, light: 'night' as const, area: 1.5, terrainHeight: 1, groundThickness: 1, trees: 0.5, houses: 2, sun: 40, routeWidth: 1, boards: 'names' as const, boardSize: 1.2, sights: [{ name: 'Zamek', lat: 54, lon: 18, shown: true, labelled: false, text: 'Mój zamek' }] }, view: { yaw: 20, pitch: 35, zoom: 1.5, x: 0.1, y: 0 }, showRoute: false }
     const record = projectRecord({ ...INITIAL_DOCUMENT, collage: { ...INITIAL_DOCUMENT.collage, bgKind: 'terrain', terrain }, photos: [], activeSlide: 0, trackCache: {} }, 'p', 'Trip', 1)
     const saved = JSON.stringify(record)
     expect(saved).not.toContain('data:')
     expect(restoredDocument(JSON.parse(saved)).collage.terrain).toEqual(terrain)
+  })
+
+  it('keeps what was decided about each sight, step by step, for the background and for a model alike', () => {
+    get().updateBackground({ bgKind: 'terrain' })
+    const [castle, church] = [{ name: 'Zamek', lat: 54, lon: 18 }, { name: 'Kościół', lat: 54.1, lon: 18 }]
+    for (const key of [TERRAIN_BACKGROUND, get().addTerrainModel()]) {
+      const sights = () => terrainScene(sceneOf(get(), key)).settings.sights
+      get().chooseSight(key, church, { shown: true })
+      get().chooseSight(key, castle, { shown: false })
+      // The map has moved it a little meanwhile, and files it under another name.
+      get().chooseSight(key, { name: 'Zamek Górny', also: ['Zamek'], lat: 54.001, lon: 18.001 }, { text: 'Mój zamek' })
+      expect(sights()).toEqual([{ ...church, shown: true }, { ...castle, shown: false, text: 'Mój zamek' }])
+      get().undo()
+      expect(sights()).toEqual([{ ...church, shown: true }, { ...castle, shown: false }])
+      get().undo()
+      expect(sights()).toEqual([{ ...church, shown: true }])
+      get().redo()
+      get().chooseSight(key, castle, { shown: undefined })
+      expect(sights()).toEqual([{ ...church, shown: true }])
+    }
   })
 
   it('gives a project from before the later settings their usual values', () => {

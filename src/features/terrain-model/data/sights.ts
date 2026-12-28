@@ -1,4 +1,5 @@
 import type { TileLayers } from '../../map/sketch/tiles'
+import { shortName } from './sightNames'
 
 // A `castle` is a large one, a `keep` a small one.
 export type SightKind = 'castle' | 'keep' | 'ruin' | 'church' | 'tower' | 'sailship'
@@ -12,6 +13,8 @@ export interface Sight {
   rank: number
   // What a church is like, where its name tells.
   make?: 'eastern' | 'wooden'
+  // Its other names on the map.
+  also?: readonly string[]
 }
 
 const CASTLE = /^(zamek|castle|château|burg|schloss|hrad|castello|castillo)\b/i
@@ -135,6 +138,28 @@ export function judgeCastles(found: readonly Found[], buildings: readonly Buildi
   const single = castles.filter((c, i) => !castles.slice(0, i).some((o) => Math.hypot(o.x - c.x, o.z - c.z) * metresPerUnit < SAME_CASTLE))
   return [...single, ...found.filter((s) => !CASTLES.includes(s.kind))]
 }
+
+const SAME = 400
+const IMPORTANT: readonly SightKind[] = ['sailship', 'castle', 'keep', 'ruin', 'church', 'tower']
+
+// A sight near the edge of a tile is in the next one too, and some are on the map twice, as a point and as a building.
+export function mergeSights(sights: readonly Sight[], metresPerUnit: number): Sight[] {
+  const out: (Sight & { said: string; names: Set<string> })[] = []
+  const order = (s: Sight) => IMPORTANT.indexOf(s.kind)
+  for (const s of [...sights].sort((a, b) => order(a) - order(b) || a.rank - b.rank || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || a.x - b.x || a.z - b.z)) {
+    const said = shortName(s.name).toLocaleLowerCase('pl')
+    const same = out.find((o) => o.said === said && Math.hypot(o.x - s.x, o.z - s.z) * metresPerUnit < SAME)
+    if (same) same.names.add(s.name)
+    else out.push({ ...s, said, names: new Set([s.name]) })
+  }
+  return out.map(({ said: _said, names, ...s }) => ({ ...s, also: [...names].filter((n) => n !== s.name) }))
+}
+
+const NAMED_TOWER = /wież[aey]|baszt|tower|turm|latarni|lighthouse|rozhledn/i
+// The map calls every place with a view the same, a footbridge too.
+export const isTower = ({ kind, name }: Pick<Sight, 'kind' | 'name'>) => kind === 'tower' && NAMED_TOWER.test(name)
+// Churches are many and their names long.
+export const namedAtFirst = (s: Pick<Sight, 'kind' | 'name'>) => (s.kind === 'tower' ? isTower(s) : s.kind !== 'church')
 
 export function readSights(tile: TileLayers, place: Place): Found[] {
   const layer = tile.layers.poi

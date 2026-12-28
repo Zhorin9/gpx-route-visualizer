@@ -1,10 +1,18 @@
 import { FORMATS } from '../formats/registry'
 import { clamp } from '../../utils/math'
+import { samePlace, type NamedPlace } from '../../utils/samePlace'
 import type { AspectKey, SlideId } from '../../types'
 
 export const TERRAIN_MODEL_KIND = 'terrainModel'
 export const terrainKind = (id: number) => `${TERRAIN_MODEL_KIND}:${id}`
 export const terrainIdOf = (kind: string): number | null => (kind.startsWith(`${TERRAIN_MODEL_KIND}:`) ? Number(kind.slice(TERRAIN_MODEL_KIND.length + 1)) : null)
+
+// What the person decided about a sight of the map; what is left out stays as the model has it.
+export interface SightChoice extends NamedPlace {
+  shown?: boolean
+  labelled?: boolean
+  text?: string
+}
 
 // The document's own copy of what the engine takes, so a saved project doesn't hang on the engine's code.
 export interface TerrainSettings {
@@ -23,6 +31,7 @@ export interface TerrainSettings {
   // What the project's places on the route show on the land.
   boards: 'none' | 'names' | 'photos' | 'both'
   boardSize: number
+  sights: readonly SightChoice[]
 }
 
 export interface TerrainView {
@@ -59,7 +68,7 @@ export interface TerrainModelItem {
   routeOutside: boolean
 }
 
-export const DEFAULT_TERRAIN_SETTINGS: TerrainSettings = { look: 'kraina', light: 'day', area: 1, terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, boards: 'both', boardSize: 1 }
+export const DEFAULT_TERRAIN_SETTINGS: TerrainSettings = { look: 'kraina', light: 'day', area: 1, terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, boards: 'both', boardSize: 1, sights: [] }
 export const DEFAULT_TERRAIN_VIEW: TerrainView = { yaw: 137, pitch: 40, zoom: 1 }
 
 // The picture's height for each unit of its width: the block fits it closely whichever way it is turned.
@@ -151,4 +160,13 @@ export function viewInRoom(view: TerrainView, key: AspectKey, room: Room | null)
   const tall = blockAspect(view.pitch)
   const zoom = Math.min(usual.zoom, Math.min(room.w, room.h / tall) / Math.min(w, h / tall))
   return cleanSceneView({ ...view, zoom: zoom / usual.zoom, x: (room.x + room.w / 2) / w - 0.5 - usual.x, y: (room.y + room.h * ROOM_MIDDLE) / h - 0.5 - usual.y })
+}
+
+// `undefined` takes a decision back.
+export function withChoice(choices: readonly SightChoice[], sight: NamedPlace & { also?: readonly string[] }, patch: Partial<Pick<SightChoice, 'shown' | 'labelled' | 'text'>>): SightChoice[] {
+  const old = choices.find((c) => samePlace(c, sight)) ?? { name: sight.name, lat: sight.lat, lon: sight.lon }
+  const { shown, labelled, text, ...place } = { ...old, ...patch }
+  const next: SightChoice = { ...place, ...(shown !== undefined && { shown }), ...(labelled !== undefined && { labelled }), ...(text !== undefined && { text }) }
+  const rest = choices.filter((c) => c !== old)
+  return shown === undefined && labelled === undefined && text === undefined ? rest : [...rest, next]
 }

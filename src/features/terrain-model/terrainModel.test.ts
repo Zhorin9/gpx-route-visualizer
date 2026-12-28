@@ -1,9 +1,12 @@
 import { KINDS, kindOf, readDistricts } from './data/districts'
 import { describe, expect, it } from 'vitest'
-import { fitRoute, heightScale, toModel } from './data/block'
+import { fitRoute, heightScale, toModel, toWorld } from './data/block'
 import { BUILT, WATER, WOOD, type Land } from './data/land'
 import { mercatorX, mercatorY } from '../../utils/gpx'
-import { judgeCastles, sightKind, type Sight } from './data/sights'
+import { judgeCastles, mergeSights, namedAtFirst, sightKind, type Sight } from './data/sights'
+import { shortName } from './data/sightNames'
+import { sightsOf } from './scene/sightList'
+import { placeTag, type Around } from './scene/tags'
 import { wideRivers } from './data/mapLayers'
 import type { TileLayers } from '../map/sketch/tiles'
 import { ROUND, lampAt } from './light/lamps'
@@ -252,6 +255,64 @@ describe('Kraina', () => {
     expect(sightKind({ class: 'castle', subclass: 'ruins', name: 'Ruiny zamku' })).toBe('ruin')
   })
 
+  it('takes a sight found in several tiles for one, and two of the same name far apart for two', () => {
+    const at = (name: string, x: number, kind: Sight['kind'] = 'church', rank = 5): Sight => ({ kind, name, x, z: 0, rank })
+    const found = [at('Kościół pw. Chrystusa Króla', 0), at('Kościół pw. Chrystusa Króla', 0.001), at('Chrystusa Króla', 0.02), at('Kościół pw. Chrystusa Króla', 3), at('Zamek', 1, 'tower'), at('Zamek', 1.01, 'ruin')]
+    const merged = mergeSights(found, 1000)
+    expect(merged.map((s) => [s.name, s.kind, s.x, s.also])).toEqual([['Zamek', 'ruin', 1.01, []], ['Chrystusa Króla', 'church', 0.02, ['Kościół pw. Chrystusa Króla']], ['Kościół pw. Chrystusa Króla', 'church', 3, []]])
+    expect(mergeSights([...found].reverse(), 1000)).toEqual(merged)
+  })
+
+  it.each([
+    ['Kościół pw. Chrystusa Króla', 'Chrystusa Króla'],
+    ['Kościół rzymskokatolicki pw. św. Jana w Gdyni', 'Św. Jana'],
+    ['Parafia Rzymskokatolicka pw. Św. Antoniego Padewskiego', 'Św. Antoniego Padewskiego'],
+    ['Kościół św. Antoniego Padewskiego', 'Św. Antoniego Padewskiego'],
+    ['Kościół Matki Boskiej Królowej Polski', 'Matki Boskiej Królowej Polski'],
+    ['Kościół pw. Świętego Antoniego Padewskiego', 'Św. Antoniego Padewskiego'],
+    ['Parafia Świętej Anny w Krakowie', 'Św. Anny'],
+    ['Kościół pw. Świętej Rodziny', 'Świętej Rodziny'],
+    ['Kościół Mariacki', 'Kościół Mariacki'],
+    ['Kościół Mariacki w Krakowie', 'Kościół Mariacki w Krakowie'],
+    ['Bazylika pw. Świętej Trójcy', 'Bazylika Świętej Trójcy'],
+    ['Zamek Królewski na Wawelu', 'Zamek Królewski na Wawelu'],
+    ['Wieża w Kolibkach', 'Wieża w Kolibkach'],
+    ['Statek-muzeum "Dar Pomorza"', 'Dar Pomorza'],
+    ['Orange Góra Donas', 'Orange Góra Donas'],
+    ["St. Mary's Church", "St. Mary's Church"],
+  ])('says %s as %s', (name, short) => expect(shortName(name)).toBe(short))
+
+  it('writes the names of castles, ships and real towers only', () => {
+    const named = (kind: Sight['kind'], name: string) => namedAtFirst({ kind, name })
+    expect([named('castle', 'a'), named('keep', 'a'), named('ruin', 'a'), named('sailship', 'a'), named('tower', 'Wieża w Kolibkach')]).toEqual([true, true, true, true, true])
+    expect([named('church', 'a'), named('tower', 'Kładka nad Estakadą'), named('tower', 'Orange Góra Donas')]).toEqual([false, false, false])
+  })
+
+  it('stands what was picked by hand past its limits, and moves nothing else for it', () => {
+    const at = (share: number, z: number, rank: number): Sight => ({ kind: 'church', name: `church ${rank}`, x: (share - 0.5) * 2 * land.block.hx, z, rank })
+    const sights = [at(0.7, -0.4, 1), at(0.92, -0.4, 2), at(0.7, 0.25, 3), at(0.92, 0.25, 4), at(0.81, -0.42, 5), at(0.82, 0.3, 6)]
+    const towns = { ...land, sights }
+    const pick = (rank: number, shown: boolean) => ({ name: `church ${rank}`, ...toWorld(land.block, sights[rank - 1].x, sights[rank - 1].z), shown })
+    const names = (choices: Parameters<typeof LOOKS.kraina.sights>[1] = []) => LOOKS.kraina.sights(towns, choices).map((p) => p.sight!.name)
+    const usual = LOOKS.kraina.sights(towns)
+    expect(usual).toHaveLength(4)
+    const extra = [1, 2, 3, 4, 5, 6].filter((r) => !names().includes(`church ${r}`))
+    const more = LOOKS.kraina.sights(towns, extra.map((r) => pick(r, true)))
+    expect(more.slice(0, 4)).toEqual(usual)
+    expect(more).toHaveLength(6)
+    const gone = Number(names()[0].slice(-1))
+    expect(names([pick(gone, false)])).toEqual(names().slice(1))
+    const list = sightsOf(towns, [pick(gone, false), pick(extra[0], true)])
+    expect(list.slice(0, 4).every((s) => s.usual)).toBe(true)
+    expect(list.find((s) => s.name === `church ${gone}`)).toMatchObject({ usual: true, standing: false, kind: 'church' })
+    expect(list.find((s) => s.name === `church ${extra[0]}`)).toMatchObject({ usual: false, standing: true })
+  })
+
+  it('says when there is no room for a sight', () => {
+    const wet: Land = { ...land, cover: { ...land.cover, data: land.cover.data.map((_, i) => (i % 4 === WATER ? 255 : 0)) }, sights: [{ kind: 'castle', name: 'a', x: 0.5, z: 0.4, rank: 1 }] }
+    expect(sightsOf(wet, [{ name: 'a', ...toWorld(land.block, 0.5, 0.4), shown: true }])).toMatchObject([{ usual: false, standing: false }])
+  })
+
   it('knows a sight from an ordinary place', () => {
     const kind = (c: string, subclass: string, name?: string) => sightKind({ class: c, subclass, name })
     expect(kind('museum', 'museum', 'Dar Pomorza')).toBe('sailship')
@@ -296,4 +357,23 @@ it('the lamps of each round give the light of the sun and the sky', () => {
   expect(all.every(({ to }) => Math.abs(Math.hypot(...to) - 1) < 1e-9 && to[1] > 0)).toBe(true)
   const mean = all.reduce((s, l) => s + l.light[0], 0) / all.length
   expect(mean).toBeCloseTo(rig.sunLight[0] + rig.skyLight[0] * 2)
+})
+
+describe('the names of sights', () => {
+  const tag = { w: 120, h: 34, top: { x: 500, y: 400 }, foot: { x: 500, y: 450 } }
+  const around = (over: Partial<Around> = {}): Around => ({ taken: [], picture: { w: 1000, h: 800 }, ride: [], sights: [], u: 1, ...over })
+  const row = (y: number) => Array.from({ length: 200 }, (_, i) => [i * 5, y]).flat()
+
+  it('stand over a sight, and under it where they would cover the ride', () => {
+    expect(placeTag(tag, around())).toMatchObject({ under: false, x: 440 })
+    expect(placeTag(tag, around({ ride: row(375) }))).toMatchObject({ under: true, x: 440 })
+  })
+
+  it('never cover a board, another name or the edge, and give way where there is no room', () => {
+    const board = { x: 430, y: 340, w: 90, h: 50 }
+    const placed = placeTag(tag, around({ taken: [board] }))!
+    expect(placed.x >= board.x + board.w || placed.y >= board.y + board.h || placed.y + placed.h <= board.y).toBe(true)
+    expect(placeTag({ ...tag, top: { x: 20, y: 400 }, foot: { x: 20, y: 450 } }, around())!.x).toBeGreaterThan(0)
+    expect(placeTag(tag, around({ taken: [{ x: 300, y: 200, w: 400, h: 400 }] }))).toBeNull()
+  })
 })

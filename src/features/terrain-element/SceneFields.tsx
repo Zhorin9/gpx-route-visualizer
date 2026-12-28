@@ -14,6 +14,7 @@ import { startAdjusting, stopAdjusting, useAdjusting } from './adjust'
 import { IconTerrainModel } from './icon'
 import { sceneOf } from './scenes'
 import ShotTiles from './ShotTiles'
+import SightFields from './SightFields'
 import { tryAgain, useModelStates } from './useModelPicture'
 
 const viewText = (view: Parameters<typeof cleanSceneView>[0]) => JSON.stringify(cleanSceneView(view))
@@ -38,7 +39,7 @@ export default function SceneFields({ sceneKey }: { sceneKey: string }) {
   if (!stored) return null
   if (!hasRoute) return <p className="hint">{t('terrainModel.noRoute')}</p>
   const { settings, view, showRoute, haze } = terrainScene(stored)
-  const touched = viewText(view) !== viewText(DEFAULT_TERRAIN_VIEW) || (Object.keys(DEFAULT_TERRAIN_SETTINGS) as (keyof TerrainSettings)[]).some((k) => settings[k] !== DEFAULT_TERRAIN_SETTINGS[k])
+  const touched = viewText(view) !== viewText(DEFAULT_TERRAIN_VIEW) || (Object.keys(DEFAULT_TERRAIN_SETTINGS) as (keyof TerrainSettings)[]).some((k) => (k === 'sights' ? settings.sights.length > 0 : settings[k] !== DEFAULT_TERRAIN_SETTINGS[k]))
   const slider = (name: keyof typeof SLIDERS) => (
     <SliderField
       label={t(`terrainModel.${name}`)}
@@ -96,6 +97,7 @@ export default function SceneFields({ sceneKey }: { sceneKey: string }) {
         )}
       </Section>
       <BoardFields settings={settings} onChange={(patch) => update(sceneKey, { settings: patch })} />
+      <SightFields key={`sights:${sceneKey}`} sceneKey={sceneKey} settings={settings} />
       {touched && (
         <Button size="sm" variant="ghost" icon={<IconReset />} onClick={() => update(sceneKey, { view: DEFAULT_TERRAIN_VIEW, settings: DEFAULT_TERRAIN_SETTINGS })}>
           {t('terrainModel.resetAll')}

@@ -32,6 +32,11 @@ export interface FittedRoute {
 
 export const toModel = (b: Block, mx: number, my: number): [number, number] => [(mx - b.cx) / b.unit, (my - b.cy) / b.unit]
 
+export function toWorld(b: Block, x: number, z: number): LatLon {
+  const turn = b.cx + x * b.unit
+  return { lat: (Math.atan(Math.sinh(Math.PI * (1 - 2 * (b.cy + z * b.unit)))) * 180) / Math.PI, lon: (turn - Math.floor(turn)) * 360 - 180 }
+}
+
 // `area` is how long the block's sides are next to the usual ones.
 export function fitRoute(points: readonly LatLon[], area = 1): FittedRoute {
   let turn = 0

@@ -1,7 +1,8 @@
 import type { BufferGeometry } from 'three'
 import type { Land } from '../data/land'
+import type { Sight } from '../data/sights'
 import type { Standing } from '../scene/hiding'
-import type { LightMode, LookId } from '../types'
+import type { LightMode, LookId, SightChoice } from '../types'
 
 type Rgb = readonly [number, number, number]
 
@@ -40,6 +41,13 @@ export interface BoardStyle {
   shade: string
 }
 
+export interface TagStyle {
+  plate: string
+  edge: string
+  ink: string
+  shade: string
+}
+
 // Colours by name, as #rrggbb. A name holds one colour or a list to choose from.
 export type Palette = Record<string, string | readonly string[]>
 
@@ -60,6 +68,7 @@ export interface Prop extends Omit<Standing, 'y'> {
   seed: number
   // Never makes way for the view of the ride.
   stays?: boolean
+  sight?: Sight
 }
 
 // Everything that makes one way of drawing the land; the engine asks for nothing else.
@@ -69,6 +78,7 @@ export interface Look {
   palette: Record<LightMode, Palette>
   route: RouteStyle
   boards: Record<LightMode, BoardStyle>
+  tags: Record<LightMode, TagStyle>
   // GLSL: `vec3 paintGround(vec2 at, vec2 uv)`, the colour of the ground as sRGB. Lists of colours come as uniform arrays
   // named `c_<name>`, the land as `uCover`, `uWays` and `uStreams`.
   ground: { glsl: string; colours: readonly string[] }
@@ -79,5 +89,7 @@ export interface Look {
   // Forms of size 1 standing on 0,0,0. See `Form` for how they are coloured.
   forms: Record<string, () => BufferGeometry>
   // The same land must always give the same things in the same places; more of them never moves those already there.
-  furnish: (land: Land, much?: { trees: number; houses: number }) => Prop[]
+  furnish: (land: Land, much?: { trees: number; houses: number; sights?: readonly SightChoice[] }) => Prop[]
+  // Only the sights, as they stand among the rest.
+  sights: (land: Land, choices?: readonly SightChoice[]) => Prop[]
 }

@@ -1,5 +1,5 @@
 import type { TileLayers } from '../../map/sketch/tiles'
-import type { Block } from './block'
+import { toWorld, type Block } from './block'
 
 export interface Town {
   name: string
@@ -60,8 +60,5 @@ export function townsAlong(found: readonly Found[], line: Float32Array, block: B
   }
   return chosen
     .sort((a, b) => a.at - b.at)
-    .map(({ name, x, z }) => {
-      const turn = block.cx + x * block.unit
-      return { name, lat: (Math.atan(Math.sinh(Math.PI * (1 - 2 * (block.cy + z * block.unit)))) * 180) / Math.PI, lon: (turn - Math.floor(turn)) * 360 - 180 }
-    })
+    .map(({ name, x, z }) => ({ name, ...toWorld(block, x, z) }))
 }

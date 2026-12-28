@@ -13,6 +13,25 @@ export interface ModelSettings {
   // Degrees the sun is turned by.
   sun: number
   routeWidth: number
+  // Those picked by hand; the rest is up to the look.
+  sights: readonly SightChoice[]
+}
+
+// What the person decided about one sight of the map, known by its name there and its place.
+export interface SightChoice {
+  name: string
+  lat: number
+  lon: number
+  shown?: boolean
+  labelled?: boolean
+  text?: string
+}
+
+export interface Captions {
+  choices: readonly SightChoice[]
+  size: number
+  // Already loaded, as with the boards.
+  font: { family: string; weight: number }
 }
 
 // Something to read at a place of the ride: a name, a photo or both.
@@ -38,7 +57,7 @@ export interface ModelView {
   progress: number
 }
 
-export const DEFAULT_SETTINGS: ModelSettings = { look: 'kraina', light: 'day', terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1 }
+export const DEFAULT_SETTINGS: ModelSettings = { look: 'kraina', light: 'day', terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, sights: [] }
 export const DEFAULT_VIEW: ModelView = { yaw: 137, pitch: 40, zoom: 1, progress: 1 }
 
 export type ModelFailure = 'no-webgl2' | 'context-lost' | 'network'

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { FORMATS } from '../../core/formats/registry'
-import { TERRAIN_BACKGROUND, cleanSceneView, framedView, terrainHeightOf, terrainIdOf, terrainKind, terrainPlace, terrainScene, viewInRoom, type Room, type TerrainModelItem, type TerrainScene, type TerrainSettings, type TerrainView } from '../../core/model/terrainModel'
+import { TERRAIN_BACKGROUND, cleanSceneView, framedView, terrainHeightOf, terrainKind, terrainPlace, terrainScene, viewInRoom, type Room, type TerrainModelItem, type TerrainScene, type TerrainSettings, type TerrainView } from '../../core/model/terrainModel'
 import { slideIndex } from '../../core/model/place'
 import { tornOpening } from '../../core/torn/edge'
 import { selectHeaderBottom } from '../../store/selectors'
@@ -11,6 +11,9 @@ import { useAppStore } from '../../store/useAppStore'
 import type { AspectKey } from '../../types'
 import { isRibbon } from '../../utils/layouts'
 import { isTerrainSlide } from '../../utils/series'
+import { sceneOf } from './store'
+
+export { sceneOf }
 
 // One thing the engine draws: a model standing on a slide, or the land filling one.
 export interface Subject {
@@ -34,16 +37,6 @@ export const itemSubject = (item: Pick<TerrainModelItem, 'id' | 'settings' | 'vi
 })
 
 export const itemOf = (s: Pick<AppState, 'terrainModels'>, key: string) => s.terrainModels.find((m) => terrainKind(m.id) === key)
-
-const UNTOUCHED: Partial<TerrainScene> = {}
-
-// The first slide's background, a further slide by its id, or a model standing on a slide; undefined when there is no such scene.
-export function sceneOf(s: Pick<AppState, 'collage' | 'slides' | 'terrainModels'>, key: string): Partial<TerrainScene> | undefined {
-  if (terrainIdOf(key) != null) return itemOf(s, key)
-  if (key === TERRAIN_BACKGROUND) return s.collage.bgKind === 'terrain' ? (s.collage.terrain ?? UNTOUCHED) : undefined
-  const slide = s.slides.find((sl) => sl.id === key)
-  return slide && isTerrainSlide(slide) ? (slide.terrain ?? UNTOUCHED) : undefined
-}
 
 type Placing = Pick<AppState, 'terrainModels' | 'placements' | 'slides' | 'aspectKey'>
 
