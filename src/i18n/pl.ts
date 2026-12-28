@@ -2291,6 +2291,18 @@ const pl = {
     kinds: {
       sketch: 'Szkic',
       paper: 'Góry z papieru',
+      embroidery: 'Haft',
+    },
+    embroidery: {
+      palette: 'Płótno i nici',
+      palettes: { linen: 'Jasny len', navy: 'Granat', redwork: 'Czerwona nić' },
+      hoop: 'Tamborek',
+      hoopHint: 'Trasa mieści się w tamborku razem ze startem i metą. Gdy ją przesuniesz, tamborek pójdzie za nią.',
+      crossTitle: 'Tytuł krzyżykami',
+      crossTitleHint: 'Tytuł wygięty albo wypełniony zdjęciem zostaje zwykły.',
+      threadHint: 'Trasa jest wyszyta łańcuszkiem. Zwykłą linię włączysz w wyglądzie linii.',
+      loading: 'Pobieram lasy, wodę i szczyty…',
+      failed: 'Nie udało się pobrać terenu (brak połączenia?). Zostaje samo płótno z trasą.',
     },
     paper: {
       palette: 'Kolory',

@@ -8,6 +8,7 @@ import { reflowTo, resetToAuto } from '../../utils/reflow'
 import { readExif } from '../../utils/exif'
 import { matchMissing } from '../../utils/matchMissing'
 import { CAROUSEL_SLIDES, DEFAULT_SLOT_CROP, MAX_SLIDES, MIN_CAROUSEL_SLIDES, makeText, makeWaypoint, nextId } from '../defaults'
+import { withEmbroideryColors } from '../embroideryColors'
 import { styledWaypoint } from '../newElementLook'
 import { withTornInk } from '../tornInk'
 import type { CarouselKind, CollageStyle, LayoutKey, Photo, Slide, SlideCollageOverride, FrameKind } from '../../types'
@@ -355,7 +356,7 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
     updateBackground: ({ gradient, scenery, terrain, ...patch }) =>
       commit('collage:background', (s) => {
         const collage = { ...s.collage, ...patch, gradient: { ...s.collage.gradient, ...gradient }, ...(scenery && { scenery: { ...s.collage.scenery, ...scenery } }), ...(terrain && { terrain: { ...s.collage.terrain, ...terrain } }) }
-        return withContrast(s, collage, collageTone(s.collage) ?? toneReadBy(s.statsStyle.color), collageTone(collage))
+        return withEmbroideryColors(s, withContrast(s, collage, collageTone(s.collage) ?? toneReadBy(s.statsStyle.color), collageTone(collage)))
       }),
 
     setSlideOverride: (index, part, on) => {

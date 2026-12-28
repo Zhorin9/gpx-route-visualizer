@@ -14,16 +14,16 @@ import { grainCss, vignetteCss } from '../model/mood'
 import { buildStyle, mapFilter, setBorderScale, withBorderScale } from '../model/styles'
 import { mapColors } from '../../../core/model/mapColors'
 import { drawSketch } from '../sketch/draw'
-import { sketchArea } from '../sketch/area'
 import { sketchFrame } from '../sketch/frame'
 import { drawnTone } from '../store'
 import { mapIsSeeThrough, needsSketchExtras } from '../../../core/model/map'
 import { useSlidesInView } from '../../../store/selectors'
 import BorderOverlay from './BorderOverlay'
+import EmbroideryMap from './EmbroideryMap'
 import PaperMap from './PaperMap'
-import { SETTLE_MS } from './settle'
 import { sizedContext } from './sizedContext'
 import { useMapWindow } from './useMapWindow'
+import { useSketchGround } from './useSketchGround'
 import { parkKey, parksOnRoute } from '../../borders/parks'
 import { addParks, useParks } from '../../borders/scene'
 import { dimmedCodes, useBorderScene, useMapView, useRouteLonLat } from '../../borders/useBorderScene'
@@ -150,8 +150,6 @@ function SketchMap({ previewScale }: { previewScale: number }) {
   const state = useAppStore(
     useShallow((s) => ({ routeSource: s.routeSource, trackCache: s.trackCache, aspectKey: s.aspectKey, slides: s.slides, map: s.map, sketchLayers: s.sketchLayers, sketchExtras: s.sketchExtras, range: s.range, routeStyle: s.routeStyle, routeTransform: s.routeTransform, texts: s.texts, statsContent: s.statsContent, statsStyle: s.statsStyle, statsLayout: s.statsLayout, fontsVersion: s.fontsVersion })),
   )
-  const loadSketchLayers = useAppStore((s) => s.loadSketchLayers)
-  const loadSketchExtras = useAppStore((s) => s.loadSketchExtras)
   const fit = useTrackFit()
   const transform = useViewTransform()
   const { x: left, width: shown } = useMapWindow()
@@ -164,20 +162,7 @@ function SketchMap({ previewScale }: { previewScale: number }) {
 
   useLayoutEffect(() => publishMapScene({ settings: state.map, fit, transform }))
   useEffect(() => () => publishMapScene(null), [])
-  const extras = needsSketchExtras(state.map.sketch)
-  const areaKey = JSON.stringify(sketchArea(state, fit))
-  // At once for a route not drawn yet; while one is being moved, once it stops.
-  const drawn = !!frame.shape
-  useEffect(() => {
-    const load = () => {
-      const area = JSON.parse(areaKey)
-      void loadSketchLayers(area)
-      if (extras) void loadSketchExtras(area)
-    }
-    if (!drawn) return load()
-    const timer = setTimeout(load, SETTLE_MS)
-    return () => clearTimeout(timer)
-  }, [areaKey, drawn, extras, loadSketchLayers, loadSketchExtras, state.routeSource, state.trackCache])
+  useSketchGround(state, fit, !!frame.shape, needsSketchExtras(state.map.sketch))
   // Names are drawn in Caveat; canvas text won't wait for it.
   useEffect(() => {
     ensureFontLoaded('Caveat').then(() => useAppStore.getState().bumpFontsVersion())
@@ -207,7 +192,15 @@ export default function MapUnderlay({ previewScale }: { previewScale: number }) 
   return (
     <div className="map-underlay" style={{ left: (x - from * w) * previewScale, width: width * previewScale, height: h * previewScale, background: mapIsSeeThrough(map) ? undefined : map.ground }} aria-hidden="true">
       <div className="map-mood" style={{ opacity: map.opacity, filter: map.sepia > 0 ? `sepia(${map.sepia})` : undefined }}>
-        {map.kind === 'sketch' ? <SketchMap previewScale={previewScale} /> : map.kind === 'paper' ? <PaperMap previewScale={previewScale} /> : <LiveMap previewScale={previewScale} />}
+        {map.kind === 'sketch' ? (
+          <SketchMap previewScale={previewScale} />
+        ) : map.kind === 'paper' ? (
+          <PaperMap previewScale={previewScale} />
+        ) : map.kind === 'embroidery' ? (
+          <EmbroideryMap previewScale={previewScale} />
+        ) : (
+          <LiveMap previewScale={previewScale} />
+        )}
       </div>
       {vignette && <div className="map-mood" style={vignette} />}
       {grain && <div className="map-mood" style={grain} />}

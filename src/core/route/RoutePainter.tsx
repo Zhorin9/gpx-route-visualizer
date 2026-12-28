@@ -5,6 +5,7 @@ import type { RouteColoring } from './coloring'
 import type { RouteSegment } from './geometry'
 import { coreDash, longDash } from './dash'
 import GradientRouteShape from './GradientRouteShape'
+import ChainShape, { FlowerShape } from './ChainShape'
 import ThreadShape, { ThreadPin } from './ThreadShape'
 
 export interface RoutePainterProps {
@@ -13,6 +14,17 @@ export interface RoutePainterProps {
   ends?: number[][]
   style: RouteStyle
   coloring: RouteColoring
+  // Sewn on cloth: chain stitch between two flowers, in place of the line and its thread.
+  sewn?: Sewn | null
+}
+
+export interface Sewn {
+  strand: number
+  start: string
+  finish: string
+  cloth: string
+  ink: string
+  heart: string
 }
 
 const ROUND = { lineCap: 'round', lineJoin: 'round' } as const
@@ -119,7 +131,23 @@ function Echo({ segments, style }: { segments: RouteSegment[]; style: RouteStyle
   )
 }
 
-export default function RoutePainter({ segments, ends = [], style, coloring }: RoutePainterProps) {
+export default function RoutePainter({ segments, ends = [], style, coloring, sewn }: RoutePainterProps) {
+  if (sewn) {
+    return (
+      <>
+        {segments.map((segment, i) =>
+          segment.points.length < 4 ? null : segment.role === 'remaining' ? (
+            <Ghost key={i} segment={segment} style={style} />
+          ) : (
+            <ChainShape key={i} segment={segment} style={style} coloring={coloring} sewn={sewn} />
+          ),
+        )}
+        {ends.map(([x, y], i) => (
+          <FlowerShape key={`flower${i}`} x={x} y={y} strand={sewn.strand} color={i ? sewn.finish : sewn.start} heart={sewn.heart} />
+        ))}
+      </>
+    )
+  }
   return (
     <>
       <Casing segments={segments} style={style} />

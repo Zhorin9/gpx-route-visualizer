@@ -12,16 +12,16 @@ import { sketchShape, type SketchShape } from './shape'
 import { sketchScene, type SketchScene } from './scatter'
 import type { SketchExtras } from './extras'
 
-const routeIn = memoOne((points: GpxPoint[], fit: MercatorFit): Pt[] => {
+export const routeIn = memoOne((points: GpxPoint[], fit: MercatorFit): Pt[] => {
   const flat = projectWithFit(points, fit)
   return Array.from({ length: flat.length / 2 }, (_, i) => [flat[i * 2], flat[i * 2 + 1]])
 })
 
-const shapeOf = memoOne((layers: SketchLayers | null | undefined, route: Pt[], fit: MercatorFit, w: number, h: number) =>
+export const shapeOf = memoOne((layers: SketchLayers | null | undefined, route: Pt[], fit: MercatorFit, w: number, h: number) =>
   layers ? sketchShape(layers, fit, route, w, h) : null,
 )
 
-const sceneOf = memoOne((extras: SketchExtras | null | undefined, route: Pt[] | null, fit: MercatorFit | null, short: number, seed: number) =>
+export const sceneOf = memoOne((extras: SketchExtras | null | undefined, route: Pt[] | null, fit: MercatorFit | null, short: number, seed: number) =>
   extras && route && fit ? sketchScene(extras, fit, route, short, seed) : null,
 )
 

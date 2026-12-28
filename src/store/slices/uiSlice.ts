@@ -1,3 +1,4 @@
+import { withEmbroideryColors } from '../embroideryColors'
 import { canvasElement } from '../../core/canvas/registry'
 import { INITIAL_DOCUMENT } from '../document'
 import { MODE_LABELS } from '../../utils/modeChange'
@@ -44,7 +45,7 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
               collage: s.collage.bgKind === 'map' || s.collage.bgKind === 'scenery' || s.collage.bgKind === 'terrain' ? { ...s.collage, bgKind: 'gradient' as const } : s.collage,
             }
           : null
-      commit('mode', { mode, ...dropRoute })
+      commit('mode', withEmbroideryColors(s, { mode, ...dropRoute }))
       set({ activeTab: mode === 'collage' ? 'media' : 'route', centerView: 'map', selection: null, addingWaypoint: false, routeEditable: false })
       get().showToast(i18n.t('uiSlice.modeChanged', { mode: i18n.t(MODE_LABELS[mode]) }), 'undo')
     },

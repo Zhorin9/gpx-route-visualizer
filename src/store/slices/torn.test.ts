@@ -6,7 +6,7 @@ import { photoCoversFrame, slideSlots, slotCount } from '../../utils/layouts'
 import { fakePhoto, freshStore, get } from '../testing'
 import { pickDocument } from '../document'
 import { useAppStore } from '../useAppStore'
-import { tornInk } from '../tornInk'
+import { onTornPhoto, tornInk } from '../tornInk'
 import { averageColor } from '../../utils/averageColor'
 import { INK, PAPER, contrastRatio } from '../../utils/color'
 import { BUILT_IN_TEMPLATES } from '../../utils/templates'
@@ -108,4 +108,13 @@ it('keeps them readable when a style brings its own colours', () => {
   expect(inks()[1]).toBe(PAPER)
   get().setLayout(0, 'g1')
   expect(inks()[1]).toBe(style.textColor)
+})
+
+it('knows when the title stands on the photo and not on the ground of the map', () => {
+  onDark()
+  expect(onTornPhoto(get(), slide().id)).toBe(false)
+  get().setLayout(0, 't1')
+  expect(onTornPhoto(get(), slide().id)).toBe(true)
+  get().setLayout(0, 'g1')
+  expect(onTornPhoto(get(), slide().id)).toBe(false)
 })

@@ -6,7 +6,9 @@ import { FORMATS, bottomInset } from '../core/formats/registry'
 import { profileBand } from '../core/model/profile'
 import { headerBottom } from '../core/stats/header'
 import { tornOpening } from '../core/torn/edge'
-import { mapIsSeeThrough } from '../core/model/map'
+import { onTornPhoto } from './tornInk'
+import { embroideryOf, mapIsSeeThrough } from '../core/model/map'
+import { EMBROIDERY_LOOKS, hoopClearance } from '../core/model/embroidery'
 import { manualFlags } from '../utils/reflow'
 import { slideBox } from '../utils/wrappers'
 import { hasVisiblePhotos, isPanorama, isRibbon, photoCoversFrame, ribbonSlot, slideCollage, slideCovered, slideSlots, slideException } from '../utils/layouts'
@@ -19,7 +21,7 @@ import { stickerColor } from '../utils/sticker'
 import { slideIndex } from '../core/model/place'
 import { usePreferences } from './preferences'
 import { appliedTemplate } from './slices/templatesSlice'
-import type { SlideId, StyleTemplate } from '../types'
+import type { SlideId, StyleTemplate, TextNode } from '../types'
 import type { AppState } from './types'
 import { mapColors } from '../core/model/mapColors'
 
@@ -34,39 +36,73 @@ export function selectHeaderBottom(s: AppState): number {
   return headerBottom(s.aspectKey, s.texts.find((t) => t.role === 'title'), stats, s.statsContent, s.statsStyle, s.statsLayout, s.fontsVersion)
 }
 
-function routeBox(s: AppState): [number, number, number, number] {
+// The last number is the room to leave around it for an embroidery hoop, null without one.
+function routeBox(s: AppState): [number, number, number, number, number | null] {
   const { w, h, columns, safeZone } = FORMATS[s.aspectKey]
+  const hoop = onEmbroidery(s) && embroideryOf(s.map).hoop ? hoopClearance(s.routeStyle.coreWidth) : null
   const open = isRibbon(s.slides, s.carouselKind) ? null : tornOpening(s.slides[0], w, h)
-  if (open) return [columns?.routeW ?? w, h, open.top + EDGE_GAP, Math.max(h - open.bottom, bottomInset(s.aspectKey) + profileBand(s)) + EDGE_GAP]
-  if (columns) return [columns.routeW, h - bottomInset(s.aspectKey) + ROUTE_PAD_OVERLAP - profileBand(s), 0, 0]
+  if (open) return [columns?.routeW ?? w, h, open.top + EDGE_GAP, Math.max(h - open.bottom, bottomInset(s.aspectKey) + profileBand(s)) + EDGE_GAP, hoop]
+  if (columns) return [columns.routeW, h - bottomInset(s.aspectKey) + ROUTE_PAD_OVERLAP - profileBand(s), 0, 0, hoop]
   const header = selectHeaderBottom(s)
-  return [isRibbon(s.slides, s.carouselKind) ? w * s.slides.length : w, h, header ? header + EDGE_GAP : 0, safeZone ? safeZone.bottom + EDGE_GAP : 0]
+  return [isRibbon(s.slides, s.carouselKind) ? w * s.slides.length : w, h, header ? header + EDGE_GAP : 0, safeZone ? safeZone.bottom + EDGE_GAP : 0, hoop]
 }
 
 export function useRouteBox() {
   return useAppStore(useShallow(routeBox))
 }
 
-// The route's thread: as set, else on with the paper mountains.
-export const useThread = () => useAppStore((s) => s.routeStyle.thread ?? (s.collage.bgKind === 'map' && s.map.kind === 'paper'))
+const onEmbroidery = (s: AppState) => s.collage.bgKind === 'map' && s.map.kind === 'embroidery'
+export const useOnEmbroidery = () => useAppStore(onEmbroidery)
+
+// The route's thread: as set, else on with the paper mountains and the embroidery, where it is a chain stitch.
+export const useThread = () => useAppStore((s) => s.routeStyle.thread ?? (s.collage.bgKind === 'map' && (s.map.kind === 'paper' || s.map.kind === 'embroidery')))
+
+export const useEmbroideryLook = () => useAppStore((s) => (onEmbroidery(s) ? EMBROIDERY_LOOKS[embroideryOf(s.map).palette] : null))
+
+// The cloth a cross-stitched title is sewn on; null when it is an ordinary one: another background, a torn photo under it, a bent text or letters filled with a photo.
+export const useCrossStitchCloth = (node: TextNode) =>
+  useAppStore((s) => {
+    if (!onEmbroidery(s) || node.role !== 'title' || node.warp || node.photoFill || onTornPhoto(s, node.slide)) return null
+    const { palette, hoop, crossTitle } = embroideryOf(s.map)
+    const look = EMBROIDERY_LOOKS[palette]
+    return crossTitle ? (hoop ? look.loose : look.cloth) : null
+  })
+
+export interface ClothHalo {
+  color: string
+  // Of the stroke, to a letter's size: without a hoop texts stand in the sewn country itself and need a clearing.
+  width: number
+}
+
+// What rings a text's letters on cloth, or null on any other ground.
+export function useClothHalo(textColor: string, offCloth = false): ClothHalo | null {
+  const palette = useAppStore((s) => (onEmbroidery(s) && !offCloth ? embroideryOf(s.map).palette : null))
+  const hoop = useAppStore((s) => embroideryOf(s.map).hoop)
+  return useMemo(() => {
+    if (!palette) return null
+    const { cloth, loose, ink, tone } = EMBROIDERY_LOOKS[palette]
+    const unlike = toneOf(textColor) !== tone
+    return { color: unlike ? (hoop ? loose : cloth) : ink, width: unlike && !hoop ? 1 : 0.36 }
+  }, [palette, hoop, textColor])
+}
 
 export function useProjectedTrack() {
   const track = useAppStore(selectTrack)
-  const [boxW, boxH, top, bottom] = useAppStore(useShallow(routeBox))
+  const [boxW, boxH, top, bottom, hoop] = useAppStore(useShallow(routeBox))
   // On the sketch map the route trembles like its pen: 0.32% of the shorter side at roughness 1.
   const tremble = useAppStore((s) => {
     const { w, h } = FORMATS[s.aspectKey]
     const roughness = s.collage.bgKind === 'map' && s.map.kind === 'sketch' ? s.map.sketch.roughness : (s.routeStyle.pen ?? 0)
     return Math.min(w, h) * 0.0032 * roughness
   })
-  return projectTrack(track, boxW, boxH, top, bottom, tremble)
+  return projectTrack(track, boxW, boxH, top, bottom, hoop, tremble)
 }
 
 // Where the projection placed the route, in Web Mercator: the map and the camera follow it.
 export function useTrackFit() {
   const track = useAppStore(selectTrack)
-  const [boxW, boxH, top, bottom] = useAppStore(useShallow(routeBox))
-  return trackFit(track, boxW, boxH, top, bottom)
+  const [boxW, boxH, top, bottom, hoop] = useAppStore(useShallow(routeBox))
+  return trackFit(track, boxW, boxH, top, bottom, hoop)
 }
 
 export function useDayBreaks() {

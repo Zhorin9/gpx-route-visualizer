@@ -13,6 +13,30 @@ export interface Point2D {
   y: number
 }
 
+// A circle around all the points, close to the smallest one: its centre walks towards whichever point lies farthest.
+export function enclosingCircle(flat: ArrayLike<number>): { x: number; y: number; r: number } {
+  let x = flat[0] ?? 0
+  let y = flat[1] ?? 0
+  const farthest = () => {
+    let at = 0
+    let most = 0
+    for (let i = 0; i + 1 < flat.length; i += 2) {
+      const d = (flat[i] - x) ** 2 + (flat[i + 1] - y) ** 2
+      if (d > most) {
+        most = d
+        at = i
+      }
+    }
+    return { at, d: Math.sqrt(most) }
+  }
+  for (let step = 2; step < 200; step++) {
+    const { at } = farthest()
+    x += (flat[at] - x) / step
+    y += (flat[at + 1] - y) / step
+  }
+  return { x, y, r: farthest().d }
+}
+
 export interface NearestHit extends Point2D {
   // Fractional point index: segment start index + position along the segment.
   pos: number

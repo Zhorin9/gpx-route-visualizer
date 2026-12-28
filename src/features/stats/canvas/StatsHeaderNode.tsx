@@ -2,8 +2,8 @@ import { Fragment } from 'react'
 import { Line, Text } from 'react-konva'
 import DraggableElement from '../../../core/canvas/DraggableElement'
 import { useAppStore } from '../../../store/useAppStore'
-import { useStickerColor } from '../../../store/selectors'
-import { tornInk } from '../../../store/tornInk'
+import { useClothHalo, useStickerColor } from '../../../store/selectors'
+import { onTornPhoto, tornInk } from '../../../store/tornInk'
 import { defaultStatsY, textColumn } from '../../../core/formats/registry'
 import { konvaFontStyle } from '../../../utils/fonts'
 import { measureTextWidth } from '../../../utils/measureText'
@@ -28,7 +28,8 @@ export default function StatsHeaderNode() {
   const chips = useStatsChips()
   const ownStyle = useAppStore((s) => s.statsStyle)
   const sticker = useStickerColor(0)
-  const inked = useAppStore((s) => tornInk(s, 'stats', s.statsStyle.color, s.placements[STATS_KIND]?.slide ?? s.slides[0].id))
+  const slide = useAppStore((s) => s.placements[STATS_KIND]?.slide ?? s.slides[0].id)
+  const inked = useAppStore((s) => tornInk(s, 'stats', s.statsStyle.color, slide))
   const color = sticker ?? inked
   const style = color === ownStyle.color ? ownStyle : { ...ownStyle, color }
   const title = useAppStore((s) => s.texts.find((t) => t.role === 'title'))
@@ -37,7 +38,10 @@ export default function StatsHeaderNode() {
   const setChipOffset = useAppStore((s) => s.setChipOffset)
   // Re-measure once web fonts arrive; earlier widths came from a fallback font.
   useAppStore((s) => s.fontsVersion)
-  const halo = useTextHalo(style.color)
+  const drawnHalo = useTextHalo(style.color)
+  const clothHalo = useClothHalo(style.color, useAppStore((s) => onTornPhoto(s, slide)))
+  const halo = clothHalo?.color ?? drawnHalo
+  const clearing = clothHalo && !style.outline ? clothHalo : null
 
   if (!chips.length) return null
 
@@ -48,27 +52,43 @@ export default function StatsHeaderNode() {
   const box = column.x > 0 ? arrangeInColumn(input) : arrangementFor(style.arrangement).arrange(input)
   const defaultY = title ? statsYBelowTitle({ y: title.y, fontSize: fittedTitleSize(title, column.w), lines: title.text.split('\n').length }) : defaultStatsY(aspectKey)
 
+  const glyphsOf = (t: (typeof box.texts)[number]) => ({
+    text: t.text,
+    x: t.x,
+    y: t.y,
+    width: t.width,
+    wrap: t.width ? 'none' : undefined,
+    ellipsis: Boolean(t.width),
+    fontFamily: style.fontFamily,
+    fontStyle,
+    fontSize: t.fontSize,
+    letterSpacing: t.letterSpacing,
+    opacity: t.opacity,
+    perfectDrawEnabled: false,
+  })
+
   return (
     <DraggableElement kind={STATS_KIND} width={box.width} height={box.height} defaultX={column.x + (column.w - box.width) / 2} defaultY={defaultY} rotation={style.rotation}>
       {box.dividers.map((d, i) => (
         <Line key={`d${i}`} points={[d.x1, d.y1, d.x2, d.y2]} stroke={style.color} strokeWidth={2} opacity={0.4} listening={false} />
       ))}
+      {/* All of them under all the figures: a wide one would cover the label next to it. */}
+      {clearing &&
+        box.texts.map((t) => (
+          <Text
+            key={`c${t.id}`}
+            {...glyphsOf(t)}
+            fill={clearing.color}
+            stroke={clearing.color}
+            strokeWidth={Math.max(8, t.fontSize * clearing.width)}
+            lineJoin="round"
+            opacity={1}
+            listening={false}
+          />
+        ))}
       {box.texts.map((t) => {
         const base = t.dragBase
-        const glyphs = {
-          text: t.text,
-          x: t.x,
-          y: t.y,
-          width: t.width,
-          wrap: t.width ? 'none' : undefined,
-          ellipsis: Boolean(t.width),
-          fontFamily: style.fontFamily,
-          fontStyle,
-          fontSize: t.fontSize,
-          letterSpacing: t.letterSpacing,
-          opacity: t.opacity,
-          perfectDrawEnabled: false,
-        }
+        const glyphs = glyphsOf(t)
         const { hardShadow: hard, outline } = style
         const stroke = outline ? outline.width * 2 : 0
         return (
