@@ -147,15 +147,18 @@ export class Studio {
       t.needsUpdate = true
       return t
     }
+    const { photo } = land
+    if (look.photo && !photo) throw new Error('terrain model: no photo')
     const [cover, ways, streams] = [texture(land.cover), texture(land.ways), texture(land.streams)]
+    const above = look.photo && photo ? texture(photo) : null
     const colours = look.ground.colours.map((name) => [palette[name]].flat().map((c) => vec(rgb(c))))
     const material = new ShaderMaterial({
       vertexShader: faces ? FACES_VERTEX : FULL_VERTEX,
-      fragmentShader: `${faces ? 'varying vec4 vSheet; varying vec3 vEdge;' : ''}uniform sampler2D uCover, uWays, uStreams; uniform vec2 uHalf, uSize; ${look.ground.colours.map((name, i) => `uniform vec3 c_${name}[${colours[i].length}];`).join(' ')}
+      fragmentShader: `${faces ? 'varying vec4 vSheet; varying vec3 vEdge;' : ''}uniform sampler2D uCover, uWays, uStreams, uPhoto; uniform float uTone; uniform vec2 uHalf, uSize; ${look.ground.colours.map((name, i) => `uniform vec3 c_${name}[${colours[i].length}];`).join(' ')}
 ${NOISE}${look.ground.glsl}
 void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround((uv * 2.0 - 1.0) * uHalf, uv), 1.0); }`,
       uniforms: {
-        uCover: { value: cover }, uWays: { value: ways }, uStreams: { value: streams }, uHalf: { value: new Vector2(hx, hz) }, uSize: { value: new Vector2() },
+        uCover: { value: cover }, uWays: { value: ways }, uStreams: { value: streams }, uPhoto: { value: above }, uTone: { value: photo?.tone ?? 1 }, uHalf: { value: new Vector2(hx, hz) }, uSize: { value: new Vector2() },
         ...Object.fromEntries(look.ground.colours.map((name, i) => [`c_${name}`, { value: colours[i] }])),
       },
       depthTest: false,
@@ -180,6 +183,7 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     cover.dispose()
     ways.dispose()
     streams.dispose()
+    above?.dispose()
     this.uniforms.uGround.value = this.ground.texture
     this.uniforms.uHalf.value.set(hx, hz)
   }

@@ -18,7 +18,7 @@ import { Tags } from './tags'
 const THICKNESS = 0.4
 
 // `low` is for phones. `passing`: the lamps of a film's frame seen for a moment, where fewer make no difference to the eye.
-const DETAIL = {
+export const DETAIL = {
   high: { net: 720, ground: 3072, shadow: 3072, lamps: 125, passing: 75 },
   low: { net: 440, ground: 2048, shadow: 2048, lamps: 60, passing: 60 },
 }
@@ -53,6 +53,8 @@ export class TerrainModel {
   private props: Props
   private shapes: Mesh[] = []
   private folded: Folded | null = null
+  // The look's own heights, when it has some.
+  private raised: Land['heights'] | null = null
   private faces?: BufferGeometry
   private highest = 0
   private line!: Float32Array
@@ -110,12 +112,13 @@ export class TerrainModel {
   private shape() {
     const { land, look } = this
     this.folded = look.fold?.(land) ?? null
+    this.raised = look.heights?.(land, this.settings) ?? null
     this.highest = this.heights.data.reduce((a, b) => Math.max(a, b), 0)
     this.line = look.route.ribbon ? bent(land.line) : land.line
   }
 
   private get heights() {
-    return this.folded?.heights ?? this.land.heights
+    return this.folded?.heights ?? this.raised ?? this.land.heights
   }
 
   private furnish() {
@@ -145,7 +148,8 @@ export class TerrainModel {
   }
 
   private build() {
-    const { land, detail, folded, look } = this
+    const { detail, folded, look } = this
+    const land = { ...this.land, heights: this.heights }
     const add = (part: Part, geometry: BufferGeometry) => {
       const mesh = new Mesh(geometry, this.studio.material(part))
       mesh.name = part
@@ -155,7 +159,7 @@ export class TerrainModel {
     }
     this.faces = folded ? foldedGeometry(folded, land.metre) : undefined
     add('ground', this.faces ?? groundGeometry(land, detail.net, land.metre))
-    add('wall', folded && look.ledges ? ledgeGeometry(land, folded, look.ledges, land.metre) : wallGeometry({ ...land, heights: this.heights }, detail.net, land.metre))
+    add('wall', folded && look.ledges ? ledgeGeometry(land, folded, look.ledges, land.metre) : wallGeometry(land, detail.net, land.metre))
     add('floor', floorGeometry())
   }
 
@@ -194,6 +198,9 @@ export class TerrainModel {
     this.alive()
     const old = this.settings
     const newLook = settings.look !== old.look
+    const newProps = settings.trees !== old.trees || settings.houses !== old.houses || JSON.stringify(settings.sights) !== JSON.stringify(old.sights)
+    // Its trees are part of the land.
+    const newLand = newProps && !newLook && !!this.look.heights
     this.settings = settings
     if (newLook) {
       this.look = LOOKS[settings.look]
@@ -205,13 +212,18 @@ export class TerrainModel {
       this.studio = new Studio(this.renderer, this.look, this.detail, this.cutout)
       this.props = this.furnish()
       this.build()
-    } else if (settings.trees !== old.trees || settings.houses !== old.houses || JSON.stringify(settings.sights) !== JSON.stringify(old.sights)) {
+    } else if (newProps) {
+      if (newLand) this.shape()
       this.scene.remove(...this.props.meshes)
       this.props.dispose()
       this.props = this.furnish()
       this.props.colour(this.look.palette[settings.light])
+      if (newLand) {
+        this.clearShapes()
+        this.build()
+      }
     }
-    if (newLook || settings.terrainHeight !== old.terrainHeight || settings.groundThickness !== old.groundThickness) this.raise()
+    if (newLook || newLand || settings.terrainHeight !== old.terrainHeight || settings.groundThickness !== old.groundThickness) this.raise()
     if (newLook || settings.light !== old.light) this.paint()
     else if (settings.sun !== old.sun) this.lightUp()
     this.pose = this.shown = this.settled = this.opening.key = ''

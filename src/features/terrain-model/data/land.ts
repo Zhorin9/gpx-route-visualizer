@@ -8,6 +8,7 @@ import { fitRoute, heightScale, toModel, type Block } from './block'
 import { drawRivers, drawTile, WIDE_BLOCK, wideRivers, type Paper } from './mapLayers'
 import { readDistricts } from './districts'
 import { mix } from './noise'
+import type { Photo } from './photo'
 import { readTowns, townsAlong, type Town } from './towns'
 import { CASTLES, judgeCastles, mergeSights, readBuildings, readSights, SITE, type Sight } from './sights'
 
@@ -49,6 +50,8 @@ export interface Land {
   towns: Town[]
   // What kinds of buildings stand where, by `KINDS`.
   districts: Grid<Float32Array>
+  // Only once a look has asked for it, see `addPhoto`.
+  photo?: Photo
 }
 
 const HEIGHT_COLS = 720
@@ -80,7 +83,7 @@ export const landAt = (land: Pick<Land, 'block'>, grid: Grid<Float32Array | Uint
 
 const tileZoom = (b: Block, tilesAcross: number, max: number) => clamp(Math.round(Math.log2(tilesAcross / (2 * b.unit))), 0, max)
 
-function tileRect({ cx, cy, unit, hx, hz }: Block, z: number, pad = 0) {
+export function tileRect({ cx, cy, unit, hx, hz }: Block, z: number, pad = 0) {
   const n = 2 ** z
   const row = (y: number) => clamp(Math.floor(y * n), 0, n - 1)
   return { z, x0: Math.floor((cx - hx * unit) * n - pad), x1: Math.floor((cx + hx * unit) * n + pad), y0: row(cy - hz * unit - pad / n), y1: row(cy + hz * unit + pad / n) }

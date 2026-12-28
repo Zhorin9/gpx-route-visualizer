@@ -49,7 +49,7 @@ export interface Live {
   close: () => void
 }
 
-type Engine = Pick<typeof import('../terrain-model'), 'loadLand' | 'sightsOf' | 'TerrainModel'>
+type Engine = Pick<typeof import('../terrain-model'), 'loadLand' | 'completeLand' | 'sightsOf' | 'TerrainModel'>
 
 interface Open {
   model: TerrainModel
@@ -75,6 +75,9 @@ const LAND_TIMEOUT_MS = 45_000
 
 export const pictureKey = ({ route, area = 1, settings: s, view, boards = NO_BOARDS, captions, width, height, ground, quick }: PictureWant) =>
   [route.key, area, s.look, s.light, s.terrainHeight, s.groundThickness, s.trees, s.houses, s.sun, s.routeWidth, view.yaw, view.pitch, view.zoom, view.x ?? 0, view.y ?? 0, width, height, !!ground, !!quick, boards.key, boards.key && boards.size, JSON.stringify([s.sights, captions])].join('|')
+
+// A model stays open for as long as this is the same: one land, with all that its look draws from.
+export const landKeyOf = ({ route, area = 1, settings }: Pick<PictureWant, 'route' | 'area' | 'settings'>) => [route.key, area, settings.look].join('|')
 
 const REASONS: readonly string[] = ['no-webgl2', 'context-lost', 'network'] satisfies Failure[]
 
@@ -154,7 +157,7 @@ export class Pictures {
 
   private async make(want: PictureWant, key: string, wanted: () => boolean): Promise<HTMLCanvasElement> {
     // Lands come side by side; only the drawing takes turns.
-    const [engine, land] = await Promise.all([this.options.loadEngine(), this.landOf(want.route, want.area), fontsOf(want)])
+    const [engine, land] = await Promise.all([this.options.loadEngine(), this.landFor(want), fontsOf(want)])
     return this.inTurn(async () => {
       if (!wanted()) throw aborted()
       const already = this.done.get(key)
@@ -175,7 +178,7 @@ export class Pictures {
 
   // Holds the turn until it is closed: no other picture is drawn while a model is being turned.
   async live(first: PictureWant, onLost: () => void): Promise<Live> {
-    const [engine, land] = await Promise.all([this.options.loadEngine(), this.landOf(first.route, first.area), fontsOf(first)])
+    const [engine, land] = await Promise.all([this.options.loadEngine(), this.landFor(first), fontsOf(first)])
     return new Promise((resolve, reject) => {
       this.inTurn(async () => {
         let model = this.modelFor(engine, land, first)
@@ -263,6 +266,11 @@ export class Pictures {
   async sights(route: Route, area: number, choices: readonly SightChoice[]): Promise<FoundSight[]> {
     const [{ sightsOf }, land] = await Promise.all([this.options.loadEngine(), this.landOf(route, area)])
     return sightsOf(land, choices)
+  }
+
+  private async landFor({ route, area, settings }: PictureWant): Promise<Land> {
+    const [{ completeLand }, land] = await Promise.all([this.options.loadEngine(), this.landOf(route, area)])
+    return completeLand(land, settings.look, this.options.detail)
   }
 
   private async landOf(route: Route, area = 1): Promise<Land> {

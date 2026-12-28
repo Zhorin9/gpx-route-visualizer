@@ -34,7 +34,8 @@ class FakeModel {
 }
 
 const loadLand = vi.fn(async (points: readonly unknown[]) => ({ points }))
-const make = () => new Pictures({ loadEngine: async () => ({ loadLand, TerrainModel: FakeModel }) as never })
+const completeLand = vi.fn(async (land: unknown, _look: string, _detail?: string) => land)
+const make = () => new Pictures({ loadEngine: async () => ({ loadLand, completeLand, TerrainModel: FakeModel }) as never })
 const want = (over: Partial<PictureWant> = {}): PictureWant => ({ route: { key: 'a', points: [] }, settings: DEFAULT_TERRAIN_SETTINGS, view: DEFAULT_TERRAIN_VIEW, width: 1080, height: 864, ...over })
 const turned = (yaw: number) => want({ view: { ...DEFAULT_TERRAIN_VIEW, yaw } })
 
@@ -43,6 +44,7 @@ beforeEach(() => {
   open = mostOpen = made = sharpened = 0
   breaks = null
   loadLand.mockClear()
+  completeLand.mockClear()
   loadLand.mockImplementation(async (points) => ({ points }))
 })
 
@@ -108,6 +110,18 @@ describe('pictures of the model', () => {
     await all(Promise.all([p.draw(want()), p.draw(want({ area: 1 })), p.draw(want({ area: 2 }))]))
     expect(loadLand.mock.calls).toEqual([[[], 1], [[], 2]])
     expect(mostOpen).toBe(1)
+  })
+
+  it('completes the same land for each look, and asks again when that failed', async () => {
+    const p = make()
+    const real = want({ settings: { ...DEFAULT_TERRAIN_SETTINGS, look: 'real' } })
+    completeLand.mockRejectedValueOnce(new TerrainModelError('network'))
+    await expect(all(p.draw(real))).rejects.toMatchObject({ reason: 'network' })
+    await all(p.draw(real))
+    await all(p.draw(want({ settings: { ...DEFAULT_TERRAIN_SETTINGS, look: 'origami' } })))
+    expect(completeLand.mock.calls.map(([, look]) => look)).toEqual(['real', 'real', 'origami'])
+    expect(loadLand).toHaveBeenCalledTimes(1)
+    expect(made).toBe(1)
   })
 
   it('keeps the turn while a model is being turned, and hands its last picture on', async () => {

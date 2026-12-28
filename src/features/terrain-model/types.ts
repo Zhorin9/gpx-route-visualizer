@@ -1,4 +1,4 @@
-export type LookId = 'kraina' | 'origami'
+export type LookId = 'real' | 'kraina' | 'origami'
 export type LightMode = 'day' | 'night'
 
 export interface ModelSettings {
@@ -92,7 +92,7 @@ export interface FilmFrame {
   since: (share: number) => number
 }
 
-export const DEFAULT_SETTINGS: ModelSettings = { look: 'kraina', light: 'day', terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, sights: [] }
+export const DEFAULT_SETTINGS: ModelSettings = { look: 'real', light: 'day', terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, sights: [] }
 export const DEFAULT_VIEW: ModelView = { yaw: 137, pitch: 40, zoom: 1, progress: 1 }
 
 export type ModelFailure = 'no-webgl2' | 'context-lost' | 'network'

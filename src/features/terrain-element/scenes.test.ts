@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TERRAIN_BACKGROUND, cleanSceneView, framedView, terrainGround, terrainScene, DEFAULT_TERRAIN_SETTINGS, DEFAULT_TERRAIN_VIEW, TERRAIN_SHOTS, type TerrainView } from '../../core/model/terrainModel'
 import { INITIAL_DOCUMENT } from '../../store/document'
-import { backgroundHidesRoute, landShown, landSlide } from '../../store/sceneryData'
+import { landPhotos, backgroundHidesRoute, landShown, landSlide } from '../../store/sceneryData'
 import { useAppStore } from '../../store/useAppStore'
 import { freshStore, get } from '../../store/testing'
 import { projectRecord, restoredDocument } from '../session/model'
@@ -20,6 +20,7 @@ const withRoute = () => {
 describe('the land filling a slide', () => {
   it('is the first slide\'s background and follows its light with the ink', () => {
     get().updateBackground({ bgKind: 'terrain' })
+    get().updateTerrainScene(TERRAIN_BACKGROUND, { settings: { look: 'kraina' } })
     const byDay = get().statsStyle.color
     get().updateTerrainScene(TERRAIN_BACKGROUND, { settings: { light: 'night' } })
     expect(sceneOf(get(), TERRAIN_BACKGROUND)?.settings).toMatchObject({ light: 'night', terrainHeight: 1 })
@@ -57,15 +58,22 @@ describe('the land filling a slide', () => {
     expect(backgroundHidesRoute(get())).toBe(false)
   })
 
-  it('changes its look in one step, and stays Kraina in a project from before', () => {
+  it('changes its look in one step, starts with the realistic one, and names the photos only where they are seen', () => {
     get().updateBackground({ bgKind: 'terrain' })
     const look = () => terrainScene(sceneOf(get(), TERRAIN_BACKGROUND)).settings.look
-    expect(look()).toBe('kraina')
+    expect([look(), landPhotos(get())]).toEqual(['real', true])
+    expect(contrastRatio(get().statsStyle.color, terrainGround(get().collage.terrain))).toBeGreaterThan(4.5)
     get().updateTerrainScene(TERRAIN_BACKGROUND, { settings: { look: 'origami' } })
+    expect(landPhotos(get())).toBe(false)
     expect(look()).toBe('origami')
     expect(contrastRatio(get().statsStyle.color, terrainGround(get().collage.terrain))).toBeGreaterThan(4.5)
     get().undo()
-    expect(look()).toBe('kraina')
+    expect(look()).toBe('real')
+    get().updateTerrainScene(TERRAIN_BACKGROUND, { settings: { look: 'kraina' } })
+    const model = get().addTerrainModel()
+    expect(landPhotos(get())).toBe(true)
+    get().updateTerrainScene(model, { settings: { look: 'kraina' } })
+    expect(landPhotos(get())).toBe(false)
   })
 
   it('comes back from a saved project as settings alone', () => {
@@ -99,7 +107,7 @@ describe('the land filling a slide', () => {
   it('gives a project from before the later settings their usual values', () => {
     get().updateBackground({ bgKind: 'terrain' })
     useAppStore.setState((s) => ({ collage: { ...s.collage, terrain: { settings: { look: 'kraina', light: 'night', terrainHeight: 1.5, groundThickness: 1 } as never } } }))
-    expect(selectSubject(get(), TERRAIN_BACKGROUND)?.settings).toEqual({ ...DEFAULT_TERRAIN_SETTINGS, light: 'night', terrainHeight: 1.5 })
+    expect(selectSubject(get(), TERRAIN_BACKGROUND)?.settings).toEqual({ ...DEFAULT_TERRAIN_SETTINGS, look: 'kraina', light: 'night', terrainHeight: 1.5 })
   })
 
   it('sets a model standing on a slide the same way, always whole in its frame', () => {
@@ -113,12 +121,13 @@ describe('the land filling a slide', () => {
     expect(inFront(get(), key)).toBe(false)
   })
 
-  it('stays when a style is laid on, in an ink that reads', () => {
+  it.each(['real', 'kraina'] as const)('stays when a style is laid on, in an ink that reads: %s', (look) => {
     get().updateBackground({ bgKind: 'terrain' })
+    get().updateTerrainScene(TERRAIN_BACKGROUND, { settings: { look } })
     for (const template of BUILT_IN_TEMPLATES) {
       const next = withTemplate(get(), template, { fonts: true, effects: true, route: true, frame: true, colors: true, layout: true, points: true, photo: true })
       expect(next.collage?.bgKind).toBe('terrain')
-      expect(contrastRatio(next.statsStyle!.color, '#e3d3b8')).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(next.statsStyle!.color, terrainGround({ settings: { ...DEFAULT_TERRAIN_SETTINGS, look } }))).toBeGreaterThanOrEqual(4.5)
     }
   })
 

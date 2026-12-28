@@ -38,12 +38,16 @@ export function mapStyle(id: string): MapStyleDef {
 }
 
 // Esri World Imagery: free with its credit for a non-commercial app; review if that changes.
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile'
+export const SATELLITE_CREDIT = 'Zdjęcia © Esri, Maxar, Earthstar Geographics'
+// For what draws the photos itself: without `blankTile` a place with no photo comes as a grey picture with a note.
+export const SATELLITE_TILES = { most: 17, at: (z: number, x: number, y: number) => `${ESRI}/${z}/${y}/${x}?blankTile=false` }
 const SATELLITE: StyleJson = {
   version: 8,
   sources: {
     esri: {
       type: 'raster',
-      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+      tiles: [`${ESRI}/{z}/{y}/{x}`],
       tileSize: 256,
       maxzoom: 19,
     },
@@ -62,7 +66,7 @@ export const MAP_STYLES: MapStyleDef[] = [
     label: 'map.styles.satellite',
     url: SATELLITE,
     tone: 'dark',
-    credit: 'Zdjęcia © Esri, Maxar, Earthstar Geographics',
+    credit: SATELLITE_CREDIT,
     terms: 'map.terms.esri',
     swatch: { land: '#566a3f', water: '#2e4850', road: '#bba982' },
   },
@@ -321,9 +325,9 @@ export function creditFor(settings: Pick<MapSettings, 'styleId' | 'hillshade'> &
 }
 
 // What the slides need: the map behind them, the models of the land, or both, each source once.
-export function creditShown(map: Parameters<typeof creditFor>[0] | null, models: boolean): string {
+export function creditShown(map: Parameters<typeof creditFor>[0] | null, models: boolean, photos = false): string {
   const own = map ? creditFor(map) : ''
-  const more = models ? [OFM_CREDIT, HILLSHADE_CREDIT].filter((c) => !own.includes(c)) : []
+  const more = models ? [...(photos ? [SATELLITE_CREDIT] : []), OFM_CREDIT, HILLSHADE_CREDIT].filter((c) => !own.includes(c)) : []
   return [own, ...more].filter(Boolean).join(', ')
 }
 

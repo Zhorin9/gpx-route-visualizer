@@ -112,6 +112,8 @@ describe('map style', () => {
     const both = creditShown({ styleId: 'satellite', hillshade: true }, true)
     expect(['Esri', 'OpenStreetMap', 'Terrarium'].map((c) => both.split(c).length - 1)).toEqual([1, 1, 1])
     expect(creditShown(null, true)).toContain('OpenStreetMap')
+    expect(creditShown(null, true)).not.toContain('Esri')
+    expect([creditShown(null, true, true), creditShown({ styleId: 'satellite', hillshade: true }, true, true)].map((c) => c.split('Esri').length - 1)).toEqual([1, 1])
     const satellite = await buildStyle({ styleId: 'satellite', palette: null, labels: true, hillshade: false, borders: { ...borders, level: 'countries', line: 'dash' } })
     expect(satellite.sources.openmaptiles).toBeDefined()
     expect(satellite.layers.map((l) => l.id)).toEqual(['satellite', 'tc-border-country-casing', 'tc-border-country-line'])

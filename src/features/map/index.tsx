@@ -84,6 +84,8 @@ export function registerMap() {
     meta: 'map.creditMeta',
     icon: <IconMapPin />,
     order: 90,
+    // The licences ask for it through the whole film, not only once the numbers come.
+    animationTrack: 'route',
     useIsAvailable: useCreditDue,
     Node: MapCreditNode,
     Editor: MapCreditFields,

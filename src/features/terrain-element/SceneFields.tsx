@@ -73,11 +73,13 @@ export default function SceneFields({ sceneKey }: { sceneKey: string }) {
           label={t('terrainModel.look')}
           value={settings.look}
           options={[
+            { value: 'real', label: t('terrainModel.looks.real') },
             { value: 'kraina', label: t('terrainModel.looks.kraina') },
             { value: 'origami', label: t('terrainModel.looks.origami') },
           ]}
           onChange={(look) => update(sceneKey, { settings: { look } })}
         />
+        {settings.look === 'real' && <p className="hint">{t('terrainModel.photoHint')}</p>}
       </Section>
       <Section title={t('terrainModel.lightTitle')}>
         <Segmented

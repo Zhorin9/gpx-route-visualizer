@@ -16,7 +16,7 @@ export interface SightChoice extends NamedPlace {
 
 // The document's own copy of what the engine takes, so a saved project doesn't hang on the engine's code.
 export interface TerrainSettings {
-  look: 'kraina' | 'origami'
+  look: 'real' | 'kraina' | 'origami'
   light: 'day' | 'night'
   // How much land around the route: 1 is the usual block, 2 one with sides twice as long.
   area: number
@@ -68,7 +68,7 @@ export interface TerrainModelItem {
   routeOutside: boolean
 }
 
-export const DEFAULT_TERRAIN_SETTINGS: TerrainSettings = { look: 'kraina', light: 'day', area: 1, terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, boards: 'both', boardSize: 1, sights: [] }
+export const DEFAULT_TERRAIN_SETTINGS: TerrainSettings = { look: 'real', light: 'day', area: 1, terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, boards: 'both', boardSize: 1, sights: [] }
 export const DEFAULT_TERRAIN_VIEW: TerrainView = { yaw: 137, pitch: 40, zoom: 1 }
 
 // The picture's height for each unit of its width: the block fits it closely whichever way it is turned.
@@ -99,8 +99,8 @@ export const terrainScene = (scene: Partial<TerrainScene> | undefined): TerrainS
 })
 
 // The colour of the ground around the block, for what is told from one colour: the ink, a slide beside it.
-const GROUNDS = { kraina: { day: '#e3d3b8', night: '#1b2534' }, origami: { day: '#d8d5cd', night: '#262f3f' } } as const
-export const terrainGround = (scene: Partial<TerrainScene> | undefined): string => GROUNDS[scene?.settings?.look ?? 'kraina'][scene?.settings?.light ?? 'day']
+const GROUNDS = { real: { day: '#2d2c2c', night: '#131720' }, kraina: { day: '#e3d3b8', night: '#1b2534' }, origami: { day: '#d8d5cd', night: '#262f3f' } } as const
+export const terrainGround = (scene: Partial<TerrainScene> | undefined): string => GROUNDS[scene?.settings?.look ?? DEFAULT_TERRAIN_SETTINGS.look][scene?.settings?.light ?? 'day']
 
 type Shot = 'corner' | 'along' | 'low' | 'top' | 'close'
 export const TERRAIN_SHOTS: Record<Shot, TerrainView> = {

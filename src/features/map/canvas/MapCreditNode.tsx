@@ -7,7 +7,7 @@ import { measureTextWidth } from '../../../utils/measureText'
 import { creditShown } from '../model/styles'
 import { MAP_CREDIT_KIND } from '../../../core/model/map'
 import { terrainGround } from '../../../core/model/terrainModel'
-import { landShown, landSlide } from '../../../store/sceneryData'
+import { landPhotos, landShown, landSlide } from '../../../store/sceneryData'
 import { INK, PAPER, toneOf } from '../../../utils/color'
 import { isTerrainSlide } from '../../../utils/series'
 
@@ -23,6 +23,7 @@ export default function MapCreditNode() {
 
   const mapShown = useAppStore((s) => s.collage.bgKind === 'map')
   const models = useAppStore(landShown)
+  const photos = useAppStore(landPhotos)
   // With no map behind the slides it stands by the first model.
   const slide = useAppStore((s) => (mapShown ? undefined : landSlide(s)))
   // The land has a ground of its own, and may lie dark or light under the credit.
@@ -31,7 +32,7 @@ export default function MapCreditNode() {
     if (own && isTerrainSlide(own)) return terrainGround(own.terrain)
     return !mapShown && s.collage.bgKind === 'terrain' ? terrainGround(s.collage.terrain) : null
   })
-  const text = creditShown(mapShown ? settings : null, models)
+  const text = creditShown(mapShown ? settings : null, models, photos)
   const size = settings.creditSize
   const fontStyle = konvaFontStyle(fontFamily)
   const width = Math.ceil(measureTextWidth(text, fontFamily, size, fontStyle))

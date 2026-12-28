@@ -92,9 +92,13 @@ export interface Look {
   boards: Record<LightMode, BoardStyle>
   tags: Record<LightMode, TagStyle>
   // GLSL: `vec3 paintGround(vec2 at, vec2 uv)`, the colour of the ground as sRGB. Lists of colours come as uniform arrays
-  // named `c_<name>`, the land as `uCover`, `uWays` and `uStreams`.
+  // named `c_<name>`, the land as `uCover`, `uWays` and `uStreams`, and its photo as `uPhoto` with `uTone`.
   // On folded land there is also the face's `vSheet`, and `vEdge`: how far each of its edges is.
   ground: { glsl: string; colours: readonly string[] }
+  // Painted from the land's photo, which has to be there first.
+  photo?: boolean
+  // Heights of its own, as with woods that stand above the fields.
+  heights?: (land: Land, much: { trees: number; sights: readonly SightChoice[] }) => Grid<Float32Array>
   // Smooth land without it.
   fold?: (land: Land) => Folded
   // How far each sheet of the walls sticks out under the one above, and where they end, as parts of the way down.

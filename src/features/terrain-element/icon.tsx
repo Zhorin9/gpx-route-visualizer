@@ -14,10 +14,10 @@ export function IconTerrainModel(props: SVGProps<SVGSVGElement>) {
 export function SceneSwatch() {
   return (
     <svg className="bg-kind-swatch" viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="60" height="40" style={{ fill: '#e3d3b8' }} />
-      <path style={{ fill: '#6d9450' }} d="M12 18 30 9l18 9-18 10z" />
-      <path style={{ fill: '#8a6344' }} d="M12 18v8l18 10v-8z" />
-      <path style={{ fill: '#6b4a33' }} d="M48 18v8L30 36v-8z" />
+      <rect width="60" height="40" style={{ fill: '#2b2b2a' }} />
+      <path style={{ fill: '#66743f' }} d="M12 18 30 9l18 9-18 10z" />
+      <path style={{ fill: '#5c5349' }} d="M12 18v8l18 10v-8z" />
+      <path style={{ fill: '#3d3833' }} d="M48 18v8L30 36v-8z" />
       <path style={{ fill: 'none', stroke: '#ff6a3d', strokeWidth: 1.6 }} d="m20 18 7-2 5 4 8-3" />
     </svg>
   )

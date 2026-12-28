@@ -1,6 +1,6 @@
 import { FORMATS } from '../core/formats/registry'
 import { sceneryOf } from '../core/model/scenery'
-import { TERRAIN_BACKGROUND, terrainKind } from '../core/model/terrainModel'
+import { TERRAIN_BACKGROUND, terrainKind, terrainScene } from '../core/model/terrainModel'
 import { slideIndex } from '../core/model/place'
 import { standsOn } from './elements'
 import { sceneryBands, type SceneryData } from '../core/model/sceneryBands'
@@ -49,6 +49,10 @@ export function filmModel(s: AppState): string | null {
 export const routeHidden = (s: AppState): boolean => backgroundHidesRoute(s) || s.mapStickers.some((m) => !m.routeOutside) || modelsHidingRoute(s).length > 0
 
 export const landShown = (s: AppState): boolean => s.terrainModels.length > 0 || s.collage.bgKind === 'terrain' || s.slides.some(isTerrainSlide)
+
+// Some of it is painted from satellite photos, which have a source of their own.
+export const landPhotos = (s: AppState): boolean =>
+  [...s.terrainModels, ...(s.collage.bgKind === 'terrain' ? [s.collage.terrain] : []), ...s.slides.filter(isTerrainSlide).map((sl) => sl.terrain)].some((scene) => terrainScene(scene).settings.look === 'real')
 
 // The first slide with the land in 3D on it, where its sources are named.
 export function landSlide(s: AppState): SlideId | undefined {

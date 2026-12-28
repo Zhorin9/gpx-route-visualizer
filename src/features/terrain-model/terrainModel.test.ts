@@ -7,6 +7,7 @@ import { judgeCastles, mergeSights, namedAtFirst, sightKind, type Sight } from '
 import { shortName } from './data/sightNames'
 import { sightsOf } from './scene/sightList'
 import { beakOf, placeTag, type Around } from './scene/tags'
+import { photoZoom, toneOf } from './data/photo'
 import { ledgeGeometry } from './scene/ground'
 import { bent } from './scene/routeLine'
 import { wideRivers } from './data/mapLayers'
@@ -342,6 +343,43 @@ it.each(Object.values(LOOKS))('$id has a colour for day and night for everything
   }
   for (const name of ground.colours) expect(palette.day[name].length).toBe(palette.night[name].length)
   expect(Object.keys(forms).sort()).toEqual(Object.keys(LOOKS.kraina.forms).sort())
+})
+
+describe('the realistic look', () => {
+  const land = madeUpLand()
+  const raised = (trees = 1, over: Partial<Land> = {}) => LOOKS.real.heights!({ ...land, ...over }, { trees, sights: [] })
+  const lifted = (grid: Land['heights'], base = heights) => grid.data.reduce((n, h, i) => n + Number(h > base.data[i] + 1e-3), 0)
+  const heights = { cols: 200, rows: Math.round(200 * land.block.hz), channels: 1, data: new Float32Array(200 * Math.round(200 * land.block.hz)) }
+
+  it('raises the woods alone, the same way every time, and fewer trees when asked', () => {
+    const woods = raised(1, { heights })
+    expect(raised(1, { heights })).toEqual(woods)
+    for (let j = 0; j < heights.rows; j += 7) for (let i = 90; i < heights.cols; i++) expect(woods.data[j * heights.cols + i]).toBe(0)
+    const [half, all] = [lifted(raised(0.5, { heights })), lifted(woods)]
+    expect(half / all).toBeCloseTo(0.5, 1)
+    expect(lifted(raised(0, { heights }))).toBe(0)
+    expect(Math.max(...raised(2, { heights }).data)).toBeGreaterThan(Math.max(...woods.data))
+    expect(Math.max(...heights.data)).toBe(0)
+  })
+
+  it('leaves the ride and the sights in the open', () => {
+    const way = { ...land.ways, data: land.ways.data.map((v, i) => (i % 4 === 1 ? 255 : v)) }
+    expect(lifted(raised(1, { heights, ways: way }))).toBe(0)
+    const sight = { kind: 'castle' as const, name: 'a', x: -0.6, z: 0.35, rank: 1 }
+    const [castle] = LOOKS.real.sights({ ...land, sights: [sight as Sight] })
+    const grid = raised(1, { heights, sights: [sight as Sight] })
+    const [i, j] = [Math.round((castle.x / land.block.hx / 2 + 0.5) * (heights.cols - 1)), Math.round((castle.z / land.block.hz / 2 + 0.5) * (heights.rows - 1))]
+    expect(grid.data[j * heights.cols + i]).toBe(0)
+  })
+
+  it('takes a photo as sharp as its ground, and lifts a dark one without looking at the water', () => {
+    expect(photoZoom({ ...land.block, unit: 12 / 2 ** 14 / 2 }, 3072)).toBe(14)
+    expect(photoZoom({ ...land.block, unit: 1e-6 }, 3072)).toBe(17)
+    const photo = (grey: number, wet = grey) => ({ cols: 200, rows: 150, channels: 4, data: Uint8Array.from({ length: 200 * 150 * 4 }, (_, i) => ((i >> 2) % 200 > 78 && (i >> 2) % 200 < 122 ? wet : grey)) })
+    expect(toneOf(photo(40), land.cover)).toBeLessThan(toneOf(photo(70), land.cover))
+    expect(toneOf(photo(79), land.cover)).toBeCloseTo(1, 1)
+    expect(toneOf(photo(70, 0), land.cover)).toBe(toneOf(photo(70), land.cover))
+  })
 })
 
 describe('Origami', () => {

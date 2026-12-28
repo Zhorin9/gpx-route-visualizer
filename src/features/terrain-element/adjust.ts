@@ -182,7 +182,10 @@ function keepCopy(live: Live, want: PictureWant, key: string) {
   setLast(key, want.route.key, canvas)
 }
 
-const areaOf = (s: AppState, key: string) => terrainScene(sceneOf(s, key)).settings.area
+const landOf = (s: AppState, key: string) => {
+  const { area, look } = terrainScene(sceneOf(s, key)).settings
+  return `${area}|${look}`
+}
 const roomKey = (s: AppState, key: string) => JSON.stringify(roomOf(s, key))
 const boardsKey = (s: AppState, key: string) => selectBoards(s, { key, settings: terrainScene(sceneOf(s, key)).settings }).key
 
@@ -191,8 +194,8 @@ function watch(key: string) {
   const stops = (s: AppState) => s.exporting || !inFront(s, key)
   unwatch = useAppStore.subscribe((s, before) => {
     if (stops(s) || selectModelRoute(s)?.key !== selectModelRoute(before)?.key) return stopAdjusting()
-    // Other land is another model. Not opened from in here: the store would call the new listener with this same change, without end.
-    if (areaOf(s, key) !== areaOf(before, key)) {
+    // Other land, or the same for another look, is another model. Not opened from in here: the store would call the new listener with this same change, without end.
+    if (landOf(s, key) !== landOf(before, key)) {
       sharp = false
       stopAdjusting()
       const mine = ends

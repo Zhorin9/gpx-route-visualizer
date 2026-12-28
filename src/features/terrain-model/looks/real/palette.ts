@@ -1,0 +1,48 @@
+import type { Palette } from '../look'
+import { DAY as KRAINA_DAY, NIGHT as KRAINA_NIGHT } from '../kraina/palette'
+
+export const DAY: Palette = {
+  ...KRAINA_DAY,
+  tint: ['#ffffff'],
+  water: ['#2f4a55', '#38565f'],
+  track: ['#d8cdb4'],
+  wall: ['#d9d3c6', '#cfc8ba', '#e4dfd4', '#c5bba8'],
+  roof: ['#8f5a45', '#9a6750', '#7d5243', '#77716a', '#5f6468'],
+  front: ['#d6ccb8', '#cfc4b0', '#ddd6c6', '#c4bcac', '#c9c5b8', '#c2b09a'],
+  panel: ['#dcd9d0', '#d5d0c4', '#cfd0cc', '#d8d2c8'],
+  accent: ['#a89a86', '#9aa09a', '#b0a48a', '#96a0a4'],
+  shed: ['#cfcdc6', '#c0c4c4', '#cbc4b6'],
+  shedRoof: ['#8b9092', '#7d7a76', '#94918a'],
+  boat: ['#e4e2da', '#8f5a45', '#3d5360', '#cfc4b0'],
+  brick: '#a8755c',
+  brickDark: '#99684f',
+  tile: '#83503e',
+  stone: '#bfb6a2',
+  plaster: '#ddd6c6',
+  slate: '#525f62',
+  flat: '#a39e91',
+  copper: '#7a9384',
+  gold: '#bf9a52',
+}
+
+export const NIGHT: Palette = {
+  ...KRAINA_NIGHT,
+  tint: ['#a3b0cc'],
+  water: ['#2c4256', '#354e63'],
+  track: ['#8d97ac'],
+  wall: ['#9a9ba6', '#8f909d', '#a4a4ad', '#858794'],
+  roof: ['#62505a', '#6b5760', '#57484f', '#545965', '#474f5b'],
+  front: ['#96929c', '#8d8a96', '#9f9da6', '#858492', '#8a8b98', '#837d8a'],
+  panel: ['#9c9da8', '#9596a2', '#9099a4', '#97949f'],
+  accent: ['#73707c', '#6a7480', '#787480', '#67737f'],
+  shed: ['#8c909c', '#818a97', '#8b8893'],
+  shedRoof: ['#5a636f', '#555865', '#62626c'],
+  boat: ['#a6a9b4', '#62505a', '#45566a', '#8f909d'],
+  brick: '#745f66',
+  brickDark: '#69555c',
+  tile: '#54474f',
+  stone: '#8b8c99',
+  plaster: '#9a9ba6',
+  slate: '#434f5e',
+  wood: '#524c52',
+}

@@ -5,7 +5,7 @@ import { holdPlaybackWhile, usePlayback } from '../animation/playback'
 import { useAppStore } from '../../store/useAppStore'
 import { announceDrawn, stopAdjusting, whileItGetsBetter } from './adjust'
 import { filmAt, filmKeyOn } from './film'
-import { failureOf, pictures, type Live } from './pictures'
+import { failureOf, landKeyOf, pictures, type Live } from './pictures'
 import { setProblem } from './useModelPicture'
 
 // How long the film stands still before its frame is drawn with soft shadows.
@@ -153,7 +153,7 @@ function follow() {
   const { previewing } = usePlayback.getState()
   const key = previewing && !s.exporting && s.animation.enabled ? filmKeyOn(s, Math.min(s.activeSlide, s.slides.length - 1)) : null
   const want = key && filmAt(s, key, Infinity, 1)?.want
-  const now = want ? `${want.route.key}|${want.area}` : ''
+  const now = want ? landKeyOf(want) : ''
   if (key !== useFilm.getState().key || now !== land) {
     close()
     land = now

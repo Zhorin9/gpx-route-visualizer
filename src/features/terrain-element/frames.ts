@@ -7,7 +7,7 @@ import { rideTime } from '../animation/model/stops'
 import { usePlayback } from '../animation/playback'
 import { selectBoards } from './boards'
 import { filmAt, filmKeyOn } from './film'
-import { failureOf, pictures, type Live, type PictureWant } from './pictures'
+import { failureOf, landKeyOf, pictures, type Live, type PictureWant } from './pictures'
 import { setHead } from './playFilm'
 import { selectModelRoute } from './route'
 import { itemSubject, modelsOnFrame, sceneAt, selectSubject, type Subject } from './scenes'
@@ -48,7 +48,7 @@ async function filmFrame(s: AppState, key: string, still: HTMLCanvasElement, sca
   let changed = show(lastViewKey(key), still)
   if (!moment?.shot) return show(key, still) || changed
   const { want, shot } = moment
-  const land = `${want.route.key}|${want.area}|${want.ground}`
+  const land = `${landKeyOf(want)}|${want.ground}`
   if (film?.land !== land) closeFilm()
   film ??= { land, live: await pictures.live(want, () => {}) }
   const { live } = film
