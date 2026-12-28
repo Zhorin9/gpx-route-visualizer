@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_TERRAIN_SETTINGS } from '../../core/model/terrainModel'
 import { INITIAL_DOCUMENT } from '../../store/document'
 import type { TripSource } from '../days/model'
 import type { DaysPoster, Photo, Slide, Waypoint } from '../../types'
@@ -159,6 +160,18 @@ describe('project file', () => {
   it('names the file after the project, safely', () => {
     expect(projectFileName('Tatry: dzień 1/2')).toBe('Tatry dzień 1 2.tripcard.json')
     expect(projectFileName('  ')).toBe('tripcard.tripcard.json')
+  })
+})
+
+describe('terrain models in a saved project', () => {
+  it('come back as settings alone, and an older project opens without them', () => {
+    const model = { id: 1, slide: 'first', x: 0, y: 200, width: 1080, settings: DEFAULT_TERRAIN_SETTINGS, view: { yaw: 20, pitch: 35, zoom: 1.5 }, routeOutside: false }
+    const record = projectRecord({ ...INITIAL_DOCUMENT, terrainModels: [model], photos: [], activeSlide: 0, trackCache: {} }, 'p', 'Trip', 1)
+    const saved = JSON.stringify(record)
+    expect(saved).not.toContain('data:')
+    expect(restoredDocument(JSON.parse(saved)).terrainModels).toEqual([model])
+    const { terrainModels: _gone, ...older } = record.doc
+    expect(restoredDocument({ ...record, doc: older as typeof record.doc }).terrainModels).toEqual([])
   })
 })
 

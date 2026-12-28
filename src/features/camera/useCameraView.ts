@@ -1,4 +1,5 @@
 import type { CameraView } from '../../core/route/view'
+import { filmModel } from '../../store/sceneryData'
 import { selectRouteParts, selectTrack } from '../../store/derived'
 import { useDayBreaks, useProjectedTrack, useRouteBox, useTrackCumKm } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
@@ -27,10 +28,12 @@ export function useCameraView(): CameraView | null {
   const animation = useAppStore((s) => s.animation)
   const total = useAppStore(selectRideDuration)
   const carousel = useAppStore((s) => s.slides.length > 1)
+  // The camera then moves over the model instead.
+  const onModel = useAppStore((s) => filmModel(s) !== null)
   const track = useAppStore(selectTrack)
   const range = useAppStore((s) => s.range)
   const transform = useAppStore((s) => s.routeTransform)
-  const t = useAtRideMoment<number | null>(settings.mode !== 'static' && animation.enabled, (m) => m.t, null)
+  const t = useAtRideMoment<number | null>(settings.mode !== 'static' && !onModel && animation.enabled, (m) => m.t, null)
   const projected = useProjectedTrack()
   const cumKm = useTrackCumKm()
   const breaks = useDayBreaks()

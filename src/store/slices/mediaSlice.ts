@@ -12,6 +12,8 @@ import { styledWaypoint } from '../newElementLook'
 import { withTornInk } from '../tornInk'
 import type { CarouselKind, CollageStyle, LayoutKey, Photo, Slide, SlideCollageOverride, FrameKind } from '../../types'
 import { sceneryGround } from '../../core/model/sceneryColors'
+import { terrainGround } from '../../core/model/terrainModel'
+import { terrainInSight } from '../sceneryData'
 import type { AppState, MediaSlice, SliceContext } from '../types'
 import { clamp } from '../../utils/math'
 import { rotate } from '../../utils/geometry'
@@ -48,7 +50,7 @@ export async function readPhotoFiles(files: File[]): Promise<{ loaded: LoadedPho
 
 // null for backgrounds that are no colour of their own (nothing, a map).
 export const collageTone = (c: CollageStyle): Tone | null =>
-  c.bgKind === 'gradient' ? toneOf(mixHex(c.gradient.from, c.gradient.to)) : c.bgKind === 'color' ? toneOf(c.bgColor) : c.bgKind === 'scenery' ? toneOf(sceneryGround(c)) : null
+  c.bgKind === 'gradient' ? toneOf(mixHex(c.gradient.from, c.gradient.to)) : c.bgKind === 'color' ? toneOf(c.bgColor) : c.bgKind === 'scenery' ? toneOf(sceneryGround(c)) : c.bgKind === 'terrain' ? toneOf(terrainGround(c.terrain)) : null
 
 // A map or a see-through card has no tone here, so the ground is told from the ink chosen for it.
 const toneReadBy = (ink: string): Tone => (toneOf(ink) === 'dark' ? 'light' : 'dark')
@@ -91,7 +93,8 @@ const framed = (slide: Slide, own: SlideCollageOverride['frame'], style: FrameKi
 function copyPart(collage: CollageStyle, part: keyof SlideCollageOverride): SlideCollageOverride {
   if (part === 'background') {
     const { bgKind } = collage
-    return { background: { bgKind: bgKind === 'map' || bgKind === 'scenery' ? 'color' : bgKind, bgColor: bgKind === 'scenery' ? sceneryGround(collage) : collage.bgColor, gradient: { ...collage.gradient } } }
+    const ground = bgKind === 'scenery' ? sceneryGround(collage) : bgKind === 'terrain' ? terrainGround(collage.terrain) : collage.bgColor
+    return { background: { bgKind: bgKind === 'map' || bgKind === 'scenery' || bgKind === 'terrain' ? 'color' : bgKind, bgColor: ground, gradient: { ...collage.gradient } } }
   }
   if (part === 'frame') return { frame: { ...collage.frame } }
   return { spacing: { gap: collage.gap, margin: collage.margin } }
@@ -168,8 +171,10 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
         // Remaining photos fill empty slots from the first slide on; extras stay in the tape.
         // A panorama has a single slot, so only its photo is placed.
         const panorama = isPanorama(slides, s.carouselKind)
+        // A photo would cover the land in 3D; it can still be put there by hand.
+        const land = terrainInSight(s)
         slides = slides.map((slide, slideIndex) => {
-          if (panorama && slideIndex > 0) return slide
+          if (slideIndex > 0 ? panorama : land) return slide
           const slots = { ...slide.slots }
           const count = panorama ? 1 : slotCount(slide)
           for (let i = 0; i < count && queue.length; i++) {
@@ -347,9 +352,9 @@ export function createMediaSlice({ set, get, commit }: SliceContext): MediaSlice
     updateFrame: (patch) =>
       commit(`frame:${Object.keys(patch).join()}`, (s) => ({ collage: { ...s.collage, frame: { ...s.collage.frame, ...patch } } })),
 
-    updateBackground: ({ gradient, scenery, ...patch }) =>
+    updateBackground: ({ gradient, scenery, terrain, ...patch }) =>
       commit('collage:background', (s) => {
-        const collage = { ...s.collage, ...patch, gradient: { ...s.collage.gradient, ...gradient }, ...(scenery && { scenery: { ...s.collage.scenery, ...scenery } }) }
+        const collage = { ...s.collage, ...patch, gradient: { ...s.collage.gradient, ...gradient }, ...(scenery && { scenery: { ...s.collage.scenery, ...scenery } }), ...(terrain && { terrain: { ...s.collage.terrain, ...terrain } }) }
         return withContrast(s, collage, collageTone(s.collage) ?? toneReadBy(s.statsStyle.color), collageTone(collage))
       }),
 

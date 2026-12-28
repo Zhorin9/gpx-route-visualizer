@@ -1,29 +1,34 @@
 import { Mesh, PerspectiveCamera, Scene, WebGLRenderer, type BufferGeometry } from 'three'
 import { newCanvas } from '../../../utils/image'
 import { landAt, type Land } from '../data/land'
-import { ROUND } from '../light/lamps'
+import { ROUND, turnedSun } from '../light/lamps'
 import { Studio, type Part } from '../light/studio'
 import { LOOKS } from '../looks'
-import type { Look } from '../looks/look'
-import { TerrainModelError, type ModelSettings, type ModelView } from '../types'
+import type { Folded, Look, Prop } from '../looks/look'
+import { TerrainModelError, type Board, type Captions, type FilmFrame, type ModelSettings, type ModelView, type Part as FramePart } from '../types'
+import { Boards, type Rect } from './boards'
 import { cleanView, placeCamera, type Extent } from './camera'
-import { floorGeometry, groundGeometry, wallGeometry } from './ground'
+import { filmView, openingView, shadowEnds, WHOLE } from './film'
+import { floorGeometry, foldedGeometry, groundGeometry, ledgeGeometry, wallGeometry } from './ground'
+import { LINE_LIFT } from './hiding'
 import { Props } from './props'
-import { RouteLine } from './routeLine'
+import { bent, RouteLine } from './routeLine'
+import { Tags } from './tags'
 
 const THICKNESS = 0.4
-const LINE_LIFT = 0.004
 
-// `low` is for phones.
-const DETAIL = {
-  high: { net: 720, ground: 3072, shadow: 3072, lamps: 125 },
-  low: { net: 440, ground: 2048, shadow: 2048, lamps: 60 },
+// `low` is for phones. `passing`: the lamps of a film's frame seen for a moment, where fewer make no difference to the eye.
+export const DETAIL = {
+  high: { net: 720, ground: 3072, shadow: 3072, lamps: 125, passing: 75 },
+  low: { net: 440, ground: 2048, shadow: 2048, lamps: 60, passing: 60 },
 }
 
 export interface ModelOptions {
   width: number
   height: number
   detail?: keyof typeof DETAIL
+  // No floor under the block, only its shadow: everything else is see-through.
+  cutout?: boolean
   // The graphics card gave up: nothing can be drawn any more, make a new model.
   onLost?: () => void
 }
@@ -34,31 +39,52 @@ export class TerrainModel {
   private readonly ctx: CanvasRenderingContext2D
   private readonly land: Land
   private readonly detail: (typeof DETAIL)['high']
+  private readonly cutout: boolean
   private readonly renderer: WebGLRenderer
   private readonly gl: WebGL2RenderingContext
   private readonly scene = new Scene()
   private readonly camera = new PerspectiveCamera()
+  // Only to find where to look from.
+  private readonly trial = new PerspectiveCamera()
   private readonly onLost: () => void
   private settings: ModelSettings
   private look: Look
   private studio: Studio
   private props: Props
   private shapes: Mesh[] = []
+  private folded: Folded | null = null
+  // The look's own heights, when it has some.
+  private raised: Land['heights'] | null = null
+  private faces?: BufferGeometry
+  private highest = 0
+  private line!: Float32Array
   private extent!: Extent
   private route!: RouteLine
+  private readonly boards = new Boards()
+  private readonly tags = new Tags()
+  private sights: Prop[] = []
   private view: ModelView | null = null
   private pose = ''
-  private sharp = false
+  private film: FilmFrame | null = null
+  private part: FramePart = WHOLE
+  private ride!: Float32Array
+  // The view the film's boards and captions are laid out for.
+  private settled = ''
+  private opening = { key: '', view: { zoom: 1, x: 0, y: 0 } }
+  // The pose the 3D canvas shows now, quick or sharp.
+  private shown = ''
+  // How many lamps lit the picture shown softly; 0 when none did.
+  private sharp = 0
   private job = 0
   private closed = false
   private lost = false
 
-  constructor(land: Land, settings: ModelSettings, { width, height, detail = 'high', onLost }: ModelOptions) {
+  constructor(land: Land, settings: ModelSettings, { width, height, detail = 'high', cutout = false, onLost }: ModelOptions) {
     const { canvas, ctx } = newCanvas(width, height)
     const glCanvas = document.createElement('canvas')
     glCanvas.width = width
     glCanvas.height = height
-    const gl = glCanvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
+    const gl = glCanvas.getContext('webgl2', { antialias: true, alpha: cutout, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
     if (!gl || !ctx || !(gl.getExtension('EXT_color_buffer_float') ?? gl.getExtension('EXT_color_buffer_half_float'))) throw new TerrainModelError('no-webgl2')
     this.canvas = canvas
     this.ctx = ctx
@@ -66,39 +92,64 @@ export class TerrainModel {
     this.land = land
     this.settings = settings
     this.detail = DETAIL[detail]
+    this.cutout = cutout
     this.onLost = () => {
       this.lost = true
       this.job++
       onLost?.()
     }
     glCanvas.addEventListener('webglcontextlost', this.onLost)
-    this.renderer = new WebGLRenderer({ canvas: glCanvas, context: gl })
+    this.renderer = new WebGLRenderer({ canvas: glCanvas, context: gl, alpha: cutout })
     this.look = LOOKS[settings.look]
-    this.studio = new Studio(this.renderer, this.look, this.detail)
-    this.props = this.furnish()
     this.shape()
+    this.studio = new Studio(this.renderer, this.look, this.detail, cutout)
+    this.props = this.furnish()
+    this.build()
+    this.raise()
     this.paint()
   }
 
+  private shape() {
+    const { land, look } = this
+    this.folded = look.fold?.(land) ?? null
+    this.raised = look.heights?.(land, this.settings) ?? null
+    this.highest = this.heights.data.reduce((a, b) => Math.max(a, b), 0)
+    this.line = look.route.ribbon ? bent(land.line) : land.line
+  }
+
+  private get heights() {
+    return this.folded?.heights ?? this.raised ?? this.land.heights
+  }
+
   private furnish() {
-    const props = new Props(this.look, this.look.furnish(this.land), this.studio.material('prop'))
+    const all = this.look.furnish(this.land, this.settings)
+    this.sights = all.filter((p) => p.sight)
+    const props = new Props(this.look, all, this.studio.material('prop'))
     for (const mesh of props.meshes) {
       mesh.name = 'prop'
       this.scene.add(mesh)
     }
+    props.settle(this.usualHeightAt, this.rideAt(this.usualHeightAt))
     return props
   }
 
-  private readonly heightAt = (x: number, z: number) => landAt(this.land, this.land.heights, x, z) * this.land.metre * this.settings.terrainHeight
+  private readonly usualHeightAt = (x: number, z: number) => landAt(this.land, this.heights, x, z) * this.land.metre
+  private readonly heightAt = (x: number, z: number) => this.usualHeightAt(x, z) * this.settings.terrainHeight
 
-  private shape() {
-    const { land, settings, detail } = this
-    const { hx, hz } = land.block
-    const metre = land.metre * settings.terrainHeight
-    const base = -THICKNESS * settings.groundThickness
-    const top = land.heights.data.reduce((a, b) => Math.max(a, b), 0) * metre
-    this.extent = { hx, hz, top, base }
-    this.clearShapes()
+  // x, y, z of the ride.
+  private rideAt(heightAt: (x: number, z: number) => number) {
+    const { line } = this
+    const out = new Float32Array((line.length / 2) * 3)
+    for (let i = 0; i < line.length / 2; i++) {
+      const [x, z] = [line[i * 2], line[i * 2 + 1]]
+      out.set([x, heightAt(x, z) + LINE_LIFT, z], i * 3)
+    }
+    return out
+  }
+
+  private build() {
+    const { detail, folded, look } = this
+    const land = { ...this.land, heights: this.heights }
     const add = (part: Part, geometry: BufferGeometry) => {
       const mesh = new Mesh(geometry, this.studio.material(part))
       mesh.name = part
@@ -106,24 +157,36 @@ export class TerrainModel {
       this.shapes.push(mesh)
       this.scene.add(mesh)
     }
-    add('ground', groundGeometry(land, detail.net, metre))
-    add('wall', wallGeometry(land, detail.net, metre, base))
-    add('floor', floorGeometry().translate(0, base, 0))
-    const line = new Float32Array((land.line.length / 2) * 3)
-    for (let i = 0; i < land.line.length / 2; i++) {
-      const [x, z] = [land.line[i * 2], land.line[i * 2 + 1]]
-      line.set([x, this.heightAt(x, z) + LINE_LIFT, z], i * 3)
-    }
-    this.props.settle(this.heightAt, line)
-    this.route = new RouteLine(line, this.heightAt, top)
+    this.faces = folded ? foldedGeometry(folded, land.metre) : undefined
+    add('ground', this.faces ?? groundGeometry(land, detail.net, land.metre))
+    add('wall', folded && look.ledges ? ledgeGeometry(land, folded, look.ledges, land.metre) : wallGeometry(land, detail.net, land.metre))
+    add('floor', floorGeometry())
+  }
+
+  // The height and the thickness follow a slider, so they never build the land anew.
+  private raise() {
+    const { land, settings } = this
+    const { hx, hz } = land.block
+    const base = -THICKNESS * settings.groundThickness
+    const top = this.highest * land.metre * settings.terrainHeight
+    this.extent = { hx, hz, top, base }
+    this.ride = this.rideAt(this.heightAt)
+    this.route = new RouteLine(this.ride, this.heightAt, top)
+    this.studio.raise(settings.terrainHeight, base)
     this.studio.frame(Math.hypot(hx, hz, (top - base) / 2) + 0.05, (top + base) / 2)
   }
 
   private paint() {
     const palette = this.look.palette[this.settings.light]
-    this.studio.dress(this.look.light[this.settings.light], this.look, palette)
-    this.studio.paintGround(this.land, this.look, palette)
+    this.lightUp()
+    this.studio.paintGround(this.land, this.look, palette, this.faces)
     this.props.colour(palette)
+  }
+
+  private lightUp() {
+    const { light, sun } = this.settings
+    const rig = this.look.light[light]
+    this.studio.dress({ ...rig, sun: turnedSun(rig.sun, sun) }, this.look, this.look.palette[light])
   }
 
   private alive() {
@@ -135,61 +198,153 @@ export class TerrainModel {
     this.alive()
     const old = this.settings
     const newLook = settings.look !== old.look
+    const newProps = settings.trees !== old.trees || settings.houses !== old.houses || JSON.stringify(settings.sights) !== JSON.stringify(old.sights)
+    // Its trees are part of the land.
+    const newLand = newProps && !newLook && !!this.look.heights
     this.settings = settings
     if (newLook) {
       this.look = LOOKS[settings.look]
+      this.shape()
       this.clearShapes()
       this.scene.clear()
       this.props.dispose()
       this.studio.dispose()
-      this.studio = new Studio(this.renderer, this.look, this.detail)
+      this.studio = new Studio(this.renderer, this.look, this.detail, this.cutout)
       this.props = this.furnish()
+      this.build()
+    } else if (newProps) {
+      if (newLand) this.shape()
+      this.scene.remove(...this.props.meshes)
+      this.props.dispose()
+      this.props = this.furnish()
+      this.props.colour(this.look.palette[settings.light])
+      if (newLand) {
+        this.clearShapes()
+        this.build()
+      }
     }
-    if (newLook || settings.terrainHeight !== old.terrainHeight || settings.groundThickness !== old.groundThickness) this.shape()
+    if (newLook || newLand || settings.terrainHeight !== old.terrainHeight || settings.groundThickness !== old.groundThickness) this.raise()
     if (newLook || settings.light !== old.light) this.paint()
-    this.pose = ''
+    else if (settings.sun !== old.sun) this.lightUp()
+    this.pose = this.shown = this.settled = this.opening.key = ''
   }
 
-  resize(width: number, height: number) {
+  // Drawn over the picture, so the land needn't be lit again.
+  // They keep off `clear` as far as they can, in parts of the picture.
+  setBoards(list: readonly Board[], size: number, clear?: Rect) {
+    if (this.boards.set(list, size, clear)) this.settled = ''
+    this.lookAtBoards()
+  }
+
+  // The names of the sights that stand; null for none.
+  setCaptions(captions: Captions | null, clear?: Rect) {
+    if (this.tags.set(captions, clear)) this.settled = ''
+    this.lookAtBoards()
+  }
+
+  private lookAtBoards() {
+    if (!this.pose) return
+    this.boards.look(this.camera, this.land.block, this.heightAt)
+    this.tags.look(this.camera, this.land.block, this.sights, this.heightAt)
+  }
+
+  // `part`: where the model's own frame lies when the picture reaches past it.
+  resize(width: number, height: number, part: FramePart = WHOLE) {
     this.alive()
+    if (JSON.stringify(part) !== JSON.stringify(this.part)) this.pose = this.shown = this.settled = ''
+    this.part = part
     if (width === this.canvas.width && height === this.canvas.height) return
     this.canvas.width = width
     this.canvas.height = height
     this.renderer.setPixelRatio(1)
     this.renderer.setSize(width, height, false)
+    this.pose = this.shown = this.settled = ''
+  }
+
+  // The size of the model's own frame, in dots of the picture.
+  private get frame() {
+    return { w: this.canvas.width * this.part.w, h: this.canvas.height * this.part.h }
+  }
+
+  private settle(end: ModelView) {
+    const key = `${end.yaw},${end.pitch},${end.zoom},${end.x},${end.y}`
+    if (key === this.settled) return
+    this.settled = key
+    const { w, h } = this.frame
+    placeCamera(this.camera, this.extent, end, w / h)
+    this.pose = 'end'
+    this.lookAtBoards()
+    this.lookAtRide()
+    const boards = this.boards.settle(this.ctx, w, h, end.zoom)
+    this.tags.settle(this.ctx, w, h, end.zoom, boards, this.route.screen, this.line)
     this.pose = ''
   }
 
-  // At once, with hard shadows. When only the progress has changed, a sharp picture stays sharp.
-  draw(view: ModelView): HTMLCanvasElement {
+  private filmed(end: ModelView, film: FilmFrame): ModelView {
+    this.settle(end)
+    const { w, h } = this.frame
+    const key = `${this.settled},${film.turn},${w / h}`
+    if (film.opening && key !== this.opening.key) this.opening = { key, view: openingView(this.trial, this.extent, end, film.turn, w / h) }
+    return cleanView(filmView(this.trial, this.extent, end, film, this.opening.view, this.ride, w / h, this.part))
+  }
+
+  private lookAtRide() {
+    const { hx, hz } = this.extent
+    this.route.look(this.camera, (x, z) => Math.abs(x) <= hx && Math.abs(z) <= hz)
+  }
+
+  // The head of the ride, in parts of the picture.
+  get head() {
+    return this.route.headAt(this.view?.progress ?? 1)
+  }
+
+  // True when the camera has moved.
+  private turnTo(view: ModelView, film: FilmFrame | null): boolean {
     this.alive()
-    const v = cleanView(view)
+    this.film = film
+    const end = cleanView(view)
+    const v = film ? this.filmed(end, film) : end
     this.view = v
-    const pose = `${v.yaw},${v.pitch},${v.zoom}`
-    if (pose !== this.pose) {
-      this.pose = pose
-      this.job++
-      this.sharp = false
-      placeCamera(this.camera, this.extent, v, this.canvas.width / this.canvas.height)
-      this.props.look(this.camera.position)
-      const { hx, hz } = this.extent
-      this.route.look(this.camera, (x, z) => Math.abs(x) <= hx && Math.abs(z) <= hz)
+    const pose = `${v.yaw},${v.pitch},${v.zoom},${v.x},${v.y}`
+    if (pose === this.pose) return false
+    this.pose = pose
+    this.job++
+    this.sharp = 0
+    placeCamera(this.camera, this.extent, v, this.frame.w / this.frame.h, this.part)
+    this.studio.fadeAt(shadowEnds(this.part, film?.near ?? 0))
+    this.props.look(this.camera.position, this.settings.terrainHeight)
+    this.lookAtBoards()
+    this.lookAtRide()
+    return true
+  }
+
+  // At once, with hard shadows. When only the progress has changed, a sharp picture stays sharp.
+  // With `film` the camera follows the ride, and `view` is where it ends.
+  draw(view: ModelView, film: FilmFrame | null = null): HTMLCanvasElement {
+    this.turnTo(view, film)
+    if (this.shown !== this.pose) {
+      this.shown = this.pose
       this.studio.quickPicture(this.scene, this.camera)
     }
     this.compose()
     return this.canvas
   }
 
-  // The same picture with soft shadows, getting better as it goes. False when another view, setting or `dispose` came first.
-  async sharpen(view: ModelView): Promise<boolean> {
-    this.draw(view)
-    if (this.sharp) return true
+  // The same picture with soft shadows, getting better as it goes; `draw` first to have something to see meanwhile. False when another view, setting or `dispose` came first, or it isn't `wanted` any more.
+  // `passing`: one of a film's many frames. It gets all the lamps only once the camera stands.
+  async sharpen(view: ModelView, wanted = () => true, film: FilmFrame | null = null, passing = false): Promise<boolean> {
+    const moved = this.turnTo(view, film)
+    const lamps = passing && moved ? this.detail.passing : this.detail.lamps
+    if (this.sharp >= lamps) {
+      this.compose()
+      return true
+    }
     const job = ++this.job
     this.studio.begin(this.canvas.width, this.canvas.height)
     let batch = ROUND
-    for (let done = 0; done < this.detail.lamps; ) {
+    for (let done = 0; done < lamps; ) {
       const start = performance.now()
-      const now = Math.min(batch, this.detail.lamps - done)
+      const now = Math.min(batch, lamps - done)
       this.studio.addLamps(this.scene, this.camera, now)
       done += now
       await this.cardIdle()
@@ -197,21 +352,34 @@ export class TerrainModel {
         if (this.lost && !this.closed) throw new TerrainModelError('context-lost')
         return false
       }
-      if (done >= ROUND * 5 || done >= this.detail.lamps) {
+      if (!wanted()) return false
+      if (done >= ROUND * 5 || done >= lamps) {
         this.studio.showSum()
+        this.shown = this.pose
         this.compose()
       }
       // Short turns, so that a finger on the model is answered at once.
       if (performance.now() - start < 30) batch = Math.min(ROUND * 5, batch + ROUND)
     }
-    this.sharp = true
+    this.sharp = lamps
     return true
   }
 
   private compose() {
     const { width, height } = this.canvas
+    if (this.cutout) this.ctx.clearRect(0, 0, width, height)
     this.ctx.drawImage(this.renderer.domElement, 0, 0)
-    this.route.draw(this.ctx, width, height, this.view!.zoom, this.view!.progress, this.look.route)
+    const { film, frame } = this
+    const { zoom, progress } = this.view!
+    const { light, routeWidth } = this.settings
+    this.route.draw(this.ctx, width, height, frame, zoom, progress, routeWidth, this.look.route, film ?? undefined)
+    if (film) {
+      this.tags.drawFilm(this.ctx, width, height, frame, zoom, this.look.tags[light], film)
+      this.boards.drawFilm(this.ctx, width, height, frame, zoom, this.look.boards[light], film)
+      return
+    }
+    const boards = this.boards.draw(this.ctx, width, height, zoom, this.look.boards[light])
+    this.tags.draw(this.ctx, width, height, zoom, boards, this.route.screen, this.look.tags[light])
   }
 
   private async cardIdle() {

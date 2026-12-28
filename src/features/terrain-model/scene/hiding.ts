@@ -19,6 +19,8 @@ export interface Eye {
 // From the lowest view the longest shadow a tree can throw over the ride.
 const REACH = 0.13
 const LINE_HALF = 0.004
+// How high over the land the ride is drawn, however high the land stands.
+export const LINE_LIFT = 0.004
 const SOFT_SIDE = 0.009
 const SOFT_TOP = 0.6
 
@@ -54,14 +56,14 @@ export class Hiding {
     this.near = Int32Array.from(near)
   }
 
-  // 1 stands in full, 0 is gone.
-  shown(eye: Eye, out: Float32Array): Float32Array {
+  // 1 stands in full, 0 is gone. `raise` stretches the heights it was made with.
+  shown(eye: Eye, out: Float32Array, raise = 1): Float32Array {
     const { line, near, from } = this
     this.things.forEach((t, n) => {
       let ex = eye.x - t.x
       let ez = eye.z - t.z
       const flat = Math.hypot(ex, ez) || 1e-6
-      const rise = (eye.y - t.y) / flat
+      const rise = (eye.y - t.y * raise) / flat
       ex /= flat
       ez /= flat
       const wide = t.wide + LINE_HALF
@@ -73,7 +75,7 @@ export class Hiding {
         if (behind <= 0) continue
         const aside = Math.abs(dx * ez - dz * ex)
         if (aside >= wide + SOFT_SIDE) continue
-        const over = line[near[q] + 1] - t.y + behind * rise
+        const over = (line[near[q] + 1] - LINE_LIFT - t.y) * raise + LINE_LIFT + behind * rise
         hidden = Math.max(hidden, (1 - smooth(wide, wide + SOFT_SIDE, aside)) * (1 - smooth(t.tall, t.tall * (1 + SOFT_TOP), over)))
       }
       // Little is ever left half sunk: a speck of a house looks like a mistake.

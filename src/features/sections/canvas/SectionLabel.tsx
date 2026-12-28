@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Circle, Group, Line, Rect, Text } from 'react-konva'
 import { useStretchAnimation } from '../../../core/animation/layers'
+import { RIDING_TURN } from '../../../core/canvas/ridingText'
 import { FORMATS } from '../../../core/formats/registry'
 import { useRouteGeometry } from '../../../core/route/useRouteGeometry'
 import { useAppStore } from '../../../store/useAppStore'
@@ -193,6 +194,7 @@ function SectionLabel({ section, index, data, transform }: LabelProps) {
   useAppStore((s) => s.fontsVersion)
   const geometry = useRouteGeometry()
   const opacity = useStretchAnimation(section.startIdx, section.endIdx)
+  const riding = useAppStore((s) => s.routeTransform !== transform)
   const [dragged, setDragged] = useState<{ dx: number; dy: number } | null>(null)
   const guess = osmGuess(section, useTopLookup(data, section.startIdx, section.endIdx))
 
@@ -248,6 +250,7 @@ function SectionLabel({ section, index, data, transform }: LabelProps) {
       <Group
         x={box.dx}
         y={box.dy}
+        rotation={riding ? RIDING_TURN : 0}
         draggable
         onMouseDown={open}
         onTouchStart={open}

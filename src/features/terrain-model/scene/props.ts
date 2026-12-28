@@ -37,7 +37,7 @@ export class Props {
     }
   }
 
-  // `line` holds x, y, z of the ride.
+  // `line` holds x, y, z of the ride. The heights are those of the usual land; the shader raises them.
   settle(heightAt: (x: number, z: number) => number, line: Float32Array) {
     const matrix = new Matrix4()
     const turn = new Quaternion()
@@ -64,10 +64,10 @@ export class Props {
   }
 
   // Clears the view of the ride from here.
-  look(eye: Eye) {
+  look(eye: Eye, raise: number) {
     for (const { mesh, hiding } of this.groups) {
       const shown = mesh.geometry.getAttribute('shown') as InstancedBufferAttribute
-      hiding?.shown(eye, shown.array as Float32Array)
+      hiding?.shown(eye, shown.array as Float32Array, raise)
       shown.needsUpdate = true
     }
   }

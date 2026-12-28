@@ -32,6 +32,28 @@ export interface FrameClock {
 // Drawn under a slide in files, e.g. a map rendered at the output resolution; null = nothing to add.
 export type FrameUnderlay = (slide: number, scale: number) => Promise<HTMLCanvasElement | null>
 
+export interface FrameRequest {
+  slide: number
+  scale: number
+  // A small look at the file before it is made: no questions asked over it.
+  proof: boolean
+  // The same for every frame of one file or film.
+  run: object
+}
+
+// An element whose picture is made apart from the stage: it brings the one for this frame before the frame is taken.
+export interface FrameGuest {
+  // True when what it shows has changed.
+  prepare: (request: FrameRequest) => Promise<boolean>
+  release: () => void
+}
+
+const guests: FrameGuest[] = []
+
+export function addFrameGuest(guest: FrameGuest) {
+  guests.push(guest)
+}
+
 let clock: FrameClock | null = null
 let underlay: FrameUnderlay | null = null
 
@@ -54,7 +76,7 @@ const nextPaint = () =>
 let runInProgress: Promise<void> = Promise.resolve()
 
 // `video`: frames of a film, which leave out what belongs in pictures only (the scale bar).
-export async function beginStageFrames({ video = false }: { video?: boolean } = {}): Promise<FrameSource> {
+export async function beginStageFrames({ video = false, proof = false }: { video?: boolean; proof?: boolean } = {}): Promise<FrameSource> {
   const previous = runInProgress
   let endRun = () => {}
   runInProgress = new Promise((resolve) => (endRun = resolve))
@@ -62,13 +84,15 @@ export async function beginStageFrames({ video = false }: { video?: boolean } = 
   const store = useAppStore
   // What is on the frame is what gets saved, so a previewed template is kept.
   store.getState().keepPreview()
+  // Before the snapshot: a view still being turned is saved on this signal.
+  store.getState().setExporting(true)
   const before = store.getState()
   const snapshot = pickDocument(before)
   const { selection, routeEditable } = before
-  store.getState().setExporting(true)
   store.setState({ selection: null, routeEditable: false })
   // A still image is the static design, even if the animation preview was paused half way.
   await clock?.hold()
+  const run = {}
 
   return {
     useFormat: async (key) => {
@@ -84,6 +108,9 @@ export async function beginStageFrames({ video = false }: { video?: boolean } = 
       const { w, h } = FORMATS[store.getState().aspectKey]
       const size = { w: Math.round(w * scale), h: Math.round(h * scale) }
       const below = await underlay?.(slide, scale)
+      let changed = false
+      for (const guest of guests) changed = (await guest.prepare({ slide, scale, proof, run })) || changed
+      if (changed) await nextPaint()
       // The stage's own commit takes everything waiting on the canvas with it, so the slide is drawn when this returns.
       flushSync(() => store.setState({ frameSlide: slide }))
       const uiNodes = [...stage.find(`.${UI_ONLY}`), ...(video ? stage.find(`.${IMAGE_ONLY}`) : [])].filter((n) => n.visible())
@@ -100,6 +127,7 @@ export async function beginStageFrames({ video = false }: { video?: boolean } = 
     },
     end: () => {
       clock?.release()
+      for (const guest of guests) guest.release()
       store.setState({ ...snapshot, selection, routeEditable })
       store.getState().setExporting(false)
       endRun()

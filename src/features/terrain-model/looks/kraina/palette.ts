@@ -29,6 +29,15 @@ export const DAY: Palette = {
   band: '#3d4f5c',
   sail: '#fbf6e8',
   wood: '#7a5a40',
+  flat: '#b8b09c',
+  copper: '#86a48f',
+  shingle: '#6b4d38',
+  gold: '#d8a848',
+  front: ['#dcb27c', '#d89c80', '#ead6ab', '#c8b48c', '#b9bfa0', '#c98a6a'],
+  panel: ['#ece4d2', '#e8d2a8', '#d3dace', '#e2c6ae'],
+  accent: ['#c98a62', '#8ba596', '#d4a655', '#93a7b2'],
+  shed: ['#d3d1c4', '#bcc6c2', '#dccdb0'],
+  shedRoof: ['#8c9a98', '#a9694f', '#9a9484'],
 }
 
 export const NIGHT: Palette = {
@@ -60,4 +69,13 @@ export const NIGHT: Palette = {
   band: '#33425c',
   sail: '#c3c6d6',
   wood: '#54506a',
+  flat: '#5c6480',
+  copper: '#567f8c',
+  shingle: '#4a4560',
+  gold: '#a08a6e',
+  front: ['#9f92a6', '#987f98', '#b0a8b4', '#8f8ca4', '#828da2', '#8c7690'],
+  panel: ['#acacbc', '#a8a0ae', '#98a5b4', '#a294a8'],
+  accent: ['#7d647c', '#5a7a8a', '#857890', '#5f7690'],
+  shed: ['#8f96ac', '#8290a8', '#968fa2'],
+  shedRoof: ['#56667e', '#6c5670', '#5c6076'],
 }

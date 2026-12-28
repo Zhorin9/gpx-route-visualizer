@@ -26,7 +26,7 @@ export default function useFormatProofs(formats: AspectKey[]): Partial<Record<As
     let live = true
     queue = queue.then(async () => {
       if (!live) return
-      const frames = await beginStageFrames()
+      const frames = await beginStageFrames({ proof: true })
       try {
         for (const key of formats) {
           if (!live) break

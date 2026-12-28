@@ -6,6 +6,7 @@ import { INK, PAPER, contrastRatio, toneOf } from './color'
 import { cumulativeDistanceKm, kmBetween, nearestIndex } from './gpx'
 import { newSlideId } from '../core/model/place'
 import { sceneryGround } from '../core/model/sceneryColors'
+import { terrainGround } from '../core/model/terrainModel'
 import { layoutDef } from './layouts'
 import { memoOne } from './memo'
 import { NO_CLOCKS, clockOffset, nearestTimeIndex, photoTime, type CameraClocks } from './photoClock'
@@ -117,6 +118,8 @@ export const isMountainSlide = (slide: Slide): slide is ProfileSlide & { profile
 
 export const isMoodSlide = (slide: Slide): slide is ProfileSlide & { profileStyle: 'mood' } => slide.kind === 'profile' && slide.profileStyle === 'mood'
 
+export const isTerrainSlide = (slide: Slide): slide is ProfileSlide & { profileStyle: 'terrain' } => slide.kind === 'profile' && slide.profileStyle === 'terrain'
+
 export const isDaysSlide = (slide: Slide): slide is SummarySlide & { summaryStyle: 'days' } => slide.kind === 'summary' && slide.summaryStyle === 'days'
 
 export const daysOf = (slide: Slide | undefined): DaysPoster | undefined => (slide?.kind === 'summary' ? slide.days : undefined)
@@ -140,7 +143,7 @@ export const nextTrip = (slides: Slide[]) => 1 + Math.max(0, ...slides.map((s) =
 export function slideLabel(slide: Slide, index: number, mode: ProjectMode | null): string {
   if (index === 0) return i18n.t(mode === 'collage' ? 'series.collage' : 'series.map')
   const kind = slideKind(slide)
-  if (kind === 'profile') return i18n.t(isMountainSlide(slide) ? 'scenery.label' : isMoodSlide(slide) ? 'mood.label' : 'series.profile')
+  if (kind === 'profile') return i18n.t(isMountainSlide(slide) ? 'scenery.label' : isMoodSlide(slide) ? 'mood.label' : isTerrainSlide(slide) ? 'terrainModel.addLabel' : 'series.profile')
   if (kind === 'summary') return i18n.t('series.summary')
   return i18n.t(layoutDef(slide.layoutKey).cells.length > 1 ? 'series.collage' : 'series.photo')
 }
@@ -156,9 +159,9 @@ export const exportedSlides = (slides: Slide[]): number[] => slides.flatMap((sli
 
 export const roomForSlide = (slides: Slide[]) => exportedSlides(slides).length < MAX_EXPORT_SLIDES
 
-// The mood needs the way alone: without heights it runs over flat ground.
-export function kindBlocker(kind: SlideKind | 'mood', route: SeriesRoute | null): string | null {
-  if ((kind === 'profile' || kind === 'mood') && !route) return i18n.t('series.addGpx')
+// The mood and the land need the way alone: without heights the mood runs over flat ground, the land has its own.
+export function kindBlocker(kind: SlideKind | 'mood' | 'terrain', route: SeriesRoute | null): string | null {
+  if ((kind === 'profile' || kind === 'mood' || kind === 'terrain') && !route) return i18n.t('series.addGpx')
   if (kind === 'profile' && !route?.hasElevation) return i18n.t('series.addGpxElevation')
   return null
 }
@@ -298,7 +301,7 @@ export const slideLook = (slide: Pick<Slide, 'ownLook'>, project: SlideLook): Sl
 
 export function projectLook(s: { collage: CollageStyle; titleStyle: TitleStyle; routeStyle: RouteStyle; statsStyle: Pick<StatsStyle, 'color'> }): SlideLook {
   const { collage } = s
-  const paper = collage.bgKind === 'color' ? collage.bgColor : collage.bgKind === 'gradient' ? collage.gradient.from : collage.bgKind === 'scenery' ? sceneryGround(collage) : '#ede6d6'
+  const paper = collage.bgKind === 'color' ? collage.bgColor : collage.bgKind === 'gradient' ? collage.gradient.from : collage.bgKind === 'scenery' ? sceneryGround(collage) : collage.bgKind === 'terrain' ? terrainGround(collage.terrain) : '#ede6d6'
   const ink = contrastRatio(s.statsStyle.color, paper) >= 4.5 ? s.statsStyle.color : toneOf(paper) === 'dark' ? PAPER : INK
   return { paper, ink, accent: s.routeStyle.color, font: s.titleStyle.fontFamily }
 }
@@ -311,7 +314,7 @@ export function seriesWarnings(slides: Slide[], photos: Map<number, Photo>, poin
     if (noDays(slide)) return [i18n.t('series.noDays', { n })]
     // Without a route a hero summary shows the number typed in, and the days are typed in too.
     const typedIn = isDaysSlide(slide) || (slide.kind === 'summary' && slide.summaryStyle === 'hero' && (slide.heroFigure ?? 'custom') === 'custom')
-    if (!isPhotoSlide(slide)) return points || typedIn ? [] : [i18n.t(isMountainSlide(slide) ? 'scenery.slideNoRoute' : isMoodSlide(slide) ? 'mood.slideNoRoute' : slide.kind === 'profile' ? 'series.profileNoRoute' : 'series.summaryNoRoute', { n })]
+    if (!isPhotoSlide(slide)) return points || typedIn ? [] : [i18n.t(isMountainSlide(slide) ? 'scenery.slideNoRoute' : isMoodSlide(slide) ? 'mood.slideNoRoute' : isTerrainSlide(slide) ? 'terrainModel.slideNoRoute' : slide.kind === 'profile' ? 'series.profileNoRoute' : 'series.summaryNoRoute', { n })]
     const out: string[] = []
     if (Object.keys(slide.slots).length < layoutDef(slide.layoutKey).cells.length) out.push(i18n.t('series.emptySlot', { n }))
     const overlays = overlaysOf(slide)

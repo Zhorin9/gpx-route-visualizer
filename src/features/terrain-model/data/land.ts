@@ -6,8 +6,11 @@ import { fetchVectorTile } from '../../map/vectorTiles'
 import { TerrainModelError } from '../types'
 import { fitRoute, heightScale, toModel, type Block } from './block'
 import { drawRivers, drawTile, WIDE_BLOCK, wideRivers, type Paper } from './mapLayers'
+import { readDistricts } from './districts'
 import { mix } from './noise'
-import { CASTLES, judgeCastles, readBuildings, readSights, SITE, type Sight } from './sights'
+import type { Photo } from './photo'
+import { readTowns, townsAlong, type Town } from './towns'
+import { CASTLES, judgeCastles, mergeSights, readBuildings, readSights, SITE, type Sight } from './sights'
 
 // One value (or `channels` of them) per dot, row by row over the whole block, its edges included.
 export interface Grid<T extends Float32Array | Uint8Array> {
@@ -43,6 +46,12 @@ export interface Land {
   streams: Grid<Uint8Array>
   // Castles, churches and the like near the ride, where the map has them.
   sights: Sight[]
+  // Named places the ride goes through, in its order.
+  towns: Town[]
+  // What kinds of buildings stand where, by `KINDS`.
+  districts: Grid<Float32Array>
+  // Only once a look has asked for it, see `addPhoto`.
+  photo?: Photo
 }
 
 const HEIGHT_COLS = 720
@@ -74,7 +83,7 @@ export const landAt = (land: Pick<Land, 'block'>, grid: Grid<Float32Array | Uint
 
 const tileZoom = (b: Block, tilesAcross: number, max: number) => clamp(Math.round(Math.log2(tilesAcross / (2 * b.unit))), 0, max)
 
-function tileRect({ cx, cy, unit, hx, hz }: Block, z: number, pad = 0) {
+export function tileRect({ cx, cy, unit, hx, hz }: Block, z: number, pad = 0) {
   const n = 2 ** z
   const row = (y: number) => clamp(Math.floor(y * n), 0, n - 1)
   return { z, x0: Math.floor((cx - hx * unit) * n - pad), x1: Math.floor((cx + hx * unit) * n + pad), y0: row(cy - hz * unit - pad / n), y1: row(cy + hz * unit + pad / n) }
@@ -192,11 +201,12 @@ async function loadMap(block: Block, line: Float32Array, ground: Promise<{ heigh
   }
   for (let j = 0; j < ways.h; j++) for (let i = 0; i < ways.w; i++) waysData[(j * ways.w + i) * 4 + SLOPE] = sample(slope, i / (ways.w - 1), j / (ways.h - 1))
   const streamData = Uint8Array.from({ length: streams.w * streams.h }, (_, i) => streamPixels[i * 4])
-  return { streams: { cols: streams.w, rows: streams.h, channels: 1, data: streamData }, cover: { cols: main.w, rows: main.h, channels: 4, data: cover }, ways: { cols: ways.w, rows: ways.h, channels: 4, data: waysData } }
+  const towns = townsAlong(tiles.flatMap(({ tile, place }) => readTowns(tile, place)), line, block)
+  return { towns, streams: { cols: streams.w, rows: streams.h, channels: 1, data: streamData }, cover: { cols: main.w, rows: main.h, channels: 4, data: cover }, ways: { cols: ways.w, rows: ways.h, channels: 4, data: waysData } }
 }
 
 // Only the closest tiles name single buildings, so just those along the ride are fetched, and on a long one only some.
-async function loadSights(block: Block, line: Float32Array): Promise<Sight[]> {
+async function loadBuildings(block: Block, line: Float32Array): Promise<Pick<Land, 'sights' | 'districts'>> {
   const n = 2 ** MAX_VECTOR_ZOOM
   const wanted = new Map<string, { z: number; x: number; y: number }>()
   for (let i = 0; i < line.length; i += 2) {
@@ -208,6 +218,9 @@ async function loadSights(block: Block, line: Float32Array): Promise<Sight[]> {
       }
     }
   }
+  // A small block is read whole.
+  const whole = tilesOf(tileRect(block, MAX_VECTOR_ZOOM))
+  if (whole.length <= MAX_SIGHT_TILES) for (const at of whole) wanted.set(`${at.x},${at.y}`, at)
   const step = Math.max(1, wanted.size / MAX_SIGHT_TILES)
   const all = [...wanted.values()]
   const chosen = Array.from({ length: Math.min(all.length, MAX_SIGHT_TILES) }, (_, i) => all[Math.floor(i * step)])
@@ -236,12 +249,13 @@ async function loadSights(block: Block, line: Float32Array): Promise<Sight[]> {
     }
   }
   const more = await read([...beside.values()])
-  return judgeCastles(sights, [...found, ...more].flatMap((f) => f.buildings), block.metresPerUnit)
+  const buildings = [...found, ...more].flatMap((f) => f.buildings)
+  return { sights: mergeSights(judgeCastles(sights, buildings, block.metresPerUnit), block.metresPerUnit), districts: readDistricts(buildings, block) }
 }
 
-export async function loadLand(points: readonly LatLon[]): Promise<Land> {
-  const fitted = fitRoute(points)
+export async function loadLand(points: readonly LatLon[], area = 1): Promise<Land> {
+  const fitted = fitRoute(points, area)
   const ground = loadHeights(fitted)
-  const [{ heights, low, metre }, map, sights] = await Promise.all([ground, loadMap(fitted.block, fitted.line, ground), loadSights(fitted.block, fitted.line).catch(noNetwork)])
-  return { ...fitted, heights, low, metre, ...map, sights }
+  const [{ heights, low, metre }, map, buildings] = await Promise.all([ground, loadMap(fitted.block, fitted.line, ground), loadBuildings(fitted.block, fitted.line).catch(noNetwork)])
+  return { ...fitted, heights, low, metre, ...map, ...buildings }
 }

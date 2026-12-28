@@ -14,12 +14,14 @@ import useSlideScene from '../../hooks/useSlideScene'
 import { useActiveSlide } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { markerText } from '../drawSlide'
-import { DEFAULT_FIGURES, FIGURE_LABELS, SUMMARY_FIGURES, applyTargets, figuresFromStats, isMoodSlide, isMountainSlide, slideLabel, isPhotoSlide, overlaysOf, slideNumbers, slidePlace, type ApplyChoice, type PlaceSource } from '../../utils/series'
+import { DEFAULT_FIGURES, FIGURE_LABELS, SUMMARY_FIGURES, applyTargets, figuresFromStats, isMoodSlide, isMountainSlide, isTerrainSlide, slideLabel, isPhotoSlide, overlaysOf, slideNumbers, slidePlace, type ApplyChoice, type PlaceSource } from '../../utils/series'
 import { MountainSlideFields } from '../../features/scenery/panel/SlidePanels'
 import MoodPanel from '../../features/mood/panel/MoodPanel'
 import { CROP_OPTIONS } from './cropOptions'
 import { RECEIPT_MAX_LINES } from '../../utils/receipt'
 import { heroChoices, heroFigure } from '../../utils/heroFigure'
+import { TERRAIN_MODEL_ON } from '../../features/terrain-element/on'
+import SceneFields from '../../features/terrain-element/SceneFields'
 import type { FigureSize, HeroAlign, MiniMap, ReceiptFont, ReceiptLine, PhotoSlide, ProfileSlide, SummarySlide, SummaryStyle } from '../../types'
 import type { TKey } from '../../i18n'
 
@@ -327,6 +329,7 @@ const PROFILE_OPTIONS: { value: NonNullable<ProfileSlide['profileStyle']>; label
   { value: 'chart', label: 'scenery.chart' },
   { value: 'scenery', label: 'scenery.label' },
   { value: 'mood', label: 'mood.label' },
+  ...(TERRAIN_MODEL_ON ? [{ value: 'terrain' as const, label: 'terrainModel.addLabel' as const }] : []),
 ]
 
 export default function ThisSlideSection() {
@@ -358,6 +361,8 @@ export default function ThisSlideSection() {
             <MountainSlideFields slide={slide} index={index} />
           ) : isMoodSlide(slide) ? (
             <MoodPanel slide={slide} index={index} />
+          ) : isTerrainSlide(slide) ? (
+            <SceneFields sceneKey={slide.id} />
           ) : (
             <>
               <CheckboxField label={t('thisSlideSection.highlightClimb')} checked={slide.climb !== false} onChange={(climb) => updateSlide(index, { climb })} />
@@ -367,7 +372,7 @@ export default function ThisSlideSection() {
         </>
       )}
       {slide.kind === 'summary' && <SummaryFields slide={slide} index={index} />}
-      {!isPhotoSlide(slide) && <p className="hint">{t(mountains ? 'scenery.colorsHint' : 'thisSlideSection.styleHint')}</p>}
+      {!isPhotoSlide(slide) && !isTerrainSlide(slide) && <p className="hint">{t(mountains ? 'scenery.colorsHint' : 'thisSlideSection.styleHint')}</p>}
       <Button variant="ghost" onClick={() => duplicateSlide(index)}>
         {t('thisSlideSection.duplicate')}
       </Button>

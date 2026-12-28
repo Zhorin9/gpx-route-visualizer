@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { STAT_ORDER } from './defaults'
+import { followModel } from '../features/animation/modelFilm'
 import { createAnimationSlice } from '../features/animation/store'
 import { createCameraSlice } from '../features/camera/store'
 import { createMapSlice } from '../features/map/store'
@@ -12,6 +13,7 @@ import { createMapStickerSlice } from '../features/map-sticker/store'
 import { createMarkerSlice } from '../features/marker/store'
 import { createChatSlice } from '../features/chat-sticker/store'
 import { createBoardingSlice } from '../features/boarding/store'
+import { createTerrainModelSlice } from '../features/terrain-element/store'
 import { createWeatherSlice } from '../features/weather/store'
 import { INITIAL_DOCUMENT } from './document'
 import { createHistory } from './history'
@@ -54,7 +56,7 @@ export const useAppStore = create<AppState>()(
   persist(
     (rawSet, get) => {
       const set = rawSet as SetState
-      const history = createHistory(set, get)
+      const history = createHistory(set, get, followModel)
       const ctx = { set, get, commit: history.commit, resetHistory: history.resetHistory }
       return {
         ...INITIAL_DOCUMENT,
@@ -77,6 +79,7 @@ export const useAppStore = create<AppState>()(
         ...createMarkerSlice(ctx),
         ...createChatSlice(ctx),
         ...createBoardingSlice(ctx),
+        ...createTerrainModelSlice(ctx),
         ...createWeatherSlice(ctx),
         ...history.slice,
       }

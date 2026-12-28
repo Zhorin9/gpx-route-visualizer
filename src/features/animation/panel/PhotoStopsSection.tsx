@@ -8,7 +8,7 @@ import Section from '../../../components/ui/Section'
 import Segmented from '../../../components/ui/Segmented'
 import { formatDistance } from '../../../core/units'
 import { useHasBackground, useTrackCumKm } from '../../../store/selectors'
-import { routeHidden } from '../../../store/sceneryData'
+import { filmModel, routeHidden } from '../../../store/sceneryData'
 import { useAppStore } from '../../../store/useAppStore'
 import type { Waypoint } from '../../../types'
 import { formatNumber } from '../../../utils/format'
@@ -82,7 +82,7 @@ export default function PhotoStopsSection() {
   const settings = useAppStore((s) => s.animation)
   const updateAnimation = useAppStore((s) => s.updateAnimation)
   const carousel = useAppStore((s) => s.slides.length > 1)
-  const noRoute = useAppStore(routeHidden)
+  const noRoute = useAppStore((s) => routeHidden(s) && !filmModel(s))
   const waypoints = useAppStore((s) => s.waypoints)
   const photos = useAppStore((s) => s.photos)
   const range = useAppStore((s) => s.range)

@@ -19,6 +19,8 @@ export interface CameraSettings {
   introOutro: boolean
   // Panorama: north up, or the map turned so the route runs along the frame's longer side.
   orientation: 'north' | 'route'
+  // Degrees the 3D model turns by over the film. Unset: DEFAULT_MODEL_TURN.
+  modelTurn?: number
 }
 
 export const DEFAULT_CAMERA: CameraSettings = { mode: 'static', zoom: 3, smoothing: 1, approach: 0.2, introOutro: true, orientation: 'route' }

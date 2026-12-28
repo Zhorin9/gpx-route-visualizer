@@ -4,10 +4,12 @@ import { drawSketch, type SketchFrame } from './sketch/draw'
 import type { SketchShape } from './sketch/shape'
 
 function recordingContext() {
+  let origin = { x: 0, y: 0 }
   const written: { text: string; x: number; y: number }[] = []
   const ctx = new Proxy({} as Record<string | symbol, unknown>, {
     get: (target, key) => {
-      if (key === 'fillText') return (text: string, x: number, y: number) => written.push({ text, x, y })
+      if (key === 'translate') return (x: number, y: number) => (origin = { x, y })
+      if (key === 'fillText') return (text: string, x: number, y: number) => written.push({ text, x: x + origin.x, y: y + origin.y })
       if (key === 'measureText') return (text: string) => ({ width: text.length * 10 })
       if (key in target) return target[key]
       return () => undefined
@@ -55,5 +57,21 @@ describe('sketch names', () => {
     drawSketch(after.ctx, frame(-100), 1)
     expect(before.written.map((w) => w.text)).toEqual(['Inside'])
     expect(after.written[0].x).toBeCloseTo(before.written[0].x - 100)
+  })
+
+  it('keeps a name on its side of the mark and on the picture until all of it has left, whatever the camera does', () => {
+    const at = (x: number, scale = 1) => {
+      const seen = recordingContext()
+      const still = frame(0)
+      drawSketch(seen.ctx, { ...still, transform: { ...still.transform, x, scaleX: scale, scaleY: scale }, rest: still.transform }, 1)
+      return Object.fromEntries(seen.written.map((w) => [w.text, w.x]))
+    }
+    const beside = at(0).Inside - 500
+    expect(at(550).Inside - 1050).toBeCloseTo(beside)
+    expect(at(-510).Inside + 10).toBeCloseTo(beside)
+    expect(at(-700).Inside).toBeUndefined()
+    // Off the picture at rest, it comes in only as the camera gets closer.
+    expect(at(-600).Outside).toBeUndefined()
+    expect(at(-1500, 1.5).Outside).toBeDefined()
   })
 })

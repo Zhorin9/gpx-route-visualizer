@@ -9,6 +9,7 @@ import { IconCheckCircle, IconDownload } from '../../../components/icons'
 import { videoEncoding, type EncodeQuality, type FormatSupport, type VideoFormat } from '../../../services/video-encoding'
 import { useHasBackground, useInkIsDark } from '../../../store/selectors'
 import { useAppStore } from '../../../store/useAppStore'
+import { storeAtRest } from '../../../hooks/useStoreAtRest'
 import { archiveBaseName, downloadFiles, type ExportFile } from '../../../utils/exportImage'
 import { formatNumber } from '../../../utils/format'
 import { FORMATS, FORMAT_ORDER } from '../../../core/formats/registry'
@@ -61,15 +62,20 @@ function Thumbnails({ job }: { job: VideoJob }) {
   const wrapper = useAppStore((s) => s.wrapper)
   const [thumbs, setThumbs] = useState<Thumbnail[]>([])
 
-  // Re-rendered when what the frames show can change; not while another export is running.
+  // Re-rendered when what the frames show can change; another export is let through first.
   useEffect(() => {
     let live = true
-    const timer = setTimeout(() => {
-      if (useAppStore.getState().exporting) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const draw = () => {
+      if (useAppStore.getState().exporting) return wait()
       renderThumbnails(job, THUMBS, THUMB_H)
         .then((t) => live && setThumbs(t))
         .catch(() => live && setThumbs([]))
-    }, 250)
+    }
+    const wait = () => {
+      timer = setTimeout(draw, 250)
+    }
+    wait()
     return () => {
       live = false
       clearTimeout(timer)
@@ -153,11 +159,13 @@ export default function VideoExportPanel() {
   const stopLook = useAppStore((s) => (selectPhotoStops(s).length ? s.animation.photoStops : undefined))
   const inkIsDark = useInkIsDark()
   const onMap = useAppStore((s) => s.collage.bgKind === 'map')
-  const currentAspect = useAppStore((s) => s.aspectKey)
+  const currentAspect = useAppStore((s) => storeAtRest(s).aspectKey)
   const animation = useAppStore((s) => s.animation)
   const trackName = useAppStore((s) => selectTrack(s)?.name ?? null)
   const showToast = useAppStore((s) => s.showToast)
-  const [job, setJob] = useState<VideoJob>({ format: 'mp4', aspect: currentAspect, fps: 30, repeat: 1, loopForever: true, quality: 'medium', scale: 1, inset: null })
+  // A picture that moves as a whole stutters at 30 frames and smears when squeezed.
+  const moving = useAppStore((s) => s.camera.mode !== 'static' && s.slides.length === 1)
+  const [job, setJob] = useState<VideoJob>({ format: 'mp4', aspect: currentAspect, fps: moving ? 60 : 30, repeat: 1, loopForever: true, quality: moving ? 'high' : 'medium', scale: 1, inset: null })
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const slideCount = useAppStore((s) => slideCountIn(s, job.aspect))
   const abortRef = useRef<AbortController | null>(null)

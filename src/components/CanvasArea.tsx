@@ -4,7 +4,7 @@ import useElementSize from '../hooks/useElementSize'
 import useMediaQuery, { PHONE_QUERY } from '../hooks/useMediaQuery'
 import useGpxImport, { GPX_ACCEPT } from '../hooks/useGpxImport'
 import { useHasPhotos, useHasRoute, useManualFlags, usePhotoBackground, useRibbon, useSlidesInView, type SlideRange } from '../store/selectors'
-import { sceneryHidesRoute } from '../store/sceneryData'
+import { backgroundHidesRoute } from '../store/sceneryData'
 import { setPreferences, usePreferences } from '../store/preferences'
 import { useAppStore } from '../store/useAppStore'
 import { FORMATS, FORMAT_ORDER } from '../core/formats/registry'
@@ -71,7 +71,7 @@ function CanvasToolbar() {
   const { t } = useTranslation()
   const hasWorkspace = useAppStore((s) => workspaceFor(s) != null)
   const hasRoute = useHasRoute()
-  const routeHidden = useAppStore(sceneryHidesRoute)
+  const routeHidden = useAppStore(backgroundHidesRoute)
   const collage = useAppStore((s) => s.mode === 'collage')
   const aspectKey = useAppStore((s) => s.aspectKey)
   const routeEditable = useAppStore((s) => s.routeEditable)
@@ -177,6 +177,8 @@ function useFrameSummary() {
         ? t('canvasArea.bgColor', { color: collage.bgColor.toUpperCase() })
         : collage.bgKind === 'scenery'
           ? t('canvasArea.bgScenery')
+          : collage.bgKind === 'terrain'
+            ? t('canvasArea.bgTerrain')
           : t('canvasArea.bgTransparent')
 
   return `${mode} · ${t('canvasArea.background', { background })}${own} · ${w}×${h} px`

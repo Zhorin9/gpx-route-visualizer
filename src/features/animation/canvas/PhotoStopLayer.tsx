@@ -3,6 +3,7 @@ import { placeLayout } from '../../../components/place/placeLayout'
 import { pointLook } from '../../../utils/pointLook'
 import { PRINT } from '../../../components/place/markers/Polaroid'
 import SlideBox from '../../../core/canvas/SlideBox'
+import { useModelHead } from '../../../core/route/providers'
 import { useViewTransform } from '../../../core/route/view'
 import { FORMATS, bottomInset } from '../../../core/formats/registry'
 import { usePointAnimation } from '../../../core/animation/layers'
@@ -115,15 +116,16 @@ function Stop({ waypoint, photo, index, dt, seconds }: { waypoint: Waypoint; pho
   const projected = useProjectedTrack()
   const { offsetY } = usePointAnimation(waypoint.trackPos)
   const caption = useCaption(waypoint)
+  const head = useModelHead()
   if (!projected) return null
 
   const { w, h, safeZone } = FORMATS[aspectKey]
   const image = withPhotoLook(photo.image, photoLook, seed)
-  const at = applyTransform(pointAt(projected, waypoint.trackPos), transform)
+  const at = head ? { x: head.x * w, y: head.y * h } : applyTransform(pointAt(projected, waypoint.trackPos), transform)
   const look = pointLook(waypoint, pointStyle)
   const crop = waypoint.photoCrop ?? DEFAULT_SLOT_CROP
   const from = dotCard(at, image)
-  const home = markerCard({ x: at.x, y: at.y + offsetY }, waypoint, placeLayout(waypoint, photo, look).marker, crop) ?? from
+  const home = (head ? null : markerCard({ x: at.x, y: at.y + offsetY }, waypoint, placeLayout(waypoint, photo, look).marker, crop)) ?? from
   const bandHeight = caption.height + PAD * 2
   const bandTop = h - bottomInset(aspectKey) - bandHeight
   const shown = full ? fullCard({ w, h }, crop) : printCard({ w, h, top: safeZone?.top ?? 0, floor: bandTop }, image, index)
@@ -131,7 +133,7 @@ function Stop({ waypoint, photo, index, dt, seconds }: { waypoint: Waypoint; pho
 
   return (
     <>
-      <Card card={cardAt(dt, seconds, { from, shown, home })} image={image} opacity={landingOpacity(dt, seconds, landingOf(waypoint, look.marker)).card} />
+      <Card card={cardAt(dt, seconds, { from, shown, home })} image={image} opacity={landingOpacity(dt, seconds, head ? 'dot' : landingOf(waypoint, look.marker)).card} />
       {shownCaption > 0 && (
         <Group y={(1 - shownCaption) * 24} opacity={shownCaption}>
           {full ? (

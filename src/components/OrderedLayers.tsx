@@ -3,8 +3,9 @@ import { Group } from 'react-konva'
 import { useOthersOpacity } from '../core/animation/layers'
 import { frameOverlays } from '../core/canvas/chrome'
 import { canvasElement } from '../core/canvas/registry'
-import { ROUTE_LAYER, publishLayerKeys } from '../core/canvas/layers'
+import { ROUTE_LAYER, elementLayer, publishLayerKeys } from '../core/canvas/layers'
 import useLayerOrder from '../hooks/useLayerOrder'
+import { filmModel } from '../store/sceneryData'
 import { useAppStore } from '../store/useAppStore'
 import EditableText from './EditableText'
 import { FramedPhoto } from './PhotoLayer'
@@ -36,8 +37,10 @@ function LayerNode({ layer }: { layer: string }) {
 
 function OtherLayer({ layer }: { layer: string }) {
   const opacity = useOthersOpacity()
+  // A model that carries the route stays, as the route does.
+  const carries = useAppStore((s) => layer === elementLayer(filmModel(s) ?? ''))
   const node = useMemo(() => <LayerNode layer={layer} />, [layer])
-  return opacity == null ? node : <Group opacity={opacity}>{node}</Group>
+  return opacity == null ? node : <Group opacity={carries ? 1 : opacity}>{node}</Group>
 }
 
 export default function OrderedLayers() {

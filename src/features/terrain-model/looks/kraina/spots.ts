@@ -8,13 +8,13 @@ interface Spot {
   random: (k: number) => number
 }
 
-export function spots({ block: { hx, hz } }: Pick<Land, 'block'>, dx: number, dz: number, loose: number, edge: number, salt: number): Spot[] {
+export function spots({ block: { hx, hz } }: Pick<Land, 'block'>, dx: number, dz: number, loose: number, edge: number, salt: number, shift = 0): Spot[] {
   const out: Spot[] = []
   for (let j = Math.floor(-hz / dz); j * dz < hz; j++) {
     for (let i = Math.floor(-hx / dx); i * dx < hx; i++) {
       const random = (k: number) => hash(i, j, salt + k)
-      const x = i * dx + dx * loose * (random(0) - 0.5)
-      const z = j * dz + dz * loose * (random(1) - 0.5)
+      const x = (i + shift) * dx + dx * loose * (random(0) - 0.5)
+      const z = (j + shift) * dz + dz * loose * (random(1) - 0.5)
       if (Math.abs(x) < hx - edge && Math.abs(z) < hz - edge) out.push({ x, z, random })
     }
   }

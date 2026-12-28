@@ -5,6 +5,7 @@ import { usePointAnimation } from '../core/animation/layers'
 import { distanceIn, distanceToKm, distanceUnit } from '../core/units'
 import { applyTransform, pointAt, posAtDistance } from '../utils/geometry'
 import { selectRouteDays } from '../store/derived'
+import { RIDING_TURN } from '../core/canvas/ridingText'
 import { useViewTransform } from '../core/route/view'
 
 const LABEL_SIZE = 20
@@ -17,12 +18,12 @@ interface Mark {
   color: string
 }
 
-function KmMark({ mark, label, fontFamily }: { mark: Mark; label: string; fontFamily: string }) {
+function KmMark({ mark, label, fontFamily, riding }: { riding: boolean; mark: Mark; label: string; fontFamily: string }) {
   const animation = usePointAnimation(mark.pos)
   return (
     <Group x={mark.x} y={mark.y + animation.offsetY} opacity={animation.opacity} listening={false}>
       <Circle radius={7} fill="#f3f2f2" stroke={mark.color} strokeWidth={3} shadowColor="#000000" shadowBlur={6} shadowOpacity={0.4} />
-      <Label x={12} y={-LABEL_SIZE}>
+      <Label x={12} y={-LABEL_SIZE} rotation={riding ? RIDING_TURN : 0}>
         <Tag fill="#f3f2f2" cornerRadius={3} shadowColor="#000000" shadowBlur={6} shadowOpacity={0.3} />
         <Text text={label} fontFamily={fontFamily} fontSize={LABEL_SIZE} fill="#2d2b2b" padding={5} />
       </Label>
@@ -35,6 +36,7 @@ export default function KmMarkers() {
   const interval = useAppStore((s) => s.kmInterval)
   const range = useAppStore((s) => s.range)
   const transform = useViewTransform()
+  const riding = useAppStore((s) => s.routeTransform !== transform)
   const days = useAppStore(selectRouteDays)
   const color = useAppStore((s) => s.routeStyle.color)
   const fontFamily = useAppStore((s) => s.statsStyle.fontFamily)
@@ -59,7 +61,7 @@ export default function KmMarkers() {
   return (
     <>
       {marks.map((mark) => (
-        <KmMark key={mark.km} mark={mark} label={`${distanceUnit(units)} ${mark.km}`} fontFamily={fontFamily} />
+        <KmMark key={mark.km} mark={mark} label={`${distanceUnit(units)} ${mark.km}`} fontFamily={fontFamily} riding={riding} />
       ))}
     </>
   )

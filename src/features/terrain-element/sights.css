@@ -1,0 +1,59 @@
+.sights {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sights li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.sights li:last-child {
+  border-bottom: 0;
+}
+
+.sights input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.sights small {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.sights .sight-problem {
+  color: var(--danger);
+}
+
+.sight-name {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  cursor: text;
+}
+
+.sight-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sight-name.is-off {
+  color: var(--text-muted);
+}

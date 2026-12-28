@@ -112,7 +112,7 @@ export function paletteTimes(stops: readonly PhotoStop[], duration: number): num
 }
 
 export async function renderThumbnails(job: VideoJob, count: number, height: number): Promise<Thumbnail[]> {
-  const frames = await beginStageFrames({ video: true })
+  const frames = await beginStageFrames({ video: true, proof: true })
   try {
     if (useAppStore.getState().aspectKey !== job.aspect) await frames.useFormat(job.aspect)
     const duration = animationLength()

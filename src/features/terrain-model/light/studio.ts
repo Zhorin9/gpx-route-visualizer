@@ -1,18 +1,22 @@
 import {
   AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DataTexture, DepthTexture, DoubleSide, FloatType, HalfFloatType, LessEqualCompare, LinearFilter,
-  LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OneFactor, OrthographicCamera, PerspectiveCamera, RedFormat, RGBAFormat, Scene, ShaderMaterial,
-  UnsignedIntType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type IUniform, type Texture,
+  LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OneFactor, OrthographicCamera, PerspectiveCamera, RedFormat, RGBAFormat, RGFormat, Scene, ShaderMaterial,
+  UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget, type IUniform, type Texture,
 } from 'three'
 import { hash } from '../data/noise'
 import type { Grid, Land } from '../data/land'
 import type { LightRig, Look, Palette } from '../looks/look'
 import { rgb } from '../scene/props'
-import { FINISH, FLOOR_SURFACE, GROUND_SURFACE, lit, NOISE, PROP_SURFACE, SHADOW_FRAGMENT, VERTEX, WALL_SURFACE } from './glsl'
+import { FINISH, FLOOR_SURFACE, GROUND_SURFACE, lit, NOISE, PROP_SURFACE, SHADE, SHADOW_FRAGMENT, VERTEX, WALL_SURFACE } from './glsl'
 import { lampAt, type Lamp } from './lamps'
 
 const FULL_VERTEX = 'void main() { gl_Position = vec4(position, 1.0); }'
+// The land's faces seen from above.
+const FACES_VERTEX = 'attribute vec4 sheet; attribute vec3 edge; uniform vec2 uHalf; varying vec4 vSheet; varying vec3 vEdge; void main() { vSheet = sheet; vEdge = edge; gl_Position = vec4(position.xz / uHalf, 0.0, 1.0); }'
 // In dots of the picture.
 const BLUR = 0.8
+
+const ADDED = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, transparent: true } as const
 
 export type Part = 'ground' | 'wall' | 'floor' | 'prop'
 
@@ -40,18 +44,22 @@ export class Studio {
   private readonly sumType: typeof FloatType | typeof HalfFloatType
   private one: WebGLRenderTarget | null = null
   private sum: WebGLRenderTarget | null = null
+  // Without a floor: the light that reached it and the light it would have got.
+  private shade: WebGLRenderTarget | null = null
+  private readonly cutout: boolean
   private ground: WebGLRenderTarget | null = null
   private rig: LightRig | null = null
   private count = 0
 
-  constructor(renderer: WebGLRenderer, look: Look, size: StudioSize) {
+  constructor(renderer: WebGLRenderer, look: Look, size: StudioSize, cutout: boolean) {
+    this.cutout = cutout
     this.renderer = renderer
     this.size = size
     renderer.autoClear = false
     this.sumType = renderer.extensions.has('EXT_float_blend') && renderer.extensions.has('EXT_color_buffer_float') ? FloatType : HalfFloatType
     const zero = () => ({ value: new Vector3() })
     this.uniforms = {
-      uShadow: { value: null }, uLamp: { value: new Matrix4() }, uToLamp: zero(), uLampLight: zero(), uSky: zero(), uFloor: zero(), uTrunk: zero(), uGlass: zero(), uDarkGlass: zero(), uExtra: { value: look.extra.map(() => new Vector3()) },
+      uRaise: { value: 1 }, uBase: { value: 0 }, uShadow: { value: null }, uLamp: { value: new Matrix4() }, uToLamp: zero(), uLampLight: zero(), uSky: zero(), uFloor: zero(), uShade: zero(), uFade: { value: new Vector4(0, 0, 1, 1) }, uTrunk: zero(), uGlass: zero(), uDarkGlass: zero(), uExtra: { value: look.extra.map(() => new Vector3()) },
       uWall: { value: 1 }, uWindows: { value: 0 }, uContrast: { value: 0 }, uSaturation: { value: 1 }, uExposure: { value: 1 }, uGround: { value: null }, uHalf: { value: new Vector2(1, 1) },
     }
     const surfaces: Record<Part, string> = { ground: GROUND_SURFACE, wall: `${look.wall}${WALL_SURFACE}`, floor: FLOOR_SURFACE, prop: PROP_SURFACE }
@@ -60,11 +68,16 @@ export class Studio {
       Object.fromEntries(
         Object.entries(surfaces).map(([part, surface]) => [
           part,
-          new ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERTEX, fragmentShader: lit(surface), side: DoubleSide, blending: NoBlending, defines: part === 'wall' ? { ...defines, WALL: '' } : defines }),
+          new ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERTEX, fragmentShader: lit(surface), side: DoubleSide, blending: NoBlending, defines }),
         ]),
       ) as Record<Part, ShaderMaterial>
     this.quick = materials({ ...extra, QUICK: '' })
     this.lamp = materials(extra)
+    if (cutout) {
+      this.quick.floor.defines = { ...this.quick.floor.defines, SHADE: '' }
+      this.lamp.floor.defines = { ...this.lamp.floor.defines, SHADE: '' }
+      Object.assign(this.lamp.floor, { ...ADDED, depthTest: false, depthWrite: false })
+    }
     this.shadowMaterial = new ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERTEX, fragmentShader: SHADOW_FRAGMENT, defines: extra, side: DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 2 })
 
     const depthTexture = new DepthTexture(size.shadow, size.shadow, UnsignedIntType)
@@ -75,9 +88,16 @@ export class Studio {
 
     const full = (fragmentShader: string, uniforms: Record<string, IUniform>) => new ShaderMaterial({ vertexShader: FULL_VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: NoBlending })
     this.add = full('uniform sampler2D uOne; void main() { gl_FragColor = texelFetch(uOne, ivec2(gl_FragCoord.xy), 0); }', { uOne: { value: null } })
-    Object.assign(this.add, { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, transparent: true })
-    this.show = full(`uniform sampler2D uSum; uniform float uCount; ${NOISE}${FINISH} void main() { gl_FragColor = vec4(finish(texelFetch(uSum, ivec2(gl_FragCoord.xy), 0).rgb / uCount), 1.0); }`, {
+    Object.assign(this.add, ADDED)
+    // The block's edge dots are part block, part shadow.
+    const cut = `uniform sampler2D uReached; ${SHADE} void main() {
+  vec4 sum = texelFetch(uSum, ivec2(gl_FragCoord.xy), 0), floorLight = texelFetch(uReached, ivec2(gl_FragCoord.xy), 0);
+  float block = sum.a / uCount;
+  gl_FragColor = vec4(sum.a > 0.0 ? finish(sum.rgb / sum.a) * block : vec3(0.0), block) + (1.0 - block) * (floorLight.g > 0.0 ? shade(floorLight.r / floorLight.g) : vec4(0.0));
+}`
+    this.show = full(`uniform sampler2D uSum; uniform float uCount; ${NOISE}${FINISH} ${cutout ? cut : 'void main() { gl_FragColor = vec4(finish(texelFetch(uSum, ivec2(gl_FragCoord.xy), 0).rgb / uCount), 1.0); }'}`, {
       ...this.uniforms,
+      uReached: { value: null },
       uSum: { value: null },
       uCount: { value: 1 },
     })
@@ -87,6 +107,12 @@ export class Studio {
 
   material(part: Part): ShaderMaterial {
     return this.quick[part]
+  }
+
+  // How much higher the land stands than it was built, and where its walls end.
+  raise(raise: number, base: number) {
+    this.uniforms.uRaise.value = raise
+    this.uniforms.uBase.value = base
   }
 
   // The lamps' box: a ball around the block, so it stays the same for each of them.
@@ -101,6 +127,7 @@ export class Studio {
     const u = this.uniforms
     u.uSky.value = vec(rig.skyLight)
     u.uFloor.value = vec(rig.floor)
+    u.uShade.value = vec(rig.shade)
     u.uWall.value = rig.wall
     u.uWindows.value = rig.windows
     u.uContrast.value = rig.contrast
@@ -110,7 +137,8 @@ export class Studio {
     for (const [uniform, name] of [['uTrunk', 'trunk'], ['uGlass', 'glass'], ['uDarkGlass', 'darkGlass']]) u[uniform].value = vec(rgb(palette[name] as string))
   }
 
-  paintGround(land: Land, look: Look, palette: Palette) {
+  // `faces` when the land is folded.
+  paintGround(land: Land, look: Look, palette: Palette, faces?: BufferGeometry) {
     const { hx, hz } = land.block
     const texture = ({ data, cols, rows, channels }: Grid<Uint8Array>) => {
       const t = new DataTexture(data, cols, rows, channels === 1 ? RedFormat : RGBAFormat)
@@ -119,20 +147,24 @@ export class Studio {
       t.needsUpdate = true
       return t
     }
+    const { photo } = land
+    if (look.photo && !photo) throw new Error('terrain model: no photo')
     const [cover, ways, streams] = [texture(land.cover), texture(land.ways), texture(land.streams)]
+    const above = look.photo && photo ? texture(photo) : null
     const colours = look.ground.colours.map((name) => [palette[name]].flat().map((c) => vec(rgb(c))))
     const material = new ShaderMaterial({
-      vertexShader: FULL_VERTEX,
-      fragmentShader: `uniform sampler2D uCover, uWays, uStreams; uniform vec2 uHalf, uSize; ${look.ground.colours.map((name, i) => `uniform vec3 c_${name}[${colours[i].length}];`).join(' ')}
+      vertexShader: faces ? FACES_VERTEX : FULL_VERTEX,
+      fragmentShader: `${faces ? 'varying vec4 vSheet; varying vec3 vEdge;' : ''}uniform sampler2D uCover, uWays, uStreams, uPhoto; uniform float uTone; uniform vec2 uHalf, uSize; ${look.ground.colours.map((name, i) => `uniform vec3 c_${name}[${colours[i].length}];`).join(' ')}
 ${NOISE}${look.ground.glsl}
 void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround((uv * 2.0 - 1.0) * uHalf, uv), 1.0); }`,
       uniforms: {
-        uCover: { value: cover }, uWays: { value: ways }, uStreams: { value: streams }, uHalf: { value: new Vector2(hx, hz) }, uSize: { value: new Vector2() },
+        uCover: { value: cover }, uWays: { value: ways }, uStreams: { value: streams }, uPhoto: { value: above }, uTone: { value: photo?.tone ?? 1 }, uHalf: { value: new Vector2(hx, hz) }, uSize: { value: new Vector2() },
         ...Object.fromEntries(look.ground.colours.map((name, i) => [`c_${name}`, { value: colours[i] }])),
       },
       depthTest: false,
       depthWrite: false,
       blending: NoBlending,
+      side: DoubleSide,
     })
     const w = Math.min(this.size.ground, this.renderer.capabilities.maxTextureSize)
     const [cols, rows] = [Math.round(w * hx), Math.round(w * hz)]
@@ -141,11 +173,17 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
       this.ground = new WebGLRenderTarget(cols, rows, { depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: this.renderer.capabilities.getMaxAnisotropy() })
     }
     material.uniforms.uSize.value.set(cols, rows)
-    this.lay(material, this.ground)
+    if (faces) {
+      const mesh = new Mesh(faces, material)
+      mesh.frustumCulled = false
+      this.renderer.setRenderTarget(this.ground)
+      this.renderer.render(new Scene().add(mesh), this.shadowCamera)
+    } else this.lay(material, this.ground)
     material.dispose()
     cover.dispose()
     ways.dispose()
     streams.dispose()
+    above?.dispose()
     this.uniforms.uGround.value = this.ground.texture
     this.uniforms.uHalf.value.set(hx, hz)
   }
@@ -176,8 +214,19 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     scene.overrideMaterial = null
   }
 
+  // The floor alone, or all but the floor.
+  private only(scene: Scene, floor: boolean) {
+    for (const o of scene.children) o.visible = (o.name === 'floor') === floor
+  }
+
   private wear(scene: Scene, set: Record<Part, ShaderMaterial>) {
     scene.traverse((o) => o instanceof Mesh && (o.material = set[o.name as Part]))
+  }
+
+  // The block's shadow grows thin towards the edges of this part of the picture, 0–1 from its top left corner.
+  fadeAt({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+    const { width, height } = this.renderer.domElement
+    this.uniforms.uFade.value.set(x * width, (1 - y - h) * height, (x + w) * width, (1 - y) * height)
   }
 
   quickPicture(scene: Scene, camera: PerspectiveCamera) {
@@ -194,12 +243,17 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     if (this.one?.width !== w || this.one.height !== h) {
       this.one?.dispose()
       this.sum?.dispose()
+      this.shade?.dispose()
       this.one = new WebGLRenderTarget(w, h, { type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter })
       this.sum = new WebGLRenderTarget(w, h, { type: this.sumType, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter })
+      if (this.cutout) this.shade = new WebGLRenderTarget(w, h, { type: HalfFloatType, format: RGFormat, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter })
     }
     this.count = 0
-    this.renderer.setRenderTarget(this.sum)
-    this.renderer.clear()
+    for (const target of [this.sum, this.shade]) {
+      if (!target) continue
+      this.renderer.setRenderTarget(target)
+      this.renderer.clear()
+    }
   }
 
   addLamps(scene: Scene, camera: PerspectiveCamera, howMany: number) {
@@ -215,7 +269,14 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
       camera.projectionMatrix.elements[9] += shake(2) / one.height
       this.renderer.setRenderTarget(one)
       this.renderer.clear()
+      if (this.shade) this.only(scene, false)
       this.renderer.render(scene, camera)
+      if (this.shade) {
+        this.only(scene, true)
+        this.renderer.setRenderTarget(this.shade)
+        this.renderer.render(scene, camera)
+        scene.traverse((o) => (o.visible = true))
+      }
       this.add.uniforms.uOne.value = one.texture
       this.lay(this.add, sum)
     }
@@ -225,6 +286,7 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
   showSum() {
     this.show.uniforms.uSum.value = this.sum!.texture
     this.show.uniforms.uCount.value = this.count
+    this.show.uniforms.uReached.value = this.shade?.texture ?? null
     this.lay(this.show, null)
   }
 
@@ -233,12 +295,12 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     const dots = (t: { width: number; height: number } | null, each: number) => (t ? t.width * t.height * each : 0)
     const { width, height } = this.renderer.domElement
     // The canvas: four samples of colour and depth, and the plain picture.
-    return dots({ width, height }, 36) + dots(this.shadow, 5) + dots(this.ground, 5.33) + dots(this.one, 12) + dots(this.sum, this.sumType === FloatType ? 16 : 8)
+    return dots({ width, height }, 36) + dots(this.shadow, 5) + dots(this.ground, 5.33) + dots(this.one, 12) + dots(this.shade, 4) + dots(this.sum, this.sumType === FloatType ? 16 : 8)
   }
 
   dispose() {
     for (const m of [...Object.values(this.quick), ...Object.values(this.lamp), this.shadowMaterial, this.add, this.show]) m.dispose()
-    for (const t of [this.shadow, this.one, this.sum, this.ground]) t?.dispose()
+    for (const t of [this.shadow, this.one, this.sum, this.shade, this.ground]) t?.dispose()
     ;(this.shadow.depthTexture as Texture | null)?.dispose()
     this.paper.geometry.dispose()
   }

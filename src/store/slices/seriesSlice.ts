@@ -4,6 +4,7 @@ import { LIMIT_MESSAGE, MAX_EXPORT_SLIDES, applyToPhotoSlides, daysOf, exportedS
 import { dayBreaks, recordedDays, selectRouteDays, selectRouteParts, selectTrack, trackDays } from '../derived'
 import { planStory, storyTemplate } from '../../utils/storyTemplates'
 import { newSlideScenery } from '../../core/model/scenery'
+import { terrainScene } from '../../core/model/terrainModel'
 import { newSlideId } from '../../core/model/place'
 import { DEFAULT_SLOT_CROP } from '../defaults'
 import { elementsOf } from '../elements'
@@ -42,16 +43,18 @@ export function createSeriesSlice({ set, get, commit }: SliceContext): SeriesSli
     addSeriesSlide: (kind) => {
       if (!prepareSeries()) return
       commit('slide:add', (s) => {
-        const at = insertIndex(s.slides, Math.min(s.activeSlide, s.slides.length - 1), kind === 'collage' ? 'photos' : kind === 'scenery' || kind === 'mood' ? 'profile' : kind)
+        const at = insertIndex(s.slides, Math.min(s.activeSlide, s.slides.length - 1), kind === 'collage' ? 'photos' : kind === 'scenery' || kind === 'mood' || kind === 'terrain' ? 'profile' : kind)
         // Without a route a summary starts as one number typed in.
         const slide: Slide =
           kind === 'scenery'
             ? { ...newSlide('profile'), profileStyle: 'scenery' as const, scenery: newSlideScenery(s.collage) }
-            : kind === 'mood'
-              ? { ...newSlide('profile'), profileStyle: 'mood' as const }
-              : kind === 'summary' && !selectTrack(s)
-                ? { ...newSlide(kind), summaryStyle: 'hero' as const }
-                : newSlide(kind)
+            : kind === 'terrain'
+              ? { ...newSlide('profile'), profileStyle: 'terrain' as const, terrain: { settings: terrainScene(s.collage.terrain).settings } }
+              : kind === 'mood'
+                ? { ...newSlide('profile'), profileStyle: 'mood' as const }
+                : kind === 'summary' && !selectTrack(s)
+                  ? { ...newSlide(kind), summaryStyle: 'hero' as const }
+                  : newSlide(kind)
         return inserted(s, at, slide)
       })
     },

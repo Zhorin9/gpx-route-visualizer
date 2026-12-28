@@ -2,6 +2,7 @@ import type { StickerSettings } from '../utils/sticker'
 import type { TKey } from '../i18n'
 import type { PhotoLook } from '../utils/photoLook'
 import type { MapSticker } from '../core/model/mapSticker'
+import type { TerrainModelItem } from '../core/model/terrainModel'
 import type { ArrowNode } from '../core/model/arrow'
 import type { MarkerDrawing } from '../core/model/marker'
 import type { ChatSticker } from '../core/model/chat'
@@ -77,6 +78,7 @@ import type { Mood } from '../core/model/mood'
 import type { MarkerSlice } from '../features/marker/store'
 import type { ChatSlice } from '../features/chat-sticker/store'
 import type { BoardingSlice } from '../features/boarding/store'
+import type { TerrainModelSlice } from '../features/terrain-element/store'
 import type { WeatherSlice } from '../features/weather/store'
 import type { StoryTemplateId } from '../utils/storyTemplates'
 import type { CameraClocks } from '../utils/photoClock'
@@ -149,6 +151,7 @@ export interface DocumentState {
   markers: MarkerDrawing[]
   chatStickers: ChatSticker[]
   boardingPasses: BoardingPass[]
+  terrainModels: TerrainModelItem[]
   // Stretches picked out on the route (climbs, a gravel road), on whole-track indices.
   sections: TrackSection[]
   layerOrder: string[]
@@ -219,6 +222,8 @@ export interface UiSlice {
   showMoodPoint: (slide: number, id: number | null) => void
   setSubTab: (tab: TabKey, page: string) => void
   select: (selection: Selection | null) => void
+  // The mountains or the land stand for the route; its line comes back over them.
+  showRouteOnBackground: () => void
   setAddingWaypoint: (value: boolean) => void
   setRouteEditable: (value: boolean) => void
   setWholeCarousel: (value: boolean) => void
@@ -268,7 +273,7 @@ export interface MediaSlice {
   setSlideCount: (count: number) => void
   updateCollage: (patch: Partial<Omit<CollageStyle, 'frame'>>) => void
   updateFrame: (patch: Partial<CollageStyle['frame']>) => void
-  updateBackground: (patch: Partial<Pick<CollageStyle, 'bgKind' | 'bgColor' | 'autoContrast' | 'scenery'>> & { gradient?: Partial<GradientStyle> }) => void
+  updateBackground: (patch: Partial<Pick<CollageStyle, 'bgKind' | 'bgColor' | 'autoContrast' | 'scenery' | 'terrain'>> & { gradient?: Partial<GradientStyle> }) => void
   // A photo slide's exception: switching a part on copies the project's current values into it; off removes it.
   setSlideOverride: (index: number, part: keyof SlideCollageOverride, on: boolean) => void
   updateSlideBackground: (index: number, patch: Partial<Omit<SlideBackgroundOverride, 'gradient'>> & { gradient?: Partial<GradientStyle> }) => void
@@ -283,7 +288,7 @@ export interface MediaSlice {
 }
 
 // The carousel as a series: typed slides added, copied, moved, skipped and removed one by one.
-export type AddedSlide = SlideKind | 'collage' | 'scenery' | 'mood'
+export type AddedSlide = SlideKind | 'collage' | 'scenery' | 'mood' | 'terrain'
 
 export interface SeriesSlice {
   // Photos read for "Dodaj zdjęcia jako slajdy", waiting for the dialog's answer.
@@ -449,6 +454,7 @@ export type AppState = DocumentState &
   MarkerSlice &
   ChatSlice &
   BoardingSlice &
+  TerrainModelSlice &
   WeatherSlice
 
 export type SetState = (partial: Partial<AppState> | ((state: AppState) => Partial<AppState>)) => void

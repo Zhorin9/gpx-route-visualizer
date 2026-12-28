@@ -1,0 +1,21 @@
+.terrain-surface {
+  position: absolute;
+  z-index: 8;
+  touch-action: none;
+  cursor: grab;
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.terrain-surface.is-move {
+  cursor: move;
+}
+
+.terrain-surface:active {
+  cursor: grabbing;
+}
+
+.terrain-bar > [role='status'],
+.terrain-bar > [role='alert'] {
+  padding: 0 var(--space-2);
+}

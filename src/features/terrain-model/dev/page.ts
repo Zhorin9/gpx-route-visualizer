@@ -1,7 +1,7 @@
 import sample from '../../../../sample.gpx?raw'
 import type { LatLon } from '../../../utils/gpx'
 import { parseGpxText } from '../../../utils/gpx'
-import { DEFAULT_SETTINGS, DEFAULT_VIEW, loadLand, TerrainModel, TerrainModelError, type Land, type LightMode, type ModelFailure } from '..'
+import { completeLand, DEFAULT_SETTINGS, DEFAULT_VIEW, loadLand, TerrainModel, TerrainModelError, type Land, type LightMode, type ModelFailure } from '..'
 
 const FAILURES: Record<ModelFailure, string> = {
   'no-webgl2': 'Ta przeglądarka nie obsługuje WebGL2, więc makieta nie powstanie.',
@@ -89,7 +89,7 @@ async function load(next: LatLon[]) {
   status.value = 'Pobieram mapę i wysokości…'
   try {
     const start = performance.now()
-    const got = await loadLand(points)
+    const got = await completeLand(await loadLand(points), DEFAULT_SETTINGS.look)
     if (mine !== loading) return
     times.data = performance.now() - start
     land = got

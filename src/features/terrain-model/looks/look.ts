@@ -1,7 +1,8 @@
 import type { BufferGeometry } from 'three'
-import type { Land } from '../data/land'
+import type { Grid, Land } from '../data/land'
+import type { Sight } from '../data/sights'
 import type { Standing } from '../scene/hiding'
-import type { LightMode, LookId } from '../types'
+import type { LightMode, LookId, SightChoice } from '../types'
 
 type Rgb = readonly [number, number, number]
 
@@ -13,6 +14,8 @@ export interface LightRig {
   // Half the sun's width: the softness of its shadows.
   softness: number
   floor: Rgb
+  // The shadow's colour where there is no floor, as sRGB.
+  shade: Rgb
   // Multiplies the colour of the walls.
   wall: number
   // How strongly lit windows shine; 0 by day.
@@ -26,6 +29,25 @@ export interface RouteStyle {
   line: string
   edge: string
   shine: string
+  // A flat strip of paper bent at its corners, lying on the wider `edge`; without it a round line.
+  ribbon?: boolean
+}
+
+export interface BoardStyle {
+  plate: string
+  // The plate's side, seen under it.
+  edge: string
+  ink: string
+  post: string
+  postDark: string
+  shade: string
+}
+
+export interface TagStyle {
+  plate: string
+  edge: string
+  ink: string
+  shade: string
 }
 
 // Colours by name, as #rrggbb. A name holds one colour or a list to choose from.
@@ -48,6 +70,17 @@ export interface Prop extends Omit<Standing, 'y'> {
   seed: number
   // Never makes way for the view of the ride.
   stays?: boolean
+  sight?: Sight
+}
+
+// Land made of flat faces.
+export interface Folded {
+  // The same faces as heights, for whatever stands on them.
+  heights: Grid<Float32Array>
+  // Three corners of x, z and metres for each.
+  corners: Float32Array
+  // Four numbers for each face, handed on to `paintGround`.
+  sheets: Float32Array
 }
 
 // Everything that makes one way of drawing the land; the engine asks for nothing else.
@@ -56,15 +89,28 @@ export interface Look {
   light: Record<LightMode, LightRig>
   palette: Record<LightMode, Palette>
   route: RouteStyle
+  boards: Record<LightMode, BoardStyle>
+  tags: Record<LightMode, TagStyle>
   // GLSL: `vec3 paintGround(vec2 at, vec2 uv)`, the colour of the ground as sRGB. Lists of colours come as uniform arrays
-  // named `c_<name>`, the land as `uCover`, `uWays` and `uStreams`.
+  // named `c_<name>`, the land as `uCover`, `uWays` and `uStreams`, and its photo as `uPhoto` with `uTone`.
+  // On folded land there is also the face's `vSheet`, and `vEdge`: how far each of its edges is.
   ground: { glsl: string; colours: readonly string[] }
+  // Painted from the land's photo, which has to be there first.
+  photo?: boolean
+  // Heights of its own, as with woods that stand above the fields.
+  heights?: (land: Land, much: { trees: number; sights: readonly SightChoice[] }) => Grid<Float32Array>
+  // Smooth land without it.
+  fold?: (land: Land) => Folded
+  // How far each sheet of the walls sticks out under the one above, and where they end, as parts of the way down.
+  ledges?: { out: number; ends: readonly number[] }
   // GLSL: `vec3 paintWall(vec3 p, float depth)`, a linear colour.
   wall: string
   // More colours for the forms, by name; see `FIRST_EXTRA`.
   extra: readonly string[]
   // Forms of size 1 standing on 0,0,0. See `Form` for how they are coloured.
   forms: Record<string, () => BufferGeometry>
-  // The same land must always give the same things in the same places.
-  furnish: (land: Land) => Prop[]
+  // The same land must always give the same things in the same places; more of them never moves those already there.
+  furnish: (land: Land, much?: { trees: number; houses: number; sights?: readonly SightChoice[] }) => Prop[]
+  // Only the sights, as they stand among the rest.
+  sights: (land: Land, choices?: readonly SightChoice[]) => Prop[]
 }
