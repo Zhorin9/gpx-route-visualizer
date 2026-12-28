@@ -32,7 +32,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 ## Unresolved
 
 - Owner rule: keep incumbent placement (slides on the side, templates in the Styl panel) and save space; the bottom template tray is a parked idea.
-- Map scale bar as a card setting: docs/PLAN-podzialka-mapy.md.
+- Map scale bar as a card setting: src/features/map/scaleBar.
 
 - Whether graticule labels show the real route's coordinates or stay decorative.
 - Carousel slides inside the sheet index.

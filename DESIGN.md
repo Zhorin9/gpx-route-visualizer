@@ -272,5 +272,5 @@ Formats shown at scale on a terrain-green sheet; one red Download button.
 
 ### Don't:
 - Don't fill anything red except Download.
-- Don't add new big regions (a template tray under the canvas is a parked idea, see `docs/PLAN-redesign-mapa.md`).
+- Don't add new big regions (a template tray under the canvas is a parked idea).
 - Don't bring the map world into the user's card.
