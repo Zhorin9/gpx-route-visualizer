@@ -31,9 +31,12 @@ interface Film {
 const CLOSED: Film = { key: null, live: null, waiting: false, wide: false, done: false, head: null }
 export const useFilm = create<Film>(() => CLOSED)
 
-export const setHead = (head: Film['head']) => {
+// True when it has moved.
+export const setHead = (head: Film['head']): boolean => {
   const old = useFilm.getState().head
-  if (old?.x !== head?.x || old?.y !== head?.y) useFilm.setState({ head })
+  if (old?.x === head?.x && old?.y === head?.y) return false
+  useFilm.setState({ head })
+  return true
 }
 
 let frame = 0

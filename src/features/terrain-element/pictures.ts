@@ -42,8 +42,8 @@ export interface Live {
   // False when it was turned again meanwhile.
   sharpen: (want: PictureWant) => Promise<boolean>
   shoot: (want: PictureWant, shot: Shot) => void
-  // Kept nowhere but on the canvas, as a film has hundreds of them.
-  shootSharp: (want: PictureWant, shot: Shot) => Promise<boolean>
+  // Kept nowhere but on the canvas, as a film has hundreds of them. `passing`: seen for one frame only.
+  shootSharp: (want: PictureWant, shot: Shot, passing?: boolean) => Promise<boolean>
   // Where the head of the ride is now, in parts of the picture.
   head: () => { x: number; y: number }
   close: () => void
@@ -198,7 +198,7 @@ export class Pictures {
             return true
           },
           shoot: (want, { frame, part }) => void (!over && model.draw(same(want, part), frame)),
-          shootSharp: async (want, { frame, part }) => !over && model.sharpen(same(want, part), () => !over, frame),
+          shootSharp: async (want, { frame, part }, passing) => !over && model.sharpen(same(want, part), () => !over, frame, passing),
           head: () => model.head,
           close: () => {
             over = true

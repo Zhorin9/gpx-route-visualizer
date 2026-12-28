@@ -53,12 +53,11 @@ async function filmFrame(s: AppState, key: string, still: HTMLCanvasElement, sca
   film ??= { land, live: await pictures.live(want, () => {}) }
   const { live } = film
   if (proof) live.shoot(want, shot)
-  else if (!(await live.shootSharp(want, shot))) throw Object.assign(new Error('terrain model: context-lost'), { reason: 'context-lost' })
+  else if (!(await live.shootSharp(want, shot, true))) throw Object.assign(new Error('terrain model: context-lost'), { reason: 'context-lost' })
   changed = show(key, live.canvas, !!shot.part) || changed
   if (ride.dt == null) return changed
   // A photo leaves from the head of the ride and comes back to it.
-  setHead(live.head())
-  return true
+  return setHead(live.head()) || changed
 }
 
 async function pictureOf(s: AppState, subject: Subject, { slide, scale, proof }: FrameRequest): Promise<boolean> {

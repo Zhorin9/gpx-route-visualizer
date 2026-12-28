@@ -17,10 +17,10 @@ import { Tags } from './tags'
 
 const THICKNESS = 0.4
 
-// `low` is for phones.
+// `low` is for phones. `passing`: the lamps of a film's frame seen for a moment, where fewer make no difference to the eye.
 const DETAIL = {
-  high: { net: 720, ground: 3072, shadow: 3072, lamps: 125 },
-  low: { net: 440, ground: 2048, shadow: 2048, lamps: 60 },
+  high: { net: 720, ground: 3072, shadow: 3072, lamps: 125, passing: 75 },
+  low: { net: 440, ground: 2048, shadow: 2048, lamps: 60, passing: 60 },
 }
 
 export interface ModelOptions {
@@ -71,7 +71,8 @@ export class TerrainModel {
   private opening = { key: '', view: { zoom: 1, x: 0, y: 0 } }
   // The pose the 3D canvas shows now, quick or sharp.
   private shown = ''
-  private sharp = false
+  // How many lamps lit the picture shown softly; 0 when none did.
+  private sharp = 0
   private job = 0
   private closed = false
   private lost = false
@@ -285,23 +286,24 @@ export class TerrainModel {
     return this.route.headAt(this.view?.progress ?? 1)
   }
 
-  private turnTo(view: ModelView, film: FilmFrame | null) {
+  // True when the camera has moved.
+  private turnTo(view: ModelView, film: FilmFrame | null): boolean {
     this.alive()
     this.film = film
     const end = cleanView(view)
     const v = film ? this.filmed(end, film) : end
     this.view = v
     const pose = `${v.yaw},${v.pitch},${v.zoom},${v.x},${v.y}`
-    if (pose !== this.pose) {
-      this.pose = pose
-      this.job++
-      this.sharp = false
-      placeCamera(this.camera, this.extent, v, this.frame.w / this.frame.h, this.part)
-      this.studio.fadeAt(shadowEnds(this.part, film?.near ?? 0))
-      this.props.look(this.camera.position, this.settings.terrainHeight)
-      this.lookAtBoards()
-      this.lookAtRide()
-    }
+    if (pose === this.pose) return false
+    this.pose = pose
+    this.job++
+    this.sharp = 0
+    placeCamera(this.camera, this.extent, v, this.frame.w / this.frame.h, this.part)
+    this.studio.fadeAt(shadowEnds(this.part, film?.near ?? 0))
+    this.props.look(this.camera.position, this.settings.terrainHeight)
+    this.lookAtBoards()
+    this.lookAtRide()
+    return true
   }
 
   // At once, with hard shadows. When only the progress has changed, a sharp picture stays sharp.
@@ -317,18 +319,20 @@ export class TerrainModel {
   }
 
   // The same picture with soft shadows, getting better as it goes; `draw` first to have something to see meanwhile. False when another view, setting or `dispose` came first, or it isn't `wanted` any more.
-  async sharpen(view: ModelView, wanted = () => true, film: FilmFrame | null = null): Promise<boolean> {
-    this.turnTo(view, film)
-    if (this.sharp) {
+  // `passing`: one of a film's many frames. It gets all the lamps only once the camera stands.
+  async sharpen(view: ModelView, wanted = () => true, film: FilmFrame | null = null, passing = false): Promise<boolean> {
+    const moved = this.turnTo(view, film)
+    const lamps = passing && moved ? this.detail.passing : this.detail.lamps
+    if (this.sharp >= lamps) {
       this.compose()
       return true
     }
     const job = ++this.job
     this.studio.begin(this.canvas.width, this.canvas.height)
     let batch = ROUND
-    for (let done = 0; done < this.detail.lamps; ) {
+    for (let done = 0; done < lamps; ) {
       const start = performance.now()
-      const now = Math.min(batch, this.detail.lamps - done)
+      const now = Math.min(batch, lamps - done)
       this.studio.addLamps(this.scene, this.camera, now)
       done += now
       await this.cardIdle()
@@ -337,7 +341,7 @@ export class TerrainModel {
         return false
       }
       if (!wanted()) return false
-      if (done >= ROUND * 5 || done >= this.detail.lamps) {
+      if (done >= ROUND * 5 || done >= lamps) {
         this.studio.showSum()
         this.shown = this.pose
         this.compose()
@@ -345,7 +349,7 @@ export class TerrainModel {
       // Short turns, so that a finger on the model is answered at once.
       if (performance.now() - start < 30) batch = Math.min(ROUND * 5, batch + ROUND)
     }
-    this.sharp = true
+    this.sharp = lamps
     return true
   }
 

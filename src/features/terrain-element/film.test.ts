@@ -9,6 +9,7 @@ import { textsLast } from '../animation/modelFilm'
 import { DEFAULT_ANIMATION } from '../animation/types'
 import { DEFAULT_CAMERA } from '../camera/model/camera'
 import { filmAt, filmKeyOn } from './film'
+import { setHead } from './playFilm'
 import { selectSubject } from './scenes'
 
 const points = Array.from({ length: 101 }, (_, i) => ({ lat: 50 + Math.sin(i / 9) * 0.02, lon: 19 + i * 0.002 })) as GpxPoint[]
@@ -107,6 +108,10 @@ describe('the film of a model', () => {
   it('stops at photos of the places', () => {
     start({ ...onLand, waypoints: [{ id: 1, trackPos: 50, text: '', photoId: 3 }], photos: [{ id: 3 }], animation: { ...DEFAULT_ANIMATION, photoStops: 'print' } })
     expect(selectPhotoStops(now())).toHaveLength(1)
+  })
+
+  it('tells a head that moved from one that stands, so a still film needn\'t wait for the canvas', () => {
+    expect([{ x: 0.2, y: 0.4 }, { x: 0.2, y: 0.4 }, { x: 0.3, y: 0.4 }, null, null].map(setHead)).toEqual([true, false, true, true, false])
   })
 
   it('leaves the camera still in a carousel', () => {
