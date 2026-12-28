@@ -1,7 +1,7 @@
 import {
   AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DataTexture, DepthTexture, DoubleSide, FloatType, HalfFloatType, LessEqualCompare, LinearFilter,
   LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OneFactor, OrthographicCamera, PerspectiveCamera, RedFormat, RGBAFormat, RGFormat, Scene, ShaderMaterial,
-  UnsignedIntType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type IUniform, type Texture,
+  UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget, type IUniform, type Texture,
 } from 'three'
 import { hash } from '../data/noise'
 import type { Grid, Land } from '../data/land'
@@ -59,7 +59,7 @@ export class Studio {
     this.sumType = renderer.extensions.has('EXT_float_blend') && renderer.extensions.has('EXT_color_buffer_float') ? FloatType : HalfFloatType
     const zero = () => ({ value: new Vector3() })
     this.uniforms = {
-      uRaise: { value: 1 }, uBase: { value: 0 }, uShadow: { value: null }, uLamp: { value: new Matrix4() }, uToLamp: zero(), uLampLight: zero(), uSky: zero(), uFloor: zero(), uShade: zero(), uPicture: { value: new Vector2(1, 1) }, uTrunk: zero(), uGlass: zero(), uDarkGlass: zero(), uExtra: { value: look.extra.map(() => new Vector3()) },
+      uRaise: { value: 1 }, uBase: { value: 0 }, uShadow: { value: null }, uLamp: { value: new Matrix4() }, uToLamp: zero(), uLampLight: zero(), uSky: zero(), uFloor: zero(), uShade: zero(), uFade: { value: new Vector4(0, 0, 1, 1) }, uTrunk: zero(), uGlass: zero(), uDarkGlass: zero(), uExtra: { value: look.extra.map(() => new Vector3()) },
       uWall: { value: 1 }, uWindows: { value: 0 }, uContrast: { value: 0 }, uSaturation: { value: 1 }, uExposure: { value: 1 }, uGround: { value: null }, uHalf: { value: new Vector2(1, 1) },
     }
     const surfaces: Record<Part, string> = { ground: GROUND_SURFACE, wall: `${look.wall}${WALL_SURFACE}`, floor: FLOOR_SURFACE, prop: PROP_SURFACE }
@@ -93,7 +93,7 @@ export class Studio {
     const cut = `uniform sampler2D uReached; ${SHADE} void main() {
   vec4 sum = texelFetch(uSum, ivec2(gl_FragCoord.xy), 0), floorLight = texelFetch(uReached, ivec2(gl_FragCoord.xy), 0);
   float block = sum.a / uCount;
-  gl_FragColor = vec4(sum.a > 0.0 ? finish(sum.rgb / sum.a) * block : vec3(0.0), block) + (1.0 - block) * shade(floorLight.r / max(floorLight.g, 0.0001));
+  gl_FragColor = vec4(sum.a > 0.0 ? finish(sum.rgb / sum.a) * block : vec3(0.0), block) + (1.0 - block) * (floorLight.g > 0.0 ? shade(floorLight.r / floorLight.g) : vec4(0.0));
 }`
     this.show = full(`uniform sampler2D uSum; uniform float uCount; ${NOISE}${FINISH} ${cutout ? cut : 'void main() { gl_FragColor = vec4(finish(texelFetch(uSum, ivec2(gl_FragCoord.xy), 0).rgb / uCount), 1.0); }'}`, {
       ...this.uniforms,
@@ -219,11 +219,16 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     scene.traverse((o) => o instanceof Mesh && (o.material = set[o.name as Part]))
   }
 
+  // The block's shadow grows thin towards the edges of this part of the picture, 0–1 from its top left corner.
+  fadeAt({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+    const { width, height } = this.renderer.domElement
+    this.uniforms.uFade.value.set(x * width, (1 - y - h) * height, (x + w) * width, (1 - y) * height)
+  }
+
   quickPicture(scene: Scene, camera: PerspectiveCamera) {
     const rig = this.rig!
     this.wear(scene, this.quick)
     const l = Math.hypot(...rig.sun)
-    this.uniforms.uPicture.value.set(this.renderer.domElement.width, this.renderer.domElement.height)
     this.aim(scene, { to: [rig.sun[0] / l, rig.sun[1] / l, rig.sun[2] / l], light: [...rig.sunLight] })
     this.renderer.setRenderTarget(null)
     this.renderer.clear()
@@ -239,7 +244,6 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
       this.sum = new WebGLRenderTarget(w, h, { type: this.sumType, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter })
       if (this.cutout) this.shade = new WebGLRenderTarget(w, h, { type: HalfFloatType, format: RGFormat, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter })
     }
-    this.uniforms.uPicture.value.set(w, h)
     this.count = 0
     for (const target of [this.sum, this.shade]) {
       if (!target) continue

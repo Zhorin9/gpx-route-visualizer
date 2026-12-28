@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { cleanSceneView, terrainScene, viewInRoom, type TerrainView } from '../../core/model/terrainModel'
 import type { AppState } from '../../store/types'
 import { useAppStore } from '../../store/useAppStore'
+import { usePlayback } from '../animation/playback'
 import { newCanvas } from '../../utils/image'
 import { selectBoards } from './boards'
 import { failureOf, pictures, type Live, type PictureWant } from './pictures'
@@ -35,7 +36,24 @@ export function onLiveDrawn(listener: () => void) {
   listeners.add(listener)
   return () => void listeners.delete(listener)
 }
-const drawn = () => listeners.forEach((l) => l())
+export const announceDrawn = () => listeners.forEach((l) => l())
+
+// A sharp picture comes in steps; each is shown.
+export async function whileItGetsBetter<T>(work: () => Promise<T>): Promise<T> {
+  let going = true
+  const follow = () => {
+    if (!going) return
+    announceDrawn()
+    requestAnimationFrame(follow)
+  }
+  requestAnimationFrame(follow)
+  try {
+    return await work()
+  } finally {
+    going = false
+    announceDrawn()
+  }
+}
 
 const savedView = (s: AppState, key: string) => cleanSceneView(terrainScene(sceneOf(s, key)).view)
 const sameView = (a: TerrainView, b: TerrainView) => JSON.stringify(cleanSceneView(a)) === JSON.stringify(cleanSceneView(b))
@@ -64,7 +82,7 @@ function paint() {
     const want = wantNow()
     if (!live || !want) return
     guarded(() => live.draw(want))
-    drawn()
+    announceDrawn()
   })
   clearTimeout(resting)
   resting = setTimeout(rest, REST_MS)
@@ -75,21 +93,10 @@ async function rest() {
   const { key, live } = useAdjusting.getState()
   const want = wantNow()
   if (!key || !live || !want) return
-  // It gets better in steps; each is shown.
-  let going = true
-  const follow = () => {
-    if (!going) return
-    drawn()
-    requestAnimationFrame(follow)
-  }
-  requestAnimationFrame(follow)
   try {
-    sharp = (await live.sharpen(want)) && useAdjusting.getState().live === live
+    sharp = (await whileItGetsBetter(() => live.sharpen(want))) && useAdjusting.getState().live === live
   } catch (err) {
     if (useAdjusting.getState().live === live) fail(err)
-  } finally {
-    going = false
-    drawn()
   }
 }
 
@@ -119,6 +126,7 @@ export function changeView(change: (view: TerrainView) => TerrainView) {
 export function startAdjusting(key: string) {
   if (useAdjusting.getState().key === key) return
   stopAdjusting()
+  usePlayback.getState().stop()
   const s = useAppStore.getState()
   if (!selectModelRoute(s)) return
   if (itemOf(s, key)) s.select({ kind: 'element', element: key })

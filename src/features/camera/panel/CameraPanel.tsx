@@ -5,11 +5,14 @@ import Section from '../../../components/ui/Section'
 import Segmented from '../../../components/ui/Segmented'
 import { useRouteBox } from '../../../store/selectors'
 import { useAppStore } from '../../../store/useAppStore'
+import { filmsModel } from '../../animation/modelFilm'
 import { CAMERAS, DEFAULT_CAMERA } from '../model/camera'
+import { DEFAULT_MODEL_TURN, DEFAULT_MODEL_ZOOM } from '../model/modelCamera'
 
 export default function CameraPanel() {
   const { t } = useTranslation()
   const camera = useAppStore((s) => s.camera)
+  const onModel = useAppStore(filmsModel)
   const carousel = useAppStore((s) => s.slides.length > 1)
   const updateCamera = useAppStore((s) => s.updateCamera)
   const [boxW, boxH] = useRouteBox()
@@ -24,9 +27,9 @@ export default function CameraPanel() {
 
   return (
     <Section title={t('camera.section')}>
-        <Segmented label={t('camera.mode')} value={camera.mode} options={CAMERAS.map((c) => ({ value: c.id, label: t(c.label) }))} onChange={(mode) => updateCamera({ mode })} />
-        <p className="hint">{t(`camera.hints.${camera.mode}`)}</p>
-        {camera.mode === 'panorama' && (
+        <Segmented label={t('camera.mode')} value={camera.mode} options={CAMERAS.map((c) => ({ value: c.id, label: t(onModel && c.id === 'panorama' ? 'camera.modes.turn' : c.label) }))} onChange={(mode) => updateCamera({ mode })} />
+        <p className="hint">{t(`camera.${onModel ? 'modelHints' : 'hints'}.${camera.mode}`)}</p>
+        {camera.mode === 'panorama' && !onModel && (
           <>
             <Segmented
               label={t('camera.orientation')}
@@ -44,7 +47,7 @@ export default function CameraPanel() {
         )}
         {(camera.mode === 'follow' || camera.mode === 'flyover') && (
           <>
-            <SliderField label={t('camera.zoom')} unit="×" min={1.5} max={8} step={0.5} value={camera.zoom} defaultValue={DEFAULT_CAMERA.zoom} onChange={(zoom) => updateCamera({ zoom })} />
+            <SliderField label={t('camera.zoom')} unit="×" min={1.5} max={onModel ? 5 : 8} step={onModel ? 0.1 : 0.5} value={camera.zoom} defaultValue={onModel ? DEFAULT_MODEL_ZOOM : DEFAULT_CAMERA.zoom} onChange={(zoom) => updateCamera({ zoom })} />
             <SliderField label={t('camera.smoothing')} unit="s" min={0} max={3} step={0.25} value={camera.smoothing} defaultValue={DEFAULT_CAMERA.smoothing} onChange={(smoothing) => updateCamera({ smoothing })} />
           </>
         )}
@@ -58,6 +61,12 @@ export default function CameraPanel() {
             defaultValue={DEFAULT_CAMERA.approach * 100}
             onChange={(v) => updateCamera({ approach: v / 100 })}
           />
+        )}
+        {onModel && camera.mode !== 'static' && (
+          <>
+            <SliderField label={t('camera.modelTurn')} unit="°" min={0} max={180} value={camera.modelTurn ?? DEFAULT_MODEL_TURN} defaultValue={DEFAULT_MODEL_TURN} onChange={(modelTurn) => updateCamera({ modelTurn })} />
+            <p className="hint">{t('camera.endsAsPicture')}</p>
+          </>
         )}
     </Section>
   )

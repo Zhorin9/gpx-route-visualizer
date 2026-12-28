@@ -1,5 +1,6 @@
 import { Vector3, type PerspectiveCamera } from 'three'
 import type { RouteStyle } from '../looks/look'
+import type { FilmFrame } from '../types'
 
 const BASE_WIDTH = 7 / 1080
 const STEP = 0.007
@@ -79,10 +80,20 @@ export class RouteLine {
     }
   }
 
-  draw(ctx: CanvasRenderingContext2D, w: number, h: number, zoom: number, progress: number, thick: number, style: RouteStyle) {
+  // In parts of the picture.
+  headAt(progress: number): { x: number; y: number } {
+    const end = (this.open.length - 1) * progress
+    const [a, b] = [Math.floor(end) * 2, Math.ceil(end) * 2]
+    const t = end - Math.floor(end)
+    return { x: this.screen[a] + (this.screen[b] - this.screen[a]) * t, y: this.screen[a + 1] + (this.screen[b + 1] - this.screen[a + 1]) * t }
+  }
+
+  // `frame`: the size of the model's own frame, in dots of the picture.
+  draw(ctx: CanvasRenderingContext2D, w: number, h: number, frame: { w: number; h: number }, zoom: number, progress: number, thick: number, style: RouteStyle, film?: Pick<FilmFrame, 'ahead' | 'dot'>) {
     const last = this.open.length - 1
     const end = last * progress
-    if (end <= 0 && !style.ribbon) return
+    const ahead = film ? film.ahead : !!style.ribbon
+    if (end <= 0 && !ahead) return
     const at = (i: number): [number, number] => {
       const a = Math.min(last, Math.floor(i)) * 2
       const b = Math.min(last, Math.ceil(i)) * 2
@@ -108,7 +119,7 @@ export class RouteLine {
       if (end > whole) point(end, !!this.open[whole])
       ctx.stroke()
     }
-    const width = Math.min(w, h * 0.8) * BASE_WIDTH * thick * zoom ** 0.55
+    const width = Math.min(frame.w, frame.h * 0.8) * BASE_WIDTH * thick * zoom ** 0.55
     ctx.save()
     ctx.lineCap = ctx.lineJoin = 'round'
     if (style.ribbon) {
@@ -116,9 +127,9 @@ export class RouteLine {
       ctx.lineCap = 'butt'
       stroke(width * 0.8, style.line, 0.55, false)
       ctx.translate(-width * 0.14, width * 0.42)
-      stroke(width * 1.95, style.shine, 0.24, true, last)
+      stroke(width * 1.95, style.shine, 0.24, true, ahead ? last : end)
       ctx.translate(width * 0.14, -width * 0.42)
-      stroke(width * 2.05, style.edge, 1, true, last)
+      stroke(width * 2.05, style.edge, 1, true, ahead ? last : end)
       stroke(width * 1.2, style.line, 1, true)
       // Each piece catches the light in its own way.
       this.bends.forEach((from, k) => {
@@ -128,18 +139,23 @@ export class RouteLine {
         stroke(width * 1.2, style.shine, 0.13 * Math.abs(by - ay) / (Math.hypot(bx - ax, by - ay) || 1), true, to, from)
       })
     } else {
+      if (ahead && progress < 1) {
+        stroke(width * 1.5, style.edge, 0.3, true, last, Math.floor(end))
+        stroke(width * 0.8, style.line, 0.4, true, last, Math.floor(end))
+      }
       stroke(width * 0.72, style.line, 0.8, false)
       stroke(width * 1.75, style.edge, 0.55, true)
       stroke(width, style.line, 1, true)
       stroke(width * 0.26, style.shine, 0.75, true)
     }
-    if (progress < 1) {
+    const dot = film?.dot ?? (progress < 1 ? 1 : 0)
+    if (dot > 0) {
       const [x, y] = at(end)
       ctx.globalAlpha = 1
       for (const [r, colour] of [[1.55, '#fff'], [0.96, style.line]] as const) {
         ctx.fillStyle = colour
         ctx.beginPath()
-        ctx.arc(x, y, width * r, 0, 7)
+        ctx.arc(x, y, width * r * dot, 0, 7)
         ctx.fill()
       }
     }

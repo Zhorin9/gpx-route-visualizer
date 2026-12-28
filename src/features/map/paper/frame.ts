@@ -47,6 +47,7 @@ export function paperFrame(s: PaperState, fit: MercatorFit | null, transform: Ro
     names: names && ground && points && fit ? namesOf(ground, points, fit, s.routeTransform, w, h, s.slides.length) : [],
     fit,
     transform,
+    rest: s.routeTransform,
     zoom: Math.abs(transform.scaleX / s.routeTransform.scaleX) || 1,
     width: w * s.slides.length,
     height: h,

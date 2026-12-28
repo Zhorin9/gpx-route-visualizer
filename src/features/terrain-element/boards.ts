@@ -16,10 +16,12 @@ export interface BoardSet {
   list: readonly Board[]
   size: number
   key: string
+  // Where on the track each of them stands.
+  at: readonly number[]
   clear?: Clear
 }
 
-export const NO_BOARDS: BoardSet = { list: [], size: 1, key: '' }
+export const NO_BOARDS: BoardSet = { list: [], size: 1, key: '', at: [] }
 
 type Places = Omit<BoardSet, 'size'>
 type Shown = TerrainSettings['boards']
@@ -45,6 +47,7 @@ function boardsOf(shown: Shown, waypoints: readonly Waypoint[], photos: readonly
   if (shown === 'none' || !points) return NO_BOARDS
   const list: Board[] = []
   const keys: string[] = []
+  const at: number[] = []
   for (const w of waypoints) {
     if (w.trackPos < range.start || w.trackPos > range.end || w.trackPos > points.length - 1) continue
     const name = shown === 'photos' ? '' : w.text.replace(/\s+/g, ' ').trim()
@@ -55,9 +58,10 @@ function boardsOf(shown: Shown, waypoints: readonly Waypoint[], photos: readonly
     const crop = w.photoCrop ?? DEFAULT_SLOT_CROP
     const { zoom, offsetX, offsetY } = crop
     list.push({ lat, lon, name, font, ...(photo && { photo: { image: photo.image, width: photo.image.width, height: photo.image.height, zoom, offsetX, offsetY } }) })
+    at.push(w.trackPos)
     keys.push(JSON.stringify([lat, lon, name, name && w.fontFamily, photo && [numberOf(photo.image), zoom, offsetX, offsetY]]))
   }
-  return { list, key: keys.join() }
+  return { list, key: keys.join(), at }
 }
 
 // Slides and models may each show their own; each kind remembers its last answer.

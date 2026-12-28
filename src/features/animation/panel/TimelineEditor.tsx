@@ -2,6 +2,8 @@ import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AnimationTrackId } from '../../../core/animation/layers'
 import { useAppStore } from '../../../store/useAppStore'
+import { modelCameraPhases } from '../../camera/model/modelCamera'
+import { selectModelCamera } from '../../camera/selectModelCamera'
 import { formatNumber } from '../../../utils/format'
 import { selectPhotoStops } from '../filmClock'
 import { useAtRideMoment } from '../hooks'
@@ -79,6 +81,26 @@ function TimelineTrack({ track, scale }: { track: AnimationTrackId; scale: numbe
   )
 }
 
+// Follows the route's bar and the camera's own sliders, so it isn't dragged.
+function CameraTrack({ scale }: { scale: number }) {
+  const { t } = useTranslation()
+  const camera = useAppStore(selectModelCamera)
+  const phases = camera ? modelCameraPhases(camera).filter((p) => p.end > p.start) : []
+  if (!phases.length) return null
+  return (
+    <div className="timeline-track">
+      <span className="timeline-label">{t('camera.section')}</span>
+      <div className="timeline-lane">
+        {phases.map(({ id, start, end }) => (
+          <div key={id} className="timeline-phase" style={{ left: `${(start / scale) * 100}%`, width: `calc(${((end - start) / scale) * 100}% - 1px)` }} title={t('camera.phase', { name: t(`camera.phases.${id}`), start: formatNumber(start, 1), end: formatNumber(end, 1) })}>
+            {t(`camera.phases.${id}`)}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Playhead({ scale }: { scale: number }) {
   const t = useAtRideMoment<number | null>(true, (m) => m.t, null)
   if (t == null) return null
@@ -149,6 +171,7 @@ export default function TimelineEditor() {
         </div>
       </div>
       <StopPins scale={scale} />
+      <CameraTrack scale={scale} />
       {tracks.map((track) => (
         <TimelineTrack key={track} track={track} scale={scale} />
       ))}

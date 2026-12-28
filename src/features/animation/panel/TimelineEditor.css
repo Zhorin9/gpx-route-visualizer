@@ -96,6 +96,21 @@
   background: var(--track-stats);
 }
 
+.timeline-phase {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  padding: 0 6px;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  line-height: 22px;
+  color: var(--on-accent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--track-camera);
+  border-radius: var(--radius);
+}
+
 .timeline-clip-text {
   white-space: nowrap;
   pointer-events: none;

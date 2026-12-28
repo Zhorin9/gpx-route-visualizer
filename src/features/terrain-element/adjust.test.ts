@@ -19,7 +19,7 @@ const close = vi.fn()
 describe('other land while the model is adjusted', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
-    live.mockImplementation(async () => ({ canvas: { width: 0 } as HTMLCanvasElement, draw: () => {}, sharpen: async () => true, close }))
+    live.mockImplementation(async () => ({ canvas: { width: 0 } as HTMLCanvasElement, draw: () => {}, sharpen: async () => true, shoot: () => {}, shootSharp: async () => true, head: () => ({ x: 0, y: 0 }), close }))
     useAppStore.setState({ ...INITIAL_DOCUMENT, routeSource: { name: 'x', parts: [{ sourceKey: 'k' }] }, trackCache: { k: points }, range: { start: 0, end: 10 }, collage: { ...INITIAL_DOCUMENT.collage, bgKind: 'terrain' } } as never)
     startAdjusting(TERRAIN_BACKGROUND)
     await settled()

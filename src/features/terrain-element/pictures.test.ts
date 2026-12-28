@@ -181,7 +181,7 @@ describe('pictures of the model', () => {
   })
 
   it('draws again for another board, but not for its size when there is none', () => {
-    const boards = { list: [], size: 1, key: 'a' }
+    const boards = { at: [], list: [], size: 1, key: 'a' }
     expect(pictureKey(want({ boards }))).not.toBe(pictureKey(want()))
     expect(pictureKey(want({ boards: { ...boards, size: 2 } }))).not.toBe(pictureKey(want({ boards })))
     expect(pictureKey(want({ boards: { ...boards, key: '', size: 2 } }))).toBe(pictureKey(want()))

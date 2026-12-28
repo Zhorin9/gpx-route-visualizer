@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { STAT_ORDER } from './defaults'
+import { followModel } from '../features/animation/modelFilm'
 import { createAnimationSlice } from '../features/animation/store'
 import { createCameraSlice } from '../features/camera/store'
 import { createMapSlice } from '../features/map/store'
@@ -55,7 +56,7 @@ export const useAppStore = create<AppState>()(
   persist(
     (rawSet, get) => {
       const set = rawSet as SetState
-      const history = createHistory(set, get)
+      const history = createHistory(set, get, followModel)
       const ctx = { set, get, commit: history.commit, resetHistory: history.resetHistory }
       return {
         ...INITIAL_DOCUMENT,

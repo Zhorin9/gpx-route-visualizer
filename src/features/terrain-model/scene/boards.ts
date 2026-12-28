@@ -4,7 +4,8 @@ import { coverLayout } from '../../../utils/image'
 import { clamp } from '../../../utils/math'
 import { toModel, type Block } from '../data/block'
 import type { BoardStyle } from '../looks/look'
-import type { Board } from '../types'
+import type { Board, FilmFrame } from '../types'
+import { grown, mix } from './film'
 import { fitted, fontOf } from './lettering'
 
 const FONT = 30
@@ -32,6 +33,8 @@ export interface Hung extends Rect {
 }
 
 const ROUNDS = 4
+// While the camera follows the ride every board stands straight over its foot.
+const FILM_POST = 92
 
 interface Placed extends Rect {
   board: Board
@@ -89,11 +92,17 @@ export class Boards {
   private size = 1
   private clear?: Rect
   private feet: { x: number; y: number }[] = []
+  // How the boards hang at the end of a film, in units of their size.
+  private home = new Map<Board, { dx: number; dy: number }>()
+  private smaller = 1
 
-  set(list: readonly Board[], size: number, clear?: Rect) {
+  // True when it is something new.
+  set(list: readonly Board[], size: number, clear?: Rect): boolean {
+    const same = list === this.list && size === this.size && clear === this.clear
     this.clear = clear
     this.list = list
     this.size = size
+    return !same
   }
 
   look(camera: PerspectiveCamera, block: Block, heightAt: (x: number, z: number) => number) {
@@ -107,12 +116,56 @@ export class Boards {
 
   // Where they hang, and how much smaller than usual they had to be.
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, zoom: number, style: BoardStyle): { hung: readonly Hung[]; smaller: number } {
-    if (!this.list.length) return { hung: [], smaller: 1 }
-    const usual = unitOf(w, h, zoom) * this.size
+    const { placed, u, smaller } = this.layOut(ctx, w, h, zoom)
+    this.paint(ctx, placed.map((p) => ({ p, u })).reverse(), style)
+    return { hung: placed, smaller }
+  }
+
+  private paint(ctx: CanvasRenderingContext2D, all: readonly { p: Placed; u: number }[], style: BoardStyle) {
     ctx.save()
     ctx.textBaseline = 'alphabetic'
     ctx.textAlign = 'center'
     ctx.imageSmoothingQuality = 'high'
+    for (const { p, u } of all) this.drawOne(ctx, p, u, style)
+    ctx.restore()
+  }
+
+  // The last view of a film, so that on the way there nothing has to change its place.
+  settle(ctx: CanvasRenderingContext2D, w: number, h: number, zoom: number): { hung: readonly Hung[]; smaller: number } {
+    const { placed, u, smaller } = this.layOut(ctx, w, h, zoom)
+    this.home = new Map(placed.map((p) => [p.board, { dx: (p.x - p.foot.x) / u, dy: (p.y - p.foot.y) / u }]))
+    this.smaller = smaller
+    return { hung: placed, smaller }
+  }
+
+  drawFilm(ctx: CanvasRenderingContext2D, w: number, h: number, frame: { w: number; h: number }, zoom: number, style: BoardStyle, film: FilmFrame) {
+    const usual = unitOf(frame.w, frame.h, zoom) * this.size * this.smaller
+    const standing = this.list.flatMap((board, i) => {
+      const home = this.home.get(board)
+      // One with no room in the last view leaves before it comes.
+      const u = usual * grown(film.boards[i] ?? -1, !!board.photo, { ...film, home: home ? film.home : 0 }) * (home ? 1 : film.near)
+      const foot = { x: this.feet[i].x * w, y: this.feet[i].y * h }
+      if (u < usual * 0.02 || Number.isNaN(foot.x)) return []
+      const { name, size, box } = this.boxOf(ctx, board, usual)
+      const k = u / usual
+      const straight = { dx: -box.w / usual / 2, dy: -FILM_POST - box.h / usual }
+      const at = home ?? straight
+      const p: Placed = { board, foot, name, size: size * k, w: box.w * k, h: box.h * k, x: foot.x + mix(at.dx, straight.dx, film.near) * u, y: foot.y + mix(at.dy, straight.dy, film.near) * u }
+      return [{ p, u }]
+    })
+    this.paint(ctx, standing.sort((a, b) => a.p.foot.y - b.p.foot.y), style)
+  }
+
+  private boxOf(ctx: CanvasRenderingContext2D, board: Board, u: number) {
+    const { name, size, width } = fitted(ctx, board.name ?? '', board.font, FONT * u, (board.photo ? PHOTO * 1.35 : MAX_NAME) * u)
+    const box = board.photo ? { w: Math.max(PHOTO * u, width) + FRAME * 2 * u, h: (PHOTO + FRAME * 2) * u + (name ? size * 1.45 : 0) } : { w: width + 30 * u, h: size + 22 * u }
+    return { name, size, box }
+  }
+
+  private layOut(ctx: CanvasRenderingContext2D, w: number, h: number, zoom: number): { placed: Placed[]; u: number; smaller: number } {
+    const usual = unitOf(w, h, zoom) * this.size
+    if (!this.list.length) return { placed: [], u: usual, smaller: 1 }
+    ctx.save()
     let best = { placed: [] as Placed[], u: usual, hidden: Infinity }
     for (const smaller of SMALLER) {
       const u = usual * smaller
@@ -121,9 +174,8 @@ export class Boards {
       if (hidden < best.hidden) best = { placed, u, hidden }
       if (hidden < 1) break
     }
-    for (const p of best.placed.reverse()) this.drawOne(ctx, p, best.u, style)
     ctx.restore()
-    return { hung: best.placed, smaller: best.u / usual }
+    return { placed: best.placed, u: best.u, smaller: best.u / usual }
   }
 
   private clearOn = (w: number, h: number) => this.clear && { x: this.clear.x * w, y: this.clear.y * h, w: this.clear.w * w, h: this.clear.h * h }
@@ -136,8 +188,7 @@ export class Boards {
     const standing = this.list.map((board, i) => ({ board, foot: { x: this.feet[i].x * w, y: this.feet[i].y * h } })).sort((a, b) => b.foot.y - a.foot.y)
     for (const { board, foot } of standing) {
       if (!(foot.x >= 0 && foot.x <= w && foot.y >= 0 && foot.y <= h)) continue
-      const { name, size, width } = fitted(ctx, board.name ?? '', board.font, FONT * u, (board.photo ? PHOTO * 1.35 : MAX_NAME) * u)
-      const box = board.photo ? { w: Math.max(PHOTO * u, width) + FRAME * 2 * u, h: (PHOTO + FRAME * 2) * u + (name ? size * 1.45 : 0) } : { w: width + 30 * u, h: size + 22 * u }
+      const { name, size, box } = this.boxOf(ctx, board, u)
       placed.push({ board, foot, name, size, ...hang(foot, box, POST * u, 8 * u, placed, { w, h }, clear, THICK * u) })
     }
     // One that came early may have taken the only free place of a later one.

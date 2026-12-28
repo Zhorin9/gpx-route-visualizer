@@ -77,9 +77,24 @@ export function pacingFor(id: PacingId): PacingStrategy {
   return PACINGS.find((s) => s.id === id) ?? easedPacing
 }
 
+const SOFT_END = 0.12
+
+// At one speed but for the first and the last moments.
+export function steady(p: number): number {
+  const speed = 1 / (1 - SOFT_END)
+  if (p < SOFT_END) return (speed * p * p) / (2 * SOFT_END)
+  if (p > 1 - SOFT_END) return 1 - (speed * (1 - p) ** 2) / (2 * SOFT_END)
+  return speed * (p - SOFT_END / 2)
+}
+
+const SHAPES: Partial<Record<Pace, (f: number) => number>> = { eased: easeInOut, steady }
+
 // A planned trip over its whole length follows its legs' own times and rests; anything else, the pacing alone.
-export function headFor(id: PacingId, progress: number, ctx: PacingContext): number {
+export type Pace = PacingId | 'steady'
+
+export function headFor(id: Pace, progress: number, ctx: PacingContext): number {
+  const shape = SHAPES[id]
   const whole = ctx.range.start === 0 && ctx.range.end === ctx.track.points.length - 1
-  if (ctx.schedule && whole) return scheduleHead(ctx.schedule, progress, ctx.cumKm, id === 'eased' ? easeInOut : (f) => f)
-  return pacingFor(id).headAt(progress, ctx)
+  if (ctx.schedule && whole) return scheduleHead(ctx.schedule, progress, ctx.cumKm, shape ?? ((f) => f))
+  return id === 'steady' ? byDistance(steady(progress), ctx) : pacingFor(id).headAt(progress, ctx)
 }

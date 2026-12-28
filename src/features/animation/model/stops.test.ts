@@ -3,7 +3,7 @@ import { makeWaypoint } from '../../../store/defaults'
 import type { GpxPoint, RouteRange, Waypoint } from '../../../types'
 import { DEFAULT_ANIMATION, type AnimationSettings, type PacingId } from '../types'
 import { headFor, type PacingContext } from './pacing'
-import { filmTime, photoMoments, photoStops, rideTime, showsPhoto, stopSeconds, type PhotoStop } from './stops'
+import { MODEL_STOP_EASE, filmTime, photoMoments, photoStops, rideTime, showsPhoto, stopSeconds, type PhotoStop } from './stops'
 import { clipProgress, totalDuration } from './timeline'
 
 // 101 points, 100 m apart; the first half at 10 km/h, the second at 30 km/h, with a 1 h rest between.
@@ -14,11 +14,11 @@ const context = (patch: Partial<PacingContext> = {}): PacingContext => ({ track:
 
 const place = (id: number, trackPos: number, patch: Partial<Waypoint> = {}): Waypoint => ({ ...makeWaypoint(id, trackPos), photoId: 1, ...patch })
 
-function stopsOf(waypoints: Waypoint[], { pacing = 'constant', ctx = context(), settings = {}, photos = [{ id: 1 }] }: { pacing?: PacingId; ctx?: PacingContext; settings?: Partial<AnimationSettings>; photos?: { id: number }[] } = {}) {
+function stopsOf(waypoints: Waypoint[], { pacing = 'constant', ctx = context(), settings = {}, photos = [{ id: 1 }], ease }: { ease?: number; pacing?: PacingId; ctx?: PacingContext; settings?: Partial<AnimationSettings>; photos?: { id: number }[] } = {}) {
   const animation = { ...DEFAULT_ANIMATION, ...settings, pacing }
   const total = totalDuration(animation)
   const headAt = (t: number) => headFor(pacing, clipProgress(animation.clips.route, t), ctx)
-  return { stops: photoStops({ settings: animation, waypoints, photos, range: ctx.range, total, headAt }), total, headAt }
+  return { stops: photoStops({ settings: animation, waypoints, photos, range: ctx.range, total, headAt, ease }), total, headAt }
 }
 
 function expectSound(stops: PhotoStop[], total: number) {
@@ -89,6 +89,12 @@ describe('film clock', () => {
     expect(stops[0].release).toBeCloseTo(0)
     expectSound(stops, total)
     expect(rideTime(stops, filmTime(stops, stops[0].at) + 2.3)).toMatchObject({ done: 1 })
+  })
+
+  it('brakes for longer over a 3D model', () => {
+    const { stops, total } = stopsOf([place(1, 30), place(2, 70)], { ease: MODEL_STOP_EASE })
+    expect(stops.map((s) => [s.brake, s.release])).toEqual([[0.4, 0.4], [0.4, 0.4]])
+    expectSound(stops, total)
   })
 
   it('shares the gap between two stops very close together', () => {

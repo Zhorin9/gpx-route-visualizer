@@ -2193,6 +2193,7 @@ const pl = {
       follow: 'Śledzenie',
       flyover: 'Przelot',
       panorama: 'Panorama',
+      turn: 'Obrót',
     },
     hints: {
       static: 'Kadr pokazuje całą trasę przez cały film.',
@@ -2210,6 +2211,21 @@ const pl = {
     zoom: 'Przybliżenie',
     smoothing: 'Płynność',
     approach: 'Wejście i wyjście',
+    modelHints: {
+      static: 'Makieta stoi w ujęciu z posta, a trasa rysuje się na niej.',
+      follow: 'Kamera od początku jedzie blisko, za punktem, i na końcu się oddala.',
+      flyover: 'Film zaczyna się od całej makiety, zjeżdża na start, jedzie za punktem i na końcu się oddala.',
+      panorama: 'Cała makieta powoli się obraca, a trasa rysuje się na niej.',
+    },
+    phases: {
+      down: 'Zjazd',
+      ride: 'Za punktem',
+      away: 'Oddalenie',
+      turn: 'Obrót',
+    },
+    phase: '{{name}}: od {{start}} s do {{end}} s',
+    modelTurn: 'Obrót makiety w trakcie filmu',
+    endsAsPicture: 'Film kończy się ujęciem z posta, więc ostatnia klatka to gotowe zdjęcie.',
   },
   map: {
     label: 'Mapa',
@@ -2747,6 +2763,7 @@ const pl = {
       entrance: 'Wejście elementów',
       syncWaypoints: 'Punkty pojawiają się, gdy dotrze do nich linia',
       countStats: 'Statystyki liczą się razem z trasą',
+      textsLast: 'Tytuł i liczby dopiero na końcu',
       endHold: 'Pauza na końcu',
     },
     playback: {

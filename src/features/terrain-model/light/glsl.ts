@@ -44,10 +44,12 @@ vec3 finish(vec3 c) {
 // It fades out before the picture's edge would cut it.
 export const SHADE = /* glsl */ `
 uniform vec3 uShade;
-uniform vec2 uPicture;
+// In dots: left, bottom, right, top.
+uniform vec4 uFade;
 float bright(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 vec4 shade(float reached) {
-  vec2 edge = min(gl_FragCoord.xy, uPicture - gl_FragCoord.xy) / min(uPicture.x, uPicture.y);
+  vec2 size = uFade.zw - uFade.xy;
+  vec2 edge = min(gl_FragCoord.xy - uFade.xy, uFade.zw - gl_FragCoord.xy) / min(size.x, size.y);
   float a = (1.0 - pow(clamp(reached, 0.0, 1.0), 1.0 / 2.2)) * smoothstep(0.0, 0.14, min(edge.x, edge.y));
   // Without the grain its palest part would show steps.
   a = clamp(a - 0.006 + (hash3(vec3(gl_FragCoord.xy, 2.0)) - 0.5) / 100.0, 0.0, 1.0);

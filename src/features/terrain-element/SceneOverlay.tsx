@@ -12,6 +12,8 @@ import type { AppState } from '../../store/types'
 import { useAppStore } from '../../store/useAppStore'
 import { changeView, startAdjusting, stopAdjusting, useAdjusting } from './adjust'
 import { IconTerrainModel } from './icon'
+import { usePlayback } from '../animation/playback'
+import { useFilm } from './playFilm'
 import { itemOf, sceneAt, slidesAcross } from './scenes'
 import { tryAgain, useModelStates } from './useModelPicture'
 import './scene.css'
@@ -163,6 +165,8 @@ export default function SceneOverlay({ previewScale }: { previewScale: number })
   const live = useAdjusting((s) => s.live !== null)
   const problem = useModelStates((s) => (sceneKey ? s.problems[sceneKey] : undefined))
   const built = useModelStates((s) => !!sceneKey && !!s.last[sceneKey])
+  const filming = usePlayback((s) => s.previewing)
+  const building = useFilm((s) => s.waiting)
   const [tool, setTool] = useState<Tool>('turn')
   // The card is gone (another view of the editor): the model isn't left open behind it.
   useEffect(() => stopAdjusting, [])
@@ -174,7 +178,7 @@ export default function SceneOverlay({ previewScale }: { previewScale: number })
   const bar = { x: left + width / 2, top: under, bottom: under, className: 'slot-toolbar terrain-bar' }
 
   if (!adjusting) {
-    if (picked) return null
+    if (picked || (filming && !building && !problem)) return null
     return (
       <FloatingBar {...bar} label={t('terrainModel.label')}>
         {problem ? (
@@ -184,7 +188,7 @@ export default function SceneOverlay({ previewScale }: { previewScale: number })
               {t('terrainModel.retry')}
             </Button>
           </>
-        ) : built ? (
+        ) : built && !filming ? (
           <Button size="sm" variant="ghost" icon={<IconTerrainModel />} onClick={() => startAdjusting(sceneKey)}>
             {t('terrainModel.adjust')}
           </Button>

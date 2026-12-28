@@ -41,11 +41,12 @@ function Model({ item }: { item: TerrainModelItem }) {
   const { hasRoute, picture, problem, waiting } = useModelPicture(subject)
   usePictureForPng(item.id)
   const place = useAppStore(useShallow((s) => terrainPlace(item, s.aspectKey)))
+  const own = useAppStore((s) => s.placements[terrainKind(item.id)])
   const { width } = item
   const height = terrainHeightOf(item)
   return (
     <DraggableElement kind={terrainKind(item.id)} width={width} height={height} slide={item.slide} defaultX={place.x} defaultY={place.y}>
-      <SubjectImage subject={subject} picture={picture} />
+      <SubjectImage subject={subject} picture={picture} at={{ x: own?.x ?? place.x, y: own?.y ?? place.y }} />
       {!hasRoute && <Notice width={width} height={height} text={t('terrainModel.noRoute')} />}
       {hasRoute && waiting && !picture && <Notice width={width} height={height} text={t('terrainModel.waiting')} />}
       {hasRoute && problem && <Notice width={width} height={height} text={t(`terrainModel.problems.${problem}`)} action={t('terrainModel.retry')} onAction={() => tryAgain(subject.key)} />}

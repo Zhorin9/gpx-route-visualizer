@@ -8,6 +8,7 @@ import { useAppStore } from '../../../store/useAppStore'
 import { PACINGS } from '../model/pacing'
 import { selectDuration, selectPhotoStops } from '../filmClock'
 import { stopSeconds } from '../model/stops'
+import { filmsModel, textsLast } from '../modelFilm'
 import { DEFAULT_ANIMATION } from '../types'
 import { formatNumber } from '../../../utils/format'
 import { formatTime } from '../ui/formatTime'
@@ -25,6 +26,8 @@ export function AnimationTimingSection() {
   const updateAnimation = useAppStore((s) => s.updateAnimation)
   const setDrawDuration = useAppStore((s) => s.setDrawDuration)
   const setClip = useAppStore((s) => s.setClip)
+  const setTextsLast = useAppStore((s) => s.setTextsLast)
+  const onModel = useAppStore(filmsModel)
   if (!canAnimate)
     return <p className="hint">{collage ? t('animation.panel.noPhotos') : t('animation.panel.noRoute')}</p>
 
@@ -100,6 +103,7 @@ export function AnimationTimingSection() {
           <>
             <CheckboxField label={t('animation.panel.syncWaypoints')} checked={settings.syncWaypoints} onChange={(syncWaypoints) => updateAnimation({ syncWaypoints })} />
             <CheckboxField label={t('animation.panel.countStats')} checked={settings.countStats} onChange={(countStats) => updateAnimation({ countStats })} />
+            {onModel && <CheckboxField label={t('animation.panel.textsLast')} checked={textsLast(settings.clips)} onChange={setTextsLast} />}
           </>
         )}
         <SliderField label={t('animation.panel.endHold')} unit="s" min={0} max={5} step={0.5} value={settings.endHold} defaultValue={DEFAULT_ANIMATION.endHold} onChange={(endHold) => updateAnimation({ endHold })} />

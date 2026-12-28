@@ -23,6 +23,8 @@ export interface PaperFrame {
   fit: MercatorFit | null
   // The view: the route's transform composed with the camera.
   transform: RouteTransform
+  // The view without the camera: a name keeps the place it has there beside its peak.
+  rest: RouteTransform
   // How much of the view's scale is the camera's.
   zoom: number
   // The whole carousel, a slide's width and its shorter side, in frame pixels.
@@ -139,11 +141,13 @@ function drawNames(ctx: CanvasRenderingContext2D, f: PaperFrame, scale: number, 
   ctx.textBaseline = 'middle'
   f.names.forEach((name, i) => {
     const at = applyTransform(name, f.transform)
-    if (at.x < 0 || at.x > f.width || at.y < 0 || at.y > f.height) return
+    const home = applyTransform(name, f.rest)
+    if (home.x < 0 || home.x > f.width || home.y < 0 || home.y > f.height) return
     const w = ctx.measureText(name.text).width + size * 1.2
     const h = size * 1.6
-    const slide = Math.min(Math.floor(at.x / f.slideWidth), Math.round(f.width / f.slideWidth) - 1) * f.slideWidth
-    const x = Math.min(slide + f.slideWidth - w / 2 - size, Math.max(slide + w / 2 + size, at.x))
+    const slide = Math.min(Math.floor(home.x / f.slideWidth), Math.round(f.width / f.slideWidth) - 1) * f.slideWidth
+    const x = at.x - home.x + Math.min(slide + f.slideWidth - w / 2 - size, Math.max(slide + w / 2 + size, home.x))
+    if (x + w < 0 || x - w > f.width || at.y + h < 0 || at.y - 34 * unit - h > f.height) return
     ctx.setTransform(scale, 0, 0, scale, (x - left) * scale, (at.y - 34 * unit) * scale)
     ctx.rotate((i % 2 ? 1 : -1) * 0.03)
     castShadow(ctx, f.look.shade, 9, 3, 5, scale * unit)

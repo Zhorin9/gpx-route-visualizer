@@ -7,7 +7,8 @@ import { useAppStore } from '../../store/useAppStore'
 import type { AppState } from '../../store/types'
 import { mist, type MistBox } from './mist'
 import { slidesAcross, textsArea } from './scenes'
-import { useModelStates } from './useModelPicture'
+import { useLayerAnimation } from '../../core/animation/layers'
+import { lastViewKey, useModelStates } from './useModelPicture'
 
 // Thick under all of the texts; it thins out only past them.
 const PAST = { side: 140, over: 180, under: 90 }
@@ -29,7 +30,9 @@ export default function Haze() {
   const ground = useAppStore((s) => terrainGround(s.collage.terrain))
   const across = useAppStore((s) => FORMATS[s.aspectKey].w * slidesAcross(s, TERRAIN_BACKGROUND))
   const tall = useAppStore((s) => FORMATS[s.aspectKey].h)
-  const picture = useModelStates((s) => s.files[TERRAIN_BACKGROUND] ?? s.last[TERRAIN_BACKGROUND]?.picture ?? null)
+  const picture = useModelStates((s) => s.files[lastViewKey(TERRAIN_BACKGROUND)] ?? s.files[TERRAIN_BACKGROUND] ?? s.last[TERRAIN_BACKGROUND]?.picture ?? null)
+  // It comes with the texts it lies under.
+  const { opacity } = useLayerAnimation('header')
   const image = useMemo(() => (on && box ? mist(picture, across, tall, box, ground) : null), [on, box, picture, across, tall, ground])
-  return image && box && <KonvaImage image={image} x={box.x} y={box.y} width={box.w} height={box.h} listening={false} />
+  return image && box && <KonvaImage image={image} x={box.x} y={box.y} width={box.w} height={box.h} opacity={opacity} listening={false} />
 }

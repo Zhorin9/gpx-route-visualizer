@@ -5,9 +5,10 @@ import { ROUND, turnedSun } from '../light/lamps'
 import { Studio, type Part } from '../light/studio'
 import { LOOKS } from '../looks'
 import type { Folded, Look, Prop } from '../looks/look'
-import { TerrainModelError, type Board, type Captions, type ModelSettings, type ModelView } from '../types'
+import { TerrainModelError, type Board, type Captions, type FilmFrame, type ModelSettings, type ModelView, type Part as FramePart } from '../types'
 import { Boards, type Rect } from './boards'
 import { cleanView, placeCamera, type Extent } from './camera'
+import { filmView, openingView, shadowEnds, WHOLE } from './film'
 import { floorGeometry, foldedGeometry, groundGeometry, ledgeGeometry, wallGeometry } from './ground'
 import { LINE_LIFT } from './hiding'
 import { Props } from './props'
@@ -43,6 +44,8 @@ export class TerrainModel {
   private readonly gl: WebGL2RenderingContext
   private readonly scene = new Scene()
   private readonly camera = new PerspectiveCamera()
+  // Only to find where to look from.
+  private readonly trial = new PerspectiveCamera()
   private readonly onLost: () => void
   private settings: ModelSettings
   private look: Look
@@ -60,6 +63,12 @@ export class TerrainModel {
   private sights: Prop[] = []
   private view: ModelView | null = null
   private pose = ''
+  private film: FilmFrame | null = null
+  private part: FramePart = WHOLE
+  private ride!: Float32Array
+  // The view the film's boards and captions are laid out for.
+  private settled = ''
+  private opening = { key: '', view: { zoom: 1, x: 0, y: 0 } }
   // The pose the 3D canvas shows now, quick or sharp.
   private shown = ''
   private sharp = false
@@ -156,7 +165,8 @@ export class TerrainModel {
     const base = -THICKNESS * settings.groundThickness
     const top = this.highest * land.metre * settings.terrainHeight
     this.extent = { hx, hz, top, base }
-    this.route = new RouteLine(this.rideAt(this.heightAt), this.heightAt, top)
+    this.ride = this.rideAt(this.heightAt)
+    this.route = new RouteLine(this.ride, this.heightAt, top)
     this.studio.raise(settings.terrainHeight, base)
     this.studio.frame(Math.hypot(hx, hz, (top - base) / 2) + 0.05, (top + base) / 2)
   }
@@ -203,19 +213,19 @@ export class TerrainModel {
     if (newLook || settings.terrainHeight !== old.terrainHeight || settings.groundThickness !== old.groundThickness) this.raise()
     if (newLook || settings.light !== old.light) this.paint()
     else if (settings.sun !== old.sun) this.lightUp()
-    this.pose = this.shown = ''
+    this.pose = this.shown = this.settled = this.opening.key = ''
   }
 
   // Drawn over the picture, so the land needn't be lit again.
   // They keep off `clear` as far as they can, in parts of the picture.
   setBoards(list: readonly Board[], size: number, clear?: Rect) {
-    this.boards.set(list, size, clear)
+    if (this.boards.set(list, size, clear)) this.settled = ''
     this.lookAtBoards()
   }
 
   // The names of the sights that stand; null for none.
   setCaptions(captions: Captions | null, clear?: Rect) {
-    this.tags.set(captions, clear)
+    if (this.tags.set(captions, clear)) this.settled = ''
     this.lookAtBoards()
   }
 
@@ -225,36 +235,79 @@ export class TerrainModel {
     this.tags.look(this.camera, this.land.block, this.sights, this.heightAt)
   }
 
-  resize(width: number, height: number) {
+  // `part`: where the model's own frame lies when the picture reaches past it.
+  resize(width: number, height: number, part: FramePart = WHOLE) {
     this.alive()
+    if (JSON.stringify(part) !== JSON.stringify(this.part)) this.pose = this.shown = this.settled = ''
+    this.part = part
     if (width === this.canvas.width && height === this.canvas.height) return
     this.canvas.width = width
     this.canvas.height = height
     this.renderer.setPixelRatio(1)
     this.renderer.setSize(width, height, false)
-    this.pose = this.shown = ''
+    this.pose = this.shown = this.settled = ''
   }
 
-  private turnTo(view: ModelView) {
+  // The size of the model's own frame, in dots of the picture.
+  private get frame() {
+    return { w: this.canvas.width * this.part.w, h: this.canvas.height * this.part.h }
+  }
+
+  private settle(end: ModelView) {
+    const key = `${end.yaw},${end.pitch},${end.zoom},${end.x},${end.y}`
+    if (key === this.settled) return
+    this.settled = key
+    const { w, h } = this.frame
+    placeCamera(this.camera, this.extent, end, w / h)
+    this.pose = 'end'
+    this.lookAtBoards()
+    this.lookAtRide()
+    const boards = this.boards.settle(this.ctx, w, h, end.zoom)
+    this.tags.settle(this.ctx, w, h, end.zoom, boards, this.route.screen, this.line)
+    this.pose = ''
+  }
+
+  private filmed(end: ModelView, film: FilmFrame): ModelView {
+    this.settle(end)
+    const { w, h } = this.frame
+    const key = `${this.settled},${film.turn},${w / h}`
+    if (film.opening && key !== this.opening.key) this.opening = { key, view: openingView(this.trial, this.extent, end, film.turn, w / h) }
+    return cleanView(filmView(this.trial, this.extent, end, film, this.opening.view, this.ride, w / h, this.part))
+  }
+
+  private lookAtRide() {
+    const { hx, hz } = this.extent
+    this.route.look(this.camera, (x, z) => Math.abs(x) <= hx && Math.abs(z) <= hz)
+  }
+
+  // The head of the ride, in parts of the picture.
+  get head() {
+    return this.route.headAt(this.view?.progress ?? 1)
+  }
+
+  private turnTo(view: ModelView, film: FilmFrame | null) {
     this.alive()
-    const v = cleanView(view)
+    this.film = film
+    const end = cleanView(view)
+    const v = film ? this.filmed(end, film) : end
     this.view = v
     const pose = `${v.yaw},${v.pitch},${v.zoom},${v.x},${v.y}`
     if (pose !== this.pose) {
       this.pose = pose
       this.job++
       this.sharp = false
-      placeCamera(this.camera, this.extent, v, this.canvas.width / this.canvas.height)
+      placeCamera(this.camera, this.extent, v, this.frame.w / this.frame.h, this.part)
+      this.studio.fadeAt(shadowEnds(this.part, film?.near ?? 0))
       this.props.look(this.camera.position, this.settings.terrainHeight)
       this.lookAtBoards()
-      const { hx, hz } = this.extent
-      this.route.look(this.camera, (x, z) => Math.abs(x) <= hx && Math.abs(z) <= hz)
+      this.lookAtRide()
     }
   }
 
   // At once, with hard shadows. When only the progress has changed, a sharp picture stays sharp.
-  draw(view: ModelView): HTMLCanvasElement {
-    this.turnTo(view)
+  // With `film` the camera follows the ride, and `view` is where it ends.
+  draw(view: ModelView, film: FilmFrame | null = null): HTMLCanvasElement {
+    this.turnTo(view, film)
     if (this.shown !== this.pose) {
       this.shown = this.pose
       this.studio.quickPicture(this.scene, this.camera)
@@ -264,8 +317,8 @@ export class TerrainModel {
   }
 
   // The same picture with soft shadows, getting better as it goes; `draw` first to have something to see meanwhile. False when another view, setting or `dispose` came first, or it isn't `wanted` any more.
-  async sharpen(view: ModelView, wanted = () => true): Promise<boolean> {
-    this.turnTo(view)
+  async sharpen(view: ModelView, wanted = () => true, film: FilmFrame | null = null): Promise<boolean> {
+    this.turnTo(view, film)
     if (this.sharp) {
       this.compose()
       return true
@@ -300,9 +353,17 @@ export class TerrainModel {
     const { width, height } = this.canvas
     if (this.cutout) this.ctx.clearRect(0, 0, width, height)
     this.ctx.drawImage(this.renderer.domElement, 0, 0)
-    this.route.draw(this.ctx, width, height, this.view!.zoom, this.view!.progress, this.settings.routeWidth, this.look.route)
-    const boards = this.boards.draw(this.ctx, width, height, this.view!.zoom, this.look.boards[this.settings.light])
-    this.tags.draw(this.ctx, width, height, this.view!.zoom, boards, this.route.screen, this.look.tags[this.settings.light])
+    const { film, frame } = this
+    const { zoom, progress } = this.view!
+    const { light, routeWidth } = this.settings
+    this.route.draw(this.ctx, width, height, frame, zoom, progress, routeWidth, this.look.route, film ?? undefined)
+    if (film) {
+      this.tags.drawFilm(this.ctx, width, height, frame, zoom, this.look.tags[light], film)
+      this.boards.drawFilm(this.ctx, width, height, frame, zoom, this.look.boards[light], film)
+      return
+    }
+    const boards = this.boards.draw(this.ctx, width, height, zoom, this.look.boards[light])
+    this.tags.draw(this.ctx, width, height, zoom, boards, this.route.screen, this.look.tags[light])
   }
 
   private async cardIdle() {

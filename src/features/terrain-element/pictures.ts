@@ -1,4 +1,4 @@
-import type { Captions, FoundSight, Land, ModelSettings, SightChoice, Town, TerrainModel } from '../terrain-model'
+import type { Captions, FilmFrame, FoundSight, Part, Land, ModelSettings, SightChoice, Town, TerrainModel } from '../terrain-model'
 import { newCanvas } from '../../utils/image'
 import type { TerrainView } from '../../core/model/terrainModel'
 import { ensureFontLoaded } from '../../utils/fonts'
@@ -29,12 +29,23 @@ export interface PictureWant {
   quick?: boolean
 }
 
+// A moment of a film that ends with the wanted view. `part`: where the model's own frame lies in a picture that reaches past it.
+export interface Shot {
+  frame: FilmFrame
+  part?: Part
+}
+
 // The model itself, open for the person to turn: `draw` at once, `sharpen` when it rests.
 export interface Live {
   readonly canvas: HTMLCanvasElement
   draw: (want: PictureWant) => void
   // False when it was turned again meanwhile.
   sharpen: (want: PictureWant) => Promise<boolean>
+  shoot: (want: PictureWant, shot: Shot) => void
+  // Kept nowhere but on the canvas, as a film has hundreds of them.
+  shootSharp: (want: PictureWant, shot: Shot) => Promise<boolean>
+  // Where the head of the ride is now, in parts of the picture.
+  head: () => { x: number; y: number }
   close: () => void
 }
 
@@ -172,8 +183,8 @@ export class Pictures {
         let end = () => {}
         const ended = new Promise<void>((r) => (end = r))
         this.open!.onLost = onLost
-        const same = (want: PictureWant) => {
-          model = this.modelFor(engine, land, want)
+        const same = (want: PictureWant, part?: Part) => {
+          model = this.modelFor(engine, land, want, part)
           return { ...want.view, progress: 1 }
         }
         resolve({
@@ -186,6 +197,9 @@ export class Pictures {
             this.keep(pictureKey(want), canvas)
             return true
           },
+          shoot: (want, { frame, part }) => void (!over && model.draw(same(want, part), frame)),
+          shootSharp: async (want, { frame, part }) => !over && model.sharpen(same(want, part), () => !over, frame),
+          head: () => model.head,
           close: () => {
             over = true
             if (this.open) this.open.onLost = undefined
@@ -213,15 +227,15 @@ export class Pictures {
     }
   }
 
-  private modelFor(engine: Engine, land: Land, want: PictureWant): TerrainModel {
-    const model = this.openFor(engine, land, want)
+  private modelFor(engine: Engine, land: Land, want: PictureWant, part?: Part): TerrainModel {
+    const model = this.openFor(engine, land, want, part)
     const { list, size, clear } = want.boards ?? NO_BOARDS
     model.setBoards(list, size, clear)
     model.setCaptions(want.captions ? { ...want.captions, font: CAPTION_FONT } : null, clear)
     return model
   }
 
-  private openFor(engine: Engine, land: Land, { settings, width, height, ground = false }: PictureWant): TerrainModel {
+  private openFor(engine: Engine, land: Land, { settings, width, height, ground = false }: PictureWant, part?: Part): TerrainModel {
     if (this.open && (this.open.land !== land || this.open.ground !== ground || this.open.lost)) this.close()
     if (!this.open) {
       const opened: Open = { model: null as unknown as TerrainModel, land, settings, ground, lost: false }
@@ -231,12 +245,13 @@ export class Pictures {
       }
       opened.model = new engine.TerrainModel(land, settings, { width, height, cutout: !ground, detail: this.options.detail, onLost })
       this.open = opened
+      if (part) opened.model.resize(width, height, part)
       return opened.model
     }
     const { model } = this.open
     if (JSON.stringify(settings) !== JSON.stringify(this.open.settings)) model.update(settings)
     this.open.settings = settings
-    model.resize(width, height)
+    model.resize(width, height, part)
     return model
   }
 

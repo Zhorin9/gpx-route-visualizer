@@ -2195,6 +2195,7 @@ const en: typeof pl = {
       follow: 'Follow',
       flyover: 'Flyover',
       panorama: 'Panorama',
+      turn: 'Turn',
     },
     hints: {
       static: 'The frame shows the whole route for the entire video.',
@@ -2212,6 +2213,21 @@ const en: typeof pl = {
     zoom: 'Zoom',
     smoothing: 'Smoothness',
     approach: 'Intro and outro',
+    modelHints: {
+      static: 'The model stands as in the picture, and the route is drawn on it.',
+      follow: 'The camera rides close behind the point from the start and draws back at the end.',
+      flyover: 'The film opens on the whole model, comes down to the start, follows the point and draws back at the end.',
+      panorama: 'The whole model turns slowly while the route is drawn on it.',
+    },
+    phases: {
+      down: 'Descent',
+      ride: 'Following',
+      away: 'Drawing back',
+      turn: 'Turn',
+    },
+    phase: '{{name}}: from {{start}} s to {{end}} s',
+    modelTurn: 'Turn of the model over the film',
+    endsAsPicture: 'The film ends on the view from the picture, so its last frame is the finished image.',
   },
   map: {
     label: 'Map',
@@ -2749,6 +2765,7 @@ const en: typeof pl = {
       entrance: 'Elements entrance',
       syncWaypoints: 'Points appear when the line reaches them',
       countStats: 'Stats count up with the route',
+      textsLast: 'Title and numbers only at the end',
       endHold: 'Pause at the end',
     },
     playback: {

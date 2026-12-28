@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three'
 import { clamp } from '../../../utils/math'
-import type { ModelView } from '../types'
+import type { ModelView, Part } from '../types'
 
 export const FOV = 24
 export const MIN_PITCH = 20
@@ -48,7 +48,8 @@ export function fitDistance({ hx, hz, top, base }: Extent, pitch: number, aspect
   return dist
 }
 
-export function placeCamera(camera: PerspectiveCamera, extent: Extent, view: ModelView, aspect: number) {
+// `part`: the model's own frame is only this part of the picture, and what it sees goes on around it.
+export function placeCamera(camera: PerspectiveCamera, extent: Extent, view: ModelView, aspect: number, part?: Part) {
   const dist = fitDistance(extent, view.pitch, aspect) / view.zoom
   const yaw = (view.yaw * Math.PI) / 180
   const pitch = (view.pitch * Math.PI) / 180
@@ -63,6 +64,13 @@ export function placeCamera(camera: PerspectiveCamera, extent: Extent, view: Mod
   // Slides the finished picture; turning the camera instead would bend the block.
   camera.projectionMatrix.elements[8] = -2 * (view.x ?? 0)
   camera.projectionMatrix.elements[9] = 2 * (view.y ?? 0)
+  if (part) {
+    const m = camera.projectionMatrix.elements
+    m[0] *= part.w
+    m[5] *= part.h
+    m[8] = m[8] * part.w - (2 * part.x + part.w - 1)
+    m[9] = m[9] * part.h - (1 - 2 * part.y - part.h)
+  }
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
   camera.updateMatrixWorld()
 }

@@ -4,8 +4,9 @@ import { namedAtFirst } from '../data/sights'
 import { shortName } from '../data/sightNames'
 import { samePlace } from '../../../utils/samePlace'
 import type { Prop, TagStyle } from '../looks/look'
-import type { Captions } from '../types'
+import type { Captions, FilmFrame } from '../types'
 import { shared, unitOf, type Hung, type Rect } from './boards'
+import { grown } from './film'
 import { fitted, fontOf } from './lettering'
 
 const FONT = 23
@@ -99,6 +100,21 @@ interface Standing {
   top: At
   foot: At
   half: number
+  // In the model.
+  x: number
+  z: number
+}
+
+type Lettered = PlacedTag & { name: string; size: number; of: number }
+
+function nearestShare(line: Float32Array, { x, z }: Pick<Standing, 'x' | 'z'>): number {
+  let best = 0
+  let least = Infinity
+  for (let i = 0; i < line.length; i += 2) {
+    const d = (line[i] - x) ** 2 + (line[i + 1] - z) ** 2
+    if (d < least) [least, best] = [d, i]
+  }
+  return best / Math.max(1, line.length - 2)
 }
 
 // Small dark plates that point at the sights. Drawn over the finished picture, after the boards and clear of them.
@@ -106,10 +122,16 @@ export class Tags {
   private captions: Captions | null = null
   private clear?: Rect
   private all: Standing[] = []
+  // The captions of a film's last view, in units of their size, with the share of the ride that passes closest.
+  private home: { of: number; share: number; dx: number; dy: number; w: number; h: number; name: string; size: number; under: boolean }[] = []
+  private smaller = 1
 
-  set(captions: Captions | null, clear?: Rect) {
+  // True when it is something new.
+  set(captions: Captions | null, clear?: Rect): boolean {
+    const same = captions?.choices === this.captions?.choices && captions?.size === this.captions?.size && clear === this.clear
     this.captions = captions
     this.clear = clear
+    return !same
   }
 
   look(camera: PerspectiveCamera, block: Block, props: readonly Prop[], heightAt: (x: number, z: number) => number) {
@@ -133,14 +155,50 @@ export class Tags {
         top,
         foot: project(x + towards.x * wide * 0.7, y, z + towards.z * wide * 0.7),
         half: Math.abs(side.x - top.x),
+        x,
+        z,
       })
     }
   }
 
-  draw(ctx: CanvasRenderingContext2D, w: number, h: number, zoom: number, { hung, smaller }: { hung: readonly Hung[]; smaller: number }, ride: Float32Array, style: TagStyle) {
+  draw(ctx: CanvasRenderingContext2D, w: number, h: number, zoom: number, boards: { hung: readonly Hung[]; smaller: number }, ride: Float32Array, style: TagStyle) {
+    const { u, tags } = this.layOut(ctx, w, h, zoom, boards, ride)
+    this.paint(ctx, tags.map((tag) => ({ tag, u })), style)
+  }
+
+  private paint(ctx: CanvasRenderingContext2D, all: readonly { tag: Lettered; u: number }[], style: TagStyle) {
+    if (!this.captions) return
+    ctx.save()
+    ctx.textBaseline = 'alphabetic'
+    ctx.textAlign = 'center'
+    for (const { tag, u } of all) this.drawOne(ctx, tag, u, this.captions, style)
+    ctx.restore()
+  }
+
+  // `line`: x, z of the ride.
+  settle(ctx: CanvasRenderingContext2D, w: number, h: number, zoom: number, boards: { hung: readonly Hung[]; smaller: number }, ride: Float32Array, line: Float32Array) {
+    const { u, tags } = this.layOut(ctx, w, h, zoom, boards, ride)
+    this.smaller = u / (unitOf(w, h, zoom) * (this.captions?.size ?? 1))
+    this.home = tags.map(({ x, y, w, h, tip, under, name, size, of }) => ({ of, under, name, share: nearestShare(line, this.all[of]), dx: (x - tip.x) / u, dy: (y - tip.y) / u, w: w / u, h: h / u, size: size / u }))
+  }
+
+  drawFilm(ctx: CanvasRenderingContext2D, w: number, h: number, frame: { w: number; h: number }, zoom: number, style: TagStyle, film: FilmFrame) {
+    if (!this.captions) return
+    const usual = unitOf(frame.w, frame.h, zoom) * this.captions.size * this.smaller
+    const standing = this.home.flatMap(({ of, share, dx, dy, w: wide, h: tall, name, size, under }) => {
+      const u = usual * grown(film.since(share), false, film)
+      const at = this.all[of]
+      if (u < usual * 0.02 || !at) return []
+      const tip = { x: (under ? at.foot.x : at.top.x) * w, y: (under ? at.foot.y : at.top.y) * h }
+      return [{ u, tag: { of, tip, under, name, size: size * u, x: tip.x + dx * u, y: tip.y + dy * u, w: wide * u, h: tall * u } }]
+    })
+    this.paint(ctx, standing, style)
+  }
+
+  private layOut(ctx: CanvasRenderingContext2D, w: number, h: number, zoom: number, { hung, smaller }: { hung: readonly Hung[]; smaller: number }, ride: Float32Array): { u: number; tags: Lettered[] } {
     const { captions, clear } = this
-    const seen = this.all.filter(({ top, foot }) => top.x > 0 && top.x < 1 && foot.y > 0 && top.y < 1)
-    if (!captions || !seen.some((s) => s.text)) return
+    const seen = this.all.map((s, of) => ({ ...s, of })).filter(({ top, foot }) => top.x > 0 && top.x < 1 && foot.y > 0 && top.y < 1)
+    if (!captions || !seen.some((s) => s.text)) return { u: unitOf(w, h, zoom) * (captions?.size ?? 1), tags: [] }
     const on = ({ x, y }: At) => ({ x: x * w, y: y * h })
     const line = new Float32Array(Math.ceil(ride.length / 4) * 2)
     for (let i = 0; i < line.length; i += 2) line.set([ride[i * 2] * w, ride[i * 2 + 1] * h], i)
@@ -148,7 +206,7 @@ export class Tags {
     const kept: Rect[] = [...hung, ...(clear ? [{ x: clear.x * w, y: clear.y * h, w: clear.w * w, h: clear.h * h }] : [])]
     const named = seen.map((s, i) => ({ ...s, i })).filter((s) => s.text)
     ctx.save()
-    let best: { u: number; tags: (PlacedTag & { name: string; size: number })[] } = { u: 1, tags: [] }
+    let best: { u: number; tags: Lettered[] } = { u: unitOf(w, h, zoom) * captions.size, tags: [] }
     for (const less of SMALLER) {
       const u = unitOf(w, h, zoom) * captions.size * smaller * less
       const tags: typeof best.tags = []
@@ -158,15 +216,13 @@ export class Tags {
           { w: width + 22 * u, h: size + 14 * u, top: on(s.top), foot: on(s.foot) },
           { taken: [...kept, ...tags.flatMap((t) => [t, beakOf(t, u)])], picture: { w, h }, ride: line, sights: bodies.filter((_, k) => k !== s.i), u },
         )
-        if (tag) tags.push({ ...tag, name, size })
+        if (tag) tags.push({ ...tag, name, size, of: s.of })
       }
       if (tags.length > best.tags.length) best = { u, tags }
       if (tags.length === named.length) break
     }
-    ctx.textBaseline = 'alphabetic'
-    ctx.textAlign = 'center'
-    for (const tag of best.tags) this.drawOne(ctx, tag, best.u, captions, style)
     ctx.restore()
+    return best
   }
 
   private drawOne(ctx: CanvasRenderingContext2D, tag: PlacedTag & { name: string; size: number }, u: number, { font }: Captions, style: TagStyle) {

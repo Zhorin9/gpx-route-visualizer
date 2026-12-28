@@ -44,3 +44,12 @@ export const useProvidedColoring = () => coloringHook()
 export const useWorldView = () => viewHook()
 export const routeDecorations = (): readonly ComponentType<{ geometry: RouteGeometry }>[] => decorations
 export const routeLabelLayers = (): readonly ComponentType<{ transform: RouteTransform }>[] => labelLayers
+
+// The head of the ride on a 3D model that carries the route, in parts of the slide; null when the flat line does.
+let modelHead: () => { x: number; y: number } | null = () => null
+
+export function provideModelHead(hook: typeof modelHead) {
+  modelHead = hook
+}
+
+export const useModelHead = () => modelHead()

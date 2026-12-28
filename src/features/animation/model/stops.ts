@@ -9,6 +9,8 @@ export const MIN_PHOTO_SECONDS = 0.8
 export const MAX_PHOTO_SECONDS = 5
 // Riding seconds the line spends braking before a stop, and picking up speed after it; on film they take twice as long.
 export const STOP_EASE = 0.15
+// A camera close over a 3D model stops with the line, so it needs longer.
+export const MODEL_STOP_EASE = 0.4
 
 // Film time is what plays and gets exported; riding time leaves the stops out, and the bars, pacing and camera live on it.
 export interface PhotoStop {
@@ -38,6 +40,7 @@ interface StopSource {
   // Riding length of the whole animation.
   total: number
   headAt: (t: number) => number | null
+  ease?: number
 }
 
 // Rounding may leave the head a hair short of a place it has reached, and past a rest in the ride it may jump over it.
@@ -66,15 +69,15 @@ export function stopPlaces(waypoints: readonly Waypoint[], photos: readonly Pick
 }
 
 export function photoStops(source: StopSource): PhotoStop[] {
-  const { settings, waypoints, photos, range, total } = source
+  const { settings, waypoints, photos, range, total, ease = STOP_EASE } = source
   const places = stopPlaces(waypoints, photos, range).filter((w) => !w.filmStop?.off)
   const ats = places.map((w) => reachedAt(source, w.trackPos))
   return places.map((w, i) => ({
     waypointId: w.id,
     at: ats[i],
     seconds: STOP_IN + (w.filmStop?.seconds ?? settings.photoStopSeconds ?? DEFAULT_PHOTO_SECONDS) + STOP_OUT,
-    brake: Math.min(STOP_EASE, i > 0 ? (ats[i] - ats[i - 1]) / 2 : ats[i]),
-    release: Math.min(STOP_EASE, i < ats.length - 1 ? (ats[i + 1] - ats[i]) / 2 : Math.max(0, total - ats[i])),
+    brake: Math.min(ease, i > 0 ? (ats[i] - ats[i - 1]) / 2 : ats[i]),
+    release: Math.min(ease, i < ats.length - 1 ? (ats[i + 1] - ats[i]) / 2 : Math.max(0, total - ats[i])),
   }))
 }
 

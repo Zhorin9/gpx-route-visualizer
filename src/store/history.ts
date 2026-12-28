@@ -126,7 +126,8 @@ function validSelection(s: AppState, doc: DocumentState): Partial<AppState> {
   return list.some((item) => item.id === sel.id) ? {} : { selection: null }
 }
 
-export function createHistory(set: SetState, get: GetState) {
+// `settle`: what else has to change with a step, so that one undo takes both back.
+export function createHistory(set: SetState, get: GetState, settle: (s: AppState, patch: Partial<AppState>) => Partial<AppState> = (_, patch) => patch) {
   let lastKey: string | null = null
   let lastAt = 0
   // A live preview (a font under the pointer): changes reach the canvas but not the history
@@ -141,7 +142,7 @@ export function createHistory(set: SetState, get: GetState) {
     const s = get()
     if (draft) {
       draft.key = key
-      const patch = withoutStaleEdits(s, typeof update === 'function' ? update(s) : update)
+      const patch = settle(s, withoutStaleEdits(s, typeof update === 'function' ? update(s) : update))
       const next = { ...s, ...patch }
       set({ ...patch, ...validSelection(next, next) })
       return
@@ -150,7 +151,7 @@ export function createHistory(set: SetState, get: GetState) {
     const newStep = key !== lastKey || now - lastAt > COALESCE_MS
     lastKey = key
     lastAt = now
-    const patch = withoutStaleEdits(s, typeof update === 'function' ? update(s) : update)
+    const patch = settle(s, withoutStaleEdits(s, typeof update === 'function' ? update(s) : update))
     const next = { ...s, ...patch }
     set({
       ...(newStep ? { past: [...s.past, { doc: pickDocument(s), label: stepLabel(key) }].slice(-HISTORY_LIMIT), future: [] } : null),

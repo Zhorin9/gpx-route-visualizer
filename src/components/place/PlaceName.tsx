@@ -7,6 +7,7 @@ import { konvaFontStyle } from '../../utils/fonts'
 import type { Waypoint } from '../../types'
 import SelectionOutline from '../SelectionOutline'
 import type { PlaceLayout } from './placeLayout'
+import { RIDING_TURN } from '../../core/canvas/ridingText'
 import { textShadow } from '../../core/canvas/shadows'
 import { useStickerColor } from '../../store/selectors'
 import { STICKER_INK } from '../../utils/sticker'
@@ -35,7 +36,7 @@ function standingFree(waypoint: Waypoint, sticker: string | null) {
   return { fontSize: waypoint.fontSize, fill: waypoint.color, ...textShadow(waypoint.color), shadowEnabled: waypoint.shadowEnabled ?? true }
 }
 
-export default function PlaceName({ waypoint, layout, selected }: { waypoint: Waypoint; layout: PlaceLayout; selected: boolean }) {
+export default function PlaceName({ waypoint, layout, selected, riding = false }: { waypoint: Waypoint; layout: PlaceLayout; selected: boolean; riding?: boolean }) {
   const updateWaypoint = useAppStore((s) => s.updateWaypoint)
   const { hidden, edit } = useInlineTextEditor()
   const textRef = useRef<Konva.Text>(null)
@@ -47,7 +48,7 @@ export default function PlaceName({ waypoint, layout, selected }: { waypoint: Wa
   }
 
   return (
-    <Group y={area?.top} rotation={area?.rotation}>
+    <Group y={area?.top} rotation={area?.rotation ?? (riding ? RIDING_TURN : 0)}>
       {layout.underlined && <Line points={[0, -RULE_GAP, layout.name.w, -RULE_GAP]} stroke={waypoint.color} strokeWidth={1.5} listening={false} />}
       <Text
         ref={textRef}

@@ -51,6 +51,7 @@ export default function WaypointLabel({ waypoint, projected, transform, range }:
   const adding = useAppStore((s) => s.addingWaypoint)
   const routeEditable = useAppStore((s) => s.routeEditable)
   const playing = useAnimationPlaying()
+  const riding = useAppStore((s) => s.routeTransform !== transform)
   const movable = !adding && !routeEditable && !playing
   const groupRef = useRef<Konva.Group>(null)
   // Konva's events can outrun React's render: the latest position, read without waiting for one.
@@ -134,7 +135,7 @@ export default function WaypointLabel({ waypoint, projected, transform, range }:
           {labelIcon ? (
             <LabelIcon icon={labelIcon} size={layout.name.w} color={sticker ?? waypoint.color} selected={selected} />
           ) : (
-            <PlaceName waypoint={waypoint} layout={layout} selected={selected} />
+            <PlaceName waypoint={waypoint} layout={layout} selected={selected} riding={riding} />
           )}
         </Group>
       </Group>

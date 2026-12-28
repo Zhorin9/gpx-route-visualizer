@@ -13,18 +13,23 @@ interface ModelStates {
   tries: Record<string, number>
   // While a file is made: its own picture of each subject, null for one left out of it.
   files: Record<string, HTMLCanvasElement | null>
+  // Those of them that are as large as the slide.
+  wide: Record<string, boolean>
   // The last picture of each: seen until the next is ready.
   last: Record<string, { route: string; area?: number; picture: HTMLCanvasElement } | undefined>
 }
 
-const EMPTY: ModelStates = { problems: {}, tries: {}, files: {}, last: {} }
+const EMPTY: ModelStates = { problems: {}, tries: {}, files: {}, wide: {}, last: {} }
 
 // What isn't in the document: how the pictures are doing.
 export const useModelStates = create<ModelStates>(() => EMPTY)
 
 export const forgetStates = () => useModelStates.setState(EMPTY)
 
-export const setFilePicture = (key: string, picture: HTMLCanvasElement | null) => useModelStates.setState((s) => ({ files: { ...s.files, [key]: picture } }))
+export const setFilePicture = (key: string, picture: HTMLCanvasElement | null, wide = false) => useModelStates.setState((s) => ({ files: { ...s.files, [key]: picture }, wide: { ...s.wide, [key]: wide } }))
+
+// A film's last picture, for what follows the picture but not the film.
+export const lastViewKey = (key: string) => `${key}|last`
 
 export function dropFilePicture(key: string) {
   useModelStates.setState((s) => {

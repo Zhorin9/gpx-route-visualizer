@@ -1,4 +1,6 @@
 import { applyTransform } from '../../../utils/geometry'
+import { clamp01 } from '../../../utils/math'
+import { RIDING_TILT } from '../../../core/canvas/ridingText'
 import { channels, mixHex } from '../../../utils/color'
 import { memoOne } from '../../../utils/memo'
 import { newCanvas } from '../../../utils/image'
@@ -9,7 +11,7 @@ import { jitter, type Pt } from '../../../utils/pen'
 import type { SketchShape } from './shape'
 import { settlementGlyph, type Settlement } from './glyphs'
 import type { SketchScene } from './scatter'
-import { placeNames, overlaps, type NameWish } from './names'
+import { placeNames, overlaps, type PlacedName } from './names'
 import type { Rect } from './lines'
 import { freestBox } from './corner'
 import { glyphZoom, paintCompass, paintEnds, paintPeaks, paintTrees, paintWash, paintWaters, toFrame, type Inks } from './paint'
@@ -38,6 +40,7 @@ export interface SketchFrame {
   route?: Pt[] | null
   accent?: string
   bottom?: number
+  // The view without the film's camera. What is named, and on which side, is settled there once.
   rest?: RouteTransform
   // Where the title and stats end at the top.
   header?: number
@@ -176,6 +179,8 @@ export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale:
   const colorOf = (c: Stroke['color']) => (c === 'ink' ? palette.ink : palette.water)
   // Widths are on the page; the view's scale is taken back out of them.
   const k = Math.abs(t.scaleX) || 1
+  const rest = f.rest ?? t
+  const moving = rest.x !== t.x || rest.y !== t.y || rest.scaleX !== t.scaleX || rest.rotation !== t.rotation
 
   ctx.save()
   ctx.setTransform(scale, 0, 0, scale, -left * scale, 0)
@@ -228,7 +233,12 @@ export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale:
       ctx.setTransform(scale, 0, 0, scale, -left * scale, 0)
       ctx.beginPath()
       const gap = short * 0.012
-      for (let c = -height; c < width; c += gap) {
+      // It rides with the land, from where it lies at rest.
+      const from = f.route?.[0] ?? [0, 0]
+      const [nowX, nowY] = toFrame(from, t)
+      const [restX, restY] = toFrame(from, rest)
+      const slid = moving ? (nowX - nowY - restX + restY) % gap : 0
+      for (let c = -height - (moving ? gap : 0) + slid; c < width + (moving ? gap : 0); c += gap) {
         ctx.moveTo(c, 0)
         ctx.lineTo(c + height, height)
       }
@@ -274,78 +284,106 @@ export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale:
   const viewRight = left + ctx.canvas?.width / scale || width
   const page = { scale, left, visible: (x: number, y: number, r: number) => x > left - r && x < viewRight + r && y > -r && y < height + r }
 
+  // Off the slide at rest: comes in as the camera gets closer.
+  const come = moving ? clamp01((k / (Math.abs(rest.scaleX) || 1) - 1) / 0.4) : 0
+  const onPageBox = (b: Rect) => !moving || overlaps(b, { x0: 0, y0: 0, x1: width, y1: height })
+  const endOfSlide = (x: number) => (Math.floor(x / f.slideWidth) + 1) * f.slideWidth
   // Where each name goes is settled before anything is drawn under it.
   onPage()
-  ctx.font = `600 ${size}px Caveat, cursive`
-  const taken: Rect[] = []
-  const towns: { name: string; x: number; y: number }[] = []
-  for (const label of f.names ? ink.labels : []) {
-    if (label.sea) continue
-    const { x, y } = applyTransform({ x: label.at[0], y: label.at[1] }, t)
-    if (!onFrame(x, y)) continue
-    const slideEnd = (Math.floor(x / f.slideWidth) + 1) * f.slideWidth - size * 0.5
-    const w = ctx.measureText(label.name).width
-    const gap = label.clearance + size * 0.15
-    const at = x + gap + w < slideEnd ? x + gap : x - gap - w
-    towns.push({ name: label.name, x: at, y: y - size * 0.25 })
-    taken.push({ x0: Math.min(at, x - label.clearance), y0: y - size, x1: Math.max(at + w, x + label.clearance), y1: y + size * 0.2 })
-  }
-
-  const ends = settings.ends && f.ends ? f.ends.map((p) => toFrame(p, t)) : null
-  const endNames: { name: string; x: number; y: number }[] = []
-  if (ends) {
-    const u = short * 0.012
-    const [[sx, sy], [ex, ey]] = ends
-    taken.push({ x0: sx - u * 1.6, y0: sy - u * 1.6, x1: sx + u * 1.6, y1: sy + u * 1.6 }, { x0: ex - u * 0.6, y0: ey - u * 5.2, x1: ex + u * 3.6, y1: ey + u * 0.4 })
-    if (f.names) {
-      ctx.font = `700 ${size * 1.1}px Caveat, cursive`
-      for (const [name, x, y, off] of [['start', sx, sy, u * 2], ['meta', ex, ey - u * 2, u * 3.8]] as const) {
-        const w = ctx.measureText(name).width
-        const slideEnd = (Math.floor(x / f.slideWidth) + 1) * f.slideWidth - size * 0.4
-        const at = x + off + w < slideEnd ? x + off : x - u * 2 - w
-        endNames.push({ name, x: at, y: y + u * 0.6 })
-        taken.push({ x0: at, y0: y - size * 0.8, x1: at + w, y1: y + size * 0.4 })
+  const townFont = `600 ${size}px Caveat, cursive`
+  const endFont = `700 ${size * 1.1}px Caveat, cursive`
+  const u = short * 0.012
+  const lay = (view: RouteTransform) => {
+    const taken: Rect[] = []
+    const towns: { name: string; x: number; y: number; alpha: number }[] = []
+    ctx.font = townFont
+    for (const label of f.names ? ink.labels : []) {
+      if (label.sea) continue
+      const [restX, restY] = toFrame(label.at, rest)
+      const home = onFrame(restX, restY)
+      const alpha = home ? 1 : view === rest ? 0 : come
+      if (!alpha) continue
+      const [x, y] = toFrame(label.at, view)
+      const w = ctx.measureText(label.name).width
+      const gap = label.clearance + size * 0.15
+      const at = !home || restX + gap + w < endOfSlide(restX) - size * 0.5 ? x + gap : x - gap - w
+      const box = { x0: Math.min(at, x - label.clearance), y0: y - size, x1: Math.max(at + w, x + label.clearance), y1: y + size * 0.2 }
+      if (!onPageBox(box)) continue
+      towns.push({ name: label.name, x: at, y: y - size * 0.25, alpha })
+      taken.push(box)
+    }
+    const ends = settings.ends && f.ends ? f.ends.map((p) => toFrame(p, view)) : null
+    const endNames: { name: string; x: number; y: number }[] = []
+    if (ends && f.ends) {
+      const [[sx, sy], [ex, ey]] = ends
+      taken.push({ x0: sx - u * 1.6, y0: sy - u * 1.6, x1: sx + u * 1.6, y1: sy + u * 1.6 }, { x0: ex - u * 0.6, y0: ey - u * 5.2, x1: ex + u * 3.6, y1: ey + u * 0.4 })
+      if (f.names) {
+        ctx.font = endFont
+        for (const [name, own, x, y, off] of [['start', f.ends[0], sx, sy, u * 2], ['meta', f.ends[1], ex, ey - u * 2, u * 3.8]] as const) {
+          const w = ctx.measureText(name).width
+          const [restX] = toFrame(own, rest)
+          const at = restX + off + w < endOfSlide(restX) - size * 0.4 ? x + off : x - u * 2 - w
+          endNames.push({ name, x: at, y: y + u * 0.6 })
+          taken.push({ x0: at, y0: y - size * 0.8, x1: at + w, y1: y + size * 0.4 })
+        }
       }
     }
+    return { taken, towns, ends, endNames }
   }
+  const { taken, towns, ends, endNames } = lay(t)
+  const settled = moving ? lay(rest).taken : [...taken]
 
   const radius = short * 0.06
   // A corner of the last slide, bottom right unless the route is in the way.
   const roseBox = ([x, y]: Pt): Rect => ({ x0: x - radius * 1.8, y0: y - radius * 2, x1: x + radius * 1.8, y1: y + radius * 1.8 })
   let rose: Pt = [0, 0]
   if (settings.compass) {
-    const rest = f.rest ?? t
     const [east, west] = [width - radius * 2.2, width - f.slideWidth + radius * 2.2]
     const [south, north] = [height - (f.bottom ?? 0) - radius * 2.7, (f.header ?? 0) + radius * 2.4]
     const corners: Pt[] = [[east, south], [west, south], [east, north], [west, north]]
-    const u = short * 0.012
     const marks = (f.ends ?? []).map((p, i): Rect => {
       const [x, y] = toFrame(p, rest)
       return i ? { x0: x - u, y0: y - u * 5.2, x1: x + u * 9, y1: y + u } : { x0: x - u * 6, y0: y - u * 3, x1: x + u * 6, y1: y + u * 2 }
     })
     rose = corners[freestBox(corners.map(roseBox), (f.route ?? []).map((p) => toFrame(p, rest)), marks, radius / 3)]
     taken.push(roseBox(rose))
+    settled.push(roseBox(rose))
   }
 
-  let summits: ReturnType<typeof placeNames> = []
+  let summits: Pick<PlacedName, 'name' | 'at' | 'x' | 'y' | 'box'>[] = []
   if (scene && settings.summits) {
     const onRoute: Rect[] = []
     const every = Math.max(1, Math.floor((f.route?.length ?? 0) / 250))
     for (let i = 0; i < (f.route?.length ?? 0); i += every) {
-      const [x, y] = toFrame(f.route![i], t)
+      const [x, y] = toFrame(f.route![i], rest)
       onRoute.push({ x0: x - short * 0.01, y0: y - short * 0.01, x1: x + short * 0.01, y1: y + short * 0.01 })
     }
-    const wishes: NameWish[] = scene.summits.flatMap((p) => {
-      const at = toFrame(p.at, t)
+    const restZoom = glyphZoom(rest)
+    // Under its mountain where one is drawn, else under its own small mark.
+    const spots = (own: Pt, peak: (typeof scene.peaks)[number] | undefined, view: RouteTransform): Pt[] => {
+      if (!peak) return [[0, size * 1.05], [0, -size * 0.55]]
+      const at = toFrame(own, view)
+      const [px, py] = toFrame(peak.at, view)
+      const tall = peak.size * glyphZoom(view)
+      return [[px - at[0], py - at[1] + tall * 0.55 + size * 0.75], [px - at[0], py - at[1] - tall * 0.7]]
+    }
+    const wishes = scene.summits.flatMap((p) => {
+      const at = toFrame(p.at, rest)
       if (!onFrame(at[0], at[1])) return []
-      const drawn = settings.peaks ? scene.peaks.map((peak) => ({ peak, at: toFrame(peak.at, t) })).find((q) => Math.hypot(q.at[0] - at[0], q.at[1] - at[1]) < short * 0.035 * zoom) : undefined
-      // Under its mountain where one is drawn, else under its own small mark.
-      const below: Pt = drawn ? [drawn.at[0] - at[0], drawn.at[1] - at[1] + drawn.peak.size * zoom * 0.55 + size * 0.75] : [0, size * 1.05]
-      const above: Pt = drawn ? [below[0], drawn.at[1] - at[1] - drawn.peak.size * zoom * 0.7] : [0, -size * 0.55]
-      return [{ name: p.name, at, offsets: [below, above] }]
+      const peak = settings.peaks ? scene.peaks.find((q) => { const [x, y] = toFrame(q.at, rest); return Math.hypot(x - at[0], y - at[1]) < short * 0.035 * restZoom }) : undefined
+      return [{ name: p.name, at, offsets: spots(p.at, peak, rest), own: p.at, peak }]
     })
-    ctx.font = `600 ${size}px Caveat, cursive`
-    summits = placeNames(wishes, [...taken, ...onRoute], { size, slideWidth: f.slideWidth, height, limit: 9 * Math.round(width / f.slideWidth), gap: short * 0.09, measure: (name) => ctx.measureText(name).width })
+    ctx.font = townFont
+    summits = placeNames(wishes, [...settled, ...onRoute], { size, slideWidth: f.slideWidth, height, limit: 9 * Math.round(width / f.slideWidth), gap: short * 0.09, measure: (name) => ctx.measureText(name).width })
+      .map(({ wish, spot, ...p }) => {
+        if (!moving) return p
+        const { own, peak } = wishes[wish]
+        const at = toFrame(own, t)
+        const [dx, dy] = spots(own, peak, t)[spot]
+        const [x, y] = [at[0] + dx, at[1] + dy]
+        return { name: p.name, at, x, y, box: { x0: p.box.x0 + x - p.x, x1: p.box.x1 + x - p.x, y0: p.box.y0 + y - p.y, y1: p.box.y1 + y - p.y } }
+      })
+      .filter((p) => onPageBox(p.box))
   }
 
   const boxes = [...taken, ...summits.map((p) => p.box)]
@@ -358,7 +396,7 @@ export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale:
 
   for (const mark of ink.marks) {
     const { x, y } = applyTransform({ x: mark.at[0], y: mark.at[1] }, t)
-    if (!onFrame(x, y)) continue
+    if (moving ? !page.visible(x, y, size) : !onFrame(x, y)) continue
     ctx.setTransform(scale, 0, 0, scale, scale * (x - left), scale * y)
     strokes(mark.strokes, 1)
   }
@@ -368,15 +406,20 @@ export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale:
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'left'
   // Over drawn country a name needs paper around it to be read.
-  const write = (name: string, x: number, y: number, color: string, weight = 600, px = size) => {
+  const write = (name: string, x: number, y: number, color: string, weight = 600, px = size, alpha = 1) => {
+    ctx.save()
+    ctx.globalAlpha = alpha
+    ctx.translate(x, y)
+    ctx.rotate(RIDING_TILT)
     ctx.font = `${weight} ${px}px Caveat, cursive`
     if (extras) {
       ctx.lineWidth = px * 0.24
       ctx.strokeStyle = palette.paper
-      ctx.strokeText(name, x, y)
+      ctx.strokeText(name, 0, 0)
     }
     ctx.fillStyle = color
-    ctx.fillText(name, x, y)
+    ctx.fillText(name, 0, 0)
+    ctx.restore()
   }
   for (const label of f.names ? ink.labels : []) {
     if (!label.sea) continue
@@ -390,7 +433,7 @@ export function drawSketch(ctx: CanvasRenderingContext2D, f: SketchFrame, scale:
     ctx.fillText(label.name, 0, 0)
     ctx.restore()
   }
-  for (const town of towns) write(town.name, town.x, town.y, palette.ink)
+  for (const town of towns) write(town.name, town.x, town.y, palette.ink, 600, size, town.alpha)
   ctx.textAlign = 'center'
   for (const p of summits) {
     if (!settings.peaks) {

@@ -18,6 +18,12 @@ export interface PlaybackState {
 let frame = 0
 let lastTick = 0
 
+let waits = () => false
+// The clock stands while this is true: what moves isn't ready to be seen yet.
+export function holdPlaybackWhile(test: () => boolean) {
+  waits = test
+}
+
 const duration = () => selectDuration(useAppStore.getState())
 
 function tick(now: number) {
@@ -25,6 +31,10 @@ function tick(now: number) {
   if (!s.playing) return
   const dt = (now - lastTick) / 1000
   lastTick = now
+  if (waits()) {
+    frame = requestAnimationFrame(tick)
+    return
+  }
   const total = duration()
   let t = s.t + dt
   if (t >= total) {

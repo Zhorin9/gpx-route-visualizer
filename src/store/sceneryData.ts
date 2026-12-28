@@ -1,6 +1,6 @@
 import { FORMATS } from '../core/formats/registry'
 import { sceneryOf } from '../core/model/scenery'
-import { terrainKind } from '../core/model/terrainModel'
+import { TERRAIN_BACKGROUND, terrainKind } from '../core/model/terrainModel'
 import { slideIndex } from '../core/model/place'
 import { standsOn } from './elements'
 import { sceneryBands, type SceneryData } from '../core/model/sceneryBands'
@@ -37,6 +37,13 @@ export const backgroundHidesRoute = (s: AppState): boolean => sceneryHidesRoute(
 // The models that carry the route in its place: those on its own slide, the first.
 export const modelsHidingRoute = (s: AppState): number[] =>
   s.terrainModels.filter((m) => !m.routeOutside && slideIndex(s.slides, standsOn(s, terrainKind(m.id), m.slide)) === 0).map((m) => m.id)
+
+// The model that carries the route on the first slide: in the film the line runs on it. The land filling the slide comes first.
+export function filmModel(s: AppState): string | null {
+  if (terrainInSight(s)) return TERRAIN_BACKGROUND
+  const [model] = selectTrack(s) ? modelsHidingRoute(s) : []
+  return model === undefined ? null : terrainKind(model)
+}
 
 // The line isn't on the frame: the mountains stand for it, or a map sticker or a model of the land carries it.
 export const routeHidden = (s: AppState): boolean => backgroundHidesRoute(s) || s.mapStickers.some((m) => !m.routeOutside) || modelsHidingRoute(s).length > 0
