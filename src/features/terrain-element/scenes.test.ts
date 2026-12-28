@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TERRAIN_BACKGROUND, cleanSceneView, framedView, terrainScene, DEFAULT_TERRAIN_SETTINGS, DEFAULT_TERRAIN_VIEW, TERRAIN_SHOTS } from '../../core/model/terrainModel'
+import { TERRAIN_BACKGROUND, cleanSceneView, framedView, terrainScene, DEFAULT_TERRAIN_SETTINGS, DEFAULT_TERRAIN_VIEW, TERRAIN_SHOTS, type TerrainView } from '../../core/model/terrainModel'
 import { INITIAL_DOCUMENT } from '../../store/document'
 import { backgroundHidesRoute, landShown, landSlide } from '../../store/sceneryData'
 import { useAppStore } from '../../store/useAppStore'
@@ -8,7 +8,7 @@ import { projectRecord, restoredDocument } from '../session/model'
 import { withTemplate } from '../../store/slices/templatesSlice'
 import { BUILT_IN_TEMPLATES } from '../../utils/templates'
 import { contrastRatio } from '../../utils/color'
-import { inFront, sceneAt, sceneOf, selectSubject } from './scenes'
+import { inFront, roomOf, sceneAt, sceneOf, selectSubject } from './scenes'
 
 freshStore()
 
@@ -88,6 +88,32 @@ describe('the land filling a slide', () => {
       const next = withTemplate(get(), template, { fonts: true, effects: true, route: true, frame: true, colors: true, layout: true, points: true, photo: true })
       expect(next.collage?.bgKind).toBe('terrain')
       expect(contrastRatio(next.statsStyle!.color, '#e3d3b8')).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('keeps the whole block off a torn photo, until the person frames it', () => {
+    get().updateBackground({ bgKind: 'terrain' })
+    const seen = () => selectSubject(get(), TERRAIN_BACKGROUND)!.view as Required<TerrainView>
+    for (const aspect of ['4:5', '9:16', '1:1', '16:9'] as const) {
+      get().setAspectKey(aspect)
+      const plain = seen()
+      get().setLayout(0, 't3')
+      expect(seen()).toEqual(plain)
+      for (const layout of ['t1', 't2'] as const) {
+        get().setLayout(0, layout)
+        for (const shot of [TERRAIN_SHOTS.corner, TERRAIN_SHOTS.low, TERRAIN_SHOTS.top]) {
+          get().updateTerrainScene(TERRAIN_BACKGROUND, { view: shot })
+          const room = roomOf(get(), TERRAIN_BACKGROUND)!
+          const h = selectSubject(get(), TERRAIN_BACKGROUND)!.height
+          expect(((seen().y + 0.5) * h - room.y) / room.h).toBeCloseTo(0.46, 2)
+          expect(seen().zoom).toBeLessThanOrEqual(plain.zoom + 0.001)
+        }
+        const own = { yaw: 10, pitch: 40, zoom: 1.5, x: 0.1, y: 0 }
+        get().updateTerrainScene(TERRAIN_BACKGROUND, { view: own })
+        expect(seen()).toEqual(framedView(own, aspect))
+        get().updateTerrainScene(TERRAIN_BACKGROUND, { view: DEFAULT_TERRAIN_VIEW })
+      }
+      get().setLayout(0, 'g0')
     }
   })
 

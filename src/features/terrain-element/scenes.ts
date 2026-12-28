@@ -1,7 +1,9 @@
 import { useMemo } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { FORMATS } from '../../core/formats/registry'
-import { TERRAIN_BACKGROUND, cleanSceneView, framedView, terrainHeightOf, terrainIdOf, terrainKind, terrainPlace, terrainScene, type TerrainModelItem, type TerrainScene, type TerrainSettings, type TerrainView } from '../../core/model/terrainModel'
+import { TERRAIN_BACKGROUND, cleanSceneView, framedView, terrainHeightOf, terrainIdOf, terrainKind, terrainPlace, terrainScene, viewInRoom, type Room, type TerrainModelItem, type TerrainScene, type TerrainSettings, type TerrainView } from '../../core/model/terrainModel'
 import { slideIndex } from '../../core/model/place'
+import { tornOpening } from '../../core/torn/edge'
 import { selectHeaderBottom } from '../../store/selectors'
 import { terrainInSight } from '../../store/sceneryData'
 import type { AppState } from '../../store/types'
@@ -61,14 +63,27 @@ export const modelsOnFrame = (s: Placing, slide: number) =>
     return place && place.x < FORMATS[s.aspectKey].w && place.x + m.width > 0
   })
 
-export function sceneSubject(key: string, scene: Partial<TerrainScene>, aspectKey: AspectKey, across: number): Subject {
+export function sceneSubject(key: string, scene: Partial<TerrainScene>, aspectKey: AspectKey, across: number, room: Room | null = null): Subject {
   const { settings, view } = terrainScene(scene)
   const { w, h } = FORMATS[aspectKey]
-  return { key, settings, view: framedView(cleanSceneView(view), aspectKey, across > 1), width: w * across, height: h, ground: true }
+  return { key, settings, view: framedView(viewInRoom(cleanSceneView(view), aspectKey, room), aspectKey, across > 1), width: w * across, height: h, ground: true }
 }
 
 // Side by side as one picture, the slides carry the land across all of them.
 export const slidesAcross = (s: Pick<AppState, 'slides' | 'carouselKind'>, key: string) => (key === TERRAIN_BACKGROUND && isRibbon(s.slides, s.carouselKind) ? s.slides.length : 1)
+
+// Less than this part of the slide left open isn't worth a block.
+const LEAST_ROOM = 0.15
+
+// What a torn photo leaves of the first slide; null when nothing lies over the land.
+export function roomOf(s: Pick<AppState, 'slides' | 'carouselKind' | 'aspectKey'>, key: string): Room | null {
+  if (key !== TERRAIN_BACKGROUND || isRibbon(s.slides, s.carouselKind)) return null
+  const { w, h, columns } = FORMATS[s.aspectKey]
+  const open = tornOpening(s.slides[0], w, h)
+  if (!open) return null
+  const [top, bottom] = [Math.max(0, open.top), Math.min(h, open.bottom)]
+  return bottom - top < h * LEAST_ROOM ? null : { x: 0, y: top, w: columns?.routeW ?? w, h: bottom - top }
+}
 
 // Where the title and the stats stand on the first slide, in frame pixels.
 export function textsArea(s: AppState): { x: number; y: number; w: number; h: number; at: 'side' | 'top' | 'bottom' } | null {
@@ -84,7 +99,7 @@ export function selectSubject(s: AppState, key: string, view?: TerrainView): Sub
   const item = itemOf(s, key)
   if (item) return itemSubject(view ? { ...item, view } : item)
   const scene = sceneOf(s, key)
-  return scene ? sceneSubject(key, view ? { ...scene, view } : scene, s.aspectKey, slidesAcross(s, key)) : null
+  return scene ? sceneSubject(key, view ? { ...scene, view } : scene, s.aspectKey, slidesAcross(s, key), roomOf(s, key)) : null
 }
 
 // The scene a slide shows, by its key.
@@ -104,5 +119,6 @@ export function useSubject(key: string): Subject | null {
   const scene = useAppStore((s) => sceneOf(s, key))
   const aspectKey = useAppStore((s) => s.aspectKey)
   const across = useAppStore((s) => slidesAcross(s, key))
-  return useMemo(() => (scene ? sceneSubject(key, scene, aspectKey, across) : null), [key, scene, aspectKey, across])
+  const room = useAppStore(useShallow((s) => roomOf(s, key)))
+  return useMemo(() => (scene ? sceneSubject(key, scene, aspectKey, across, room) : null), [key, scene, aspectKey, across, room])
 }

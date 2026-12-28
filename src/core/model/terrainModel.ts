@@ -104,7 +104,7 @@ export const TERRAIN_SHOTS: Record<Shot, TerrainView> = {
 // A model standing on a slide is always whole; it grows with its frame.
 export const shotsOf = (key: string): Shot[] => (terrainIdOf(key) == null ? ['corner', 'low', 'top', 'close'] : ['corner', 'along', 'low', 'top'])
 
-export const MIN_SCENE_ZOOM = 0.6
+export const MIN_SCENE_ZOOM = 0.4
 export const MAX_SCENE_ZOOM = 5
 
 // Finer steps than these can't be seen, and only fill the saved project with digits.
@@ -124,4 +124,31 @@ export function framedView(view: TerrainView, key: AspectKey, ribbon = false): R
   const zoom = columns ? 0.68 : square ? 0.86 : 0.94
   const lower = square ? 0.04 : h > w * 1.5 ? 0.03 : 0
   return { yaw: view.yaw, pitch: view.pitch, zoom: view.zoom * zoom, x: (view.x ?? 0) + (ribbon ? 0 : middle.x / w - 0.5), y: (view.y ?? 0) + middle.y / h - 0.5 + lower }
+}
+
+// The part of the slide nothing lies over, in frame pixels.
+export interface Room {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+// How tall the whole block looks for each unit of its width, about: seen from above it is as tall as wide.
+const blockAspect = (pitch: number) => {
+  const p = (pitch * Math.PI) / 180
+  return Math.sin(p) + 0.3 * Math.cos(p)
+}
+
+// The corner nearest to the eye reaches lower than the far one does up.
+const ROOM_MIDDLE = 0.46
+
+// A view that was only turned, never moved or brought closer, has the whole block in the room; the person's own framing stays.
+export function viewInRoom(view: TerrainView, key: AspectKey, room: Room | null): TerrainView {
+  if (!room || view.zoom !== 1 || view.x || view.y) return view
+  const { w, h } = FORMATS[key]
+  const usual = framedView(view, key)
+  const tall = blockAspect(view.pitch)
+  const zoom = Math.min(usual.zoom, Math.min(room.w, room.h / tall) / Math.min(w, h / tall))
+  return cleanSceneView({ ...view, zoom: zoom / usual.zoom, x: (room.x + room.w / 2) / w - 0.5 - usual.x, y: (room.y + room.h * ROOM_MIDDLE) / h - 0.5 - usual.y })
 }

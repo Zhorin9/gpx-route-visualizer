@@ -5,7 +5,7 @@ import type { ModelView } from '../types'
 export const FOV = 24
 export const MIN_PITCH = 20
 export const MAX_PITCH = 85
-export const MIN_ZOOM = 0.5
+export const MIN_ZOOM = 0.25
 export const MAX_ZOOM = 5
 // The part of the picture the block may fill.
 const FILL = 0.92

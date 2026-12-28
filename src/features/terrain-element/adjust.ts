@@ -1,12 +1,12 @@
 import { create } from 'zustand'
-import { cleanSceneView, terrainScene, type TerrainView } from '../../core/model/terrainModel'
+import { cleanSceneView, terrainScene, viewInRoom, type TerrainView } from '../../core/model/terrainModel'
 import type { AppState } from '../../store/types'
 import { useAppStore } from '../../store/useAppStore'
 import { newCanvas } from '../../utils/image'
 import { selectBoards } from './boards'
 import { failureOf, pictures, type Live, type PictureWant } from './pictures'
 import { selectModelRoute } from './route'
-import { inFront, itemOf, sceneAt, sceneOf, selectSubject } from './scenes'
+import { inFront, itemOf, roomOf, sceneAt, sceneOf, selectSubject } from './scenes'
 import { setLast, setProblem, wantOf } from './useModelPicture'
 
 // How long the model rests before it is saved and drawn sharp.
@@ -105,8 +105,14 @@ function fail(err: unknown) {
 }
 
 export function changeView(change: (view: TerrainView) => TerrainView) {
-  if (!view) return
-  view = cleanSceneView(change(view))
+  const { key } = useAdjusting.getState()
+  if (!view || !key) return
+  const s = useAppStore.getState()
+  // Moved and brought closer from where the block is seen; only turned, it goes on fitting the room by itself.
+  const seen = viewInRoom(cleanSceneView(view), s.aspectKey, roomOf(s, key))
+  const next = cleanSceneView(change(seen))
+  const turned = next.zoom === seen.zoom && (next.x ?? 0) === (seen.x ?? 0) && (next.y ?? 0) === (seen.y ?? 0)
+  view = turned ? { ...next, zoom: view.zoom, x: view.x, y: view.y } : next
   paint()
 }
 
@@ -169,6 +175,7 @@ function keepCopy(live: Live, want: PictureWant, key: string) {
 }
 
 const areaOf = (s: AppState, key: string) => terrainScene(sceneOf(s, key)).settings.area
+const roomKey = (s: AppState, key: string) => JSON.stringify(roomOf(s, key))
 const boardsKey = (s: AppState, key: string) => selectBoards(s, { key, settings: terrainScene(sceneOf(s, key)).settings }).key
 
 // Undo, another light, another format: the open model follows the document. Leaving the slide or making a file ends it.
@@ -184,7 +191,7 @@ function watch(key: string) {
       return queueMicrotask(() => ends === mine && startAdjusting(key))
     }
     const scene = sceneOf(s, key)
-    if (scene === sceneOf(before, key) && s.aspectKey === before.aspectKey && boardsKey(s, key) === boardsKey(before, key)) return
+    if (scene === sceneOf(before, key) && s.aspectKey === before.aspectKey && boardsKey(s, key) === boardsKey(before, key) && roomKey(s, key) === roomKey(before, key)) return
     const saved = savedView(s, key)
     const old = savedView(before, key)
     if (!sameView(saved, old)) {

@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TERRAIN_BACKGROUND, terrainScene } from '../../core/model/terrainModel'
+import { TERRAIN_BACKGROUND, terrainScene, type TerrainView } from '../../core/model/terrainModel'
 import { INITIAL_DOCUMENT } from '../../store/document'
 import { useAppStore } from '../../store/useAppStore'
 import type { GpxPoint } from '../../types'
-import { startAdjusting, stopAdjusting, useAdjusting } from './adjust'
+import { changeView, startAdjusting, stopAdjusting, useAdjusting } from './adjust'
 import { pictures } from './pictures'
+import { selectSubject } from './scenes'
 
 vi.mock('../../utils/image', async (all) => ({ ...(await all<object>()), newCanvas: () => ({ canvas: {}, ctx: null }) }))
 
@@ -33,6 +34,25 @@ describe('other land while the model is adjusted', () => {
     expect(live.mock.calls[1][0].area).toBe(2)
     expect(close).toHaveBeenCalledTimes(1)
     expect(useAdjusting.getState().live).not.toBeNull()
+  })
+
+  it('goes on from where the block stands beside a torn photo', () => {
+    stopAdjusting()
+    useAppStore.getState().setLayout(0, 't1')
+    startAdjusting(TERRAIN_BACKGROUND)
+    const saved = () => terrainScene(useAppStore.getState().collage.terrain).view
+    const seen = () => selectSubject(useAppStore.getState(), TERRAIN_BACKGROUND)!.view as Required<TerrainView>
+    const before = seen()
+    changeView((v) => ({ ...v, yaw: v.yaw + 20 }))
+    stopAdjusting()
+    expect(saved()).toMatchObject({ yaw: 157, zoom: 1, x: 0, y: 0 })
+    expect(seen()).toMatchObject({ zoom: before.zoom, y: before.y })
+    startAdjusting(TERRAIN_BACKGROUND)
+    changeView((v) => ({ ...v, x: (v.x ?? 0) + 0.1 }))
+    stopAdjusting()
+    expect(seen().zoom).toBeCloseTo(before.zoom, 3)
+    expect(seen().x).toBeCloseTo(before.x + 0.1, 3)
+    expect(seen().y).toBeCloseTo(before.y, 3)
   })
 
   it('stays closed when the person leaves at the same moment', async () => {
