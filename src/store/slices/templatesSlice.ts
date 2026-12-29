@@ -1,3 +1,4 @@
+import { settlePending } from '../pendingChange'
 import { DEFAULT_MAP_STICKER, stickerKind, type MapSticker, type MapStickerLookFields } from '../../core/model/mapSticker'
 import { elementLayer, framedPhotoLayers, stickersUnderPhotos } from '../../core/canvas/layers'
 import { paletteFrom } from '../../core/model/mapColors'
@@ -227,6 +228,7 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
     },
 
     keepPreview: () => {
+      settlePending()
       const preview = get().templatePreview
       if (!preview) return
       set({ ...preview.base, templatePreview: null })
@@ -236,6 +238,7 @@ export function createTemplatesSlice({ set, get, commit }: SliceContext): Templa
     },
 
     endPreview: () => {
+      settlePending()
       const preview = get().templatePreview
       if (preview) set({ ...preview.base, templatePreview: null })
     },

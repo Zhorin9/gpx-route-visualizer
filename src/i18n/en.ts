@@ -1096,8 +1096,8 @@ const en: typeof pl = {
   },
   styleHead: {
     none: 'none',
-    previewing: 'Preview: click Apply to keep it',
-    restore: 'Restore the style',
+    restore: 'Restore',
+    restoreTitle: 'The style is modified. Restore the template',
   },
   colorsPage: {
     styleColors: 'Style colours',
@@ -1585,7 +1585,6 @@ const en: typeof pl = {
     save: 'Save',
     previewLabel: 'Template preview',
     preview: 'Preview:',
-    previewHint: 'the frame shows this style',
     applyToPhotos: 'Also apply to photos ({{grade}})',
     apply: 'Apply',
     revert: 'Back to previous',
@@ -1594,6 +1593,7 @@ const en: typeof pl = {
     customLook: 'custom look',
     changed: 'modified',
     groupLabel: 'Template group',
+    groupMine: 'Mine',
     cardTitle: '{{desc}}. Double-click: apply',
     more: 'More: {{name}}',
     noFavorites: 'Add a template to favorites from the menu on its card.',

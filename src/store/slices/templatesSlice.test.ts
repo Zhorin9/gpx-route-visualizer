@@ -5,6 +5,7 @@ import { BUILT_IN_TEMPLATES } from '../../utils/templates'
 import { pickDocument } from '../document'
 import { hasOwnFonts, lookChanged } from './templatesSlice'
 import { deleteTemplate, setPreferences, usePreferences } from '../preferences'
+import { setPending } from '../pendingChange'
 import { useAppStore } from '../useAppStore'
 import { makeText } from '../defaults'
 import { freshStore, initial, get, override, fakePhoto } from '../testing'
@@ -107,6 +108,17 @@ describe('style templates', () => {
     expect(get().past).toHaveLength(steps + 1)
     get().undo()
     expect(get().routeStyle.color).toBe(initial.routeStyle.color)
+  })
+
+  it('counts in a preview still waiting to be drawn, so it cannot come back later', () => {
+    const before = pickDocument(get())
+    setPending(() => get().previewTemplate(papier))
+    get().endPreview()
+    expect(pickDocument(get())).toEqual(before)
+    setPending(() => get().previewTemplate(papier))
+    get().setActiveTab('media')
+    expect(get().templatePreview).toBeNull()
+    expect(get().templateId).toBe('papier')
   })
 
   it('applies nothing, and records no step, when no part of the template is ticked', () => {

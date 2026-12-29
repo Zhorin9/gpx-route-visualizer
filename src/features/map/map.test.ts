@@ -67,7 +67,7 @@ describe('map style', () => {
       { id: 'road', type: 'line', 'source-layer': 'transportation', paint: { 'line-color': ['get', 'c'] } },
       { id: 'poi', type: 'symbol', 'source-layer': 'poi', layout: { 'icon-image': 'x', 'text-field': '{name}' } },
       { id: 'city', type: 'symbol', 'source-layer': 'place', layout: { 'text-field': '{name}' }, paint: { 'text-color': '#000' } },
-      { id: 'shield', type: 'symbol', 'source-layer': 'transportation_name', layout: { 'text-field': ['to-string', ['get', 'ref']] } },
+      { id: 'shield', type: 'symbol', 'source-layer': 'transportation_name', layout: { 'text-field': ['to-string', ['get', 'ref']], 'icon-image': 'road_2' } },
     ],
   }
   const palette = paletteFrom({ from: '#123a63', to: '#123a63' }, '#e4f0ff')
@@ -83,6 +83,8 @@ describe('map style', () => {
     // Names in Polish where the tiles have them; road numbers as they are.
     expect(byId.city.layout?.['text-field']).toEqual(['coalesce', ['get', 'name:pl'], ['get', 'name:latin'], ['get', 'name']])
     expect(byId.shield.layout?.['text-field']).toEqual(['to-string', ['get', 'ref']])
+    // Their white signs stay white, so a light label colour would vanish on them.
+    expect(byId.shield.paint?.['text-color']).toBeUndefined()
     expect(byId.relief).toBeUndefined()
     expect(byId.poi).toBeUndefined()
     // Terrain shading sits under the water.

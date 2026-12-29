@@ -1,15 +1,14 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
-import TemplateThumb from './TemplateThumb'
 import useLookChanged from './useLookChanged'
+import { restyle } from './restyle'
 import { useAppStore } from '../../store/useAppStore'
 import { useAppliedTemplate } from '../../store/selectors'
 import { templatePartsFor } from '../../store/slices/templatesSlice'
-import { BUILT_IN_TEMPLATES, templateName } from '../../utils/templates'
+import { templateName } from '../../utils/templates'
 import { projectTextFont } from '../../utils/fontPairs'
 import { ensureFontLoaded, fontWeight } from '../../utils/fonts'
-import type { GradientStyle, StyleTemplate } from '../../types'
 import type { TKey } from '../../i18n'
 import './Legend.css'
 import './StyleHead.css'
@@ -43,35 +42,6 @@ function useGround(): string | null {
   })
 }
 
-// The look as it stands now, drawn like a style card: the user's changes show, not only the style they started from.
-function useLiveLook(base: StyleTemplate | undefined, name: string): StyleTemplate {
-  const look = useAppStore(
-    useShallow((s) => ({
-      collage: s.collage,
-      land: mapColors(s.map)?.land,
-      text: s.statsStyle.color,
-      title: s.titleStyle.color,
-      titleFont: s.titleStyle.fontFamily,
-      textFont: projectTextFont(s),
-      route: s.routeStyle,
-    })),
-  )
-  const flat = (color: string): GradientStyle => ({ ...look.collage.gradient, from: color, to: color, pattern: 'none' })
-  const kind = look.collage.bgKind
-  const gradient = kind === 'color' ? flat(look.collage.bgColor) : kind === 'map' && look.land ? flat(look.land) : kind === 'scenery' ? flat(sceneryGround(look.collage)) : kind === 'terrain' ? flat(terrainGround(look.collage.terrain)) : look.collage.gradient
-  const from = base ?? BUILT_IN_TEMPLATES[0]
-  return {
-    ...from,
-    id: base?.id ?? 'own',
-    name,
-    gradient,
-    textColor: look.text,
-    titleColor: look.title,
-    route: look.route,
-    fonts: { ...from.fonts, title: look.titleFont, text: look.textFont },
-  }
-}
-
 function FontName({ font }: { font: string }) {
   useEffect(() => {
     void ensureFontLoaded(font)
@@ -79,8 +49,8 @@ function FontName({ font }: { font: string }) {
   return <span style={{ fontFamily: `'${font}', serif`, fontWeight: fontWeight(font) }}>{font}</span>
 }
 
-// The style now on the card as its own specimen, like the type specimen in Teksty and the route in Trasa: its card,
-// its name, its two faces each set in itself, and its four colours. A colour opens Kolory i tło, where it is changed.
+// The style now on the card: its name, its two faces each set in itself, and its four colours. No picture of it: the
+// post beside is one. A colour opens Kolory i tło, where it is changed.
 export default function StyleHead() {
   const { t } = useTranslation()
   const preview = useAppStore((s) => s.templatePreview)
@@ -88,9 +58,9 @@ export default function StyleHead() {
   const current = preview?.template ?? applied
   const changed = useLookChanged(preview ? undefined : applied)
   const name = current ? templateName(current) : t('templatesPage.customLook')
-  const look = useLiveLook(current, name)
+  const look = useAppStore(useShallow((s) => ({ text: s.statsStyle.color, titleFont: s.titleStyle.fontFamily, textFont: projectTextFont(s), route: s.routeStyle })))
   const ground = useGround()
-  const colors: Record<Role, string | null> = { route: look.route.color ?? look.textColor, bg: ground, text: look.textColor, accent: look.route.glowColor ?? null }
+  const colors: Record<Role, string | null> = { route: look.route.color ?? look.text, bg: ground, text: look.text, accent: look.route.glowColor ?? null }
   const setSubTab = useAppStore((s) => s.setSubTab)
   const applyTemplate = useAppStore((s) => s.applyTemplate)
 
@@ -102,44 +72,36 @@ export default function StyleHead() {
 
   return (
     <div className="style-head">
-      <div className="style-head-card">
-        <TemplateThumb template={look} />
-      </div>
-      <div className="style-head-body">
-        <h3 className="style-head-name">{name}</h3>
-        <p className="style-head-fonts">
-          <FontName font={look.fonts.title} />
-          {look.fonts.text && look.fonts.text !== look.fonts.title && (
-            <>
-              <span className="style-head-dot" aria-hidden="true">
-                ·
-              </span>
-              <FontName font={look.fonts.text} />
-            </>
-          )}
-        </p>
-        <div className="style-head-swatches">
-          {ROLES.map(({ key, label }) => {
-            const color = colors[key]
-            const title = `${t(label)}: ${color ?? t('styleHead.none')}`
-            return (
-              <button key={key} type="button" className={color ? 'style-head-swatch' : 'style-head-swatch is-empty'} style={color ? { background: color } : undefined} title={title} aria-label={title} onClick={() => setSubTab('style', COLORS_PAGE)} />
-            )
-          })}
-        </div>
-        {preview ? (
-          <p className="style-head-state">{t('styleHead.previewing')}</p>
-        ) : (
-          changed && (
-            <p className="style-head-state">
-              {t('templatesPage.changed')} ·{' '}
-              <button type="button" className="link-btn" onClick={restore}>
-                {t('styleHead.restore')}
-              </button>
-            </p>
-          )
+      <div className="style-head-line">
+        <h3 key={name} className="style-head-name">
+          {name}
+        </h3>
+        {changed && (
+          <button type="button" className="link-btn" title={t('styleHead.restoreTitle')} onClick={() => restyle(restore)}>
+            {t('styleHead.restore')}
+          </button>
         )}
       </div>
+      <div className="style-head-swatches">
+        {ROLES.map(({ key, label }) => {
+          const color = colors[key]
+          const title = `${t(label)}: ${color ?? t('styleHead.none')}`
+          return (
+            <button key={key} type="button" className={color ? 'style-head-swatch' : 'style-head-swatch is-empty'} style={color ? { backgroundColor: color } : undefined} title={title} aria-label={title} onClick={() => setSubTab('style', COLORS_PAGE)} />
+          )
+        })}
+      </div>
+      <p key={`${look.titleFont} ${look.textFont}`} className="style-head-fonts">
+        <FontName font={look.titleFont} />
+        {look.textFont && look.textFont !== look.titleFont && (
+          <>
+            <span className="style-head-dot" aria-hidden="true">
+              ·
+            </span>
+            <FontName font={look.textFont} />
+          </>
+        )}
+      </p>
     </div>
   )
 }

@@ -88,7 +88,8 @@ function LiveMap({ previewScale }: { previewScale: number }) {
     buildStyle({ styleId, palette, labels, hillshade, borders: settings.borders }, styleExtras(dimmed, parkNames)).then(
       (style) => {
         if (stale) return
-        map.setStyle(asStyle(withBorderScale(style, scaleRef.current)))
+        // At once: MapLibre's own fade between two palettes goes through a murky grey.
+        map.setStyle(asStyle(withBorderScale({ ...style, transition: { duration: 0, delay: 0 } }, scaleRef.current)))
         map.once('idle', () => {
           // The preview may have been resized while the style loaded, when setBorderScale could not reach it.
           setBorderScale(map, scaleRef.current)

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import CheckboxField from '../fields/CheckboxField'
@@ -11,6 +11,9 @@ import { useAppStore } from '../../store/useAppStore'
 import { deleteTemplate, toggleFavoriteTemplate, usePreferences } from '../../store/preferences'
 import { templatePartsFor } from '../../store/slices/templatesSlice'
 import useLookChanged from './useLookChanged'
+import { useCardLook } from './cardLook'
+import { restyle } from './restyle'
+import { settlePending } from '../../store/pendingChange'
 import { BUILT_IN_TEMPLATES, templateName } from '../../utils/templates'
 import type { StyleTemplate, TemplateGroup, TemplateParts } from '../../types'
 import type { TKey } from '../../i18n'
@@ -76,7 +79,7 @@ function CardMenu({ template, onClose }: { template: StyleTemplate; onClose: () 
   )
 }
 
-function SaveTemplate() {
+function SaveTemplate({ onSaved }: { onSaved?: () => void }) {
   const { t } = useTranslation()
   const saveTemplate = useAppStore((s) => s.saveTemplate)
   const [naming, setNaming] = useState(false)
@@ -93,6 +96,7 @@ function SaveTemplate() {
       onSubmit={(e) => {
         e.preventDefault()
         saveTemplate(name)
+        onSaved?.()
         setName('')
         setNaming(false)
       }}
@@ -128,7 +132,9 @@ function PreviewBar({ template }: { template: StyleTemplate }) {
         <span>
           {t('templatesPage.preview')} <strong>{templateName(template)}</strong>
         </span>
-        <span className="hint">{t('templatesPage.previewHint')}</span>
+        <button type="button" className="link-btn" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+          {t('templatesPage.chooseParts')}
+        </button>
       </div>
       {/* Photos keep their own colours unless asked: the style's film look is opt-in. */}
       {grade && <CheckboxField label={t('templatesPage.applyToPhotos', { grade: t(grade).toLowerCase() })} checked={parts.photo} onChange={(photo) => setParts({ ...parts, photo })} />}
@@ -136,11 +142,8 @@ function PreviewBar({ template }: { template: StyleTemplate }) {
         <Button variant="primary" size="sm" disabled={!anyPart} onClick={keepPreview}>
           {t('templatesPage.apply')}
         </Button>
-        <Button size="sm" onClick={endPreview}>
+        <Button size="sm" onClick={() => restyle(endPreview)}>
           {t('templatesPage.revert')}
-        </Button>
-        <Button size="sm" variant="ghost" className="template-only" pressed={choosing} onClick={() => setChoosing(!choosing)}>
-          {t('templatesPage.chooseParts')}
         </Button>
       </div>
       {choosing && (
@@ -154,68 +157,174 @@ function PreviewBar({ template }: { template: StyleTemplate }) {
   )
 }
 
-const GROUPS = FILTERS.filter(({ key }) => key !== 'recent' && key !== 'favorite' && key !== 'all')
+const GROUPS = FILTERS.filter(({ key }) => !['recent', 'favorite', 'all', 'custom'].includes(key))
 
-// `grouped`: the desktop panel, where the head already names the style; all styles then stand in their groups.
-export default function TemplatesPage({ grouped = false }: { grouped?: boolean }) {
-  const { t } = useTranslation()
-  const customTemplates = usePreferences((p) => p.customTemplates)
+type Group = TemplateGroup | 'mine'
+
+// The person's own shelf. A style stands in it once, on the first of these it belongs to.
+const MINE: Filter[] = ['favorite', 'custom', 'recent']
+
+function useTemplates() {
+  const custom = usePreferences((p) => p.customTemplates)
   const recent = usePreferences((p) => p.recentTemplates)
   const favorite = usePreferences((p) => p.favoriteTemplates)
-  const preview = useAppStore((s) => s.templatePreview)
+  const templates = [...BUILT_IN_TEMPLATES, ...custom]
+  const current = useAppStore((s) => templates.find((x) => x.id === s.templateId))
+  const pick = (filter: Filter) => filtered(templates, filter, recent, favorite)
+  return { templates, current, pick }
+}
+
+interface CardGridProps {
+  items: StyleTemplate[]
+  onFrame: string | undefined
+  ratio?: string
+  // The card whose menu is open, one on the whole page.
+  menuOf: string | null
+  setMenuOf: (id: string | null) => void
+}
+
+function CardGrid({ items, onFrame, ratio, menuOf, setMenuOf }: CardGridProps) {
+  const { t } = useTranslation()
+  const look = useCardLook()
   const previewTemplate = useAppStore((s) => s.previewTemplate)
   const keepPreview = useAppStore((s) => s.keepPreview)
-  const templates = [...BUILT_IN_TEMPLATES, ...customTemplates]
-  const current = useAppStore((s) => templates.find((x) => x.id === s.templateId))
+  return (
+    <div className="template-grid">
+      {items.map((template) => {
+        const active = template.id === onFrame
+        return (
+          <div key={template.id} className={active ? 'template-card active' : 'template-card'}>
+            {/* A click shows it on the frame; a double click applies it straight away. */}
+            <button
+              type="button"
+              className="template-card-body"
+              aria-pressed={active}
+              title={t('templatesPage.cardTitle', { desc: t(template.desc) })}
+              onClick={(e) => {
+                e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+                settlePending()
+                if (useAppStore.getState().templatePreview?.template.id !== template.id) restyle(() => previewTemplate(template), keepPreview)
+              }}
+              onDoubleClick={keepPreview}
+            >
+              <span className="template-card-face">
+                <TemplateThumb template={template} look={look} ratio={ratio} />
+                {active && <span className="template-ring" />}
+              </span>
+              <span className="template-card-name">{templateName(template)}</span>
+            </button>
+            <button
+              type="button"
+              className="template-card-more"
+              aria-label={t('templatesPage.more', { name: templateName(template) })}
+              aria-haspopup="menu"
+              aria-expanded={menuOf === template.id}
+              // The open menu closes on a press elsewhere; its own button toggles it instead.
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => setMenuOf(menuOf === template.id ? null : template.id)}
+            >
+              <IconMore width={12} height={12} />
+            </button>
+            {menuOf === template.id && <CardMenu template={template} onClose={() => setMenuOf(null)} />}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+// The desktop panel: one group at a time, in large cards.
+export function GroupedTemplatesPage() {
+  const { t } = useTranslation()
+  const { current, pick } = useTemplates()
+  const preview = useAppStore((s) => s.templatePreview)
+  const onFrame = preview?.template ?? current
+  const groupId = useId()
+  const cardsRef = useRef<HTMLDivElement>(null)
+
+  // Only once the buttons stand at the foot is there room to scroll the last card clear of them.
+  const previewed = preview?.template.id
+  useEffect(() => {
+    if (previewed) cardsRef.current?.querySelector('.template-card.active .template-card-body')?.scrollIntoView({ block: 'nearest' })
+  }, [previewed])
+
+  const mine = MINE.map((key, i) => {
+    const before = MINE.slice(0, i).flatMap(pick)
+    return { key, items: pick(key).filter((x) => !before.includes(x)) }
+  }).filter((shelf) => shelf.items.length)
+  const groups: { key: Group; label: TKey }[] = [...(mine.length ? [{ key: 'mine' as const, label: 'templatesPage.groupMine' as const }] : []), ...(GROUPS as { key: TemplateGroup; label: TKey }[])]
+
+  const [chosen, setChosen] = useState<Group>(() => (onFrame?.custom ? 'mine' : (onFrame?.group ?? 'basic')))
+  const [from, setFrom] = useState(0)
+  const [menuOf, setMenuOf] = useState<string | null>(null)
+  const group = groups.some((g) => g.key === chosen) ? chosen : 'basic'
+  const index = groups.findIndex((g) => g.key === group)
+  const open = (next: number) => {
+    setMenuOf(null)
+    setFrom(Math.sign(next - index))
+    setChosen(groups[next].key)
+  }
+
+  function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const next = { ArrowRight: (index + 1) % groups.length, ArrowLeft: (index - 1 + groups.length) % groups.length, Home: 0, End: groups.length - 1 }[e.key]
+    if (next === undefined) return
+    e.preventDefault()
+    // The window's shortcuts would move what is selected on the post.
+    e.stopPropagation()
+    open(next)
+    e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()
+  }
+
+  return (
+    <div className="templates-page is-grouped">
+      <div className="template-groups" role="tablist" aria-label={t('templatesPage.groupLabel')} onKeyDown={handleKeyDown}>
+        {groups.map(({ key, label }, i) => (
+          <button key={key} type="button" role="tab" id={`${groupId}-${key}`} aria-selected={key === group} aria-controls={`${groupId}-cards`} tabIndex={key === group ? 0 : -1} className="template-group-tab" onClick={() => open(i)}>
+            {t(label)}
+          </button>
+        ))}
+      </div>
+
+      <div key={group} ref={cardsRef} id={`${groupId}-cards`} role="tabpanel" aria-labelledby={`${groupId}-${group}`} className="template-shelves" style={{ '--from': from } as CSSProperties}>
+        {group === 'mine' ? (
+          mine.map(({ key, items }) => (
+            <section key={key} className="template-shelf">
+              <h3>{t(FILTERS.find((f) => f.key === key)!.label)}</h3>
+              <CardGrid items={items} onFrame={onFrame?.id} ratio="1" menuOf={menuOf} setMenuOf={setMenuOf} />
+            </section>
+          ))
+        ) : (
+          <CardGrid items={pick(group)} onFrame={onFrame?.id} ratio="1" menuOf={menuOf} setMenuOf={setMenuOf} />
+        )}
+      </div>
+
+      <div className="template-footer">
+        <SaveTemplate onSaved={() => setChosen('mine')} />
+      </div>
+
+      {preview && <PreviewBar template={preview.template} />}
+    </div>
+  )
+}
+
+export default function TemplatesPage() {
+  const { t } = useTranslation()
+  const { templates, current, pick } = useTemplates()
+  const preview = useAppStore((s) => s.templatePreview)
   const changed = useLookChanged(preview ? undefined : current)
   const [filter, setFilter] = useState<Filter>('all')
   const [menuOf, setMenuOf] = useState<string | null>(null)
-
-  const shown = filtered(templates, filter, recent, favorite)
-  const filters = FILTERS.filter(({ key }) => key === 'recent' || key === 'favorite' || filtered(templates, key, recent, favorite).length)
-  const onFrame = preview?.template.id ?? current?.id
-  const groups = grouped && filter === 'all' ? GROUPS.map((g) => ({ ...g, items: filtered(templates, g.key, recent, favorite) })).filter((g) => g.items.length) : null
-
-  const card = (template: StyleTemplate) => (
-            <div key={template.id} className={template.id === onFrame ? 'template-card active' : 'template-card'}>
-              {/* A click shows it on the frame; a double click applies it straight away. */}
-              <button
-                type="button"
-                className="template-card-body"
-                aria-pressed={template.id === onFrame}
-                title={t('templatesPage.cardTitle', { desc: t(template.desc) })}
-                onClick={() => previewTemplate(template)}
-                onDoubleClick={keepPreview}
-              >
-                <TemplateThumb template={template} ratio={grouped ? '3 / 4' : undefined} />
-                <span className="template-card-name">{templateName(template)}</span>
-              </button>
-              <button
-                type="button"
-                className="template-card-more"
-                aria-label={t('templatesPage.more', { name: templateName(template) })}
-                aria-haspopup="menu"
-                aria-expanded={menuOf === template.id}
-                // The open menu closes on a press elsewhere; its own button toggles it instead.
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => setMenuOf(menuOf === template.id ? null : template.id)}
-              >
-                <IconMore width={12} height={12} />
-              </button>
-              {menuOf === template.id && <CardMenu template={template} onClose={() => setMenuOf(null)} />}
-            </div>
-  )
+  const shown = pick(filter)
+  const filters = FILTERS.filter(({ key }) => key === 'recent' || key === 'favorite' || pick(key).length)
 
   return (
-    <div className={grouped ? 'templates-page is-grouped' : 'templates-page'}>
-      {!grouped && (
+    <div className="templates-page">
       <div className="template-current">
         <span>
           {t('templatesPage.now')} <strong>{(current && templateName(current)) ?? t('templatesPage.customLook')}</strong>
         </span>
         {changed && <span className="template-changed">{t('templatesPage.changed')}</span>}
       </div>
-      )}
 
       <div className="template-filters" role="radiogroup" aria-label={t('templatesPage.groupLabel')}>
         {filters.map(({ key, label }) => (
@@ -225,20 +334,7 @@ export default function TemplatesPage({ grouped = false }: { grouped?: boolean }
         ))}
       </div>
 
-      {groups ? (
-        groups.map((g) => (
-          <section key={g.key} className="template-group" aria-label={t(g.label)}>
-            <h3 className="template-group-name">{t(g.label)}</h3>
-            <div className="template-grid">{g.items.map(card)}</div>
-          </section>
-        ))
-      ) : shown.length ? (
-        <div className="template-grid">
-          {shown.map(card)}
-        </div>
-      ) : (
-        <p className="hint">{filter === 'favorite' ? t('templatesPage.noFavorites') : t('templatesPage.noRecent')}</p>
-      )}
+      {shown.length ? <CardGrid items={shown} onFrame={preview?.template.id ?? current?.id} menuOf={menuOf} setMenuOf={setMenuOf} /> : <p className="hint">{filter === 'favorite' ? t('templatesPage.noFavorites') : t('templatesPage.noRecent')}</p>}
 
       {preview && <PreviewBar template={preview.template} />}
 
