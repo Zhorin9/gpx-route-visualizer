@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { settlePending } from '../store/pendingChange'
 import { useAppStore } from '../store/useAppStore'
 import { clamp } from '../utils/math'
 import { distanceToKm } from '../core/units'
@@ -21,6 +22,7 @@ export default function useKeyboardShortcuts(): void {
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (isEditingField(e.target)) return
+      settlePending()
       const s = useAppStore.getState()
       const mod = e.ctrlKey || e.metaKey
       const key = e.key.toLowerCase()

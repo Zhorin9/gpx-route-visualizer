@@ -1,20 +1,13 @@
 import { flushSync } from 'react-dom'
 import { applyTransform } from '../../utils/geometry'
 import { routeScene } from '../../core/route/scene'
+import { setPending, settlePending } from '../../store/pendingChange'
 import { useAppStore } from '../../store/useAppStore'
 import { FORMATS } from '../../core/formats/registry'
 
 const RUNNING = 'is-restyling'
 
-let waiting: (() => void) | null = null
 let latest: ViewTransition | null = null
-
-// The browser takes the picture of the old look a moment after the click; whatever must see the new one at once calls this first.
-export function settleRestyle() {
-  const change = waiting
-  waiting = null
-  change?.()
-}
 
 function routeStart(post: DOMRect, viewport: DOMRect) {
   const scene = routeScene.current
@@ -28,8 +21,8 @@ function routeStart(post: DOMRect, viewport: DOMRect) {
 }
 
 // Lays the new look over the post outwards from the start of the ride.
-export function restyle(change: () => void) {
-  settleRestyle()
+export function restyle(change: () => void, onDoubleClick?: () => void) {
+  settlePending()
   const viewport = document.querySelector('.canvas-viewport')
   const post = viewport?.querySelector('.stage-wrapper')?.getBoundingClientRect()
   if (!viewport || !post || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return change()
@@ -42,12 +35,16 @@ export function restyle(change: () => void) {
   root.style.setProperty('--restyle-y', `${y}px`)
   root.style.setProperty('--restyle-reach', `${Math.ceil(reach)}px`)
   root.classList.add(RUNNING)
-  waiting = change
-  const transition = document.startViewTransition(() => flushSync(settleRestyle))
+  setPending(change)
+  // While the browser takes its picture, a second click falls through to the root instead of the card.
+  const secondClick = (e: MouseEvent) => e.target === root && onDoubleClick?.()
+  document.addEventListener('dblclick', secondClick)
+  const transition = document.startViewTransition(() => flushSync(settlePending))
   latest = transition
   // A quicker next click cuts this one short; that is no error.
   transition.ready.catch(() => {})
   void transition.finished.finally(() => {
+    document.removeEventListener('dblclick', secondClick)
     if (latest === transition) root.classList.remove(RUNNING)
   })
 }

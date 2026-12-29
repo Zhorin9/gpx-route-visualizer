@@ -12,7 +12,8 @@ import { deleteTemplate, toggleFavoriteTemplate, usePreferences } from '../../st
 import { templatePartsFor } from '../../store/slices/templatesSlice'
 import useLookChanged from './useLookChanged'
 import { useCardLook } from './cardLook'
-import { restyle, settleRestyle } from './restyle'
+import { restyle } from './restyle'
+import { settlePending } from '../../store/pendingChange'
 import { BUILT_IN_TEMPLATES, templateName } from '../../utils/templates'
 import type { StyleTemplate, TemplateGroup, TemplateParts } from '../../types'
 import type { TKey } from '../../i18n'
@@ -78,7 +79,7 @@ function CardMenu({ template, onClose }: { template: StyleTemplate; onClose: () 
   )
 }
 
-function SaveTemplate() {
+function SaveTemplate({ onSaved }: { onSaved?: () => void }) {
   const { t } = useTranslation()
   const saveTemplate = useAppStore((s) => s.saveTemplate)
   const [naming, setNaming] = useState(false)
@@ -95,6 +96,7 @@ function SaveTemplate() {
       onSubmit={(e) => {
         e.preventDefault()
         saveTemplate(name)
+        onSaved?.()
         setName('')
         setNaming(false)
       }}
@@ -137,7 +139,7 @@ function PreviewBar({ template }: { template: StyleTemplate }) {
       {/* Photos keep their own colours unless asked: the style's film look is opt-in. */}
       {grade && <CheckboxField label={t('templatesPage.applyToPhotos', { grade: t(grade).toLowerCase() })} checked={parts.photo} onChange={(photo) => setParts({ ...parts, photo })} />}
       <div className="button-row">
-        <Button variant="primary" size="sm" disabled={!anyPart} onClick={() => (settleRestyle(), keepPreview())}>
+        <Button variant="primary" size="sm" disabled={!anyPart} onClick={keepPreview}>
           {t('templatesPage.apply')}
         </Button>
         <Button size="sm" onClick={() => restyle(endPreview)}>
@@ -172,12 +174,20 @@ function useTemplates() {
   return { templates, current, pick }
 }
 
-function CardGrid({ items, onFrame, ratio }: { items: StyleTemplate[]; onFrame: string | undefined; ratio?: string }) {
+interface CardGridProps {
+  items: StyleTemplate[]
+  onFrame: string | undefined
+  ratio?: string
+  // The card whose menu is open, one on the whole page.
+  menuOf: string | null
+  setMenuOf: (id: string | null) => void
+}
+
+function CardGrid({ items, onFrame, ratio, menuOf, setMenuOf }: CardGridProps) {
   const { t } = useTranslation()
   const look = useCardLook()
   const previewTemplate = useAppStore((s) => s.previewTemplate)
   const keepPreview = useAppStore((s) => s.keepPreview)
-  const [menuOf, setMenuOf] = useState<string | null>(null)
   return (
     <div className="template-grid">
       {items.map((template) => {
@@ -192,12 +202,10 @@ function CardGrid({ items, onFrame, ratio }: { items: StyleTemplate[]; onFrame: 
               title={t('templatesPage.cardTitle', { desc: t(template.desc) })}
               onClick={(e) => {
                 e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-                if (useAppStore.getState().templatePreview?.template.id !== template.id) restyle(() => previewTemplate(template))
+                settlePending()
+                if (useAppStore.getState().templatePreview?.template.id !== template.id) restyle(() => previewTemplate(template), keepPreview)
               }}
-              onDoubleClick={() => {
-                settleRestyle()
-                keepPreview()
-              }}
+              onDoubleClick={keepPreview}
             >
               <span className="template-card-face">
                 <TemplateThumb template={template} look={look} ratio={ratio} />
@@ -248,9 +256,11 @@ export function GroupedTemplatesPage() {
 
   const [chosen, setChosen] = useState<Group>(() => (onFrame?.custom ? 'mine' : (onFrame?.group ?? 'basic')))
   const [from, setFrom] = useState(0)
+  const [menuOf, setMenuOf] = useState<string | null>(null)
   const group = groups.some((g) => g.key === chosen) ? chosen : 'basic'
   const index = groups.findIndex((g) => g.key === group)
   const open = (next: number) => {
+    setMenuOf(null)
     setFrom(Math.sign(next - index))
     setChosen(groups[next].key)
   }
@@ -259,6 +269,8 @@ export function GroupedTemplatesPage() {
     const next = { ArrowRight: (index + 1) % groups.length, ArrowLeft: (index - 1 + groups.length) % groups.length, Home: 0, End: groups.length - 1 }[e.key]
     if (next === undefined) return
     e.preventDefault()
+    // The window's shortcuts would move what is selected on the post.
+    e.stopPropagation()
     open(next)
     e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()
   }
@@ -278,16 +290,16 @@ export function GroupedTemplatesPage() {
           mine.map(({ key, items }) => (
             <section key={key} className="template-shelf">
               <h3>{t(FILTERS.find((f) => f.key === key)!.label)}</h3>
-              <CardGrid items={items} onFrame={onFrame?.id} ratio="1" />
+              <CardGrid items={items} onFrame={onFrame?.id} ratio="1" menuOf={menuOf} setMenuOf={setMenuOf} />
             </section>
           ))
         ) : (
-          <CardGrid items={pick(group)} onFrame={onFrame?.id} ratio="1" />
+          <CardGrid items={pick(group)} onFrame={onFrame?.id} ratio="1" menuOf={menuOf} setMenuOf={setMenuOf} />
         )}
       </div>
 
       <div className="template-footer">
-        <SaveTemplate />
+        <SaveTemplate onSaved={() => setChosen('mine')} />
       </div>
 
       {preview && <PreviewBar template={preview.template} />}
@@ -301,6 +313,7 @@ export default function TemplatesPage() {
   const preview = useAppStore((s) => s.templatePreview)
   const changed = useLookChanged(preview ? undefined : current)
   const [filter, setFilter] = useState<Filter>('all')
+  const [menuOf, setMenuOf] = useState<string | null>(null)
   const shown = pick(filter)
   const filters = FILTERS.filter(({ key }) => key === 'recent' || key === 'favorite' || pick(key).length)
 
@@ -321,7 +334,7 @@ export default function TemplatesPage() {
         ))}
       </div>
 
-      {shown.length ? <CardGrid items={shown} onFrame={preview?.template.id ?? current?.id} /> : <p className="hint">{filter === 'favorite' ? t('templatesPage.noFavorites') : t('templatesPage.noRecent')}</p>}
+      {shown.length ? <CardGrid items={shown} onFrame={preview?.template.id ?? current?.id} menuOf={menuOf} setMenuOf={setMenuOf} /> : <p className="hint">{filter === 'favorite' ? t('templatesPage.noFavorites') : t('templatesPage.noRecent')}</p>}
 
       {preview && <PreviewBar template={preview.template} />}
 
