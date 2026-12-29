@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TERRAIN_BACKGROUND, cleanSceneView, framedView, terrainGround, terrainScene, DEFAULT_TERRAIN_SETTINGS, DEFAULT_TERRAIN_VIEW, TERRAIN_SHOTS, type TerrainView } from '../../core/model/terrainModel'
 import { INITIAL_DOCUMENT } from '../../store/document'
-import { landPhotos, backgroundHidesRoute, landShown, landSlide } from '../../store/sceneryData'
+import { landPhotos, backgroundHidesRoute, landShown, landSlide, placesOnModel, routeOnCard } from '../../store/sceneryData'
 import { useAppStore } from '../../store/useAppStore'
 import { freshStore, get } from '../../store/testing'
 import { projectRecord, restoredDocument } from '../session/model'
@@ -56,6 +56,24 @@ describe('the land filling a slide', () => {
     expect(backgroundHidesRoute(get())).toBe(true)
     get().showRouteOnBackground()
     expect(backgroundHidesRoute(get())).toBe(false)
+    get().showRouteOnBackground(false)
+    expect(backgroundHidesRoute(get())).toBe(true)
+  })
+
+  it('lends the card its flat route only while a place is being put on it', () => {
+    get().updateBackground({ bgKind: 'terrain' })
+    withRoute()
+    const { collage } = get()
+    expect(routeOnCard(get())).toBe(false)
+    get().setAddingWaypoint(true)
+    expect(routeOnCard(get())).toBe(true)
+    expect(routeOnCard({ ...get(), exporting: true })).toBe(false)
+    get().addWaypoint(1)
+    expect(routeOnCard(get())).toBe(false)
+    expect(get().collage).toBe(collage)
+    expect(placesOnModel(get())).toEqual({ key: TERRAIN_BACKGROUND, boards: 'both' })
+    get().showRouteOnBackground()
+    expect(placesOnModel(get())).toBeNull()
   })
 
   it('changes its look in one step, starts with the realistic one, and names the photos only where they are seen', () => {

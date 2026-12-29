@@ -70,6 +70,7 @@
   max-height: 300px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  background: var(--panel-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
