@@ -137,9 +137,11 @@ export function calmStays(time: number, end: number, at: (time: number) => Stay[
 }
 
 const WIND = 0.012
+const FARTHEST = STEP
 
-// How far the clouds still have to go when a film has this many seconds left; they come to rest with the camera.
-export const windLeft = (left: number) => (left > 0 ? (WIND * left * left) / (left + 1.2) : 0)
+// How far the clouds still have to go when a film of `whole` seconds has this many left; they come to rest with the camera.
+// The longer the film, the weaker the wind: at its start they would hang beside the block otherwise.
+export const windLeft = (left: number, whole: number) => (left > 0 ? (Math.min(WIND, FARTHEST / whole) * left * left) / (left + 1.2) : 0)
 
 export const standing = (places: readonly Cloud[], stays: readonly Stay[]): StandingCloud[] =>
   places.flatMap((c, i) => (stays[i].amount > 0.02 ? [{ ...c, r: c.r * stays[i].size, amount: stays[i].amount }] : [])).slice(0, MOST_CLOUDS)

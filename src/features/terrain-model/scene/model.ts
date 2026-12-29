@@ -342,7 +342,7 @@ export class TerrainModel {
     if (cloudy) {
       const clock = film?.clock
       const places = cloudPlaces(extent)
-      const blown = (time: number) => places.map((c) => ({ ...c, x: c.x - windLeft(clock!.end - time) }))
+      const blown = (time: number) => places.map((c) => ({ ...c, x: c.x - windLeft(clock!.end - time, clock!.end) }))
       // Each moment is judged with the clouds where they are then, so it says the same for every frame around it.
       const stays = clock ? calmStays(clock.time, clock.end, (time) => this.staysFrom(blown(time), end, clock.at(time))) : this.staysFrom(places, end, film)
       list = standing(clock ? blown(clock.time) : places, stays)

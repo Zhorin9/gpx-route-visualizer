@@ -60,9 +60,14 @@ describe('clouds of a film', () => {
     const at = (time: number): Stay[] => [{ amount: time / 20, size: 0.8 }]
     expect(calmStays(15, 15, at)).toEqual(at(15))
     expect(calmStays(14.99, 15, at)[0].amount).toBeCloseTo(at(15)[0].amount, 2)
-    expect(windLeft(0)).toBe(0)
-    expect(windLeft(1 / 60)).toBeLessThan(1e-5)
-    expect(windLeft(10)).toBeGreaterThan(0.09)
+    expect(windLeft(0, 15)).toBe(0)
+    expect(windLeft(1 / 60, 15)).toBeLessThan(1e-5)
+    expect(windLeft(10, 15)).toBeGreaterThan(0.09)
+  })
+
+  it('stay over the block from the start of the longest film', () => {
+    for (const whole of [15, 30, 60]) expect(windLeft(whole, whole)).toBeLessThanOrEqual(0.25)
+    expect(windLeft(60, 60)).toBeGreaterThan(0.2)
   })
 })
 
