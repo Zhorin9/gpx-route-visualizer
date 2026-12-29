@@ -7,6 +7,7 @@ import { mercatorX, mercatorY } from '../../utils/gpx'
 import { judgeCastles, mergeSights, namedAtFirst, sightKind, type Sight } from './data/sights'
 import { shortName } from './data/sightNames'
 import { sightsOf } from './scene/sightList'
+import { prominentSights } from './looks/kraina/sights'
 import { beakOf, placeTag, type Around } from './scene/tags'
 import { photoZoom, toneOf } from './data/photo'
 import { ledgeGeometry } from './scene/ground'
@@ -308,9 +309,52 @@ describe('Kraina', () => {
     const gone = Number(names()[0].slice(-1))
     expect(names([pick(gone, false)])).toEqual(names().slice(1))
     const list = sightsOf(towns, [pick(gone, false), pick(extra[0], true)])
-    expect(list.slice(0, 4).every((s) => s.usual)).toBe(true)
+    expect(list.filter((s) => s.usual)).toHaveLength(4)
+    expect(list.map((s) => s.km)).toEqual(list.map((s) => s.km).sort((a, b) => a - b))
     expect(list.find((s) => s.name === `church ${gone}`)).toMatchObject({ usual: true, standing: false, kind: 'church' })
     expect(list.find((s) => s.name === `church ${extra[0]}`)).toMatchObject({ usual: false, standing: true })
+  })
+
+  describe('the few that stand at first', () => {
+    const at = (kind: Sight['kind'], name: string, share: number, z: number): Sight => ({ kind, name, x: (share - 0.5) * 2 * land.block.hx, z, rank: 1 })
+    const sights = [
+      at('castle', 'castle', 0.65, -0.65), at('keep', 'keep', 0.9, -0.65), at('ruin', 'ruin', 0.65, 0.65), at('tower', 'Wieża', 0.9, 0.6), at('tower', 'Widok', 0.78, -0.5),
+      at('church', 'church 1', 0.7, -0.3), at('church', 'church 2', 0.92, -0.3), at('church', 'church 3', 0.7, 0.3), at('church', 'church 4', 0.92, 0.3), at('church', 'church 5', 0.81, 0.45),
+    ]
+    const full = { ...land, sights }
+    const pick = (name: string, over: { shown?: boolean; labelled?: boolean; text?: string }) => {
+      const { x, z } = sights.find((s) => s.name === name)!
+      return { name, ...toWorld(land.block, x, z), ...over }
+    }
+    const names = (choices: Parameters<typeof LOOKS.kraina.sights>[1] = []) => LOOKS.kraina.sights(full, choices).map((p) => p.sight!.name)
+    const off = prominentSights(full).map((p) => p.sight!.name).filter((n) => !names().includes(n))
+
+    it('are six, castles and towers before churches, and no mere viewpoint, in every look', () => {
+      expect(names()).toHaveLength(6)
+      expect(names().slice(0, 4)).toEqual(['castle', 'keep', 'ruin', 'Wieża'])
+      expect(names().slice(4).every((n) => n.startsWith('church'))).toBe(true)
+      expect(off).toContain('Widok')
+      for (const look of ['real', 'origami'] as const) expect(LOOKS[look].sights(full).map((p) => p.sight!.name)).toEqual(names())
+    })
+
+    it('keep what an older project decided', () => {
+      const [first] = names()
+      const church = off.find((n) => n.startsWith('church'))!
+      expect(names([pick(first, { shown: false })])).toEqual(names().slice(1))
+      for (const choice of [{ shown: true }, { text: 'Mój kościół' }, { labelled: true }]) expect(names([pick(church, choice)])).toContain(church)
+      expect(names([pick(church, { shown: false, text: 'a' })])).toEqual(names())
+      expect(sightsOf(full, [pick(church, { text: 'a' })]).find((s) => s.name === church)).toMatchObject({ usual: false, prominent: true, standing: true })
+    })
+
+    it('stay where they are when others are ticked later', () => {
+      const extra = sights.map((s) => s.name).find((n) => !prominentSights(full).some((p) => p.sight!.name === n))!
+      const where = (choices: Parameters<typeof LOOKS.kraina.sights>[1]) => new Map(LOOKS.kraina.sights(full, choices).map((p) => [p.sight!.name, [p.x, p.z]]))
+      const before = where([pick(extra, { shown: true })])
+      const after = where([pick(extra, { shown: true }), ...off.map((n) => pick(n, { shown: true }))])
+      expect(before.has(extra)).toBe(true)
+      expect(after.size).toBe(before.size + off.length)
+      for (const [name, place] of before) expect(after.get(name)).toEqual(place)
+    })
   })
 
   it('says when there is no room for a sight', () => {

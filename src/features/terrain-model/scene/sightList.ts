@@ -2,10 +2,12 @@ import { toWorld } from '../data/block'
 import type { Land } from '../data/land'
 import { isTower, namedAtFirst, type Sight } from '../data/sights'
 import { shortName } from '../data/sightNames'
+import type { Standing } from '../data/standing'
 import { LOOKS } from '../looks'
+import { prominentSights } from '../looks/kraina/sights'
 import type { SightChoice } from '../types'
 
-export interface FoundSight {
+export interface FoundSight extends Standing {
   // As on the map, with the place: how a choice remembers it.
   name: string
   also: readonly string[]
@@ -15,8 +17,7 @@ export interface FoundSight {
   kind: 'castle' | 'ruin' | 'church' | 'orthodox' | 'tower' | 'viewpoint' | 'sailship'
   // From the ride.
   km: number
-  // Stands, and has its name written, while nobody has decided otherwise.
-  usual: boolean
+  // Has its name written while nobody has decided otherwise.
   labelled: boolean
   // There was room for it.
   standing: boolean
@@ -36,10 +37,11 @@ function awayFrom(line: Float32Array, x: number, z: number) {
   return away
 }
 
-// Every sight on the block: those that stand by themselves, then the rest from the nearest.
+// Every sight on the block, kind by kind, from the nearest.
 export function sightsOf(land: Land, choices: readonly SightChoice[] = [], look: keyof typeof LOOKS = 'kraina'): FoundSight[] {
   const { block, line } = land
   const usual = new Set(LOOKS[look].sights(land).map((p) => p.sight))
+  const prominent = new Set(prominentSights(land).map((p) => p.sight))
   const standing = new Set(LOOKS[look].sights(land, choices).map((p) => p.sight))
   return land.sights
     .filter((s) => Math.abs(s.x) < block.hx && Math.abs(s.z) < block.hz)
@@ -52,9 +54,10 @@ export function sightsOf(land: Land, choices: readonly SightChoice[] = [], look:
         kind: kindOf(s),
         km: (awayFrom(line, s.x, s.z) * block.metresPerUnit) / 1000,
         usual: usual.has(s),
+        prominent: prominent.has(s),
         labelled: namedAtFirst(s),
         standing: standing.has(s),
       }),
     )
-    .sort((a, b) => Number(b.usual) - Number(a.usual) || (a.usual ? ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) : 0) || a.km - b.km)
+    .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.km - b.km)
 }

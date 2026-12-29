@@ -1,6 +1,7 @@
 import { landAt, SLOPE, WATER, type Land } from '../../data/land'
 import { hash } from '../../data/noise'
 import { isTower, type Sight, type SightKind } from '../../data/sights'
+import { stands } from '../../data/standing'
 import { samePlace } from '../../../../utils/samePlace'
 import { toWorld } from '../../data/block'
 import { DEFAULT_VIEW, type SightChoice } from '../../types'
@@ -80,11 +81,11 @@ function placer(land: Land) {
 
 const inside = ({ block: { hx, hz }, sights }: Land) => sights.filter((s) => Math.abs(s.x) < hx && Math.abs(s.z) < hz)
 
-const usual = new WeakMap<Land, Prop[]>()
+const prominent = new WeakMap<Land, Prop[]>()
 
-// The few that stand when nobody has picked any.
-function usualSights(land: Land): Prop[] {
-  const known = usual.get(land)
+// The best of each kind, each with a place of its own.
+export function prominentSights(land: Land): Prop[] {
+  const known = prominent.get(land)
   if (known) return known
   const { near, place } = placer(land)
   const out: Prop[] = []
@@ -103,25 +104,34 @@ function usualSights(land: Land): Prop[] {
       out.push(prop)
     }
   }
-  usual.set(land, out)
+  prominent.set(land, out)
   return out
 }
 
+const MOST = 6
+
+// The few that stand when nobody has picked any.
+export const usualSights = (land: Land): Prop[] => prominentSights(land).filter(({ sight }) => sight!.kind !== 'tower' || isTower(sight!)).slice(0, MOST)
+
 // Picking one never moves the others, nor brings in another where one was taken away.
 export function placeSights(land: Land, choices: readonly SightChoice[] = []): Prop[] {
-  const first = usualSights(land)
-  if (!choices.length) return first
+  const usual = usualSights(land)
+  if (!choices.length) return usual
+  const first = prominentSights(land)
   const choiceOf = (s: Sight) => {
     const at = { ...s, ...toWorld(land.block, s.x, s.z) }
-    return choices.find((c) => samePlace(c, at))?.shown
+    return choices.find((c) => samePlace(c, at))
   }
-  const out = first.filter((p) => choiceOf(p.sight!) !== false)
-  const added = inside(land).filter((s) => choiceOf(s) && !first.some((p) => p.sight === s))
+  const out = first.filter((p) => stands({ usual: usual.includes(p), prominent: true }, choiceOf(p.sight!)))
+  const added = inside(land).filter((s) => choiceOf(s)?.shown && !first.some((p) => p.sight === s))
   if (!added.length) return out
+  // Kept free, so that ticking one of them later moves nothing.
+  const free = first.filter((p) => !out.includes(p) && !choiceOf(p.sight!))
   const { place } = placer(land)
   for (const kind of ORDER) {
     for (const s of added) {
-      const prop = s.kind === kind && (place(s, out, true) ?? place(s, out, false))
+      const taken = [...out, ...free]
+      const prop = s.kind === kind && (place(s, taken, true) ?? place(s, taken, false))
       if (prop) out.push(prop)
     }
   }
