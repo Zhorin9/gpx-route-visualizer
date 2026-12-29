@@ -1,4 +1,4 @@
-import { Mesh, PerspectiveCamera, Scene, WebGLRenderer, type BufferGeometry } from 'three'
+import { Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type BufferGeometry } from 'three'
 import { newCanvas } from '../../../utils/image'
 import { landAt, type Land } from '../data/land'
 import { ROUND, turnedSun } from '../light/lamps'
@@ -11,6 +11,8 @@ import { cleanView, placeCamera, type Extent } from './camera'
 import { filmView, openingView, shadowEnds, WHOLE } from './film'
 import { floorGeometry, foldedGeometry, groundGeometry, ledgeGeometry, wallGeometry } from './ground'
 import { LINE_LIFT } from './hiding'
+import { wish } from '../light/weather'
+import { PaperClouds } from './paperClouds'
 import { Props } from './props'
 import { bent, RouteLine } from './routeLine'
 import { Tags } from './tags'
@@ -232,6 +234,7 @@ export class TerrainModel {
   // Drawn over the picture, so the land needn't be lit again.
   // They keep off `clear` as far as they can, in parts of the picture.
   setBoards(list: readonly Board[], size: number, clear?: Rect) {
+    this.clearPart = clear
     if (this.boards.set(list, size, clear)) this.settled = ''
     this.lookAtBoards()
   }
@@ -341,6 +344,17 @@ export class TerrainModel {
     }
     const job = ++this.job
     this.studio.begin(this.canvas.width, this.canvas.height)
+    this.studio.arrange(this.scenery())
+    const solid = wish().solid
+    if (solid) {
+      if (!this.paper || this.paperOf !== `${solid}${this.settings.look}`) {
+        if (this.paper) this.scene.remove(...this.paper.meshes)
+        this.paper = new PaperClouds(this.studio.material('prop'), solid === 'paper')
+        this.paperOf = `${solid}${this.settings.look}`
+      }
+      this.scene.add(...this.paper.meshes)
+      this.paper.set(this.studio.solid, solid === 'paper' ? [0.985, 0.975, 0.945] : [0.97, 0.955, 0.92])
+    } else if (this.paper) this.scene.remove(...this.paper.meshes)
     let batch = ROUND
     for (let done = 0; done < lamps; ) {
       const start = performance.now()
@@ -363,6 +377,20 @@ export class TerrainModel {
     }
     this.sharp = lamps
     return true
+  }
+
+  private clearPart?: Rect
+  private paper?: PaperClouds
+  private paperOf = ''
+  private scenery() {
+    const { hx, hz, top } = this.extent
+    const { data } = this.heights
+    const low = data.reduce((a, b) => Math.min(a, b), Infinity) * this.land.metre * this.settings.terrainHeight
+    const spots = this.sights.map((p) => {
+      const v = new Vector3(p.x, this.heightAt(p.x, p.z) + p.tall * 0.5, p.z).project(this.camera)
+      return { x: v.x / 2 + 0.5, y: 0.5 - v.y / 2 }
+    })
+    return { heightAt: this.heightAt, camera: this.camera, hx, hz, top, low, screen: this.route.screen, line: this.line, standing: this.sights, spots, clear: this.clearPart, aspect: this.canvas.width / this.canvas.height }
   }
 
   private compose() {

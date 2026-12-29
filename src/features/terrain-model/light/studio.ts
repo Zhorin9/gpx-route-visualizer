@@ -9,6 +9,7 @@ import type { LightRig, Look, Palette } from '../looks/look'
 import { rgb } from '../scene/props'
 import { FINISH, FLOOR_SURFACE, GROUND_SURFACE, lit, NOISE, PROP_SURFACE, SHADE, SHADOW_FRAGMENT, VERTEX, WALL_SURFACE } from './glsl'
 import { lampAt, type Lamp } from './lamps'
+import { Weather, weatherRig, type Scenery } from './weather'
 
 const FULL_VERTEX = 'void main() { gl_Position = vec4(position, 1.0); }'
 // The land's faces seen from above.
@@ -50,6 +51,7 @@ export class Studio {
   private ground: WebGLRenderTarget | null = null
   private rig: LightRig | null = null
   private count = 0
+  private weather!: Weather
 
   constructor(renderer: WebGLRenderer, look: Look, size: StudioSize, cutout: boolean) {
     this.cutout = cutout
@@ -62,6 +64,7 @@ export class Studio {
       uRaise: { value: 1 }, uBase: { value: 0 }, uShadow: { value: null }, uLamp: { value: new Matrix4() }, uToLamp: zero(), uLampLight: zero(), uSky: zero(), uFloor: zero(), uShade: zero(), uFade: { value: new Vector4(0, 0, 1, 1) }, uTrunk: zero(), uGlass: zero(), uDarkGlass: zero(), uExtra: { value: look.extra.map(() => new Vector3()) },
       uWall: { value: 1 }, uWindows: { value: 0 }, uContrast: { value: 0 }, uSaturation: { value: 1 }, uExposure: { value: 1 }, uGround: { value: null }, uHalf: { value: new Vector2(1, 1) },
     }
+    this.weather = new Weather(this.uniforms)
     const surfaces: Record<Part, string> = { ground: GROUND_SURFACE, wall: `${look.wall}${WALL_SURFACE}`, floor: FLOOR_SURFACE, prop: PROP_SURFACE }
     const extra = { EXTRA: `${Math.max(1, look.extra.length)}` }
     const materials = (defines: Record<string, string>) =>
@@ -122,8 +125,8 @@ export class Studio {
     this.shadowCamera.updateProjectionMatrix()
   }
 
-  dress(rig: LightRig, { extra }: Look, palette: Palette) {
-    this.rig = rig
+  dress(given: LightRig, { extra }: Look, palette: Palette) {
+    const rig = (this.rig = weatherRig(given))
     const u = this.uniforms
     u.uSky.value = vec(rig.skyLight)
     u.uFloor.value = vec(rig.floor)
@@ -156,7 +159,7 @@ export class Studio {
       vertexShader: faces ? FACES_VERTEX : FULL_VERTEX,
       fragmentShader: `${faces ? 'varying vec4 vSheet; varying vec3 vEdge;' : ''}uniform sampler2D uCover, uWays, uStreams, uPhoto; uniform float uTone; uniform vec2 uHalf, uSize; ${look.ground.colours.map((name, i) => `uniform vec3 c_${name}[${colours[i].length}];`).join(' ')}
 ${NOISE}${look.ground.glsl}
-void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround((uv * 2.0 - 1.0) * uHalf, uv), 1.0); }`,
+void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround((uv * 2.0 - 1.0) * uHalf, uv), smoothstep(0.42, 0.56, texture(uCover, uv).g)); }`,
       uniforms: {
         uCover: { value: cover }, uWays: { value: ways }, uStreams: { value: streams }, uPhoto: { value: above }, uTone: { value: photo?.tone ?? 1 }, uHalf: { value: new Vector2(hx, hz) }, uSize: { value: new Vector2() },
         ...Object.fromEntries(look.ground.colours.map((name, i) => [`c_${name}`, { value: colours[i] }])),
@@ -244,7 +247,7 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
       this.one?.dispose()
       this.sum?.dispose()
       this.shade?.dispose()
-      this.one = new WebGLRenderTarget(w, h, { type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter })
+      this.one = new WebGLRenderTarget(w, h, { type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthTexture: new DepthTexture(w, h, UnsignedIntType) })
       this.sum = new WebGLRenderTarget(w, h, { type: this.sumType, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter })
       if (this.cutout) this.shade = new WebGLRenderTarget(w, h, { type: HalfFloatType, format: RGFormat, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter })
     }
@@ -256,6 +259,14 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     }
   }
 
+  solid: Weather['solid'] = []
+
+  arrange(scenery: Scenery) {
+    this.weather.arrange(scenery, this.rig!, this.uniforms)
+    this.solid = this.weather.solid
+    if (this.weather.hasClouds) this.lay(this.weather.map, this.weather.target)
+  }
+
   addLamps(scene: Scene, camera: PerspectiveCamera, howMany: number) {
     const [one, sum] = [this.one!, this.sum!]
     this.wear(scene, this.lamp)
@@ -263,6 +274,7 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     for (let k = 0; k < howMany; k++) {
       const i = this.count++
       this.aim(scene, lampAt(i, this.rig!))
+      this.uniforms.uSky2.value.z = i % 5 < 2 && this.weather.hasClouds ? 1 : 0
       const shake = (salt: number) => (hash(i, salt) + hash(i, salt + 1) - 1) * 2 * BLUR
       camera.projectionMatrix.copy(still)
       camera.projectionMatrix.elements[8] += shake(0) / one.width
@@ -288,6 +300,9 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     this.show.uniforms.uCount.value = this.count
     this.show.uniforms.uReached.value = this.shade?.texture ?? null
     this.lay(this.show, null)
+    if (!this.weather.on) return
+    this.weather.at(this.one!.depthTexture, this.one!.width, this.one!.height)
+    this.lay(this.weather.view, null)
   }
 
   // An estimate; the browser tells no real numbers.
@@ -302,6 +317,7 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     for (const m of [...Object.values(this.quick), ...Object.values(this.lamp), this.shadowMaterial, this.add, this.show]) m.dispose()
     for (const t of [this.shadow, this.one, this.sum, this.shade, this.ground]) t?.dispose()
     ;(this.shadow.depthTexture as Texture | null)?.dispose()
+    this.weather.dispose()
     this.paper.geometry.dispose()
   }
 }

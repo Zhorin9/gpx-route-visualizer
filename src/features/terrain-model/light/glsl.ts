@@ -1,3 +1,5 @@
+import { CLOUD_SHADE } from './cloudShade'
+
 export const NOISE = /* glsl */ `
 float hash2(vec2 p) {
   uvec2 k = uvec2(ivec2(floor(p)));
@@ -112,8 +114,10 @@ uniform vec3 uToLamp, uLampLight, uSky;
 ${NOISE}
 ${FINISH}
 ${SHADE}
+uniform float uSnow, uWet;
 ${surface}
-float open(vec3 p, vec3 n) {
+${CLOUD_SHADE}
+float lampOpen(vec3 p, vec3 n) {
   vec3 s = (uLamp * vec4(p + n * 0.0035, 1.0)).xyz * 0.5 + 0.5;
   if (any(lessThan(s.xy, vec2(0.0))) || any(greaterThan(s.xy, vec2(1.0)))) return 1.0;
 #ifdef QUICK
@@ -124,6 +128,7 @@ float open(vec3 p, vec3 n) {
   return texture(uShadow, vec3(s.xy, s.z - 0.0009));
 #endif
 }
+float open(vec3 p, vec3 n) { return lampOpen(p, n) * throughClouds(p); }
 void main() {
   vec3 n = normalize(vNormal), glow = vec3(0.0);
   vec3 c = surface(n, glow);
@@ -150,7 +155,12 @@ export const GROUND_SURFACE = /* glsl */ `
 uniform sampler2D uGround;
 uniform vec2 uHalf;
 vec3 surface(inout vec3 n, inout vec3 glow) {
-  return pow(texture(uGround, vPlace.xz / uHalf / 2.0 + 0.5).rgb, vec3(2.2));
+  vec4 g = texture(uGround, vPlace.xz / uHalf / 2.0 + 0.5);
+  vec3 c = pow(g.rgb, vec3(2.2)) * (1.0 - 0.42 * uWet);
+  // Open water stays free; woods keep some of their dark.
+  float bare = 1.0 - g.a, patchy = noise2(vPlace.xz * 60.0 + 90.0) * 0.6 + noise2(vPlace.xz * 210.0 + 40.0) * 0.4;
+  float lies = uSnow * bare * smoothstep(0.35, 0.8, n.y) * smoothstep(0.08, 0.4, patchy + 0.12);
+  return mix(c, vec3(0.80, 0.84, 0.90) * mix(1.0, 0.5 + 1.8 * dot(c, vec3(0.33)), 0.5), 0.92 * lies * (1.0 - 0.5 * smoothstep(0.16, 0.03, dot(c, vec3(0.33))) * noise2(vPlace.xz * 300.0)));
 }
 `
 
@@ -168,6 +178,7 @@ export const PROP_SURFACE = /* glsl */ `
 vec3 surface(inout vec3 n, inout vec3 glow) {
   vec3 c = pow(vPaint.rgb, vec3(2.2)) * (0.93 + 0.07 * fbm3(vPlace * vec3(210.0, 330.0, 210.0), 3) + 0.08 * fbm3(vPlace * 22.0, 3));
   glow = c * (vPaint.a > 0.0 ? vPaint.a : 0.13 * (1.0 - 0.5 * n.y));
+  c = mix(c, vec3(0.80, 0.84, 0.90), uSnow * 0.92 * smoothstep(0.25, 0.6, n.y));
   n = normalize(n + 0.035 * vec3(noise3(vPlace * 340.0) - 0.5, noise3(vPlace * 340.0 + 7.0) - 0.5, noise3(vPlace * 340.0 + 19.0) - 0.5));
   return c;
 }
