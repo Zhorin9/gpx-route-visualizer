@@ -23,6 +23,11 @@ export const DAY: Palette = {
   flat: '#a39e91',
   copper: '#7a9384',
   gold: '#bf9a52',
+  plank: ['#7a6450', '#6c5949', '#8a735d'],
+  pitch: ['#6f8450', '#788c58'],
+  signal: ['#9c4f3e', '#91493b'],
+  crane: ['#b8763f', '#56747f', '#b3954e'],
+  train: ['#a85a3f', '#486672', '#b59250'],
 }
 
 export const NIGHT: Palette = {
@@ -45,4 +50,9 @@ export const NIGHT: Palette = {
   plaster: '#9a9ba6',
   slate: '#434f5e',
   wood: '#524c52',
+  plank: ['#544d58', '#4b4650', '#605864'],
+  pitch: ['#4c675f', '#547067'],
+  signal: ['#744d59', '#6b4853'],
+  crane: ['#84706f', '#51707f', '#877f7a'],
+  train: ['#7b5c66', '#46616f', '#867e80'],
 }

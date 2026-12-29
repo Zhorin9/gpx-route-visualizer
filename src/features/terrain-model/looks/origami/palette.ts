@@ -38,6 +38,11 @@ export const DAY: Palette = {
   accent: ['#c39178', '#94aba2', '#ccb183'],
   shed: ['#dedcd2', '#ced5d2', '#e2d8c4'],
   shedRoof: ['#99a5a3', '#b57d66', '#a8a398'],
+  plank: ['#b0906e', '#a28463', '#bd9f7c'],
+  pitch: ['#a3b98a', '#aec395'],
+  signal: ['#b9674f', '#ad5e49'],
+  crane: ['#d69a63', '#7b9ba3', '#d3b26c'],
+  train: ['#c47a5c', '#6d8d97', '#d3b06c'],
 }
 
 export const NIGHT: Palette = {
@@ -78,4 +83,9 @@ export const NIGHT: Palette = {
   accent: ['#7d687e', '#5f7c8b', '#857d90'],
   shed: ['#8f96a9', '#8693a7', '#948f9f'],
   shedRoof: ['#5e6d82', '#745d72', '#666b7f'],
+  plank: ['#75697a', '#6b6072', '#807385'],
+  pitch: ['#64868a', '#6e9093'],
+  signal: ['#8a627a', '#805a72'],
+  crane: ['#98808f', '#5f8397', '#a0929a'],
+  train: ['#94708a', '#587a90', '#9d9199'],
 }

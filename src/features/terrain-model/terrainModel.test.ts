@@ -1,3 +1,4 @@
+import { TOWN } from './data/kinds'
 import { KINDS, kindOf, readDistricts } from './data/districts'
 import { describe, expect, it } from 'vitest'
 import { fitRoute, heightScale, toModel, toWorld } from './data/block'
@@ -141,7 +142,7 @@ function madeUpLand(): Land {
     return dot
   })
   const districts = { cols: 2, rows: 2, channels: KINDS.length, data: new Float32Array(4 * KINDS.length) }
-  return { sights: [], towns: [], districts, block, line, low: 100, metre: 0.001, heights: { cols: 2, rows: 2, channels: 1, data: Float32Array.from([0, 10, 20, 30]) }, cover, ways: grid(200, () => [0, 0, 0, 0]), streams: grid(200, (u) => [Math.abs(u - 0.2) < 0.006 ? 255 : 0, 0, 0, 0]) }
+  return { sights: [], towns: [], places: [], districts, block, line, low: 100, metre: 0.001, heights: { cols: 2, rows: 2, channels: 1, data: Float32Array.from([0, 10, 20, 30]) }, cover, ways: grid(200, () => [0, 0, 0, 0]), streams: grid(200, (u) => [Math.abs(u - 0.2) < 0.006 ? 255 : 0, 0, 0, 0]) }
 }
 
 describe('rivers and streams', () => {
@@ -176,7 +177,7 @@ describe('Kraina', () => {
 
   it('adds or takes away trees and houses without moving the rest', () => {
     const at = (list: typeof props, kinds: string[]) => list.filter((p) => kinds.includes(p.kind)).map((p) => `${p.x},${p.z}`)
-    const [tree, home] = [['fir', 'leafy'], ['house', 'tallHouse']]
+    const [tree, home] = [['fir', 'leafy'], TOWN.house.variants.map((v) => v.form)]
     const with_ = (trees: number, houses: number) => LOOKS.kraina.furnish(land, { trees, houses })
     expect(with_(1, 1)).toEqual(props)
     expect(at(with_(0, 0), [...tree, ...home])).toEqual([])
@@ -201,10 +202,11 @@ describe('Kraina', () => {
     const all = LOOKS.kraina.furnish({ ...land, districts: readDistricts(flats, land.block) })
     const built = all.filter((p) => ['panel', 'wall', 'front', 'shed'].includes(p.paint[0].name))
     const count = (kind: string) => built.filter((p) => p.kind === kind).length
-    expect(count('block')).toBeGreaterThan(15)
+    const flat = TOWN.block.variants.map((v) => v.form)
+    for (const form of flat) expect(count(form)).toBeGreaterThan(5)
     const inside = built.filter((p) => p.x > 0.3 && p.x < 0.87 && p.z > -0.3 && p.z < 0.27)
-    expect(new Set(inside.map((p) => p.kind))).toEqual(new Set(['block']))
-    const large = built.filter((p) => p.kind === 'block')
+    expect(new Set(inside.map((p) => p.kind))).toEqual(new Set(flat))
+    const large = built.filter((p) => flat.includes(p.kind))
     for (const a of large) for (const b of built) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.015)
   })
 

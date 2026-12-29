@@ -9,6 +9,7 @@ import { drawRivers, drawTile, WIDE_BLOCK, wideRivers, type Paper } from './mapL
 import { readDistricts } from './districts'
 import { mix } from './noise'
 import type { Photo } from './photo'
+import { readPlaces, type Place } from './places'
 import { readTowns, townsAlong, type Town } from './towns'
 import { CASTLES, judgeCastles, mergeSights, readBuildings, readSights, SITE, type Sight } from './sights'
 
@@ -50,6 +51,8 @@ export interface Land {
   towns: Town[]
   // What kinds of buildings stand where, by `KINDS`.
   districts: Grid<Float32Array>
+  // Stations, schools, harbours and the like, see `LANDMARKS`.
+  places: Place[]
   // Only once a look has asked for it, see `addPhoto`.
   photo?: Photo
 }
@@ -206,7 +209,7 @@ async function loadMap(block: Block, line: Float32Array, ground: Promise<{ heigh
 }
 
 // Only the closest tiles name single buildings, so just those along the ride are fetched, and on a long one only some.
-async function loadBuildings(block: Block, line: Float32Array): Promise<Pick<Land, 'sights' | 'districts'>> {
+async function loadBuildings(block: Block, line: Float32Array): Promise<Pick<Land, 'sights' | 'districts' | 'places'>> {
   const n = 2 ** MAX_VECTOR_ZOOM
   const wanted = new Map<string, { z: number; x: number; y: number }>()
   for (let i = 0; i < line.length; i += 2) {
@@ -229,7 +232,7 @@ async function loadBuildings(block: Block, line: Float32Array): Promise<Pick<Lan
       tiles.map(async (at) => {
         const tile = await vectorTile(at)
         const place = (px: number, py: number) => toModel(block, (at.x + px) / n, (at.y + py) / n)
-        return { sights: readSights(tile, place), buildings: readBuildings(tile, place, block.metresPerUnit) }
+        return { sights: readSights(tile, place), buildings: readBuildings(tile, place, block.metresPerUnit), places: readPlaces(tile, place, block.metresPerUnit / block.unit / n) }
       }),
     )
   const found = await read(chosen)
@@ -250,7 +253,7 @@ async function loadBuildings(block: Block, line: Float32Array): Promise<Pick<Lan
   }
   const more = await read([...beside.values()])
   const buildings = [...found, ...more].flatMap((f) => f.buildings)
-  return { sights: mergeSights(judgeCastles(sights, buildings, block.metresPerUnit), block.metresPerUnit), districts: readDistricts(buildings, block) }
+  return { sights: mergeSights(judgeCastles(sights, buildings, block.metresPerUnit), block.metresPerUnit), districts: readDistricts(buildings, block), places: found.flatMap((f) => f.places) }
 }
 
 export async function loadLand(points: readonly LatLon[], area = 1): Promise<Land> {
