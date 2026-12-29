@@ -69,7 +69,7 @@ export interface TerrainModelItem {
 }
 
 export const DEFAULT_TERRAIN_SETTINGS: TerrainSettings = { look: 'real', light: 'day', area: 1, terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, boards: 'both', boardSize: 1, sights: [] }
-export const DEFAULT_TERRAIN_VIEW: TerrainView = { yaw: 137, pitch: 40, zoom: 1 }
+export const DEFAULT_TERRAIN_VIEW: TerrainView = { yaw: 335, pitch: 40, zoom: 1 }
 
 // The picture's height for each unit of its width: the block fits it closely whichever way it is turned.
 export const TERRAIN_ASPECT = 0.8
@@ -105,10 +105,10 @@ export const terrainGround = (scene: Partial<TerrainScene> | undefined): string 
 type Shot = 'corner' | 'along' | 'low' | 'top' | 'close'
 export const TERRAIN_SHOTS: Record<Shot, TerrainView> = {
   corner: DEFAULT_TERRAIN_VIEW,
-  along: { yaw: 92, pitch: 38, zoom: 1 },
-  low: { yaw: 152, pitch: 24, zoom: 1 },
-  top: { yaw: 180, pitch: 75, zoom: 1 },
-  close: { yaw: 150, pitch: 32, zoom: 2, x: 0, y: 0.16 },
+  along: { yaw: 0, pitch: 38, zoom: 1 },
+  low: { yaw: 350, pitch: 24, zoom: 1 },
+  top: { yaw: 0, pitch: 75, zoom: 1 },
+  close: { yaw: 348, pitch: 32, zoom: 2, x: 0, y: 0.16 },
 }
 // A model standing on a slide is always whole; it grows with its frame.
 export const shotsOf = (key: string): Shot[] => (terrainIdOf(key) == null ? ['corner', 'low', 'top', 'close'] : ['corner', 'along', 'low', 'top'])
