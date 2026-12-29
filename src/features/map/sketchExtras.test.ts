@@ -6,7 +6,8 @@ import { areaTiles, emptyExtras, readDetail, type SketchExtras } from './sketch/
 import { placeNames, overlaps } from './sketch/names'
 import { rasterise, sketchScene } from './sketch/scatter'
 import { findTops, slopeTint, type TerrainGrid } from './sketch/terrain'
-import { sketchBbox, type TileLayers } from './sketch/tiles'
+import { sketchBbox } from './sketch/bbox'
+import type { TileLayers } from './sketch/tiles'
 import { freestBox } from './sketch/corner'
 import { creditFor } from './model/styles'
 

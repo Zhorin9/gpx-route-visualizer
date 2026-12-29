@@ -4,7 +4,8 @@ import type { Pt } from '../../../utils/pen'
 import { fetchHeights, TILE, type TileRect } from '../terrain/heights'
 import { fetchVectorTile } from '../vectorTiles'
 import { clipLine } from './lines'
-import type { Bbox, LonLat, TileLayers } from './tiles'
+import type { Bbox } from './bbox'
+import type { LonLat, TileLayers } from './tiles'
 import { downsampled, findTops, slopeTint, type TerrainGrid, type Top } from './terrain'
 
 export type Water = { rings: LonLat[][]; shores: LonLat[][] }
