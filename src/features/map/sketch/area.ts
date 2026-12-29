@@ -3,7 +3,7 @@ import { selectTrack } from '../../../store/derived'
 import type { AppState } from '../../../store/types'
 import { mercatorX, mercatorY, type MercatorFit } from '../../../utils/gpx'
 import { boundsUnder } from '../paper/area'
-import { sketchBbox, toLat, toLon, type Bbox } from './tiles'
+import { sketchBbox, toLat, toLon, type Bbox } from './bbox'
 
 // What is scattered past the area anyway.
 export const SCENE_PAD = 0.15

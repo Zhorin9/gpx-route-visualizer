@@ -5,7 +5,7 @@ import { useAppStore } from '../../store/useAppStore'
 import { seedOf } from '../../store/derived'
 import { sketchArea } from './sketch/area'
 import { emptyExtras } from './sketch/extras'
-import { sketchBbox, type Bbox } from './sketch/tiles'
+import { sketchBbox, type Bbox } from './sketch/bbox'
 
 const fetchSketchExtras = vi.hoisted(() => vi.fn())
 vi.mock('./sketch/extras', async (original) => ({ ...(await original<object>()), fetchSketchExtras }))
