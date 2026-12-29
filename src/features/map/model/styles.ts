@@ -124,6 +124,8 @@ function repaint(layer: LayerJson, p: MapPalette): LayerJson | null {
   else if (layer.type === 'raster' || layer.type === 'fill-extrusion' || from === 'poi') return null
   else if (layer.type === 'symbol') {
     if (!('text-field' in (layer.layout ?? {}))) return null
+    // A road's number stands on its own white sign, which can't be repainted.
+    if (/shield/.test(layer.id) && layer.layout?.['icon-image']) return layer
     paint['text-color'] = p.label
     paint['text-halo-color'] = p.land
   } else {

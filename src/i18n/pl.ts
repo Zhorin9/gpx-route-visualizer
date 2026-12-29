@@ -1094,8 +1094,8 @@ const pl = {
   },
   styleHead: {
     none: 'brak',
-    previewing: 'Podgląd: kliknij Zastosuj, by zostawić',
-    restore: 'Przywróć szablon',
+    restore: 'Przywróć',
+    restoreTitle: 'Styl jest zmieniony. Przywróć szablon',
   },
   colorsPage: {
     styleColors: 'Kolory stylu',
@@ -1583,7 +1583,6 @@ const pl = {
     save: 'Zapisz',
     previewLabel: 'Podgląd szablonu',
     preview: 'Podgląd:',
-    previewHint: 'kadr pokazuje ten styl',
     applyToPhotos: 'Nałóż też na zdjęcia ({{grade}})',
     apply: 'Zastosuj',
     revert: 'Wróć do poprzedniego',
@@ -1592,6 +1591,7 @@ const pl = {
     customLook: 'własny wygląd',
     changed: 'zmieniony',
     groupLabel: 'Grupa szablonów',
+    groupMine: 'Moje',
     cardTitle: '{{desc}}. Dwuklik: zastosuj',
     more: 'Więcej: {{name}}',
     noFavorites: 'Dodaj szablon do ulubionych z menu na jego karcie.',
