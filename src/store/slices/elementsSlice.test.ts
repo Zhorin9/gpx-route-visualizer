@@ -282,7 +282,7 @@ describe('terrain models', () => {
   it('adds, changes, duplicates and removes one, each undone in one step', () => {
     const kind = get().addTerrainModel()
     expect(get().selection).toEqual({ kind: 'element', element: kind })
-    expect(model(1)).toMatchObject({ width: 1080, x: 0, settings: { light: 'day' }, view: { yaw: 137, zoom: 1 } })
+    expect(model(1)).toMatchObject({ width: 1080, x: 0, settings: { light: 'day' }, view: { yaw: 335, zoom: 1 } })
     vi.advanceTimersByTime(1000)
     get().updateTerrainModel(1, { view: { yaw: 10, pitch: 50, zoom: 2 } })
     get().duplicateTerrainModel(1)
@@ -292,7 +292,7 @@ describe('terrain models', () => {
     expect(get().terrainModels.map((m) => m.id)).toEqual([1, 2])
     get().undo()
     get().undo()
-    expect(model(1).view.yaw).toBe(137)
+    expect(model(1).view.yaw).toBe(335)
     get().undo()
     expect(get().terrainModels).toEqual([])
     get().redo()

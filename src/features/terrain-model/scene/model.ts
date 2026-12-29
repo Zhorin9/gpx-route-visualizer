@@ -18,8 +18,9 @@ import { Tags } from './tags'
 const THICKNESS = 0.4
 
 // `low` is for phones. `passing`: the lamps of a film's frame seen for a moment, where fewer make no difference to the eye.
+// Below 60 the picture gets visibly darker or lighter at once whenever the camera stops or sets off.
 export const DETAIL = {
-  high: { net: 720, ground: 3072, shadow: 3072, lamps: 125, passing: 75 },
+  high: { net: 720, ground: 3072, shadow: 3072, lamps: 125, passing: 60 },
   low: { net: 440, ground: 2048, shadow: 2048, lamps: 60, passing: 60 },
 }
 

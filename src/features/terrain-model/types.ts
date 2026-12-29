@@ -93,7 +93,7 @@ export interface FilmFrame {
 }
 
 export const DEFAULT_SETTINGS: ModelSettings = { look: 'real', light: 'day', terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, sights: [] }
-export const DEFAULT_VIEW: ModelView = { yaw: 137, pitch: 40, zoom: 1, progress: 1 }
+export const DEFAULT_VIEW: ModelView = { yaw: 335, pitch: 40, zoom: 1, progress: 1 }
 
 export type ModelFailure = 'no-webgl2' | 'context-lost' | 'network'
 

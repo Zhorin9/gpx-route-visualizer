@@ -115,7 +115,7 @@ describe('the land filling a slide', () => {
     get().updateTerrainScene(key, { settings: { trees: 0.3 } })
     get().updateTerrainScene(key, { settings: { light: 'night' }, view: TERRAIN_SHOTS.close })
     expect(sceneOf(get(), key)?.settings).toEqual({ ...DEFAULT_TERRAIN_SETTINGS, trees: 0.3, light: 'night' })
-    expect(selectSubject(get(), key)?.view).toEqual({ yaw: 150, pitch: 32, zoom: 1, x: 0, y: 0 })
+    expect(selectSubject(get(), key)?.view).toEqual({ yaw: 348, pitch: 32, zoom: 1, x: 0, y: 0 })
     expect(inFront(get(), key)).toBe(true)
     get().select(null)
     expect(inFront(get(), key)).toBe(false)

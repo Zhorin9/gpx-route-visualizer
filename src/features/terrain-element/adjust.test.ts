@@ -45,7 +45,7 @@ describe('other land while the model is adjusted', () => {
     const before = seen()
     changeView((v) => ({ ...v, yaw: v.yaw + 20 }))
     stopAdjusting()
-    expect(saved()).toMatchObject({ yaw: 157, zoom: 1, x: 0, y: 0 })
+    expect(saved()).toMatchObject({ yaw: 355, zoom: 1, x: 0, y: 0 })
     expect(seen()).toMatchObject({ zoom: before.zoom, y: before.y })
     startAdjusting(TERRAIN_BACKGROUND)
     changeView((v) => ({ ...v, x: (v.x ?? 0) + 0.1 }))
