@@ -212,6 +212,7 @@ function LayoutPicker() {
         <div className="layout-suggest">
           <h2 className="layout-suggest-title">{t('mediaTab.forPhotos', { count: usable })}</h2>
           <div className="layout-suggest-grid" role="group" aria-label={t('mediaTab.forPhotos', { count: usable })}>
+            <LayoutThumb def={layoutDef(NO_PHOTO_LAYOUT)} active={slide.layoutKey === NO_PHOTO_LAYOUT} size={small} onApply={() => apply(NO_PHOTO_LAYOUT)} onPreview={preview(NO_PHOTO_LAYOUT)} />
             {suggestions.map((def) => (
               <LayoutThumb key={def.key} def={def} active={false} size={small} onApply={() => applySuggestion(def)} onPreview={preview(def.key)} />
             ))}
@@ -236,7 +237,7 @@ function LayoutPicker() {
               </>
             )}
             <div className="layout-grid" role="group" aria-label={t('mediaTab.photoLayouts')}>
-              {LAYOUTS.filter((l) => (l.key === NO_PHOTO_LAYOUT || (l.group === group && (group !== 'creative' || hasBackdrop(l) === bgOn))) && (fits(l) || l.key === slide.layoutKey)).map((def) => (
+              {LAYOUTS.filter((l) => (l.key === NO_PHOTO_LAYOUT ? !suggestions.length : l.group === group && (group !== 'creative' || hasBackdrop(l) === bgOn)) && (fits(l) || l.key === slide.layoutKey)).map((def) => (
                 <LayoutThumb key={def.key} def={def} active={def.key === slide.layoutKey} size={listed} onApply={() => apply(def.key)} onPreview={preview(def.key)} />
               ))}
             </div>

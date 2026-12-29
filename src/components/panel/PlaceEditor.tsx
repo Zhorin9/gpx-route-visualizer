@@ -1,3 +1,4 @@
+import { useId, useState } from 'react'
 import SpreadPhotosButton from '../place/SpreadPhotosButton'
 import { useTranslation } from 'react-i18next'
 import SliderField from '../fields/SliderField'
@@ -8,10 +9,12 @@ import Button from '../ui/Button'
 import Section from '../ui/Section'
 import Segmented from '../ui/Segmented'
 import FileButton from '../ui/FileButton'
-import { IconFit, IconImage } from '../icons'
+import { IconChevron, IconFit, IconImage } from '../icons'
 import FontField from '../fields/FontField'
 import KindIcon from '../place/KindIcon'
 import IconField from '../fields/IconField'
+import IconSvg from '../place/IconSvg'
+import { iconById, type IconId } from '../place/icons'
 import { DEFAULT_ICON_SIZE } from '../place/placeLayout'
 import { canTilt, markerTilt, pointLook } from '../../utils/pointLook'
 import IconFinishField from '../fields/IconFinishField'
@@ -19,6 +22,7 @@ import { POINT_KIND_ORDER, POINT_KINDS } from '../place/pointKinds'
 import { DEFAULT_SLOT_CROP } from '../../store/defaults'
 import { useAppStore } from '../../store/useAppStore'
 import { useTrackCumKm } from '../../store/selectors'
+import { placesOnModel } from '../../store/sceneryData'
 import { distanceIn, distanceToKm, distanceUnit } from '../../core/units'
 import { distanceAt, posAtDistance } from '../../utils/geometry'
 import PlaceStopField from '../../features/animation/panel/PlaceStopField'
@@ -187,18 +191,94 @@ function PlacePosition({ waypoint }: { waypoint: Waypoint }) {
   )
 }
 
+const BESIDE = (
+  <svg viewBox="0 0 28 16" width="28" height="16" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true">
+    <path d="M1 13H27" />
+    <circle cx="8" cy="13" r="2" fill="currentColor" stroke="none" />
+    <path d="M10 10.5 14.5 7.5" />
+    <rect x="16.5" y="1" width="8" height="8" rx="2" />
+  </svg>
+)
+
+const ON_LINE = (
+  <svg viewBox="0 0 28 16" width="28" height="16" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true">
+    <path d="M1 8H9M19 8H27" />
+    <rect x="10" y="4" width="8" height="8" rx="2" />
+  </svg>
+)
+
+// The chosen icon in one row; the whole set opens under it only while one is being picked.
+function IconChoice({ value, open, onToggle, onChange }: { value: IconId; open: boolean; onToggle: () => void; onChange: (icon: IconId) => void }) {
+  const { t } = useTranslation()
+  const id = useId()
+  const label = iconById(value)?.label
+  return (
+    <>
+      <button type="button" className="place-icon-choice" aria-expanded={open} aria-controls={open ? id : undefined} onClick={onToggle}>
+        <IconSvg icon={value} size={24} />
+        <span className="place-icon-name">{label && t(label)}</span>
+        <span className="place-icon-change">{t(open ? 'placeEditor.closeIcons' : 'placeEditor.changeIcon')}</span>
+        <IconChevron className={open ? 'chevron' : 'chevron collapsed'} />
+      </button>
+      {open && (
+        <div id={id}>
+          <IconField value={value} labelled={false} onChange={onChange} />
+        </div>
+      )}
+    </>
+  )
+}
+
+function PlaceIcon({ waypoint, icon, onModel, startOpen }: { waypoint: Waypoint; icon: IconId; onModel: boolean; startOpen: boolean }) {
+  const { t } = useTranslation()
+  const updateWaypoint = useAppStore((s) => s.updateWaypoint)
+  const [open, setOpen] = useState(startOpen)
+  const beside = !!waypoint.iconAsLabel
+  return (
+    <Section title={t('placeEditor.iconSection')}>
+      <Segmented
+        label={t('placeEditor.iconPlace')}
+        showLabel
+        value={beside ? 'beside' : 'line'}
+        options={[
+          { value: 'line', label: t('placeEditor.iconOnLine'), icon: ON_LINE },
+          { value: 'beside', label: t('placeEditor.iconBeside'), icon: BESIDE },
+        ]}
+        onChange={(place) => updateWaypoint(waypoint.id, { iconAsLabel: place === 'beside' })}
+      />
+      <p className="hint">{t(onModel ? 'placeEditor.iconNotOnModel' : beside ? 'placeEditor.iconBesideHint' : 'placeEditor.iconOnLineHint')}</p>
+      <IconChoice value={icon} open={open} onToggle={() => setOpen(!open)} onChange={(next) => updateWaypoint(waypoint.id, { icon: next })} />
+      <SliderField
+        label={t('placeEditor.iconSize')}
+        unit="px"
+        min={16}
+        max={200}
+        value={waypoint.iconSize ?? DEFAULT_ICON_SIZE}
+        defaultValue={DEFAULT_ICON_SIZE}
+        onChange={(iconSize) => updateWaypoint(waypoint.id, { iconSize })}
+      />
+      <IconFinishField />
+    </Section>
+  )
+}
+
 export default function PlaceEditor({ id }: { id: number }) {
   const { t } = useTranslation()
   const selected = useAppStore((s) => s.waypoints.find((w) => w.id === id))
   const updateWaypoint = useAppStore((s) => s.updateWaypoint)
+  const onModel = useAppStore((s) => placesOnModel(s) != null)
+  const [firstIcon, setFirstIcon] = useState(false)
 
   if (!selected) return null
+  const withIcon = selected.kind === 'icon' && selected.icon
+  // The icon stands where the name would, so nothing on the card is written.
+  const nameless = withIcon && selected.iconAsLabel && !onModel
 
-  const kindOptions: SelectOption<WaypointKind>[] = POINT_KIND_ORDER.map((kind) => ({ value: kind, label: t(POINT_KINDS[kind].label), icon: <KindIcon kind={kind} /> }))
+  const kindOptions: SelectOption<WaypointKind>[] = POINT_KIND_ORDER.map((kind) => ({ value: kind, label: t(POINT_KINDS[kind].label), icon: <KindIcon kind={kind} icon={selected.icon ?? 'coffee'} /> }))
 
   return (
     <>
-      <Section title={t('placeEditor.labelSection')}>
+      <Section title={t('placeEditor.pointSection')}>
         <TextField label={t('placeEditor.name')} value={selected.text} onChange={(text) => updateWaypoint(selected.id, { text })} />
         <PlacePosition waypoint={selected} />
         <Segmented
@@ -207,39 +287,29 @@ export default function PlaceEditor({ id }: { id: number }) {
           wrap
           value={selected.kind}
           options={kindOptions}
-          onChange={(kind) => updateWaypoint(selected.id, { kind, ...(kind === 'icon' && !selected.icon ? { icon: 'coffee' as const } : null) })}
+          onChange={(kind) => {
+            const first = kind === 'icon' && !selected.icon
+            setFirstIcon(first)
+            updateWaypoint(selected.id, { kind, ...(first ? { icon: 'coffee' as const } : null) })
+          }}
         />
-        {selected.kind === 'icon' && (
+      </Section>
+      {withIcon && <PlaceIcon key={selected.id} waypoint={selected} icon={withIcon} onModel={onModel} startOpen={firstIcon} />}
+      <Section title={t(nameless ? 'placeEditor.lookSection' : 'placeEditor.textSection')}>
+        {!nameless && (
           <>
-            <IconField value={selected.icon} onChange={(icon) => updateWaypoint(selected.id, { icon })} />
-            <CheckboxField
-              label={t('placeEditor.iconAsLabel')}
-              checked={!!selected.iconAsLabel}
-              onChange={(iconAsLabel) => updateWaypoint(selected.id, { iconAsLabel })}
-            />
-            {selected.iconAsLabel && <p className="hint">{t('placeEditor.iconAsLabelHint')}</p>}
+            <FontField value={selected.fontFamily} sample={selected.text} onChange={(fontFamily) => updateWaypoint(selected.id, { fontFamily })} />
             <SliderField
-              label={t('placeEditor.iconSize')}
+              label={t('placeEditor.textSize')}
               unit="px"
-              min={16}
-              max={200}
-              value={selected.iconSize ?? DEFAULT_ICON_SIZE}
-              defaultValue={DEFAULT_ICON_SIZE}
-              onChange={(iconSize) => updateWaypoint(selected.id, { iconSize })}
+              min={10}
+              max={80}
+              value={selected.fontSize}
+              defaultValue={26}
+              onChange={(fontSize) => updateWaypoint(selected.id, { fontSize })}
             />
-            <IconFinishField />
           </>
         )}
-        <FontField value={selected.fontFamily} sample={selected.text} onChange={(fontFamily) => updateWaypoint(selected.id, { fontFamily })} />
-        <SliderField
-          label={t('placeEditor.textSize')}
-          unit="px"
-          min={10}
-          max={80}
-          value={selected.fontSize}
-          defaultValue={26}
-          onChange={(fontSize) => updateWaypoint(selected.id, { fontSize })}
-        />
         <ColorField label={t('placeEditor.color')} value={selected.color} onChange={(color) => updateWaypoint(selected.id, { color })} />
         <CheckboxField label={t('placeEditor.shadow')} checked={selected.shadowEnabled ?? true} onChange={(shadowEnabled) => updateWaypoint(selected.id, { shadowEnabled })} />
         <CheckboxField label={t('placeEditor.leader')} checked={selected.leaderEnabled ?? true} onChange={(leaderEnabled) => updateWaypoint(selected.id, { leaderEnabled })} />

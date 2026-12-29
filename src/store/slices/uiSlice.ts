@@ -4,7 +4,7 @@ import { INITIAL_DOCUMENT } from '../document'
 import { MODE_LABELS } from '../../utils/modeChange'
 import { hidesRouteTab } from '../../utils/panelTabs'
 import { showsDaysTab } from '../../utils/series'
-import { backgroundHidesRoute } from '../sceneryData'
+import { sceneryHidesRoute } from '../sceneryData'
 import i18n from '../../i18n'
 import type { SliceContext, UiSlice } from '../types'
 import type { PanelTab, Selection } from '../../types'
@@ -122,10 +122,10 @@ export function createUiSlice({ set, get, commit }: SliceContext): UiSlice {
         }
       })
     },
-    showRouteOnBackground: () => get().updateBackground(get().collage.bgKind === 'terrain' ? { terrain: { showRoute: true } } : { scenery: { showRoute: true } }),
+    showRouteOnBackground: (showRoute = true) => get().updateBackground(get().collage.bgKind === 'terrain' ? { terrain: { showRoute } } : { scenery: { showRoute } }),
     setAddingWaypoint: (value) => {
-      // A place is put on the route line by a click, so the line has to be on the card to take one.
-      if (value && backgroundHidesRoute(get())) get().showRouteOnBackground()
+      // The mountains have no boards for places: only the route's line carries them, so it stays.
+      if (value && sceneryHidesRoute(get())) get().showRouteOnBackground()
       set({ addingWaypoint: value, ...(value ? { selection: null, routeEditable: false } : {}) })
     },
     setRouteEditable: (value) => set({ routeEditable: value, ...(value ? { addingWaypoint: false } : {}) }),

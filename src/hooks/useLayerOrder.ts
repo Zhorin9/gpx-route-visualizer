@@ -4,7 +4,7 @@ import { canvasElements, type CanvasElementDefinition } from '../core/canvas/reg
 import { ROUTE_LAYER, elementLayer, orderedLayers, slotLayer, textLayer, type LayerKey } from '../core/canvas/layers'
 import { isLoose, useShownSlots } from '../components/PhotoLayer'
 import { useHasRoute } from '../store/selectors'
-import { routeHidden as selectRouteHidden } from '../store/sceneryData'
+import { routeOnCard as selectRouteOnCard } from '../store/sceneryData'
 import { useAppStore } from '../store/useAppStore'
 
 function useElementLayers(def: CanvasElementDefinition): LayerKey[] {
@@ -17,7 +17,7 @@ function useElementLayers(def: CanvasElementDefinition): LayerKey[] {
 export default function useLayerOrder(): LayerKey[] {
   const shown = useShownSlots()
   const hasRoute = useHasRoute()
-  const routeHidden = useAppStore(selectRouteHidden)
+  const routeOnCard = useAppStore(selectRouteOnCard)
   const textIds = useAppStore(useShallow((s) => s.texts.map((t) => t.id)))
   const stored = useAppStore((s) => s.layerOrder)
   // Every feature registers its elements once, at start-up, so this calls the same hooks in the same order on
@@ -25,6 +25,6 @@ export default function useLayerOrder(): LayerKey[] {
   // oxlint-disable-next-line react-hooks/rules-of-hooks
   const elements = canvasElements().flatMap((def) => useElementLayers(def))
   const framed = (shown ?? []).flatMap((slots, slide) => slots.filter(isLoose).map((s) => slotLayer(slide, s.index)))
-  const signature = [...framed, ...(hasRoute && !routeHidden ? [ROUTE_LAYER] : []), ...elements, ...textIds.map(textLayer)].join('|')
+  const signature = [...framed, ...(hasRoute && routeOnCard ? [ROUTE_LAYER] : []), ...elements, ...textIds.map(textLayer)].join('|')
   return useMemo(() => orderedLayers(signature ? signature.split('|') : [], stored), [signature, stored])
 }

@@ -8,7 +8,8 @@ import './IconField.css'
 
 type Filter = IconCategory | 'all'
 
-export default function IconField({ value, onChange }: { value: IconId | undefined; onChange: (icon: IconId) => void }) {
+// labelled: off where a row above already names the chosen icon.
+export default function IconField({ value, labelled = true, onChange }: { value: IconId | undefined; labelled?: boolean; onChange: (icon: IconId) => void }) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
@@ -23,10 +24,12 @@ export default function IconField({ value, onChange }: { value: IconId | undefin
 
   return (
     <div className="field icon-field">
-      <span className="field-label">
-        {t('iconField.icon')}
-        {current && <span className="icon-field-current"> · {t(current.label)}</span>}
-      </span>
+      {labelled && (
+        <span className="field-label">
+          {t('iconField.icon')}
+          {current && <span className="icon-field-current"> · {t(current.label)}</span>}
+        </span>
+      )}
 
       <label className="icon-field-search">
         <IconSearch className="icon-field-search-icon" />

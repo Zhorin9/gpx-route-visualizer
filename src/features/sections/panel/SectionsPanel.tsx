@@ -351,12 +351,14 @@ export default function SectionsPanel() {
   useSummitLookup(data, ranges, true)
 
   if (!data) return <p className="hint">{t('sections.noRoute')}</p>
+  // Without heights there is no profile to mark a range on either.
+  if (!data.hasElevation && !sections.length) return <p className="hint">{t('sections.profile.noElevation')}</p>
   const full = sections.length >= MAX_SECTIONS
   const climbs = data.climbs.filter((c) => !sections.some((s) => s.startIdx === c.startIdx && s.endIdx === c.endIdx))
 
   return (
     <div className="sections-panel">
-      <p className="hint">{t('sections.intro')}</p>
+      {climbs.length > 0 && <p className="hint">{t('sections.intro')}</p>}
       <Section title={t('sections.yours', { count: sections.length, max: MAX_SECTIONS })}>
         {sections.length ? (
           <ul className="section-list">
@@ -365,23 +367,19 @@ export default function SectionsPanel() {
             ))}
           </ul>
         ) : (
-          <p className="hint">{t('sections.empty')}</p>
+          <p className="hint">{t(climbs.length ? 'sections.empty' : 'sections.emptyNoClimbs')}</p>
         )}
       </Section>
-      <Section title={t('sections.climbs')}>
-        {!data.hasElevation ? (
-          <p className="hint">{t('sections.profile.noElevation')}</p>
-        ) : climbs.length ? (
+      {climbs.length > 0 && (
+        <Section title={t('sections.climbs')}>
           <ul className="section-list">
             {climbs.map((c) => (
               <ClimbRow key={`${c.startIdx}-${c.endIdx}`} climb={c} index={data.climbs.indexOf(c)} data={data} full={full} />
             ))}
           </ul>
-        ) : (
-          <p className="hint">{data.climbs.length ? t('sections.allAdded') : t('sections.noClimbs')}</p>
-        )}
-      </Section>
-      <p className="section-attribution">{t('sections.attribution')}</p>
+        </Section>
+      )}
+      {ranges.length > 0 && <p className="section-attribution">{t('sections.attribution')}</p>}
     </div>
   )
 }

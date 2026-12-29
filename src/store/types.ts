@@ -223,7 +223,7 @@ export interface UiSlice {
   setSubTab: (tab: TabKey, page: string) => void
   select: (selection: Selection | null) => void
   // The mountains or the land stand for the route; its line comes back over them.
-  showRouteOnBackground: () => void
+  showRouteOnBackground: (show?: boolean) => void
   setAddingWaypoint: (value: boolean) => void
   setRouteEditable: (value: boolean) => void
   setWholeCarousel: (value: boolean) => void

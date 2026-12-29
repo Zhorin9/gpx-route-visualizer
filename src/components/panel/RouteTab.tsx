@@ -23,7 +23,7 @@ import PlaceEditor from './PlaceEditor'
 import ElementRow from './ElementRow'
 import useGpxImport, { GPX_ACCEPT } from '../../hooks/useGpxImport'
 import { useHasRoute, useTrackCumKm } from '../../store/selectors'
-import { backgroundHidesRoute, modelsHidingRoute, terrainHidesRoute } from '../../store/sceneryData'
+import { backgroundCarriesRoute, backgroundHidesRoute, modelsBesideRoute, modelsHidingRoute, placesOnModel, terrainInSight } from '../../store/sceneryData'
 import { useAppStore } from '../../store/useAppStore'
 import { formatDistance } from '../../core/units'
 import { distanceAt } from '../../utils/geometry'
@@ -92,13 +92,15 @@ function GpxFileButton() {
 }
 
 // A map sticker or a model of the land can take the route off the card (it draws its own); here, where the missing route is looked for,
-// it says so and brings it back in one step.
-function RouteHiddenNote() {
+// it says so and brings it back in one step, or takes it off again.
+function RouteOnCardNote() {
   const { t } = useTranslation()
   const hiding = useAppStore(useShallow((s) => s.mapStickers.filter((m) => !m.routeOutside).map((m) => m.id)))
   const models = useAppStore(useShallow(modelsHidingRoute))
-  const land = useAppStore(terrainHidesRoute)
+  const beside = useAppStore(useShallow(modelsBesideRoute))
+  const land = useAppStore(terrainInSight)
   const covered = useAppStore(backgroundHidesRoute)
+  const carried = useAppStore(backgroundCarriesRoute)
   if (covered)
     return (
       <div className="route-hidden-note" role="status">
@@ -108,7 +110,24 @@ function RouteHiddenNote() {
         </Button>
       </div>
     )
-  if (!hiding.length && !models.length) return null
+  if (!hiding.length && !models.length) {
+    if (!carried && !beside.length) return null
+    const hide = () => {
+      const s = useAppStore.getState()
+      s.startDraft()
+      if (carried) s.showRouteOnBackground(false)
+      for (const id of beside) s.updateTerrainModel(id, { routeOutside: false })
+      s.endDraft(true)
+    }
+    return (
+      <div className="route-hidden-note" role="status">
+        <p className="hint">{t(land || beside.length ? 'routeTab.besideModel' : 'routeTab.besideMountains')}</p>
+        <Button size="sm" onClick={hide}>
+          {t('routeTab.hideOnCard')}
+        </Button>
+      </div>
+    )
+  }
   const show = () => {
     const s = useAppStore.getState()
     s.startDraft()
@@ -222,6 +241,25 @@ function MarkersSection() {
 }
 
 // `open`: the place whose settings fold out under its row, when they open in the list.
+// On a model a place is a board, and the flat line comes back only to take the click.
+function PlacesOnModelNote({ adding }: { adding: boolean }) {
+  const { t } = useTranslation()
+  const model = useAppStore(useShallow(placesOnModel))
+  if (!model) return null
+  const { key, boards } = model
+  const named = boards === 'names' || boards === 'both'
+  return (
+    <div className="route-hidden-note" role="status">
+      <p className="hint">{t(adding ? 'routeTab.modelAdding' : named ? 'routeTab.modelPlaces' : 'routeTab.modelNoNames')}</p>
+      {!named && (
+        <Button size="sm" onClick={() => useAppStore.getState().updateTerrainScene(key, { settings: { boards: boards === 'photos' ? 'both' : 'names' } })}>
+          {t('routeTab.modelShowNames')}
+        </Button>
+      )}
+    </div>
+  )
+}
+
 function PoiSection({ open }: { open: number | null }) {
   const { t } = useTranslation()
   const waypoints = useAppStore((s) => s.waypoints)
@@ -264,6 +302,7 @@ function PoiSection({ open }: { open: number | null }) {
       <Button pressed={adding} icon={<IconPlus />} block onClick={() => setAddingWaypoint(!adding)}>
         {adding ? t('common.cancel') : t('routeTab.addPoint')}
       </Button>
+      <PlacesOnModelNote adding={adding} />
       {withPhoto > 1 && (
         <Button size="sm" variant="ghost" title={t('placeEditor.scatterHint')} onClick={scatterPointTilts}>
           {t('placeEditor.scatter')}
@@ -298,7 +337,7 @@ function PlaceFocus({ id, inline = false }: { id: number; inline?: boolean }) {
   if (!place) return null
   const km = cum ? formatDistance(distanceAt(cum, place.trackPos), units, 1) : null
   return (
-    <div className={inline ? undefined : 'element-focus'}>
+    <div className={inline ? 'place-inline' : 'element-focus'}>
       <FocusBar inline={inline} backLabel={t('routeTab.onRoute')} backTitle={t('routeTab.backToOnRoute')} onDelete={() => deleteWaypoint(id)} deleteLabel={t('placeEditor.delete')} />
       {!inline && (
         <FocusHead meta={km == null ? t('elementsTab.kindPlace') : `${t('elementsTab.kindPlace')} · ${km}`}>
@@ -323,7 +362,7 @@ function LinePage() {
   const range = useRangeSummary()
   return (
     <>
-      <RouteHiddenNote />
+      <RouteOnCardNote />
       <LineStyleSections />
       <SectionsInside page="line" />
       <Section title={t('routeTab.effects')} collapseId="route-effects" startCollapsed summary={effects}>
