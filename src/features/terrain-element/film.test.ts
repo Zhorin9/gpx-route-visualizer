@@ -120,3 +120,16 @@ describe('the film of a model', () => {
     expect(at(5).shot!.frame).toMatchObject({ near: 0, turned: 0 })
   })
 })
+
+describe('the clock of the clouds', () => {
+  it('tells every moment of the film, and stands with a still camera', () => {
+    now().updateAnimation({ enabled: true })
+    const { clock, ...frame } = at(6).shot!.frame
+    expect(clock).toMatchObject({ time: 6 })
+    expect(at(clock!.end).shot).toBeNull()
+    expect(clock!.at(6)).toMatchObject({ progress: frame.progress, near: frame.near, turned: frame.turned })
+    expect(clock!.at(clock!.end)).toMatchObject({ near: 0, turned: 0, home: 1 })
+    useAppStore.setState({ camera: { ...now().camera, mode: 'static' } })
+    expect(at(6).shot!.frame.clock).toBeUndefined()
+  })
+})

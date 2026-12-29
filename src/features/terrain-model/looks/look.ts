@@ -89,6 +89,8 @@ export interface Look {
   light: Record<LightMode, LightRig>
   palette: Record<LightMode, Palette>
   route: RouteStyle
+  // The colour of paper clouds; soft ones without it.
+  paperClouds?: Record<LightMode, string>
   boards: Record<LightMode, BoardStyle>
   tags: Record<LightMode, TagStyle>
   // GLSL: `vec3 paintGround(vec2 at, vec2 uv)`, the colour of the ground as sRGB. Lists of colours come as uniform arrays

@@ -28,6 +28,8 @@ const SLIDERS = {
   routeWidth: { min: 50, max: 200 },
 } satisfies Partial<Record<keyof TerrainSettings, { min: number; max: number }>>
 
+const WEATHERS: Record<TerrainSettings['light'], readonly TerrainSettings['weather'][]> = { day: ['none', 'sun', 'clouds'], night: ['none', 'clouds'] }
+
 export default function SceneFields({ sceneKey }: { sceneKey: string }) {
   const { t } = useTranslation()
   const stored = useAppStore((s) => sceneOf(s, sceneKey))
@@ -40,6 +42,7 @@ export default function SceneFields({ sceneKey }: { sceneKey: string }) {
   if (!hasRoute) return <p className="hint">{t('terrainModel.noRoute')}</p>
   const { settings, view, showRoute, haze } = terrainScene(stored)
   const touched = viewText(view) !== viewText(DEFAULT_TERRAIN_VIEW) || (Object.keys(DEFAULT_TERRAIN_SETTINGS) as (keyof TerrainSettings)[]).some((k) => (k === 'sights' ? settings.sights.length > 0 : settings[k] !== DEFAULT_TERRAIN_SETTINGS[k]))
+  const weathers = WEATHERS[settings.light]
   const slider = (name: keyof typeof SLIDERS) => (
     <SliderField
       label={t(`terrainModel.${name}`)}
@@ -92,6 +95,14 @@ export default function SceneFields({ sceneKey }: { sceneKey: string }) {
           onChange={(light) => update(sceneKey, { settings: { light } })}
         />
         <SliderField label={t('terrainModel.sun')} unit="°" min={-180} max={180} step={5} value={settings.sun} defaultValue={0} snapPoints={[0]} onChange={(sun) => update(sceneKey, { settings: { sun } })} />
+      </Section>
+      <Section title={t('terrainModel.weather')}>
+        <Segmented
+          label={t('terrainModel.weather')}
+          value={weathers.find((w) => w === settings.weather) ?? 'none'}
+          options={weathers.map((value) => ({ value, label: t(`terrainModel.weathers.${value}`) }))}
+          onChange={(weather) => update(sceneKey, { settings: { weather } })}
+        />
       </Section>
       <Section title={t('terrainModel.land')}>
         <AreaField key={sceneKey} area={settings.area} waiting={!adjusting && !problem && built != null && built !== settings.area} onChange={(area) => update(sceneKey, { settings: { area } })} />

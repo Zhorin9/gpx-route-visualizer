@@ -18,6 +18,7 @@ export const origami: Look = {
     night: { sun: SUN, sunLight: [0.95, 1.1, 1.36], skyLight: [0.3, 0.36, 0.47], softness: 0.08, floor: [0.026, 0.034, 0.05], shade: [0.02, 0.03, 0.07], wall: 0.4, windows: 2.4, contrast: 0.28, saturation: 0.92, exposure: 1.1 },
   },
   route: { line: '#f57f3b', edge: '#fffdf7', shine: '#23302c', ribbon: true },
+  paperClouds: { day: '#fbf9f1', night: '#b4b9ca' },
   boards: {
     day: { plate: '#fffefa', edge: '#d5d1c4', ink: '#26302d', post: '#b3a588', postDark: '#94876d', shade: 'rgba(35, 42, 40, 0.36)' },
     night: { plate: '#e3e5ea', edge: '#8f96a8', ink: '#222a3a', post: '#7d8498', postDark: '#5b6278', shade: 'rgba(6, 10, 22, 0.6)' },

@@ -1976,6 +1976,8 @@ const pl = {
     shots: { corner: 'Z rogu', along: 'Wzdłuż', low: 'Nisko', top: 'Z góry', close: 'Z bliska' },
     lightTitle: 'Światło',
     sun: 'Kierunek światła',
+    weather: 'Pogoda',
+    weathers: { none: 'Brak', sun: 'Słońce', clouds: 'Obłoki' },
     land: 'Teren',
     area: 'Obszar wokół trasy',
     areaHint: 'Mniej: blisko trasy. Więcej: szersza okolica.',

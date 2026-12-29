@@ -18,6 +18,7 @@ export interface SightChoice extends NamedPlace {
 export interface TerrainSettings {
   look: 'real' | 'kraina' | 'origami'
   light: 'day' | 'night'
+  weather: 'none' | 'sun' | 'clouds'
   // How much land around the route: 1 is the usual block, 2 one with sides twice as long.
   area: number
   terrainHeight: number
@@ -68,7 +69,7 @@ export interface TerrainModelItem {
   routeOutside: boolean
 }
 
-export const DEFAULT_TERRAIN_SETTINGS: TerrainSettings = { look: 'real', light: 'day', area: 1, terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, boards: 'both', boardSize: 1, sights: [] }
+export const DEFAULT_TERRAIN_SETTINGS: TerrainSettings = { look: 'real', light: 'day', weather: 'none', area: 1, terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, boards: 'both', boardSize: 1, sights: [] }
 export const DEFAULT_TERRAIN_VIEW: TerrainView = { yaw: 335, pitch: 40, zoom: 1 }
 
 // The picture's height for each unit of its width: the block fits it closely whichever way it is turned.

@@ -57,6 +57,19 @@ vec4 shade(float reached) {
 }
 `
 
+// How much of a lamp's light comes through the soft clouds.
+const CLOUD_SHADE = /* glsl */ `
+uniform sampler2D uCloudShade;
+// The clouds' height, half the side of the map, 1 for a lamp of the sun and how deep the shade is.
+uniform vec4 uCloudy;
+float throughClouds(vec3 p) {
+  if (uCloudy.z < 0.5) return 1.0;
+  vec2 uv = (p.xz + uToLamp.xz / max(uToLamp.y, 0.05) * (uCloudy.x - p.y)) / uCloudy.y / 2.0 + 0.5;
+  if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 1.0;
+  return mix(1.0, textureLod(uCloudShade, uv, 0.0).r, uCloudy.w);
+}
+`
+
 export const VERTEX = /* glsl */ `
 varying vec3 vPlace;
 varying vec3 vNormal;
@@ -113,7 +126,8 @@ ${NOISE}
 ${FINISH}
 ${SHADE}
 ${surface}
-float open(vec3 p, vec3 n) {
+${CLOUD_SHADE}
+float lampOpen(vec3 p, vec3 n) {
   vec3 s = (uLamp * vec4(p + n * 0.0035, 1.0)).xyz * 0.5 + 0.5;
   if (any(lessThan(s.xy, vec2(0.0))) || any(greaterThan(s.xy, vec2(1.0)))) return 1.0;
 #ifdef QUICK
@@ -124,6 +138,7 @@ float open(vec3 p, vec3 n) {
   return texture(uShadow, vec3(s.xy, s.z - 0.0009));
 #endif
 }
+float open(vec3 p, vec3 n) { return lampOpen(p, n) * throughClouds(p); }
 void main() {
   vec3 n = normalize(vNormal), glow = vec3(0.0);
   vec3 c = surface(n, glow);

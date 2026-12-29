@@ -1978,6 +1978,8 @@ const en: typeof pl = {
     shots: { corner: 'Corner', along: 'Along', low: 'Low', top: 'From above', close: 'Close' },
     lightTitle: 'Light',
     sun: 'Direction of the light',
+    weather: 'Weather',
+    weathers: { none: 'None', sun: 'Sun', clouds: 'Clouds' },
     land: 'Land',
     area: 'Area around the route',
     areaHint: 'Less: close to the route. More: wider surroundings.',

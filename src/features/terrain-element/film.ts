@@ -11,7 +11,7 @@ import { selectHeadAt } from '../animation/filmClock'
 import { reachedAt } from '../animation/model/stops'
 import { selectRideDuration } from '../animation/model/timeline'
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../animation/types'
-import { modelMoment } from '../camera/model/modelCamera'
+import { modelCameraTimes, modelMoment } from '../camera/model/modelCamera'
 import { modelCameraOf } from '../camera/selectModelCamera'
 import { selectBoards } from './boards'
 import { pictureSize, type PictureWant, type Route, type Shot } from './pictures'
@@ -76,30 +76,34 @@ export function filmAt(s: AppState, key: string, t: number, scale: number): Mome
   const texts = modelCameraOf(s)
   const room = roomOf(s, key)
   const camera = { ...texts, open: texts.open && key === TERRAIN_BACKGROUND && !room }
-  const { done, ...moment } = modelMoment(camera, t)
-  if (done) return { want, shot: null }
+  if (modelMoment(camera, t).done) return { want, shot: null }
 
   const { animation, range } = s
   const headAt = selectHeadAt(s)
   const lengths = lengthsOf(route)
   const reached = reaching(animation.clips, selectRideDuration(s), headAt)
-  const since = (pos: number) => t - (animation.syncWaypoints ? reached(pos) : animation.clips.waypoints.start)
+  const sinceAt = (time: number) => (pos: number) => time - (animation.syncWaypoints ? reached(pos) : animation.clips.waypoints.start)
   const { w, h } = FORMATS[s.aspectKey]
   // Up close the block would be cut along the edges of its own frame, so its film is as large as the slide.
   const item = camera.mode === 'static' ? undefined : itemOf(s, key)
   const place = item && itemPlace(s, item, 0)
-  const frame: Shot['frame'] = {
-    ...moment,
-    progress: shareAt(lengths, (headAt(t) ?? range.end) - from(range)),
-    turn: camera.turn,
-    closer: s.camera.zoom,
-    calm: Math.min(0.5, (s.camera.smoothing * CALM) / Math.max(camera.ride.duration, 0.1)),
-    focus: room ? { x: (room.x + room.w / 2) / w, y: (room.y + room.h / 2) / h } : FOCUS,
-    ahead: animation.ghost,
-    dot: animation.headDot ? (animation.headSize / DEFAULT_ANIMATION.headSize) * (1 - moment.home) : 0,
-    boards: places.at.map(since),
-    since: (share) => since(from(range) + posAtDistance(lengths, 0, lengths.length - 1, share * lengths[lengths.length - 1])),
+  const frameAt = (time: number): Shot['frame'] => {
+    const { done: _, ...moment } = modelMoment(camera, time)
+    const since = sinceAt(time)
+    return {
+      ...moment,
+      progress: shareAt(lengths, (headAt(time) ?? range.end) - from(range)),
+      turn: camera.turn,
+      closer: s.camera.zoom,
+      calm: Math.min(0.5, (s.camera.smoothing * CALM) / Math.max(camera.ride.duration, 0.1)),
+      focus: room ? { x: (room.x + room.w / 2) / w, y: (room.y + room.h / 2) / h } : FOCUS,
+      ahead: animation.ghost,
+      dot: animation.headDot ? (animation.headSize / DEFAULT_ANIMATION.headSize) * (1 - moment.home) : 0,
+      boards: places.at.map(since),
+      since: (share) => since(from(range) + posAtDistance(lengths, 0, lengths.length - 1, share * lengths[lengths.length - 1])),
+    }
   }
+  const frame = { ...frameAt(t), ...(camera.mode !== 'static' && { clock: { time: t, end: modelCameraTimes(camera).away[1], at: frameAt } }) }
   if (!place) return { want, shot: { frame } }
   const part = { x: place.x / w, y: place.y / h, w: subject.width / w, h: subject.height / h }
   return { want: { ...want, ...pictureSize(w, h, scale) }, shot: { frame, part } }
