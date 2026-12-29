@@ -77,7 +77,7 @@ describe('the land filling a slide', () => {
   })
 
   it('comes back from a saved project as settings alone', () => {
-    const terrain = { settings: { look: 'origami' as const, light: 'night' as const, area: 1.5, terrainHeight: 1, groundThickness: 1, trees: 0.5, houses: 2, sun: 40, routeWidth: 1, boards: 'names' as const, boardSize: 1.2, sights: [{ name: 'Zamek', lat: 54, lon: 18, shown: true, labelled: false, text: 'Mój zamek' }] }, view: { yaw: 20, pitch: 35, zoom: 1.5, x: 0.1, y: 0 }, showRoute: false }
+    const terrain = { settings: { look: 'origami' as const, light: 'night' as const, weather: 'clouds' as const, area: 1.5, terrainHeight: 1, groundThickness: 1, trees: 0.5, houses: 2, sun: 40, routeWidth: 1, boards: 'names' as const, boardSize: 1.2, sights: [{ name: 'Zamek', lat: 54, lon: 18, shown: true, labelled: false, text: 'Mój zamek' }] }, view: { yaw: 20, pitch: 35, zoom: 1.5, x: 0.1, y: 0 }, showRoute: false }
     const record = projectRecord({ ...INITIAL_DOCUMENT, collage: { ...INITIAL_DOCUMENT.collage, bgKind: 'terrain', terrain }, photos: [], activeSlide: 0, trackCache: {} }, 'p', 'Trip', 1)
     const saved = JSON.stringify(record)
     expect(saved).not.toContain('data:')

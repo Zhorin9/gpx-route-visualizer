@@ -1,27 +1,32 @@
-import { Mesh, PerspectiveCamera, Scene, WebGLRenderer, type BufferGeometry } from 'three'
+import { Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type BufferGeometry } from 'three'
 import { newCanvas } from '../../../utils/image'
 import { landAt, type Land } from '../data/land'
 import { ROUND, turnedSun } from '../light/lamps'
 import { Studio, type Part } from '../light/studio'
+import { weatherRig } from '../light/weather'
 import { LOOKS } from '../looks'
 import type { Folded, Look, Prop } from '../looks/look'
 import { TerrainModelError, type Board, type Captions, type FilmFrame, type ModelSettings, type ModelView, type Part as FramePart } from '../types'
 import { Boards, type Rect } from './boards'
 import { cleanView, placeCamera, type Extent } from './camera'
+import { calmStays, cloudPlaces, standing, staysOf, windLeft, type Cloud, type OpenSky } from './clouds'
 import { filmView, openingView, shadowEnds, WHOLE } from './film'
 import { floorGeometry, foldedGeometry, groundGeometry, ledgeGeometry, wallGeometry } from './ground'
 import { LINE_LIFT } from './hiding'
+import { PaperClouds } from './paperClouds'
 import { Props } from './props'
 import { bent, RouteLine } from './routeLine'
 import { Tags } from './tags'
 
 const THICKNESS = 0.4
+// Of the ride, that the clouds keep off.
+const RIDE_DOTS = 160
 
 // `low` is for phones. `passing`: the lamps of a film's frame seen for a moment, where fewer make no difference to the eye.
 // Below 60 the picture gets visibly darker or lighter at once whenever the camera stops or sets off.
 export const DETAIL = {
-  high: { net: 720, ground: 3072, shadow: 3072, lamps: 125, passing: 60 },
-  low: { net: 440, ground: 2048, shadow: 2048, lamps: 60, passing: 60 },
+  high: { net: 720, ground: 3072, shadow: 3072, steps: 72, lamps: 125, passing: 60 },
+  low: { net: 440, ground: 2048, shadow: 2048, steps: 48, lamps: 60, passing: 60 },
 }
 
 export interface ModelOptions {
@@ -63,6 +68,9 @@ export class TerrainModel {
   private route!: RouteLine
   private readonly boards = new Boards()
   private readonly tags = new Tags()
+  private paperClouds: PaperClouds | null = null
+  // Of the picture, kept for the texts.
+  private clear?: Rect
   private sights: Prop[] = []
   private view: ModelView | null = null
   private pose = ''
@@ -185,9 +193,9 @@ export class TerrainModel {
   }
 
   private lightUp() {
-    const { light, sun } = this.settings
+    const { light, sun, weather } = this.settings
     const rig = this.look.light[light]
-    this.studio.dress({ ...rig, sun: turnedSun(rig.sun, sun) }, this.look, this.look.palette[light])
+    this.studio.dress(weatherRig({ ...rig, sun: turnedSun(rig.sun, sun) }, weather, light), this.look, this.look.palette[light])
   }
 
   private alive() {
@@ -208,6 +216,8 @@ export class TerrainModel {
       this.shape()
       this.clearShapes()
       this.scene.clear()
+      this.paperClouds?.dispose()
+      this.paperClouds = null
       this.props.dispose()
       this.studio.dispose()
       this.studio = new Studio(this.renderer, this.look, this.detail, this.cutout)
@@ -226,13 +236,17 @@ export class TerrainModel {
     }
     if (newLook || newLand || settings.terrainHeight !== old.terrainHeight || settings.groundThickness !== old.groundThickness) this.raise()
     if (newLook || settings.light !== old.light) this.paint()
-    else if (settings.sun !== old.sun) this.lightUp()
+    else if (settings.sun !== old.sun || settings.weather !== old.weather) this.lightUp()
     this.pose = this.shown = this.settled = this.opening.key = ''
   }
 
   // Drawn over the picture, so the land needn't be lit again.
   // They keep off `clear` as far as they can, in parts of the picture.
   setBoards(list: readonly Board[], size: number, clear?: Rect) {
+    if (JSON.stringify(clear) !== JSON.stringify(this.clear)) {
+      this.clear = clear
+      if (this.settings.weather === 'clouds') this.pose = this.shown = ''
+    }
     if (this.boards.set(list, size, clear)) this.settled = ''
     this.lookAtBoards()
   }
@@ -306,7 +320,8 @@ export class TerrainModel {
     const end = cleanView(view)
     const v = film ? this.filmed(end, film) : end
     this.view = v
-    const pose = `${v.yaw},${v.pitch},${v.zoom},${v.x},${v.y}`
+    const cloudy = this.settings.weather === 'clouds'
+    const pose = `${v.yaw},${v.pitch},${v.zoom},${v.x},${v.y}${cloudy && film?.clock ? `|${film.clock.time}` : ''}`
     if (pose === this.pose) return false
     this.pose = pose
     this.job++
@@ -316,7 +331,49 @@ export class TerrainModel {
     this.props.look(this.camera.position, this.settings.terrainHeight)
     this.lookAtBoards()
     this.lookAtRide()
+    this.moveClouds(cloudy, end)
     return true
+  }
+
+  private moveClouds(cloudy: boolean, end: ModelView) {
+    const { film, look, studio, scene, extent } = this
+    const paper = look.paperClouds?.[this.settings.light]
+    let list: ReturnType<typeof standing> = []
+    if (cloudy) {
+      const clock = film?.clock
+      const places = cloudPlaces(extent)
+      const blown = (time: number) => places.map((c) => ({ ...c, x: c.x - windLeft(clock!.end - time) }))
+      // Each moment is judged with the clouds where they are then, so it says the same for every frame around it.
+      const stays = clock ? calmStays(clock.time, clock.end, (time) => this.staysFrom(blown(time), end, clock.at(time))) : this.staysFrom(places, end, film)
+      list = standing(clock ? blown(clock.time) : places, stays)
+    }
+    studio.setClouds(paper ? [] : list, this.settings.light)
+    if (this.paperClouds) scene.remove(...this.paperClouds.meshes)
+    if (!paper || !list.length) return
+    this.paperClouds ??= new PaperClouds(studio.material('prop'))
+    this.paperClouds.set(list, paper, this.settings.terrainHeight)
+    scene.add(...this.paperClouds.meshes)
+  }
+
+  private staysFrom(places: readonly Cloud[], end: ModelView, film: FilmFrame | null) {
+    const { trial: camera, ride, part } = this
+    const view = film ? this.filmed(end, film) : end
+    placeCamera(camera, this.extent, view, this.frame.w / this.frame.h, part)
+    const on = (x: number, y: number, z: number) => {
+      const p = new Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse)
+      if (p.z > -camera.near) return null
+      p.applyMatrix4(camera.projectionMatrix)
+      return { x: p.x / 2 + 0.5, y: 0.5 - p.y / 2 }
+    }
+    const dots: number[] = []
+    const step = 3 * Math.max(1, Math.floor(ride.length / 3 / RIDE_DOTS))
+    for (let i = 0; i < ride.length; i += step) {
+      const p = on(ride[i], ride[i + 1], ride[i + 2])
+      if (p) dots.push(p.x, p.y)
+    }
+    const sights = this.sights.flatMap((s) => on(s.x, this.heightAt(s.x, s.z) + s.tall / 2, s.z) ?? [])
+    const sky: OpenSky = { camera, ride: dots, sights, clear: this.clear, frame: this.cutout ? shadowEnds(part, film?.near ?? 0) : undefined }
+    return staysOf(places, sky)
   }
 
   // At once, with hard shadows. When only the progress has changed, a sharp picture stays sharp.
@@ -355,7 +412,7 @@ export class TerrainModel {
       }
       if (!wanted()) return false
       if (done >= ROUND * 5 || done >= lamps) {
-        this.studio.showSum()
+        this.studio.showSum(this.camera)
         this.shown = this.pose
         this.compose()
       }
@@ -417,6 +474,7 @@ export class TerrainModel {
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost)
     this.clearShapes()
     this.props.dispose()
+    this.paperClouds?.dispose()
     this.studio.dispose()
     this.renderer.dispose()
     // Browsers keep only a few contexts, and don't give one back until it is collected.

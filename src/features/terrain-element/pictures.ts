@@ -74,7 +74,7 @@ const IDLE_MS = 4000
 const LAND_TIMEOUT_MS = 45_000
 
 export const pictureKey = ({ route, area = 1, settings: s, view, boards = NO_BOARDS, captions, width, height, ground, quick }: PictureWant) =>
-  [route.key, area, s.look, s.light, s.terrainHeight, s.groundThickness, s.trees, s.houses, s.sun, s.routeWidth, view.yaw, view.pitch, view.zoom, view.x ?? 0, view.y ?? 0, width, height, !!ground, !!quick, boards.key, boards.key && boards.size, JSON.stringify([s.sights, captions])].join('|')
+  [route.key, area, s.look, s.light, s.weather, s.terrainHeight, s.groundThickness, s.trees, s.houses, s.sun, s.routeWidth, view.yaw, view.pitch, view.zoom, view.x ?? 0, view.y ?? 0, width, height, !!ground, !!quick, boards.key, boards.key && boards.size, JSON.stringify([s.sights, captions])].join('|')
 
 // A model stays open for as long as this is the same: one land, with all that its look draws from.
 export const landKeyOf = ({ route, area = 1, settings }: Pick<PictureWant, 'route' | 'area' | 'settings'>) => [route.key, area, settings.look].join('|')

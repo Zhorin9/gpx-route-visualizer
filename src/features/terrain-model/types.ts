@@ -1,9 +1,12 @@
 export type LookId = 'real' | 'kraina' | 'origami'
 export type LightMode = 'day' | 'night'
+// `sun` is for the day only.
+export type Weather = 'none' | 'sun' | 'clouds'
 
 export interface ModelSettings {
   look: LookId
   light: LightMode
+  weather: Weather
   // 1 is the height chosen for the route.
   terrainHeight: number
   groundThickness: number
@@ -90,9 +93,11 @@ export interface FilmFrame {
   // Seconds since the ride reached each of the boards, and since it reached a share of its length; below 0 before.
   boards: readonly number[]
   since: (share: number) => number
+  // The film's clock in seconds, for what drifts by itself; none where the camera stands all the time.
+  clock?: { time: number; end: number; at: (time: number) => FilmFrame }
 }
 
-export const DEFAULT_SETTINGS: ModelSettings = { look: 'real', light: 'day', terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, sights: [] }
+export const DEFAULT_SETTINGS: ModelSettings = { look: 'real', light: 'day', weather: 'none', terrainHeight: 1, groundThickness: 1, trees: 1, houses: 1, sun: 0, routeWidth: 1, sights: [] }
 export const DEFAULT_VIEW: ModelView = { yaw: 335, pitch: 40, zoom: 1, progress: 1 }
 
 export type ModelFailure = 'no-webgl2' | 'context-lost' | 'network'

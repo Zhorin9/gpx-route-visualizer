@@ -6,9 +6,12 @@ import {
 import { hash } from '../data/noise'
 import type { Grid, Land } from '../data/land'
 import type { LightRig, Look, Palette } from '../looks/look'
+import type { StandingCloud } from '../scene/clouds'
 import { rgb } from '../scene/props'
+import type { LightMode } from '../types'
 import { FINISH, FLOOR_SURFACE, GROUND_SURFACE, lit, NOISE, PROP_SURFACE, SHADE, SHADOW_FRAGMENT, VERTEX, WALL_SURFACE } from './glsl'
-import { lampAt, type Lamp } from './lamps'
+import { Clouds } from './clouds'
+import { isSun, lampAt, type Lamp } from './lamps'
 
 const FULL_VERTEX = 'void main() { gl_Position = vec4(position, 1.0); }'
 // The land's faces seen from above.
@@ -23,6 +26,8 @@ export type Part = 'ground' | 'wall' | 'floor' | 'prop'
 export interface StudioSize {
   ground: number
   shadow: number
+  // Looks into the clouds along each ray.
+  steps: number
 }
 
 const vec = (v: readonly number[]) => new Vector3(...(v as [number, number, number]))
@@ -50,6 +55,8 @@ export class Studio {
   private ground: WebGLRenderTarget | null = null
   private rig: LightRig | null = null
   private count = 0
+  private clouds: Clouds | null = null
+  private cloudy = false
 
   constructor(renderer: WebGLRenderer, look: Look, size: StudioSize, cutout: boolean) {
     this.cutout = cutout
@@ -59,7 +66,7 @@ export class Studio {
     this.sumType = renderer.extensions.has('EXT_float_blend') && renderer.extensions.has('EXT_color_buffer_float') ? FloatType : HalfFloatType
     const zero = () => ({ value: new Vector3() })
     this.uniforms = {
-      uRaise: { value: 1 }, uBase: { value: 0 }, uShadow: { value: null }, uLamp: { value: new Matrix4() }, uToLamp: zero(), uLampLight: zero(), uSky: zero(), uFloor: zero(), uShade: zero(), uFade: { value: new Vector4(0, 0, 1, 1) }, uTrunk: zero(), uGlass: zero(), uDarkGlass: zero(), uExtra: { value: look.extra.map(() => new Vector3()) },
+      uRaise: { value: 1 }, uBase: { value: 0 }, uShadow: { value: null }, uCloudShade: { value: null }, uCloudy: { value: new Vector4() }, uLamp: { value: new Matrix4() }, uToLamp: zero(), uLampLight: zero(), uSky: zero(), uFloor: zero(), uShade: zero(), uFade: { value: new Vector4(0, 0, 1, 1) }, uTrunk: zero(), uGlass: zero(), uDarkGlass: zero(), uExtra: { value: look.extra.map(() => new Vector3()) },
       uWall: { value: 1 }, uWindows: { value: 0 }, uContrast: { value: 0 }, uSaturation: { value: 1 }, uExposure: { value: 1 }, uGround: { value: null }, uHalf: { value: new Vector2(1, 1) },
     }
     const surfaces: Record<Part, string> = { ground: GROUND_SURFACE, wall: `${look.wall}${WALL_SURFACE}`, floor: FLOOR_SURFACE, prop: PROP_SURFACE }
@@ -223,6 +230,25 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     scene.traverse((o) => o instanceof Mesh && (o.material = set[o.name as Part]))
   }
 
+  // The soft clouds in the air; the next picture is drawn with them.
+  setClouds(list: readonly StandingCloud[], light: LightMode) {
+    const { uCloudShade, uCloudy } = this.uniforms
+    this.cloudy = list.length > 0
+    uCloudy.value.z = 0
+    if (!this.cloudy) return
+    this.clouds ??= new Clouds(this.uniforms)
+    this.clouds.set(list, this.rig!, light, uCloudy.value)
+    this.lay(this.clouds.shade, this.clouds.target)
+    uCloudShade.value = this.clouds.target.texture
+  }
+
+  private layClouds(camera: PerspectiveCamera, steps: number) {
+    const { clouds, one } = this
+    if (!this.cloudy || !clouds || !one?.depthTexture) return
+    clouds.look(camera, one.depthTexture, one.width, one.height, steps)
+    this.lay(clouds.view, null)
+  }
+
   // The block's shadow grows thin towards the edges of this part of the picture, 0–1 from its top left corner.
   fadeAt({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
     const { width, height } = this.renderer.domElement
@@ -234,20 +260,34 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     this.wear(scene, this.quick)
     const l = Math.hypot(...rig.sun)
     this.aim(scene, { to: [rig.sun[0] / l, rig.sun[1] / l, rig.sun[2] / l], light: [...rig.sunLight] })
+    this.uniforms.uCloudy.value.z = this.cloudy ? 1 : 0
     this.renderer.setRenderTarget(null)
     this.renderer.clear()
     this.renderer.render(scene, camera)
+    if (!this.cloudy) return
+    // The canvas doesn't tell how far its dots are.
+    this.makeRoom(this.renderer.domElement.width, this.renderer.domElement.height)
+    scene.overrideMaterial = this.shadowMaterial
+    this.renderer.setRenderTarget(this.one)
+    this.renderer.clear()
+    this.renderer.render(scene, camera)
+    scene.overrideMaterial = null
+    this.layClouds(camera, this.size.steps / 2)
   }
 
-  begin(w: number, h: number) {
-    if (this.one?.width !== w || this.one.height !== h) {
+  private makeRoom(w: number, h: number) {
+    if (this.one?.width !== w || this.one.height !== h || (this.cloudy && !this.one.depthTexture)) {
       this.one?.dispose()
       this.sum?.dispose()
       this.shade?.dispose()
-      this.one = new WebGLRenderTarget(w, h, { type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter })
+      this.one = new WebGLRenderTarget(w, h, { type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, ...(this.cloudy && { depthTexture: new DepthTexture(w, h, UnsignedIntType) }) })
       this.sum = new WebGLRenderTarget(w, h, { type: this.sumType, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter })
       if (this.cutout) this.shade = new WebGLRenderTarget(w, h, { type: HalfFloatType, format: RGFormat, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter })
     }
+  }
+
+  begin(w: number, h: number) {
+    this.makeRoom(w, h)
     this.count = 0
     for (const target of [this.sum, this.shade]) {
       if (!target) continue
@@ -263,6 +303,7 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     for (let k = 0; k < howMany; k++) {
       const i = this.count++
       this.aim(scene, lampAt(i, this.rig!))
+      this.uniforms.uCloudy.value.z = this.cloudy && isSun(i) ? 1 : 0
       const shake = (salt: number) => (hash(i, salt) + hash(i, salt + 1) - 1) * 2 * BLUR
       camera.projectionMatrix.copy(still)
       camera.projectionMatrix.elements[8] += shake(0) / one.width
@@ -283,11 +324,12 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     camera.projectionMatrix.copy(still)
   }
 
-  showSum() {
+  showSum(camera: PerspectiveCamera) {
     this.show.uniforms.uSum.value = this.sum!.texture
     this.show.uniforms.uCount.value = this.count
     this.show.uniforms.uReached.value = this.shade?.texture ?? null
     this.lay(this.show, null)
+    this.layClouds(camera, this.size.steps)
   }
 
   // An estimate; the browser tells no real numbers.
@@ -295,13 +337,14 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     const dots = (t: { width: number; height: number } | null, each: number) => (t ? t.width * t.height * each : 0)
     const { width, height } = this.renderer.domElement
     // The canvas: four samples of colour and depth, and the plain picture.
-    return dots({ width, height }, 36) + dots(this.shadow, 5) + dots(this.ground, 5.33) + dots(this.one, 12) + dots(this.shade, 4) + dots(this.sum, this.sumType === FloatType ? 16 : 8)
+    return dots({ width, height }, 36) + dots(this.shadow, 5) + dots(this.ground, 5.33) + dots(this.one, 12) + dots(this.shade, 4) + dots(this.sum, this.sumType === FloatType ? 16 : 8) + (this.clouds?.bytes ?? 0)
   }
 
   dispose() {
     for (const m of [...Object.values(this.quick), ...Object.values(this.lamp), this.shadowMaterial, this.add, this.show]) m.dispose()
     for (const t of [this.shadow, this.one, this.sum, this.shade, this.ground]) t?.dispose()
     ;(this.shadow.depthTexture as Texture | null)?.dispose()
+    this.clouds?.dispose()
     this.paper.geometry.dispose()
   }
 }

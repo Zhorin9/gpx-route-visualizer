@@ -17,6 +17,7 @@ const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] -
 // Two lamps of the sun to three of the sky; the picture is right after every whole round.
 export const ROUND = 5
 const SUNS = 2
+export const isSun = (i: number) => i % ROUND < SUNS
 
 export function turnedSun([x, y, z]: LightRig['sun'], degrees: number): LightRig['sun'] {
   const a = (degrees * Math.PI) / 180

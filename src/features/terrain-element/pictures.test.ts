@@ -183,7 +183,7 @@ describe('pictures of the model', () => {
   })
 
   it('knows a picture by all that changes it', () => {
-    const keys = [want(), turned(1), want({ width: 2160 }), want({ settings: { ...DEFAULT_TERRAIN_SETTINGS, light: 'night' } }), want({ route: { key: 'b', points: [] } })].map(pictureKey)
+    const keys = [want(), turned(1), want({ width: 2160 }), want({ settings: { ...DEFAULT_TERRAIN_SETTINGS, light: 'night' } }), want({ settings: { ...DEFAULT_TERRAIN_SETTINGS, weather: 'clouds' } }), want({ route: { key: 'b', points: [] } })].map(pictureKey)
     expect(new Set(keys).size).toBe(keys.length)
   })
 
