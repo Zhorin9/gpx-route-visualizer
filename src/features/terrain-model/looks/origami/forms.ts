@@ -1,6 +1,7 @@
 import { Form, FIRST, SECOND, TRUNK, type Vec3 } from '../form'
 import { slot } from '../kraina/body'
 import { SIGHT_FORMS } from '../kraina/sightForms'
+import { townForms } from '../townForms'
 import { Paper } from './body'
 
 const FOOT = -0.6
@@ -181,6 +182,7 @@ export const FORMS = {
   tenement,
   hall,
   store,
+  ...townForms({ body: () => new Paper(), sides: 6, over: 0.08, fewer: 1.8 }),
   castle,
   keep,
   church: () => church({ wall: plaster, tower: plaster, roof: tile, top: slate }, 1.32, 0.52, 0.95).geometry(),

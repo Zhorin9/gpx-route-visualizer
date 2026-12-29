@@ -3,6 +3,7 @@ import { noise, smooth } from '../../data/noise'
 import type { SightChoice } from '../../types'
 import type { Prop } from '../look'
 import { placeBuildings } from './buildings'
+import { placeLandmarks } from './landmarks'
 import { boats, placeSights } from './sights'
 import { nearest, onStream, spots } from './spots'
 
@@ -23,9 +24,12 @@ export function furnish(land: Land, { trees, houses, sights: chosen }: { trees: 
   const ways = (x: number, z: number, k: number) => landAt(land, land.ways, x, z, k) / 255
   const toWay = nearest(land.line, 0.04 * size)
   const sights = placeSights(land, chosen)
-  const taken = (x: number, z: number, r: number) => sights.some((s) => Math.hypot(s.x - x, s.z - z) < s.wide + r)
+  const near = (all: readonly Prop[]) => (x: number, z: number, r: number) => all.some((s) => Math.hypot(s.x - x, s.z - z) < s.wide + r)
+  // Closer in size to the sights than to the houses.
+  const landmarks = houses > 0 ? placeLandmarks(land, near(sights), Math.sqrt(size)) : []
+  const taken = near([...sights, ...landmarks])
   const { props: buildings, footings } = placeBuildings(land, houses, taken, size)
-  const props: Prop[] = [...sights, ...boats(land, sights), ...buildings]
+  const props: Prop[] = [...sights, ...boats(land, sights), ...landmarks, ...buildings]
 
   const toHome = nearest(footings, TREE_FROM_HOUSE * size)
   const scattered = trees > 1 ? 1 + 4 * (trees - 1) : 1

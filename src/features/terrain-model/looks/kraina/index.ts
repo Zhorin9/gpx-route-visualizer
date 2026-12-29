@@ -1,12 +1,13 @@
 import type { Look } from '../look'
 import { FORMS } from './forms'
-import { EXTRA } from './body'
 import { BUILDING_FORMS } from './buildingForms'
 import { SIGHT_FORMS } from './sightForms'
 import { furnish } from './furnish'
 import { GROUND, GROUND_COLOURS, WALL } from './paint'
 import { DAY, NIGHT } from './palette'
 import { placeSights } from './sights'
+import { Body, EXTRA } from './body'
+import { townForms } from '../townForms'
 
 const SUN = [-0.72, 0.62, -0.18] as const
 
@@ -29,7 +30,7 @@ export const kraina: Look = {
   ground: { glsl: GROUND, colours: GROUND_COLOURS },
   wall: WALL,
   extra: EXTRA,
-  forms: { ...FORMS, ...BUILDING_FORMS, ...SIGHT_FORMS },
+  forms: { ...FORMS, ...BUILDING_FORMS, ...townForms({ body: () => new Body(), sides: 14, over: 0.05, fewer: 1 }), ...SIGHT_FORMS },
   furnish,
   sights: placeSights,
 }
