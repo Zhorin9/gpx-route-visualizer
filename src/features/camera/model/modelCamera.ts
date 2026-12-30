@@ -1,3 +1,4 @@
+import { onPrintedMap, type TerrainSettings } from '../../../core/model/terrainModel'
 import { clamp01 } from '../../../utils/math'
 import type { TrackClip } from '../../animation/types'
 import type { CameraId } from './camera'
@@ -17,7 +18,10 @@ export interface ModelCamera {
   open: boolean
 }
 
-export const DEFAULT_MODEL_TURN = 56
+const TURN = 56
+// Turned further, the title printed on the map would start on its side.
+const MAP_TURN = 20
+export const usualTurn = (look: TerrainSettings['look'] | null) => (look && onPrintedMap(look) ? MAP_TURN : TURN)
 export const DEFAULT_MODEL_ZOOM = 2.7
 // Going back up takes a little longer than coming down.
 const AWAY = 10 / 9

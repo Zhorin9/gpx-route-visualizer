@@ -45,6 +45,16 @@ describe('turning the animation on', () => {
     expect(now().camera).toEqual(DEFAULT_CAMERA)
   })
 
+  it('turns a printed map less than a block, until the person sets the turn', () => {
+    const turn = () => at(0).shot!.frame.turn
+    now().updateAnimation({ enabled: true })
+    expect(turn()).toBe(56)
+    now().updateTerrainScene(TERRAIN_BACKGROUND, { settings: { look: 'table' } })
+    expect(turn()).toBe(20)
+    now().updateCamera({ modelTurn: 90 })
+    expect(turn()).toBe(90)
+  })
+
   it('changes the timing along with the background, in one step to undo, unless the person has set it', () => {
     now().updateAnimation({ enabled: true })
     const film = now().animation.clips
