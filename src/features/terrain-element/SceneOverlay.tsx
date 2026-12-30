@@ -6,7 +6,7 @@ import { IconMinus, IconPlus, IconReset } from '../../components/icons'
 import Button from '../../components/ui/Button'
 import { FORMATS } from '../../core/formats/registry'
 import { slideIndex } from '../../core/model/place'
-import { DEFAULT_TERRAIN_VIEW, cleanSceneView, framedView, terrainHeightOf, terrainPlace, type TerrainView } from '../../core/model/terrainModel'
+import { cleanSceneView, framedView, terrainHeightOf, terrainPlace, terrainScene, usualView, type TerrainView } from '../../core/model/terrainModel'
 import { useActiveSlide, useSlidesInView } from '../../store/selectors'
 import type { AppState } from '../../store/types'
 import { useAppStore } from '../../store/useAppStore'
@@ -14,7 +14,7 @@ import { changeView, startAdjusting, stopAdjusting, useAdjusting } from './adjus
 import { IconTerrainModel } from './icon'
 import { usePlayback } from '../animation/playback'
 import { useFilm } from './playFilm'
-import { itemOf, sceneAt, slidesAcross } from './scenes'
+import { itemOf, sceneAt, sceneOf, slidesAcross } from './scenes'
 import { tryAgain, useModelStates } from './useModelPicture'
 import './scene.css'
 
@@ -160,6 +160,7 @@ export default function SceneOverlay({ previewScale }: { previewScale: number })
   const own = useAppStore(useShallow((s) => (sceneKey ? itemBox(s, sceneKey, view.from) : null)))
   const across = useAppStore((s) => (sceneKey ? slidesAcross(s, sceneKey) : 1))
   const { w, h } = useAppStore((s) => FORMATS[s.aspectKey])
+  const look = useAppStore((s) => terrainScene(sceneKey ? sceneOf(s, sceneKey) : undefined).settings.look)
   const picked = useAppStore((s) => s.selection !== null)
   const adjusting = turning !== null && turning === sceneKey
   const live = useAdjusting((s) => s.live !== null)
@@ -218,7 +219,7 @@ export default function SceneOverlay({ previewScale }: { previewScale: number })
         <Button size="icon" variant="ghost" aria-label={t('terrainModel.zoomIn')} title={t('terrainModel.zoomIn')} onClick={() => zoomBy(STEP)}>
           <IconPlus />
         </Button>
-        <Button size="icon" variant="ghost" aria-label={t('terrainModel.resetView')} title={t('terrainModel.resetView')} onClick={() => changeView(() => DEFAULT_TERRAIN_VIEW)}>
+        <Button size="icon" variant="ghost" aria-label={t('terrainModel.resetView')} title={t('terrainModel.resetView')} onClick={() => changeView(() => usualView(look))}>
           <IconReset />
         </Button>
         <span className="slot-toolbar-sep" />

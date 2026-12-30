@@ -1,6 +1,8 @@
 import { Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type BufferGeometry } from 'three'
 import { newCanvas } from '../../../utils/image'
+import { REACH } from '../data/belt'
 import { landAt, type Land } from '../data/land'
+import { rideTitle, withTitle } from '../data/print'
 import { ROUND, turnedSun } from '../light/lamps'
 import { Studio, type Part } from '../light/studio'
 import { weatherRig } from '../light/weather'
@@ -19,14 +21,19 @@ import { bent, RouteLine } from './routeLine'
 import { Tags } from './tags'
 
 const THICKNESS = 0.4
+const SHEET_THICKNESS = 0.0064
+// The sheet may run out of the picture, the land never does.
+const MAP_CLOSER = 0.85
+// Below the title on the sheet.
+const TITLE_EDGE = 0.08
 // Of the ride, that the clouds keep off.
 const RIDE_DOTS = 160
 
 // `low` is for phones. `passing`: the lamps of a film's frame seen for a moment, where fewer make no difference to the eye.
 // Below 60 the picture gets visibly darker or lighter at once whenever the camera stops or sets off.
 export const DETAIL = {
-  high: { net: 720, ground: 3072, shadow: 3072, steps: 72, lamps: 125, passing: 60 },
-  low: { net: 440, ground: 2048, shadow: 2048, steps: 48, lamps: 60, passing: 60 },
+  high: { net: 720, ground: 3072, sheet: 4096, shadow: 3072, steps: 72, lamps: 125, passing: 60 },
+  low: { net: 440, ground: 2048, sheet: 2560, shadow: 2048, steps: 48, lamps: 60, passing: 60 },
 }
 
 export interface ModelOptions {
@@ -65,6 +72,8 @@ export class TerrainModel {
   private highest = 0
   private line!: Float32Array
   private extent!: Extent
+  // What the camera takes for the whole: of a printed map on a table only the raised land and the title.
+  private framed!: Extent
   private route!: RouteLine
   private readonly boards = new Boards()
   private readonly tags = new Tags()
@@ -176,9 +185,11 @@ export class TerrainModel {
   private raise() {
     const { land, settings } = this
     const { hx, hz } = land.block
-    const base = -THICKNESS * settings.groundThickness
+    const base = this.look.sheet ? -SHEET_THICKNESS : -THICKNESS * settings.groundThickness
     const top = this.highest * land.metre * settings.terrainHeight
     this.extent = { hx, hz, top, base }
+    const reach = (from: number) => (this.line.reduce((most, v, i) => (i % 2 === from ? Math.max(most, Math.abs(v)) : most), 0) + REACH) * MAP_CLOSER
+    this.framed = this.look.sheet && !this.cutout ? { hx: Math.min(hx, reach(0)), hz: Math.max(hz - TITLE_EDGE, reach(1)), top: 0, base } : this.extent
     this.ride = this.rideAt(this.heightAt)
     this.route = new RouteLine(this.ride, this.heightAt, top)
     this.studio.raise(settings.terrainHeight, base)
@@ -188,8 +199,15 @@ export class TerrainModel {
   private paint() {
     const palette = this.look.palette[this.settings.light]
     this.lightUp()
-    this.studio.paintGround(this.land, this.look, palette, this.faces)
+    this.studio.paintGround(this.land, this.look, palette, this.faces, this.printed())
     this.props.colour(palette)
+  }
+
+  private printed() {
+    const { land, look, settings } = this
+    if (!look.sheet) return undefined
+    if (!land.print) throw new Error('terrain model: no print')
+    return withTitle(land.print, settings.title ?? rideTitle(land.towns, land.line), Math.max(land.print.width, land.print.height) / 2)
   }
 
   private lightUp() {
@@ -235,7 +253,7 @@ export class TerrainModel {
       }
     }
     if (newLook || newLand || settings.terrainHeight !== old.terrainHeight || settings.groundThickness !== old.groundThickness) this.raise()
-    if (newLook || settings.light !== old.light) this.paint()
+    if (newLook || settings.light !== old.light || (this.look.sheet && settings.title !== old.title)) this.paint()
     else if (settings.sun !== old.sun || settings.weather !== old.weather) this.lightUp()
     this.pose = this.shown = this.settled = this.opening.key = ''
   }
@@ -286,7 +304,7 @@ export class TerrainModel {
     if (key === this.settled) return
     this.settled = key
     const { w, h } = this.frame
-    placeCamera(this.camera, this.extent, end, w / h)
+    placeCamera(this.camera, this.framed, end, w / h)
     this.pose = 'end'
     this.lookAtBoards()
     this.lookAtRide()
@@ -299,8 +317,8 @@ export class TerrainModel {
     this.settle(end)
     const { w, h } = this.frame
     const key = `${this.settled},${film.turn},${w / h}`
-    if (film.opening && key !== this.opening.key) this.opening = { key, view: openingView(this.trial, this.extent, end, film.turn, w / h) }
-    return cleanView(filmView(this.trial, this.extent, end, film, this.opening.view, this.ride, w / h, this.part))
+    if (film.opening && key !== this.opening.key) this.opening = { key, view: openingView(this.trial, this.framed, end, film.turn, w / h) }
+    return cleanView(filmView(this.trial, this.framed, end, film, this.opening.view, this.ride, w / h, this.part))
   }
 
   private lookAtRide() {
@@ -326,7 +344,7 @@ export class TerrainModel {
     this.pose = pose
     this.job++
     this.sharp = 0
-    placeCamera(this.camera, this.extent, v, this.frame.w / this.frame.h, this.part)
+    placeCamera(this.camera, this.framed, v, this.frame.w / this.frame.h, this.part)
     this.studio.fadeAt(shadowEnds(this.part, film?.near ?? 0))
     this.props.look(this.camera.position, this.settings.terrainHeight)
     this.lookAtBoards()
@@ -336,12 +354,12 @@ export class TerrainModel {
   }
 
   private moveClouds(cloudy: boolean, end: ModelView) {
-    const { film, look, studio, scene, extent } = this
+    const { film, look, studio, scene, framed } = this
     const paper = look.paperClouds?.[this.settings.light]
     let list: ReturnType<typeof standing> = []
     if (cloudy) {
       const clock = film?.clock
-      const places = cloudPlaces(extent)
+      const places = cloudPlaces(framed)
       const blown = (time: number) => places.map((c) => ({ ...c, x: c.x - windLeft(clock!.end - time, clock!.end) }))
       // Each moment is judged with the clouds where they are then, so it says the same for every frame around it.
       const stays = clock ? calmStays(clock.time, clock.end, (time) => this.staysFrom(blown(time), end, clock.at(time))) : this.staysFrom(places, end, film)
@@ -358,7 +376,7 @@ export class TerrainModel {
   private staysFrom(places: readonly Cloud[], end: ModelView, film: FilmFrame | null) {
     const { trial: camera, ride, part } = this
     const view = film ? this.filmed(end, film) : end
-    placeCamera(camera, this.extent, view, this.frame.w / this.frame.h, part)
+    placeCamera(camera, this.framed, view, this.frame.w / this.frame.h, part)
     const on = (x: number, y: number, z: number) => {
       const p = new Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse)
       if (p.z > -camera.near) return null

@@ -1,4 +1,4 @@
-export type LookId = 'real' | 'kraina' | 'origami'
+export type LookId = 'real' | 'kraina' | 'origami' | 'table'
 export type LightMode = 'day' | 'night'
 // `sun` is for the day only.
 export type Weather = 'none' | 'sun' | 'clouds'
@@ -18,6 +18,8 @@ export interface ModelSettings {
   routeWidth: number
   // Those picked by hand; the rest is up to the look.
   sights: readonly SightChoice[]
+  // Printed on the map under the land; without it the places of the ride are, and nothing when empty.
+  title?: string
 }
 
 // What the person decided about one sight of the map, known by its name there and its place.

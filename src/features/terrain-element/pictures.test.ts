@@ -108,7 +108,7 @@ describe('pictures of the model', () => {
   it('fetches other land for another area', async () => {
     const p = make()
     await all(Promise.all([p.draw(want()), p.draw(want({ area: 1 })), p.draw(want({ area: 2 }))]))
-    expect(loadLand.mock.calls).toEqual([[[], 1], [[], 2]])
+    expect(loadLand.mock.calls).toEqual([[[], 1, false], [[], 2, false]])
     expect(mostOpen).toBe(1)
   })
 

@@ -16,7 +16,7 @@ import { selectModelRoute } from './route'
 
 const SHOWN = ['none', 'names', 'photos', 'both'] as const
 
-function TownsButton({ area }: { area: number }) {
+function TownsButton({ area, look }: Pick<TerrainSettings, 'area' | 'look'>) {
   const { t } = useTranslation()
   const cum = useTrackCumKm()
   const [busy, setBusy] = useState(false)
@@ -25,7 +25,7 @@ function TownsButton({ area }: { area: number }) {
     if (!before) return
     setBusy(true)
     try {
-      const towns = await pictures.towns(before, area)
+      const towns = await pictures.towns(before, area, look)
       const s = useAppStore.getState()
       const points = selectTrack(s)?.points
       if (selectModelRoute(s)?.key !== before.key || !points) return
@@ -74,7 +74,7 @@ export default function BoardFields({ settings, onChange }: { settings: TerrainS
             />
           )}
           <p className="hint">{t(count ? 'terrainModel.boardsHint' : 'terrainModel.boardsEmpty')}</p>
-          <TownsButton area={settings.area} />
+          <TownsButton area={settings.area} look={settings.look} />
           <PinPhotosButton />
           {count > 0 && (
             <Button size="sm" variant="ghost" block onClick={openPlaces}>

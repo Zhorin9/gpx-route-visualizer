@@ -55,6 +55,8 @@ export interface Land {
   places: Place[]
   // Only once a look has asked for it, see `addPhoto`.
   photo?: Photo
+  // Only for a look that stands on a printed map, see `addPrint`.
+  print?: HTMLCanvasElement
 }
 
 const HEIGHT_COLS = 720
@@ -62,6 +64,8 @@ const COVER_COLS = 1024
 const WAYS_COLS = 2048
 const WAY_WIDTH = 0.0166
 const MAX_VECTOR_ZOOM = 14
+// How many tiles of the map lie across the block, and their closest zoom.
+export const MAP_TILES = [5, MAX_VECTOR_ZOOM] as const
 const SIGHTS_REACH = 0.12
 const MAX_SIGHT_TILES = 48
 
@@ -84,7 +88,7 @@ export function sample({ cols, rows, channels, data }: Grid<Float32Array | Uint8
 export const landAt = (land: Pick<Land, 'block'>, grid: Grid<Float32Array | Uint8Array>, x: number, z: number, channel = 0) =>
   sample(grid, x / land.block.hx / 2 + 0.5, z / land.block.hz / 2 + 0.5, channel)
 
-const tileZoom = (b: Block, tilesAcross: number, max: number) => clamp(Math.round(Math.log2(tilesAcross / (2 * b.unit))), 0, max)
+export const tileZoom = (b: Block, tilesAcross: number, max: number) => clamp(Math.round(Math.log2(tilesAcross / (2 * b.unit))), 0, max)
 
 export function tileRect({ cx, cy, unit, hx, hz }: Block, z: number, pad = 0) {
   const n = 2 ** z
@@ -147,7 +151,7 @@ function paper(cols: number, block: Block): Paper {
 
 const pixels = ({ ctx, w, h }: Paper) => ctx.getImageData(0, 0, w, h).data
 
-async function vectorTile(tile: { z: number; x: number; y: number }) {
+export async function vectorTile(tile: { z: number; x: number; y: number }) {
   try {
     return await fetchVectorTile(wrapped(tile))
   } catch {
@@ -163,7 +167,7 @@ function mapTiles(block: Block, zoom: number) {
 }
 
 async function loadMap(block: Block, line: Float32Array, ground: Promise<{ heights: Grid<Float32Array> }>) {
-  const zoom = tileZoom(block, 5, MAX_VECTOR_ZOOM)
+  const zoom = tileZoom(block, ...MAP_TILES)
   const all = mapTiles(block, zoom)
   const [tiles, riverTiles] = await Promise.all([all, block.metresPerUnit > WIDE_BLOCK ? mapTiles(block, Math.max(0, zoom - 3)) : all]).catch(noNetwork)
   const main = paper(COVER_COLS, block)
@@ -256,8 +260,8 @@ async function loadBuildings(block: Block, line: Float32Array): Promise<Pick<Lan
   return { sights: mergeSights(judgeCastles(sights, buildings, block.metresPerUnit), block.metresPerUnit), districts: readDistricts(buildings, block), places: found.flatMap((f) => f.places) }
 }
 
-export async function loadLand(points: readonly LatLon[], area = 1): Promise<Land> {
-  const fitted = fitRoute(points, area)
+export async function loadLand(points: readonly LatLon[], area = 1, sheet = false): Promise<Land> {
+  const fitted = fitRoute(points, area, sheet)
   const ground = loadHeights(fitted)
   const [{ heights, low, metre }, map, buildings] = await Promise.all([ground, loadMap(fitted.block, fitted.line, ground), loadBuildings(fitted.block, fitted.line).catch(noNetwork)])
   return { ...fitted, heights, low, metre, ...map, ...buildings }

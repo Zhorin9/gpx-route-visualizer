@@ -5,6 +5,8 @@ export interface Town {
   name: string
   lat: number
   lon: number
+  // 0 for the greatest of them.
+  order: number
 }
 
 interface Found {
@@ -59,6 +61,7 @@ export function townsAlong(found: readonly Found[], line: Float32Array, block: B
     if (!chosen.some((c) => c.name === t.name || Math.hypot(c.x - t.x, c.z - t.z) < APART)) chosen.push(t)
   }
   return chosen
+    .map((t, order) => ({ ...t, order }))
     .sort((a, b) => a.at - b.at)
-    .map(({ name, x, z }) => ({ name, ...toWorld(block, x, z) }))
+    .map(({ name, order, x, z }) => ({ name, order, ...toWorld(block, x, z) }))
 }

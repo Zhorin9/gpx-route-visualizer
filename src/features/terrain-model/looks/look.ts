@@ -99,6 +99,10 @@ export interface Look {
   ground: { glsl: string; colours: readonly string[] }
   // Painted from the land's photo, which has to be there first.
   photo?: boolean
+  // The land stands on a printed map, which has to be there first; on a table the camera keeps to the land, not to the sheet.
+  sheet?: boolean
+  // GLSL in place of the usual: `vec3 surface(inout vec3 n, inout vec3 glow)`, a linear colour.
+  surfaces?: { ground: string; floor: string }
   // Heights of its own, as with woods that stand above the fields.
   heights?: (land: Land, much: { trees: number; sights: readonly SightChoice[] }) => Grid<Float32Array>
   // Smooth land without it.

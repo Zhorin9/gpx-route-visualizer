@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DEFAULT_TERRAIN_SETTINGS, TERRAIN_SHOTS, cleanSceneView, shotsOf, terrainGround, terrainIdOf, terrainScene, type TerrainSettings } from '../../core/model/terrainModel'
+import { DEFAULT_TERRAIN_SETTINGS, cleanSceneView, shotView, shotsOf, terrainGround, terrainIdOf, terrainScene, type TerrainSettings } from '../../core/model/terrainModel'
 import { useAppStore } from '../../store/useAppStore'
 import { useAdjusting } from './adjust'
 import { pictures, type PictureWant, type Route } from './pictures'
@@ -34,7 +34,7 @@ function Swatch({ want, ground }: { want: PictureWant | null; ground: string }) 
 // The usual land in its look, in the usual light of the day or night: the sliders don't draw them again.
 function useWants(key: string, route: Route | null, look: TerrainSettings['look'], light: TerrainSettings['light'], area: number, ground: boolean) {
   return useMemo(
-    () => route && shotsOf(key).map((shot): PictureWant => ({ route, area, settings: { ...DEFAULT_TERRAIN_SETTINGS, look, light, routeWidth: 1.4 }, view: { ...TERRAIN_SHOTS[shot], zoom: TERRAIN_SHOTS[shot].zoom * 1.25 }, ground, quick: true, ...SIZE })),
+    () => route && shotsOf(key).map((shot): PictureWant => ({ route, area, settings: { ...DEFAULT_TERRAIN_SETTINGS, look, light, routeWidth: 1.4 }, view: { ...shotView(shot, look), zoom: shotView(shot, look).zoom * 1.25 }, ground, quick: true, ...SIZE })),
     [key, route, look, light, area, ground],
   )
 }
@@ -55,9 +55,9 @@ export default function ShotTiles({ sceneKey }: { sceneKey: string }) {
   return (
     <div className="preset-grid" role="group" aria-label={t('terrainModel.shot')}>
       {shotsOf(sceneKey).map((shot, i) => {
-        const active = JSON.stringify(cleanSceneView(TERRAIN_SHOTS[shot])) === now
+        const active = JSON.stringify(cleanSceneView(shotView(shot, look))) === now
         return (
-          <button key={shot} type="button" aria-pressed={active} className={active ? 'preset-tile active' : 'preset-tile'} onClick={() => update(sceneKey, { view: TERRAIN_SHOTS[shot] })}>
+          <button key={shot} type="button" aria-pressed={active} className={active ? 'preset-tile active' : 'preset-tile'} onClick={() => update(sceneKey, { view: shotView(shot, look) })}>
             <Swatch want={wants?.[i] ?? null} ground={terrainGround({ settings })} />
             <span>{t(`terrainModel.shots.${shot}`)}</span>
           </button>

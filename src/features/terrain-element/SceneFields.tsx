@@ -5,7 +5,7 @@ import { IconReset } from '../../components/icons'
 import Button from '../../components/ui/Button'
 import Section from '../../components/ui/Section'
 import Segmented from '../../components/ui/Segmented'
-import { DEFAULT_TERRAIN_SETTINGS, DEFAULT_TERRAIN_VIEW, TERRAIN_BACKGROUND, cleanSceneView, terrainScene, type TerrainSettings } from '../../core/model/terrainModel'
+import { DEFAULT_TERRAIN_SETTINGS, TERRAIN_BACKGROUND, cleanSceneView, onPrintedMap, terrainScene, usualView, type TerrainSettings } from '../../core/model/terrainModel'
 import { useHasRoute } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import AreaField from './AreaField'
@@ -13,6 +13,7 @@ import BoardFields from './BoardFields'
 import { startAdjusting, stopAdjusting, useAdjusting } from './adjust'
 import { IconTerrainModel } from './icon'
 import { sceneOf } from './scenes'
+import PrintedTitleField from './PrintedTitleField'
 import ShotTiles from './ShotTiles'
 import SightFields from './SightFields'
 import { tryAgain, useModelStates } from './useModelPicture'
@@ -41,7 +42,9 @@ export default function SceneFields({ sceneKey }: { sceneKey: string }) {
   if (!stored) return null
   if (!hasRoute) return <p className="hint">{t('terrainModel.noRoute')}</p>
   const { settings, view, showRoute, haze } = terrainScene(stored)
-  const touched = viewText(view) !== viewText(DEFAULT_TERRAIN_VIEW) || (Object.keys(DEFAULT_TERRAIN_SETTINGS) as (keyof TerrainSettings)[]).some((k) => (k === 'sights' ? settings.sights.length > 0 : settings[k] !== DEFAULT_TERRAIN_SETTINGS[k]))
+  const untouchedView = viewText(view) === viewText(usualView(settings.look))
+  const touched = settings.title !== undefined || !untouchedView || (Object.keys(DEFAULT_TERRAIN_SETTINGS) as (keyof TerrainSettings)[]).some((k) => (k === 'sights' ? settings.sights.length > 0 : settings[k] !== DEFAULT_TERRAIN_SETTINGS[k]))
+  const printed = onPrintedMap(settings.look)
   const weathers = WEATHERS[settings.light]
   const slider = (name: keyof typeof SLIDERS) => (
     <SliderField
@@ -74,15 +77,18 @@ export default function SceneFields({ sceneKey }: { sceneKey: string }) {
       <Section title={t('terrainModel.look')}>
         <Segmented
           label={t('terrainModel.look')}
+          pairs
           value={settings.look}
           options={[
             { value: 'real', label: t('terrainModel.looks.real') },
             { value: 'kraina', label: t('terrainModel.looks.kraina') },
             { value: 'origami', label: t('terrainModel.looks.origami') },
+            { value: 'table', label: t('terrainModel.looks.table') },
           ]}
-          onChange={(look) => update(sceneKey, { settings: { look } })}
+          onChange={(look) => update(sceneKey, { settings: { look }, ...(untouchedView && { view: usualView(look) }) })}
         />
         {settings.look === 'real' && <p className="hint">{t('terrainModel.photoHint')}</p>}
+        {printed && <PrintedTitleField settings={settings} onChange={(title) => update(sceneKey, { settings: { title } })} />}
       </Section>
       <Section title={t('terrainModel.lightTitle')}>
         <Segmented
@@ -107,7 +113,7 @@ export default function SceneFields({ sceneKey }: { sceneKey: string }) {
       <Section title={t('terrainModel.land')}>
         <AreaField key={sceneKey} area={settings.area} waiting={!adjusting && !problem && built != null && built !== settings.area} onChange={(area) => update(sceneKey, { settings: { area } })} />
         {slider('terrainHeight')}
-        {slider('groundThickness')}
+        {!printed && slider('groundThickness')}
         {slider('trees')}
         {slider('houses')}
       </Section>
@@ -123,7 +129,7 @@ export default function SceneFields({ sceneKey }: { sceneKey: string }) {
       <BoardFields settings={settings} onChange={(patch) => update(sceneKey, { settings: patch })} />
       <SightFields key={`sights:${sceneKey}`} sceneKey={sceneKey} settings={settings} />
       {touched && (
-        <Button size="sm" variant="ghost" icon={<IconReset />} onClick={() => update(sceneKey, { view: DEFAULT_TERRAIN_VIEW, settings: DEFAULT_TERRAIN_SETTINGS })}>
+        <Button size="sm" variant="ghost" icon={<IconReset />} onClick={() => update(sceneKey, { view: usualView(DEFAULT_TERRAIN_SETTINGS.look), settings: { ...DEFAULT_TERRAIN_SETTINGS, title: undefined } })}>
           {t('terrainModel.resetAll')}
         </Button>
       )}
