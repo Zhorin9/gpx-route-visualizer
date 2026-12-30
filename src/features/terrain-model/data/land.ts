@@ -10,7 +10,7 @@ import { readDistricts } from './districts'
 import { mix } from './noise'
 import type { Photo } from './photo'
 import { readPlaces, type Place } from './places'
-import { readTowns, townsAlong, type Town } from './towns'
+import { readTowns, rideEnds, townsAlong, type Town } from './towns'
 import { CASTLES, judgeCastles, mergeSights, readBuildings, readSights, SITE, type Sight } from './sights'
 
 // One value (or `channels` of them) per dot, row by row over the whole block, its edges included.
@@ -53,6 +53,8 @@ export interface Land {
   districts: Grid<Float32Array>
   // Stations, schools, harbours and the like, see `LANDMARKS`.
   places: Place[]
+  // The places where the ride starts and ends, when the map names any.
+  ends?: readonly [string, string]
   // Only once a look has asked for it, see `addPhoto`.
   photo?: Photo
   // Only for a look that stands on a printed map, see `addPrint`.
@@ -208,8 +210,8 @@ async function loadMap(block: Block, line: Float32Array, ground: Promise<{ heigh
   }
   for (let j = 0; j < ways.h; j++) for (let i = 0; i < ways.w; i++) waysData[(j * ways.w + i) * 4 + SLOPE] = sample(slope, i / (ways.w - 1), j / (ways.h - 1))
   const streamData = Uint8Array.from({ length: streams.w * streams.h }, (_, i) => streamPixels[i * 4])
-  const towns = townsAlong(tiles.flatMap(({ tile, place }) => readTowns(tile, place)), line, block)
-  return { towns, streams: { cols: streams.w, rows: streams.h, channels: 1, data: streamData }, cover: { cols: main.w, rows: main.h, channels: 4, data: cover }, ways: { cols: ways.w, rows: ways.h, channels: 4, data: waysData } }
+  const named = tiles.flatMap(({ tile, place }) => readTowns(tile, place))
+  return { towns: townsAlong(named, line, block), ends: rideEnds(named, line, block), streams: { cols: streams.w, rows: streams.h, channels: 1, data: streamData }, cover: { cols: main.w, rows: main.h, channels: 4, data: cover }, ways: { cols: ways.w, rows: ways.h, channels: 4, data: waysData } }
 }
 
 // Only the closest tiles name single buildings, so just those along the ride are fetched, and on a long one only some.

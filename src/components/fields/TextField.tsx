@@ -6,9 +6,10 @@ export interface TextFieldProps {
   onChange: (value: string) => void
   placeholder?: string
   multiline?: boolean
+  maxLength?: number
 }
 
-export default function TextField({ label, value, onChange, placeholder, multiline }: TextFieldProps) {
+export default function TextField({ label, value, onChange, placeholder, multiline, maxLength }: TextFieldProps) {
   const id = useId()
   return (
     <div className="field">
@@ -16,9 +17,9 @@ export default function TextField({ label, value, onChange, placeholder, multili
         {label}
       </label>
       {multiline ? (
-        <textarea id={id} rows={Math.max(2, value.split('\n').length)} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+        <textarea id={id} rows={Math.max(2, value.split('\n').length)} value={value} placeholder={placeholder} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <input id={id} type="text" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+        <input id={id} type="text" value={value} placeholder={placeholder} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} />
       )}
     </div>
   )

@@ -1,7 +1,7 @@
 import { Vector3, type PerspectiveCamera } from 'three'
 import { clamp, clamp01 } from '../../../utils/math'
 import type { FilmFrame, ModelView, Part } from '../types'
-import { placeCamera, type Extent } from './camera'
+import { edgesOf, placeCamera, type Extent } from './camera'
 
 export const WHOLE: Part = { x: 0, y: 0, w: 1, h: 1 }
 
@@ -56,7 +56,7 @@ export function calmPoint(ride: Float32Array, progress: number, reach: number): 
 
 // The whole block, as large as the picture takes through the first moments of the turn.
 export function openingView(camera: PerspectiveCamera, extent: Extent, end: ModelView, turn: number, aspect: number): Required<Pick<ModelView, 'zoom' | 'x' | 'y'>> {
-  const { hx, hz, top, base } = extent
+  const edges = edgesOf(extent).map((p) => new Vector3(...p))
   let zoom = 1
   let middle = { x: 0, y: 0 }
   // The closer the camera, the more the near side grows, so the size is found in steps.
@@ -64,16 +64,12 @@ export function openingView(camera: PerspectiveCamera, extent: Extent, end: Mode
     const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity }
     for (let i = 0; i <= 4; i++) {
       placeCamera(camera, extent, { yaw: end.yaw - turn * (1 - (EARLY_TURN * i) / 4), pitch: end.pitch, zoom, progress: 0 }, aspect)
-      for (const x of [-hx, hx]) {
-        for (const z of [-hz, hz]) {
-          for (const y of [top, base]) {
-            const p = new Vector3(x, y, z).project(camera)
-            box.left = Math.min(box.left, p.x / 2)
-            box.right = Math.max(box.right, p.x / 2)
-            box.top = Math.min(box.top, -p.y / 2)
-            box.bottom = Math.max(box.bottom, -p.y / 2)
-          }
-        }
+      for (const edge of edges) {
+        const p = edge.clone().project(camera)
+        box.left = Math.min(box.left, p.x / 2)
+        box.right = Math.max(box.right, p.x / 2)
+        box.top = Math.min(box.top, -p.y / 2)
+        box.bottom = Math.max(box.bottom, -p.y / 2)
       }
     }
     middle = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 }

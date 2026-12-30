@@ -1,6 +1,6 @@
-export { loadLand, type Land } from './data/land'
+export type { Land } from './data/land'
 export { rideTitle } from './data/print'
-export { completeLand } from './scene/complete'
+export { completeLand, loadLand } from './scene/complete'
 export type { Town } from './data/towns'
 export { sightsOf, type FoundSight } from './scene/sightList'
 export { TerrainModel, type ModelOptions } from './scene/model'

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TERRAIN_BACKGROUND, terrainScene, type TerrainView } from '../../core/model/terrainModel'
+import { TERRAIN_BACKGROUND, terrainScene, usualView, type TerrainView } from '../../core/model/terrainModel'
 import { INITIAL_DOCUMENT } from '../../store/document'
 import { useAppStore } from '../../store/useAppStore'
 import type { GpxPoint } from '../../types'
@@ -53,6 +53,17 @@ describe('other land while the model is adjusted', () => {
     expect(seen().zoom).toBeCloseTo(before.zoom, 3)
     expect(seen().x).toBeCloseTo(before.x + 0.1, 3)
     expect(seen().y).toBeCloseTo(before.y, 3)
+  })
+
+  it('turns to the view that comes with another look', async () => {
+    const terrain = () => terrainScene(useAppStore.getState().collage.terrain)
+    changeView((v) => ({ ...v, yaw: v.yaw + 20 }))
+    useAppStore.getState().updateTerrainScene(TERRAIN_BACKGROUND, { settings: { look: 'table' }, view: usualView('table') })
+    await settled()
+    expect(terrain().settings.look).toBe('table')
+    expect(terrain().view).toMatchObject(usualView('table'))
+    expect(live.mock.calls[1][0].settings.look).toBe('table')
+    expect(live.mock.calls[1][0].view).toMatchObject({ yaw: usualView('table').yaw, pitch: usualView('table').pitch })
   })
 
   it('stays closed when the person leaves at the same moment', async () => {

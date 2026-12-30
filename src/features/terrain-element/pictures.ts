@@ -67,7 +67,7 @@ interface Options {
   detail?: 'high' | 'low'
 }
 
-// One land is about 25 MB, and going back to the last route is common.
+// One land is about 25 MB, one with a printed map 100 MB, and going back to the last route is common.
 const LANDS_KEPT = 2
 // 4 bytes each: about 100 MB.
 const DOTS_KEPT = 25_000_000
@@ -268,7 +268,7 @@ export class Pictures {
   // What the map under the land is called while the person hasn't said.
   async title(route: Route, area: number, look: Look): Promise<string> {
     const [{ rideTitle }, land] = await Promise.all([this.options.loadEngine(), this.landOf(route, area, look)])
-    return rideTitle(land.towns, land.line)
+    return rideTitle(land)
   }
 
   async sights(route: Route, area: number, look: Look, choices: readonly SightChoice[]): Promise<FoundSight[]> {
@@ -291,7 +291,7 @@ export class Pictures {
     if (started) return started
     let timer: ReturnType<typeof setTimeout> | undefined
     const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(failure('network')), LAND_TIMEOUT_MS)))
-    const land = Promise.race([loadLand(route.points, area, printed), late]).finally(() => clearTimeout(timer))
+    const land = Promise.race([loadLand(route.points, area, printed, this.options.detail), late]).finally(() => clearTimeout(timer))
     this.lands.set(key, land)
     // One that didn't come is asked for again next time.
     land.catch(() => this.lands.get(key) === land && this.lands.delete(key))
