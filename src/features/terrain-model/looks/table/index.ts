@@ -1,9 +1,9 @@
-import { beltOf, REACH } from '../../data/belt'
+import { beltOf } from '../../data/belt'
 import type { Land } from '../../data/land'
 import { kraina } from '../kraina'
 import { furnish } from '../kraina/furnish'
 import { placeSights } from '../kraina/sights'
-import type { Look, Prop } from '../look'
+import type { Look, Room } from '../look'
 import { GROUND, GROUND_COLOURS, LAND_SURFACE, TABLE_SURFACE, WALL } from './paint'
 import { DAY, NIGHT } from './palette'
 
@@ -12,13 +12,16 @@ const SMALLER = 0.8
 // Boats go a little further out than the land.
 const BOATS = 0.12
 
-// Whatever stands wholly on the raised land, and boats close to it.
-function standing(land: Land, props: readonly Prop[]): Prop[] {
+const rooms = new WeakMap<Land, Room>()
+
+// Things stand wholly on the raised land, boats close to it.
+function roomOf(land: Land): Room {
+  const known = rooms.get(land)
+  if (known) return known
   const { depth, shore } = beltOf(land)
-  return props.filter((p) => {
-    if (p.kind === 'boat' || p.sight?.kind === 'sailship') return depth(p.x, p.z) > -Math.min(BOATS, REACH) && shore(p.x, p.z) < -0.02
-    return depth(p.x, p.z) > p.wide * 0.8 && (!!p.sight || shore(p.x, p.z) > 0.012)
-  })
+  const room: Room = (x, z, wide, afloat) => (afloat ? depth(x, z) > -BOATS && shore(x, z) < -0.02 : depth(x, z) > wide * 0.8 && shore(x, z) > 0.012)
+  rooms.set(land, room)
+  return room
 }
 
 export const table: Look = {
@@ -35,6 +38,7 @@ export const table: Look = {
   surfaces: { ground: LAND_SURFACE, floor: TABLE_SURFACE },
   wall: WALL,
   heights: (land) => beltOf(land).heights,
-  furnish: (land, much = { trees: 1, houses: 1 }) => standing(land, furnish(land, { ...much, trees: much.trees * 1.3 }, SMALLER)),
-  sights: (land, choices) => standing(land, placeSights(land, choices)),
+  furnish: (land, much = { trees: 1, houses: 1 }) => furnish(land, { ...much, trees: much.trees * 1.3 }, SMALLER, roomOf(land)),
+  room: roomOf,
+  sights: (land, choices) => placeSights(land, choices, roomOf(land)),
 }

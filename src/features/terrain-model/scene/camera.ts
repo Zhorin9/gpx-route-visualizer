@@ -15,7 +15,14 @@ export interface Extent {
   hz: number
   top: number
   base: number
+  // Of land that stands on a flat sheet: its highest places.
+  peaks?: readonly Place[]
 }
+
+type Place = readonly [x: number, y: number, z: number]
+
+// What has to fit in the picture.
+export const edgesOf = ({ hx, hz, top, base, peaks = [] }: Extent): Place[] => [...[-hx, hx].flatMap((x) => [-hz, hz].flatMap((z) => [top, base].map((y): Place => [x, y, z]))), ...peaks]
 
 export const cleanView = (v: ModelView): ModelView => ({
   yaw: v.yaw,
@@ -27,22 +34,20 @@ export const cleanView = (v: ModelView): ModelView => ({
 })
 
 // How far the camera stands for the whole block to fit, whichever way it is turned; so it never moves closer or away while turning.
-export function fitDistance({ hx, hz, top, base }: Extent, pitch: number, aspect: number): number {
+export function fitDistance(extent: Extent, pitch: number, aspect: number): number {
   const p = (pitch * Math.PI) / 180
   const tan = Math.tan((FOV * Math.PI) / 360) * FILL
-  const middle = (top + base) / 2
+  const middle = (extent.top + extent.base) / 2
+  const edges = edgesOf(extent)
   let dist = 0
   for (let a = 0; a < 360; a += 3) {
     const [sin, cos] = [Math.sin((a * Math.PI) / 180), Math.cos((a * Math.PI) / 180)]
-    for (const x of [-hx, hx]) {
-      for (const z of [-hz, hz]) {
-        for (const y of [top - middle, base - middle]) {
-          const side = Math.abs(x * cos - z * sin)
-          const towards = (x * sin + z * cos) * Math.cos(p) + y * Math.sin(p)
-          const up = Math.abs(y * Math.cos(p) - (x * sin + z * cos) * Math.sin(p))
-          dist = Math.max(dist, towards + side / (tan * aspect), towards + up / tan)
-        }
-      }
+    for (const [x, height, z] of edges) {
+      const y = height - middle
+      const side = Math.abs(x * cos - z * sin)
+      const towards = (x * sin + z * cos) * Math.cos(p) + y * Math.sin(p)
+      const up = Math.abs(y * Math.cos(p) - (x * sin + z * cos) * Math.sin(p))
+      dist = Math.max(dist, towards + side / (tan * aspect), towards + up / tan)
     }
   }
   return dist

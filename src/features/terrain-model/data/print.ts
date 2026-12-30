@@ -6,7 +6,6 @@ import { TerrainModelError } from '../types'
 import { beltOf } from './belt'
 import { toModel } from './block'
 import { MAP_TILES, tileRect, tileZoom, vectorTile, type Land } from './land'
-import type { Town } from './towns'
 
 const FONT = 'Lora'
 const INK = '#5d4230'
@@ -19,7 +18,8 @@ const FRAME = 0.033
 const SCALE = 0.0095
 const PIECE = 0.082
 const TITLE = 0.13
-const LEAST_TITLE = 0.03
+// Ends of a ride this close, next to its own size, make it a loop.
+const LOOP = 0.3
 const OFF_LAND = 0.07
 
 type Ctx = CanvasRenderingContext2D
@@ -190,12 +190,15 @@ export function addPrint(land: Land, longer: number): Promise<void> {
 }
 
 // Where a ride leads: from one place to another, or for a loop the greatest place on it.
-export function rideTitle(towns: readonly Town[], line: Float32Array): string {
-  if (!towns.length) return ''
-  const [first, last] = [towns[0], towns[towns.length - 1]]
-  const loop = Math.hypot(line[0] - line[line.length - 2], line[1] - line[line.length - 1]) < 0.3
-  if (first === last || loop) return towns.reduce((a, b) => (b.order < a.order ? b : a)).name
-  return `${first.name} – ${last.name}`
+export function rideTitle({ towns, ends, line }: Pick<Land, 'towns' | 'ends' | 'line'>): string {
+  if (!ends) return ''
+  const [first, last] = ends
+  const size = [0, 1].map((from) => {
+    const all = line.filter((_, i) => i % 2 === from)
+    return all.reduce((a, b) => Math.max(a, b)) - all.reduce((a, b) => Math.min(a, b))
+  })
+  if (Math.hypot(line[0] - line[line.length - 2], line[1] - line[line.length - 1]) < LOOP * Math.max(...size)) return towns.length ? towns.reduce((a, b) => (b.order < a.order ? b : a)).name : first
+  return first === last ? first : `${first} – ${last}`
 }
 
 export function withTitle(print: HTMLCanvasElement, title: string, unit: number): HTMLCanvasElement {
@@ -210,8 +213,7 @@ export function withTitle(print: HTMLCanvasElement, title: string, unit: number)
     ctx.letterSpacing = `${size * 0.08}px`
   }
   font(TITLE * unit)
-  const size = Math.max(LEAST_TITLE, TITLE * Math.min(1, most / ctx.measureText(text).width)) * unit
-  font(size)
+  font(TITLE * unit * Math.min(1, most / ctx.measureText(text).width))
   ctx.lineJoin = 'round'
   halo(ctx, text, left, print.height - 0.1 * unit, 0.03 * unit)
   return canvas

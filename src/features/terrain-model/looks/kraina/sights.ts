@@ -5,7 +5,7 @@ import { stands } from '../../data/standing'
 import { samePlace } from '../../../../utils/samePlace'
 import { toWorld } from '../../data/block'
 import { DEFAULT_VIEW, type SightChoice } from '../../types'
-import type { Prop } from '../look'
+import type { Prop, Room } from '../look'
 import { cityAround } from './buildings'
 import { nearest, onStream, ring, spots } from './spots'
 
@@ -51,7 +51,7 @@ function churchForm(land: Land, { make, x, z }: Sight, seed: number, used: reado
 
 const ORDER = ['sailship', 'castle', 'keep', 'ruin', 'tower', 'church'] as const
 
-function placer(land: Land) {
+function placer(land: Land, room?: Room) {
   const { hx, hz } = land.block
   const near = nearest(land.line, 0.12)
   const yaw = (DEFAULT_VIEW.yaw * Math.PI) / 180
@@ -60,6 +60,7 @@ function placer(land: Land) {
   // `strict` asks for a calm place where, in the first view, it hides none of the ride.
   const fits = (kind: SightKind, x: number, z: number, out: readonly Prop[], strict: boolean) => {
     const { wide, tall } = SIZES[kind]
+    if (room && !room(x, z, wide, kind === 'sailship')) return false
     if (Math.abs(x) > hx - wide || Math.abs(z) > hz - wide || out.some((p) => Math.hypot(p.x - x, p.z - z) < p.wide + wide)) return false
     if (strict) for (let t = 0; t <= tall / steep; t += 0.01) if (near(x - Math.sin(yaw) * t, z - Math.cos(yaw) * t) < wide * 0.8 + FROM_WAY) return false
     if (near(x, z) < wide + FROM_WAY) return false
@@ -81,13 +82,13 @@ function placer(land: Land) {
 
 const inside = ({ block: { hx, hz }, sights }: Land) => sights.filter((s) => Math.abs(s.x) < hx && Math.abs(s.z) < hz)
 
-const prominent = new WeakMap<Land, Prop[]>()
+const prominent = new WeakMap<Land | Room, Prop[]>()
 
 // The best of each kind, each with a place of its own.
-export function prominentSights(land: Land): Prop[] {
-  const known = prominent.get(land)
+export function prominentSights(land: Land, room?: Room): Prop[] {
+  const known = prominent.get(room ?? land)
   if (known) return known
-  const { near, place } = placer(land)
+  const { near, place } = placer(land, room)
   const out: Prop[] = []
   for (const kind of ORDER) {
     const found = inside(land)
@@ -104,20 +105,20 @@ export function prominentSights(land: Land): Prop[] {
       out.push(prop)
     }
   }
-  prominent.set(land, out)
+  prominent.set(room ?? land, out)
   return out
 }
 
 const MOST = 6
 
 // The few that stand when nobody has picked any.
-export const usualSights = (land: Land): Prop[] => prominentSights(land).filter(({ sight }) => sight!.kind !== 'tower' || isTower(sight!)).slice(0, MOST)
+export const usualSights = (land: Land, room?: Room): Prop[] => prominentSights(land, room).filter(({ sight }) => sight!.kind !== 'tower' || isTower(sight!)).slice(0, MOST)
 
 // Picking one never moves the others, nor brings in another where one was taken away.
-export function placeSights(land: Land, choices: readonly SightChoice[] = []): Prop[] {
-  const usual = usualSights(land)
+export function placeSights(land: Land, choices: readonly SightChoice[] = [], room?: Room): Prop[] {
+  const usual = usualSights(land, room)
   if (!choices.length) return usual
-  const first = prominentSights(land)
+  const first = prominentSights(land, room)
   const choiceOf = (s: Sight) => {
     const at = { ...s, ...toWorld(land.block, s.x, s.z) }
     return choices.find((c) => samePlace(c, at))
@@ -127,7 +128,7 @@ export function placeSights(land: Land, choices: readonly SightChoice[] = []): P
   if (!added.length) return out
   // Kept free, so that ticking one of them later moves nothing.
   const free = first.filter((p) => !out.includes(p) && !choiceOf(p.sight!))
-  const { place } = placer(land)
+  const { place } = placer(land, room)
   for (const kind of ORDER) {
     for (const s of added) {
       const taken = [...out, ...free]
@@ -151,10 +152,10 @@ function around(x: number, z: number, good: (x: number, z: number) => boolean): 
 }
 
 // Made up, like the fields: a few boats where there is room to sail.
-export function boats(land: Land, sights: readonly Prop[]): Prop[] {
+export function boats(land: Land, sights: readonly Prop[], room?: Room): Prop[] {
   const near = nearest(land.line, 0.06)
   const out: Prop[] = []
-  const free = spots(land, 0.05, 0.05, 0.8, BOAT_ROOM, 400).filter(({ x, z }) => near(x, z) > 0.05 && afloat(land, x, z, BOAT_ROOM))
+  const free = spots(land, 0.05, 0.05, 0.8, BOAT_ROOM, 400).filter(({ x, z }) => near(x, z) > 0.05 && (!room || room(x, z, BOAT, true)) && afloat(land, x, z, BOAT_ROOM))
   for (const { x, z, random } of free.sort((a, b) => a.random(2) - b.random(2))) {
     if (out.length >= MOST_BOATS) break
     if (sights.some((s) => Math.hypot(s.x - x, s.z - z) < s.wide + 0.05) || out.some((b) => Math.hypot(b.x - x, b.z - z) < 0.17)) continue

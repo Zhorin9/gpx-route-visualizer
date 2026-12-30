@@ -128,6 +128,19 @@ export function ledgeGeometry({ block: { hx, hz } }: Land, { corners }: Folded, 
   return geometry({ position: Float32Array.from(position), normal: Float32Array.from(normal), low: Float32Array.from(low) }, Uint32Array.from({ length: low.length }, (_, i) => i))
 }
 
+const SQUARES = 8
+
+// The highest place of each large square of the land that rises at all: x, metres, z.
+export function peaksOf({ heights: { cols, rows, data }, block: { hx, hz } }: Pick<Land, 'heights' | 'block'>): [number, number, number][] {
+  const best = new Int32Array(SQUARES * SQUARES).fill(-1)
+  for (let k = 0; k < data.length; k++) {
+    if (data[k] <= 0) continue
+    const square = Math.floor((Math.floor(k / cols) / rows) * SQUARES) * SQUARES + Math.floor(((k % cols) / cols) * SQUARES)
+    if (best[square] < 0 || data[k] > data[best[square]]) best[square] = k
+  }
+  return Array.from(best.filter((k) => k >= 0), (k) => [((2 * (k % cols)) / (cols - 1) - 1) * hx, data[k], ((2 * Math.floor(k / cols)) / (rows - 1) - 1) * hz])
+}
+
 export const floorGeometry = () => new PlaneGeometry(140, 140).rotateX(-Math.PI / 2).setAttribute('low', new BufferAttribute(new Float32Array(4).fill(1), 1))
 
 function geometry(parts: { position: Float32Array; normal: Float32Array; low: Float32Array }, index: Uint32Array): BufferGeometry {

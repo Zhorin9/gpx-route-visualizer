@@ -88,7 +88,7 @@ export default function SceneFields({ sceneKey }: { sceneKey: string }) {
           onChange={(look) => update(sceneKey, { settings: { look }, ...(untouchedView && { view: usualView(look) }) })}
         />
         {settings.look === 'real' && <p className="hint">{t('terrainModel.photoHint')}</p>}
-        {printed && <PrintedTitleField settings={settings} onChange={(title) => update(sceneKey, { settings: { title } })} />}
+        {printed && <PrintedTitleField sceneKey={sceneKey} settings={settings} onChange={(title) => update(sceneKey, { settings: { title } })} />}
       </Section>
       <Section title={t('terrainModel.lightTitle')}>
         <Segmented

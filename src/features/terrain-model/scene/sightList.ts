@@ -41,7 +41,7 @@ function awayFrom(line: Float32Array, x: number, z: number) {
 export function sightsOf(land: Land, choices: readonly SightChoice[] = [], look: keyof typeof LOOKS = 'kraina'): FoundSight[] {
   const { block, line } = land
   const usual = new Set(LOOKS[look].sights(land).map((p) => p.sight))
-  const prominent = new Set(prominentSights(land).map((p) => p.sight))
+  const prominent = new Set(prominentSights(land, LOOKS[look].room?.(land)).map((p) => p.sight))
   const standing = new Set(LOOKS[look].sights(land, choices).map((p) => p.sight))
   return land.sights
     .filter((s) => Math.abs(s.x) < block.hx && Math.abs(s.z) < block.hz)
