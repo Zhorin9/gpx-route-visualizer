@@ -9,13 +9,15 @@ import Section from '../../../components/ui/Section'
 import Segmented from '../../../components/ui/Segmented'
 import { selectRouteParts } from '../../../store/derived'
 import { useAppStore } from '../../../store/useAppStore'
+import { filmModel } from '../../../store/sceneryData'
 import { useCanAnimate } from '../hooks'
 import { lookFits, MARKER_LOOKS, markerArt, markerColor, markerOf, markerShadowOn } from '../markers'
 import { side } from '../markers/side'
 import type { MarkerLook } from '../types'
-import { artUrl } from '../vehicleArt'
+import { artUrl, DOT_THUMB } from '../vehicleArt'
 import { VEHICLES, vehicleFor } from '../vehicles'
 import type { SelectOption, VehicleId } from '../../../types'
+import ModelMarker from './ModelMarker'
 import './MarkerSection.css'
 
 // Looks that clash with a sketched background.
@@ -23,21 +25,24 @@ const GLOSSY: MarkerLook[] = ['art', 'flat', 'camper', 'classic']
 // "Not now" lasts while the app is open.
 let sketchHintDismissed = false
 
-const DOT_THUMB = '<circle r="6" fill="#fff" stroke="#24351f" stroke-width="2"/>'
-
 export default function MarkerSection() {
-  const { t } = useTranslation()
   const canAnimate = useCanAnimate()
+  const collage = useAppStore((s) => s.mode === 'collage')
+  const onModel = useAppStore((s) => filmModel(s) !== null)
+  if (!canAnimate || collage) return null
+  return onModel ? <ModelMarker /> : <LineMarker />
+}
+
+function LineMarker() {
+  const { t } = useTranslation()
   const settings = useAppStore((s) => s.animation)
   const parts = useAppStore(selectRouteParts)
   const styleColor = useAppStore((s) => s.statsStyle.color)
   const routeColor = useAppStore((s) => s.routeStyle.color)
   const glowColor = useAppStore((s) => s.routeStyle.glowColor)
   const sketched = useAppStore((s) => s.map.kind === 'sketch')
-  const collage = useAppStore((s) => s.mode === 'collage')
   const { updatePart, updateAnimation } = useAppStore.getState()
   const [hintHidden, setHintHidden] = useState(sketchHintDismissed)
-  if (!canAnimate || collage) return null
 
   const only = parts.length === 1 && parts[0].vehicle ? parts[0] : null
   const vehicleId = only?.vehicle ?? settings.vehicle

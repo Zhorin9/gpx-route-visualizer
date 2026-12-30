@@ -17,6 +17,7 @@ import { floorGeometry, foldedGeometry, groundGeometry, ledgeGeometry, wallGeome
 import { LINE_LIFT } from './hiding'
 import { PaperClouds } from './paperClouds'
 import { Props } from './props'
+import { Riding } from './riding'
 import { bent, RouteLine } from './routeLine'
 import { Tags } from './tags'
 
@@ -78,6 +79,7 @@ export class TerrainModel {
   private readonly boards = new Boards()
   private readonly tags = new Tags()
   private paperClouds: PaperClouds | null = null
+  private readonly riding = new Riding()
   // Of the picture, kept for the texts.
   private clear?: Rect
   private sights: Prop[] = []
@@ -339,7 +341,7 @@ export class TerrainModel {
     const v = film ? this.filmed(end, film) : end
     this.view = v
     const cloudy = this.settings.weather === 'clouds'
-    const pose = `${v.yaw},${v.pitch},${v.zoom},${v.x},${v.y}${cloudy && film?.clock ? `|${film.clock.time}` : ''}`
+    const pose = `${v.yaw},${v.pitch},${v.zoom},${v.x},${v.y}${cloudy && film?.clock ? `|${film.clock.time}` : ''}${film?.rider?.size ? `|${JSON.stringify(film.rider)}${v.progress}` : ''}`
     if (pose === this.pose) return false
     this.pose = pose
     this.job++
@@ -350,7 +352,15 @@ export class TerrainModel {
     this.lookAtBoards()
     this.lookAtRide()
     this.moveClouds(cloudy, end)
+    this.ridden(v.progress)
     return true
+  }
+
+  private ridden(progress: number) {
+    const { scene, riding, look, studio, settings } = this
+    scene.remove(...riding.meshes)
+    riding.set(this.film?.rider, { ride: this.ride, progress, look, palette: look.palette[settings.light], material: studio.material('prop'), heightAt: this.heightAt, raise: settings.terrainHeight })
+    if (riding.meshes.length) scene.add(...riding.meshes)
   }
 
   private moveClouds(cloudy: boolean, end: ModelView) {
@@ -450,6 +460,7 @@ export class TerrainModel {
     const { light, routeWidth } = this.settings
     this.route.draw(this.ctx, width, height, frame, zoom, progress, routeWidth, this.look.route, film ?? undefined)
     if (film) {
+      this.riding.drawOver(this.ctx, this.renderer.domElement, this.camera)
       this.tags.drawFilm(this.ctx, width, height, frame, zoom, this.look.tags[light], film)
       this.boards.drawFilm(this.ctx, width, height, frame, zoom, this.look.boards[light], film)
       return
@@ -493,6 +504,7 @@ export class TerrainModel {
     this.clearShapes()
     this.props.dispose()
     this.paperClouds?.dispose()
+    this.riding.dispose()
     this.studio.dispose()
     this.renderer.dispose()
     // Browsers keep only a few contexts, and don't give one back until it is collected.

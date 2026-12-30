@@ -31,6 +31,7 @@ export const kraina: Look = {
   wall: WALL,
   extra: EXTRA,
   forms: { ...FORMS, ...BUILDING_FORMS, ...townForms({ body: () => new Body(), sides: 14, over: 0.05, fewer: 1 }), ...SIGHT_FORMS },
+  riderSides: 10,
   furnish,
   sights: placeSights,
 }

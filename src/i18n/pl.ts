@@ -2764,6 +2764,7 @@ const pl = {
       marker: 'Znacznik',
       markerLook: 'Wygląd znacznika',
       markerSection: 'Znacznik',
+      modelMarkerHint: 'Figurka ma kolory makiety i jedzie po trasie w filmie. Jej wielkość zmienisz w „Rysowanie trasy”.',
       color: 'Kolor',
       colors: {
         style: 'Ze stylu',

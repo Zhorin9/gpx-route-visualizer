@@ -3,6 +3,17 @@ export type LightMode = 'day' | 'night'
 // `sun` is for the day only.
 export type Weather = 'none' | 'sun' | 'clouds'
 
+// Who rides at the head of the line, instead of the dot.
+export type RiderKind = 'walker' | 'bike' | 'car'
+
+export interface Rider {
+  kind: RiderKind
+  // 1 the usual, 0 none.
+  size: number
+  // How long the whole ride takes: wheels and steps keep a pace the eye can follow.
+  seconds: number
+}
+
 export interface ModelSettings {
   look: LookId
   light: LightMode
@@ -92,6 +103,7 @@ export interface FilmFrame {
   ahead: boolean
   // Size of the dot at the head of the line, 1 the usual, 0 none.
   dot: number
+  rider?: Rider
   // Seconds since the ride reached each of the boards, and since it reached a share of its length; below 0 before.
   boards: readonly number[]
   since: (share: number) => number

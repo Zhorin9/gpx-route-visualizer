@@ -33,6 +33,7 @@ export const origami: Look = {
   wall: WALL,
   extra: EXTRA,
   forms: FORMS,
+  riderSides: 5,
   // Mostly firs: a fold makes a better fir than a round crown.
   furnish: (land, much) =>
     furnish(land, much, LARGER).map((p) => {

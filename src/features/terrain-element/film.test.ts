@@ -133,3 +133,33 @@ describe('the clock of the clouds', () => {
     expect(at(6).shot!.frame.clock).toBeUndefined()
   })
 })
+
+describe('who rides along the route', () => {
+  const frame = (t: number) => at(t).shot!.frame
+  const ride = (over: object) => useAppStore.setState({ animation: { ...now().animation, ...over } })
+
+  beforeEach(() => now().updateAnimation({ enabled: true }))
+
+  it('takes the place of the dot, and leaves with it', () => {
+    expect(frame(8)).toMatchObject({ dot: 1 })
+    expect(frame(8).rider).toBeUndefined()
+    ride({ vehicle: 'bike', headSize: 18 })
+    expect(frame(8)).toMatchObject({ dot: 0, rider: { kind: 'bike', size: 2, seconds: 9 } })
+    expect(frame(8).clock!.at(16).rider!.size).toBeLessThan(0.5)
+    ride({ headDot: false })
+    expect(frame(8)).toMatchObject({ dot: 0, rider: { size: 0 } })
+  })
+
+  it('stays a dot for a vehicle without a figure', () => {
+    ride({ vehicle: 'plane' })
+    expect(frame(8)).toMatchObject({ dot: 1 })
+    expect(frame(8).rider).toBeUndefined()
+  })
+
+  it('changes with the legs of a trip', () => {
+    const half = { k: points.slice(0, 51), l: points.slice(50) }
+    useAppStore.setState({ routeSource: { name: 'x', parts: [{ sourceKey: 'k', vehicle: 'car' }, { sourceKey: 'l', vehicle: 'walker' }] }, trackCache: half } as never)
+    expect(frame(5).rider?.kind).toBe('car')
+    expect(frame(12.5).rider?.kind).toBe('walker')
+  })
+})

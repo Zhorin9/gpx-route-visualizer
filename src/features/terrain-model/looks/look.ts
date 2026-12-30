@@ -115,6 +115,8 @@ export interface Look {
   extra: readonly string[]
   // Forms of size 1 standing on 0,0,0. See `Form` for how they are coloured.
   forms: Record<string, () => BufferGeometry>
+  // Of the limbs and the hat of whoever rides along the route; few make it look folded.
+  riderSides: number
   // The same land must always give the same things in the same places; more of them never moves those already there.
   furnish: (land: Land, much?: { trees: number; houses: number; sights?: readonly SightChoice[] }) => Prop[]
   // Only the sights, as they stand among the rest.

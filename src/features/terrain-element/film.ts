@@ -2,14 +2,17 @@ import { FORMATS } from '../../core/formats/registry'
 import { TERRAIN_BACKGROUND } from '../../core/model/terrainModel'
 import { filmModel } from '../../store/sceneryData'
 import type { AppState } from '../../store/types'
-import type { RouteRange } from '../../types'
+import type { RouteRange, VehicleId } from '../../types'
 import { posAtDistance } from '../../utils/geometry'
 import { mercatorX, mercatorY } from '../../utils/gpx'
 import { clamp01 } from '../../utils/math'
 import { memoOne } from '../../utils/memo'
+import type { RiderKind } from '../terrain-model'
+import { selectRouteParts } from '../../store/derived'
 import { selectHeadAt } from '../animation/filmClock'
 import { reachedAt } from '../animation/model/stops'
 import { selectRideDuration } from '../animation/model/timeline'
+import { ridesOnModel } from '../animation/vehicles'
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../animation/types'
 import { modelCameraTimes, modelMoment } from '../camera/model/modelCamera'
 import { modelCameraOf } from '../camera/selectModelCamera'
@@ -64,6 +67,13 @@ interface Moment {
   shot: Shot | null
 }
 
+// The leg's own vehicle first, as on the card; what has no figure stays a dot.
+function riderAt(s: AppState, pos: number): RiderKind | null {
+  const part = selectRouteParts(s).find((p) => pos >= p.startIdx && pos < p.endIdx + 1)
+  const vehicle: VehicleId = part?.vehicle ?? s.animation.vehicle
+  return ridesOnModel(vehicle) ? vehicle : null
+}
+
 const from = ({ start }: RouteRange) => Math.floor(start)
 
 // The film at a riding time; `scale` as for a picture.
@@ -90,15 +100,19 @@ export function filmAt(s: AppState, key: string, t: number, scale: number): Mome
   const frameAt = (time: number): Shot['frame'] => {
     const { done: _, ...moment } = modelMoment(camera, time)
     const since = sinceAt(time)
+    const head = headAt(time) ?? range.end
+    const kind = riderAt(s, head)
+    const size = animation.headDot ? (animation.headSize / DEFAULT_ANIMATION.headSize) * (1 - moment.home) : 0
     return {
       ...moment,
-      progress: shareAt(lengths, (headAt(time) ?? range.end) - from(range)),
+      progress: shareAt(lengths, head - from(range)),
       turn: camera.turn,
       closer: s.camera.zoom,
       calm: Math.min(0.5, (s.camera.smoothing * CALM) / Math.max(camera.ride.duration, 0.1)),
       focus: room ? { x: (room.x + room.w / 2) / w, y: (room.y + room.h / 2) / h } : FOCUS,
       ahead: animation.ghost,
-      dot: animation.headDot ? (animation.headSize / DEFAULT_ANIMATION.headSize) * (1 - moment.home) : 0,
+      dot: kind ? 0 : size,
+      ...(kind && { rider: { kind, size, seconds: animation.clips.route.duration } }),
       boards: places.at.map(since),
       since: (share) => since(from(range) + posAtDistance(lengths, 0, lengths.length - 1, share * lengths[lengths.length - 1])),
     }

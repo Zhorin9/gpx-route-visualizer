@@ -2766,6 +2766,7 @@ const en: typeof pl = {
       marker: 'Marker',
       markerLook: 'Marker style',
       markerSection: 'Marker',
+      modelMarkerHint: 'The figure takes the colours of the model and moves along the route in the film. Change its size under “Route drawing”.',
       color: 'Color',
       colors: {
         style: 'From the style',
