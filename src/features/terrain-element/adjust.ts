@@ -194,18 +194,19 @@ function watch(key: string) {
   const stops = (s: AppState) => s.exporting || !inFront(s, key)
   unwatch = useAppStore.subscribe((s, before) => {
     if (stops(s) || selectModelRoute(s)?.key !== selectModelRoute(before)?.key) return stopAdjusting()
+    const saved = savedView(s, key)
+    const turned = !sameView(saved, savedView(before, key))
     // Other land, or the same for another look, is another model. Not opened from in here: the store would call the new listener with this same change, without end.
     if (landOf(s, key) !== landOf(before, key)) {
       sharp = false
+      if (turned) view = saved
       stopAdjusting()
       const mine = ends
       return queueMicrotask(() => ends === mine && startAdjusting(key))
     }
     const scene = sceneOf(s, key)
     if (scene === sceneOf(before, key) && s.aspectKey === before.aspectKey && boardsKey(s, key) === boardsKey(before, key) && roomKey(s, key) === roomKey(before, key)) return
-    const saved = savedView(s, key)
-    const old = savedView(before, key)
-    if (!sameView(saved, old)) {
+    if (turned) {
       if (view && sameView(saved, view)) return
       view = saved
     }

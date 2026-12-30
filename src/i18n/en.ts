@@ -1983,7 +1983,9 @@ const en: typeof pl = {
     resetView: 'Reset the view',
     surface: 'Model: drag to turn it. Arrows turn, with Shift they move, plus and minus zoom, Enter finishes.',
     look: 'Look',
-    looks: { real: 'Realistic', kraina: 'Painted', origami: 'Origami' },
+    looks: { real: 'Realistic', kraina: 'Painted', origami: 'Origami', table: 'Map on a table' },
+    printedTitle: 'Title on the map',
+    printedTitleHint: 'Large letters on the paper. Leave it empty for a map without a title.',
     photoHint: 'Satellite photos by Esri, for non-commercial use only. Their source is named on the slide.',
     light: 'Time of day',
     day: 'Day',
@@ -2764,6 +2766,7 @@ const en: typeof pl = {
       marker: 'Marker',
       markerLook: 'Marker style',
       markerSection: 'Marker',
+      modelMarkerHint: 'The figure takes the colours of the model and moves along the route in the film. Change its size under “Route drawing”.',
       color: 'Color',
       colors: {
         style: 'From the style',

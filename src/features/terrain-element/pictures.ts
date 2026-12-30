@@ -1,6 +1,6 @@
 import type { Captions, FilmFrame, FoundSight, Part, Land, ModelSettings, SightChoice, Town, TerrainModel } from '../terrain-model'
 import { newCanvas } from '../../utils/image'
-import type { TerrainView } from '../../core/model/terrainModel'
+import { onPrintedMap, type TerrainView } from '../../core/model/terrainModel'
 import { ensureFontLoaded } from '../../utils/fonts'
 import type { LatLon } from '../../utils/gpx'
 import { NO_BOARDS, type BoardSet } from './boards'
@@ -49,7 +49,9 @@ export interface Live {
   close: () => void
 }
 
-type Engine = Pick<typeof import('../terrain-model'), 'loadLand' | 'completeLand' | 'sightsOf' | 'TerrainModel'>
+type Engine = Pick<typeof import('../terrain-model'), 'loadLand' | 'completeLand' | 'sightsOf' | 'rideTitle' | 'TerrainModel'>
+
+type Look = ModelSettings['look']
 
 interface Open {
   model: TerrainModel
@@ -65,7 +67,7 @@ interface Options {
   detail?: 'high' | 'low'
 }
 
-// One land is about 25 MB, and going back to the last route is common.
+// One land is about 25 MB, one with a printed map 100 MB, and going back to the last route is common.
 const LANDS_KEPT = 2
 // 4 bytes each: about 100 MB.
 const DOTS_KEPT = 25_000_000
@@ -74,7 +76,7 @@ const IDLE_MS = 4000
 const LAND_TIMEOUT_MS = 45_000
 
 export const pictureKey = ({ route, area = 1, settings: s, view, boards = NO_BOARDS, captions, width, height, ground, quick }: PictureWant) =>
-  [route.key, area, s.look, s.light, s.weather, s.terrainHeight, s.groundThickness, s.trees, s.houses, s.sun, s.routeWidth, view.yaw, view.pitch, view.zoom, view.x ?? 0, view.y ?? 0, width, height, !!ground, !!quick, boards.key, boards.key && boards.size, JSON.stringify([s.sights, captions])].join('|')
+  [route.key, area, s.look, s.light, s.weather, s.terrainHeight, s.groundThickness, s.trees, s.houses, s.sun, s.routeWidth, view.yaw, view.pitch, view.zoom, view.x ?? 0, view.y ?? 0, width, height, !!ground, !!quick, boards.key, boards.key && boards.size, JSON.stringify([s.sights, captions, s.title])].join('|')
 
 // A model stays open for as long as this is the same: one land, with all that its look draws from.
 export const landKeyOf = ({ route, area = 1, settings }: Pick<PictureWant, 'route' | 'area' | 'settings'>) => [route.key, area, settings.look].join('|')
@@ -259,22 +261,29 @@ export class Pictures {
   }
 
   // The named places the route goes through.
-  async towns(route: Route, area?: number): Promise<readonly Town[]> {
-    return (await this.landOf(route, area)).towns
+  async towns(route: Route, area: number, look: Look): Promise<readonly Town[]> {
+    return (await this.landOf(route, area, look)).towns
   }
 
-  async sights(route: Route, area: number, choices: readonly SightChoice[]): Promise<FoundSight[]> {
-    const [{ sightsOf }, land] = await Promise.all([this.options.loadEngine(), this.landOf(route, area)])
-    return sightsOf(land, choices)
+  // What the map under the land is called while the person hasn't said.
+  async title(route: Route, area: number, look: Look): Promise<string> {
+    const [{ rideTitle }, land] = await Promise.all([this.options.loadEngine(), this.landOf(route, area, look)])
+    return rideTitle(land)
+  }
+
+  async sights(route: Route, area: number, look: Look, choices: readonly SightChoice[]): Promise<FoundSight[]> {
+    const [{ sightsOf }, land] = await Promise.all([this.options.loadEngine(), this.landOf(route, area, look)])
+    return sightsOf(land, choices, look)
   }
 
   private async landFor({ route, area, settings }: PictureWant): Promise<Land> {
-    const [{ completeLand }, land] = await Promise.all([this.options.loadEngine(), this.landOf(route, area)])
+    const [{ completeLand }, land] = await Promise.all([this.options.loadEngine(), this.landOf(route, area, settings.look)])
     return completeLand(land, settings.look, this.options.detail)
   }
 
-  private async landOf(route: Route, area = 1): Promise<Land> {
-    const key = `${route.key}|${area}`
+  private async landOf(route: Route, area = 1, look: Look): Promise<Land> {
+    const printed = onPrintedMap(look)
+    const key = `${route.key}|${area}|${printed}`
     const known = latest(this.lands, key)
     if (known) return known
     const { loadLand } = await this.options.loadEngine()
@@ -282,7 +291,7 @@ export class Pictures {
     if (started) return started
     let timer: ReturnType<typeof setTimeout> | undefined
     const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(failure('network')), LAND_TIMEOUT_MS)))
-    const land = Promise.race([loadLand(route.points, area), late]).finally(() => clearTimeout(timer))
+    const land = Promise.race([loadLand(route.points, area, printed, this.options.detail), late]).finally(() => clearTimeout(timer))
     this.lands.set(key, land)
     // One that didn't come is asked for again next time.
     land.catch(() => this.lands.get(key) === land && this.lands.delete(key))

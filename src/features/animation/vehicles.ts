@@ -67,6 +67,10 @@ export const VEHICLES: VehicleDef[] = [
   },
 ]
 
+// Those with a figure of their own on a 3D model of the land; the rest are a dot there.
+export const MODEL_RIDERS = ['walker', 'bike', 'car'] as const satisfies readonly VehicleId[]
+export const ridesOnModel = (id: VehicleId): id is (typeof MODEL_RIDERS)[number] => (MODEL_RIDERS as readonly VehicleId[]).includes(id)
+
 // How far behind the head the direction is taken from, in frame pixels: far enough that GPS
 // jitter on a bend doesn't make the marker twitch, close enough to follow real turns.
 const HEADING_SPAN = 40

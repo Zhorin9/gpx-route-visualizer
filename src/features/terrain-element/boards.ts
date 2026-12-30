@@ -96,7 +96,7 @@ export interface TownPlaces {
 }
 
 // Names from the map for the route: a nameless photo close by takes the name, elsewhere a new place does.
-export function planTowns(towns: readonly Town[], waypoints: readonly Waypoint[], points: readonly GpxPoint[], range: RouteRange, routeKm: number): TownPlaces {
+export function planTowns(towns: readonly Pick<Town, 'name' | 'lat' | 'lon'>[], waypoints: readonly Waypoint[], points: readonly GpxPoint[], range: RouteRange, routeKm: number): TownPlaces {
   const plan: TownPlaces = { named: new Map(), added: [] }
   const from = Math.floor(range.start)
   const part = points.slice(from, Math.ceil(range.end) + 1)

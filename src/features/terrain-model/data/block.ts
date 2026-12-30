@@ -7,6 +7,7 @@ const EQUATOR_M = 40_075_016.686
 const MARGIN = 0.14
 const MIN_ASPECT = 0.68
 const MIN_AREA = 0.85
+const SHEET = { area: 1.4, aspect: 1.2 }
 // Closer than this the heights are only a few dots.
 const MIN_SIDE_M = 2400
 const LINE_STEP = 0.004
@@ -37,8 +38,8 @@ export function toWorld(b: Block, x: number, z: number): LatLon {
   return { lat: (Math.atan(Math.sinh(Math.PI * (1 - 2 * (b.cy + z * b.unit)))) * 180) / Math.PI, lon: (turn - Math.floor(turn)) * 360 - 180 }
 }
 
-// `area` is how long the block's sides are next to the usual ones.
-export function fitRoute(points: readonly LatLon[], area = 1): FittedRoute {
+// `area` is how long the block's sides are next to the usual ones. `sheet`: a larger, upright one, as a map lies on a table.
+export function fitRoute(points: readonly LatLon[], area = 1, sheet = false): FittedRoute {
   let turn = 0
   let last = NaN
   const at = points.map((p) => {
@@ -62,10 +63,10 @@ export function fitRoute(points: readonly LatLon[], area = 1): FittedRoute {
   const pad = long * (MARGIN / (1 + 2 * MARGIN))
   const wide = x1 - x0 >= y1 - y0
   const usualW = wide ? long : Math.max(x1 - x0 + 2 * pad, long * MIN_ASPECT)
-  const usualH = wide ? Math.max(y1 - y0 + 2 * pad, long * MIN_ASPECT) : long
+  const usualH = wide ? Math.max(y1 - y0 + 2 * pad, long * (sheet ? SHEET.aspect : MIN_ASPECT)) : long
   // Never past the ends of the map, nor closer than the ride itself.
   const room = Math.max(1, Math.min(1 / usualW, (2 * Math.min(cy, 1 - cy)) / usualH))
-  const k = Math.min(room, Math.max(MIN_AREA, area))
+  const k = Math.min(room, Math.max(MIN_AREA, area) * (sheet ? SHEET.area : 1))
   const [w, h] = [usualW * k, usualH * k]
   const unit = Math.max(w, h) / 2
   const block: Block = { cx, cy, unit, hx: w / 2 / unit, hz: h / 2 / unit, metresPerUnit: unit * world }

@@ -16,8 +16,8 @@ export class Props {
   readonly meshes: InstancedMesh[] = []
   private readonly groups: { mesh: InstancedMesh; props: Prop[]; hiding: Hiding | null }[] = []
 
-  constructor(look: Look, props: readonly Prop[], material: Material) {
-    for (const [kind, form] of Object.entries(look.forms)) {
+  constructor({ forms }: Pick<Look, 'forms'>, props: readonly Prop[], material: Material) {
+    for (const [kind, form] of Object.entries(forms)) {
       const own = props.filter((p) => p.kind === kind)
       if (!own.length) continue
       const geometry = form()

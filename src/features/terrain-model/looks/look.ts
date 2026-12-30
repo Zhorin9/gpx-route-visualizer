@@ -83,6 +83,9 @@ export interface Folded {
   sheets: Float32Array
 }
 
+// Whether something this wide may stand there, or sail.
+export type Room = (x: number, z: number, wide: number, afloat?: boolean) => boolean
+
 // Everything that makes one way of drawing the land; the engine asks for nothing else.
 export interface Look {
   id: LookId
@@ -99,6 +102,10 @@ export interface Look {
   ground: { glsl: string; colours: readonly string[] }
   // Painted from the land's photo, which has to be there first.
   photo?: boolean
+  // The land stands on a printed map, which has to be there first; on a table the camera keeps to the land, not to the sheet.
+  sheet?: boolean
+  // GLSL in place of the usual: `vec3 surface(inout vec3 n, inout vec3 glow)`, a linear colour.
+  surfaces?: { ground: string; floor: string }
   // Heights of its own, as with woods that stand above the fields.
   heights?: (land: Land, much: { trees: number; sights: readonly SightChoice[] }) => Grid<Float32Array>
   // Smooth land without it.
@@ -111,6 +118,10 @@ export interface Look {
   extra: readonly string[]
   // Forms of size 1 standing on 0,0,0. See `Form` for how they are coloured.
   forms: Record<string, () => BufferGeometry>
+  // Of the limbs and the hat of whoever rides along the route; few make it look folded.
+  riderSides: number
+  // For a look where not all of the land can be stood on; always the same one for the same land.
+  room?: (land: Land) => Room
   // The same land must always give the same things in the same places; more of them never moves those already there.
   furnish: (land: Land, much?: { trees: number; houses: number; sights?: readonly SightChoice[] }) => Prop[]
   // Only the sights, as they stand among the rest.

@@ -3,7 +3,7 @@ import { hash } from '../../data/noise'
 import { LANDMARKS, landmarkOf, pickVariant } from '../../data/kinds'
 import type { Place } from '../../data/places'
 import { DEFAULT_VIEW } from '../../types'
-import type { Prop } from '../look'
+import type { Prop, Room } from '../look'
 import { cityTest } from './buildings'
 import { nearest, onStream, ring } from './spots'
 
@@ -17,7 +17,7 @@ const STREET = 0.31
 const seedOf = ({ block: { cx, cy, unit } }: Land, { x, z }: Place, salt: number) => hash(Math.round((cx + x * unit) * 2 ** 22), Math.round((cy + z * unit) * 2 ** 22), salt)
 
 // Stations, schools, cranes and the like: part of the town, but each at its real place. The ordinary houses make room for them.
-export function placeLandmarks(land: Land, taken: (x: number, z: number, r: number) => boolean, scale = 1): Prop[] {
+export function placeLandmarks(land: Land, taken: (x: number, z: number, r: number) => boolean, scale = 1, room?: Room): Prop[] {
   const { hx, hz } = land.block
   const near = nearest(land.line, 0.25)
   const isCity = cityTest(land)
@@ -26,6 +26,7 @@ export function placeLandmarks(land: Land, taken: (x: number, z: number, r: numb
   const out: Prop[] = []
 
   const fits = (x: number, z: number, wide: number, uneven: number) => {
+    if (room && !room(x, z, wide)) return false
     if (Math.abs(x) > hx - wide || Math.abs(z) > hz - wide || near(x, z) < wide + FROM_WAY * scale) return false
     if (taken(x, z, wide) || out.some((p) => Math.hypot(p.x - x, p.z - z) < p.wide + wide)) return false
     if (landAt(land, land.ways, x, z, ROADS) > 64 || landAt(land, land.ways, x, z, SLOPE) > 153) return false

@@ -73,3 +73,5 @@ export const TRAIN_ART = [
 // As an image the canvas can draw, sharp up to four times the drawn size.
 export const artUrl = (art: string) =>
   `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -12 48 24" width="384" height="192">${art}</svg>`)}`
+
+export const DOT_THUMB = '<circle r="6" fill="#fff" stroke="#24351f" stroke-width="2"/>'

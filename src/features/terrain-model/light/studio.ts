@@ -1,8 +1,9 @@
 import {
-  AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DataTexture, DepthTexture, DoubleSide, FloatType, HalfFloatType, LessEqualCompare, LinearFilter,
+  AddEquation, BufferAttribute, BufferGeometry, CanvasTexture, CustomBlending, DataTexture, DataUtils, DepthTexture, DoubleSide, FloatType, HalfFloatType, LessEqualCompare, LinearFilter,
   LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OneFactor, OrthographicCamera, PerspectiveCamera, RedFormat, RGBAFormat, RGFormat, Scene, ShaderMaterial,
   UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget, type IUniform, type Texture,
 } from 'three'
+import { beltOf } from '../data/belt'
 import { hash } from '../data/noise'
 import type { Grid, Land } from '../data/land'
 import type { LightRig, Look, Palette } from '../looks/look'
@@ -25,12 +26,21 @@ export type Part = 'ground' | 'wall' | 'floor' | 'prop'
 
 export interface StudioSize {
   ground: number
+  sheet: number
   shadow: number
   // Looks into the clouds along each ray.
   steps: number
 }
 
 const vec = (v: readonly number[]) => new Vector3(...(v as [number, number, number]))
+
+// Half floats: every card can blend between them.
+function fieldsTexture({ data, cols, rows }: Grid<Float32Array>) {
+  const t = new DataTexture(Uint16Array.from(data, DataUtils.toHalfFloat), cols, rows, RGBAFormat, HalfFloatType)
+  t.minFilter = t.magFilter = LinearFilter
+  t.needsUpdate = true
+  return t
+}
 
 // Lights the scene: one quick picture with hard shadows, or the sum of many lamps for soft ones.
 export class Studio {
@@ -69,7 +79,7 @@ export class Studio {
       uRaise: { value: 1 }, uBase: { value: 0 }, uShadow: { value: null }, uCloudShade: { value: null }, uCloudy: { value: new Vector4() }, uLamp: { value: new Matrix4() }, uToLamp: zero(), uLampLight: zero(), uSky: zero(), uFloor: zero(), uShade: zero(), uFade: { value: new Vector4(0, 0, 1, 1) }, uTrunk: zero(), uGlass: zero(), uDarkGlass: zero(), uExtra: { value: look.extra.map(() => new Vector3()) },
       uWall: { value: 1 }, uWindows: { value: 0 }, uContrast: { value: 0 }, uSaturation: { value: 1 }, uExposure: { value: 1 }, uGround: { value: null }, uHalf: { value: new Vector2(1, 1) },
     }
-    const surfaces: Record<Part, string> = { ground: GROUND_SURFACE, wall: `${look.wall}${WALL_SURFACE}`, floor: FLOOR_SURFACE, prop: PROP_SURFACE }
+    const surfaces: Record<Part, string> = { ground: look.surfaces?.ground ?? GROUND_SURFACE, wall: `${look.wall}${WALL_SURFACE}`, floor: look.surfaces?.floor ?? FLOOR_SURFACE, prop: PROP_SURFACE }
     const extra = { EXTRA: `${Math.max(1, look.extra.length)}` }
     const materials = (defines: Record<string, string>) =>
       Object.fromEntries(
@@ -144,8 +154,8 @@ export class Studio {
     for (const [uniform, name] of [['uTrunk', 'trunk'], ['uGlass', 'glass'], ['uDarkGlass', 'darkGlass']]) u[uniform].value = vec(rgb(palette[name] as string))
   }
 
-  // `faces` when the land is folded.
-  paintGround(land: Land, look: Look, palette: Palette, faces?: BufferGeometry) {
+  // `faces` when the land is folded, `print` when it stands on a map.
+  paintGround(land: Land, look: Look, palette: Palette, faces?: BufferGeometry, print?: HTMLCanvasElement) {
     const { hx, hz } = land.block
     const texture = ({ data, cols, rows, channels }: Grid<Uint8Array>) => {
       const t = new DataTexture(data, cols, rows, channels === 1 ? RedFormat : RGBAFormat)
@@ -157,15 +167,17 @@ export class Studio {
     const { photo } = land
     if (look.photo && !photo) throw new Error('terrain model: no photo')
     const [cover, ways, streams] = [texture(land.cover), texture(land.ways), texture(land.streams)]
-    const above = look.photo && photo ? texture(photo) : null
+    const above = print ? new CanvasTexture(print) : look.photo && photo ? texture(photo) : null
+    if (print && above) Object.assign(above, { flipY: false, generateMipmaps: false, minFilter: LinearFilter })
+    const fields = look.sheet ? fieldsTexture(beltOf(land).fields) : null
     const colours = look.ground.colours.map((name) => [palette[name]].flat().map((c) => vec(rgb(c))))
     const material = new ShaderMaterial({
       vertexShader: faces ? FACES_VERTEX : FULL_VERTEX,
-      fragmentShader: `${faces ? 'varying vec4 vSheet; varying vec3 vEdge;' : ''}uniform sampler2D uCover, uWays, uStreams, uPhoto; uniform float uTone; uniform vec2 uHalf, uSize; ${look.ground.colours.map((name, i) => `uniform vec3 c_${name}[${colours[i].length}];`).join(' ')}
+      fragmentShader: `${faces ? 'varying vec4 vSheet; varying vec3 vEdge;' : ''}uniform sampler2D uCover, uWays, uStreams, uPhoto, uFields; uniform float uTone; uniform vec2 uHalf, uSize; ${look.ground.colours.map((name, i) => `uniform vec3 c_${name}[${colours[i].length}];`).join(' ')}
 ${NOISE}${look.ground.glsl}
 void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround((uv * 2.0 - 1.0) * uHalf, uv), 1.0); }`,
       uniforms: {
-        uCover: { value: cover }, uWays: { value: ways }, uStreams: { value: streams }, uPhoto: { value: above }, uTone: { value: photo?.tone ?? 1 }, uHalf: { value: new Vector2(hx, hz) }, uSize: { value: new Vector2() },
+        uCover: { value: cover }, uWays: { value: ways }, uStreams: { value: streams }, uPhoto: { value: above }, uFields: { value: fields }, uTone: { value: photo?.tone ?? 1 }, uHalf: { value: new Vector2(hx, hz) }, uSize: { value: new Vector2() },
         ...Object.fromEntries(look.ground.colours.map((name, i) => [`c_${name}`, { value: colours[i] }])),
       },
       depthTest: false,
@@ -173,7 +185,7 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
       blending: NoBlending,
       side: DoubleSide,
     })
-    const w = Math.min(this.size.ground, this.renderer.capabilities.maxTextureSize)
+    const w = Math.min(look.sheet ? this.size.sheet : this.size.ground, this.renderer.capabilities.maxTextureSize)
     const [cols, rows] = [Math.round(w * hx), Math.round(w * hz)]
     if (this.ground?.width !== cols || this.ground.height !== rows) {
       this.ground?.dispose()
@@ -191,6 +203,7 @@ void main() { vec2 uv = gl_FragCoord.xy / uSize; gl_FragColor = vec4(paintGround
     ways.dispose()
     streams.dispose()
     above?.dispose()
+    fields?.dispose()
     this.uniforms.uGround.value = this.ground.texture
     this.uniforms.uHalf.value.set(hx, hz)
   }

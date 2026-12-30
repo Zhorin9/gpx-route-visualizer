@@ -7,12 +7,14 @@ import { useRouteBox } from '../../../store/selectors'
 import { useAppStore } from '../../../store/useAppStore'
 import { filmsModel } from '../../animation/modelFilm'
 import { CAMERAS, DEFAULT_CAMERA } from '../model/camera'
-import { DEFAULT_MODEL_TURN, DEFAULT_MODEL_ZOOM } from '../model/modelCamera'
+import { DEFAULT_MODEL_ZOOM } from '../model/modelCamera'
+import { selectUsualTurn } from '../selectModelCamera'
 
 export default function CameraPanel() {
   const { t } = useTranslation()
   const camera = useAppStore((s) => s.camera)
   const onModel = useAppStore(filmsModel)
+  const usualTurn = useAppStore(selectUsualTurn)
   const carousel = useAppStore((s) => s.slides.length > 1)
   const updateCamera = useAppStore((s) => s.updateCamera)
   const [boxW, boxH] = useRouteBox()
@@ -64,7 +66,7 @@ export default function CameraPanel() {
         )}
         {onModel && camera.mode !== 'static' && (
           <>
-            <SliderField label={t('camera.modelTurn')} unit="°" min={0} max={180} value={camera.modelTurn ?? DEFAULT_MODEL_TURN} defaultValue={DEFAULT_MODEL_TURN} onChange={(modelTurn) => updateCamera({ modelTurn })} />
+            <SliderField label={t('camera.modelTurn')} unit="°" min={0} max={180} value={camera.modelTurn ?? usualTurn} defaultValue={usualTurn} onChange={(turn) => updateCamera({ modelTurn: turn === usualTurn ? undefined : turn })} />
             <p className="hint">{t('camera.endsAsPicture')}</p>
           </>
         )}

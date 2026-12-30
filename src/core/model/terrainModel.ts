@@ -16,7 +16,7 @@ export interface SightChoice extends NamedPlace {
 
 // The document's own copy of what the engine takes, so a saved project doesn't hang on the engine's code.
 export interface TerrainSettings {
-  look: 'real' | 'kraina' | 'origami'
+  look: 'real' | 'kraina' | 'origami' | 'table'
   light: 'day' | 'night'
   weather: 'none' | 'sun' | 'clouds'
   // How much land around the route: 1 is the usual block, 2 one with sides twice as long.
@@ -33,6 +33,8 @@ export interface TerrainSettings {
   boards: 'none' | 'names' | 'photos' | 'both'
   boardSize: number
   sights: readonly SightChoice[]
+  // Printed on the map under the land; without it the places of the ride are, and nothing when empty.
+  title?: string
 }
 
 export interface TerrainView {
@@ -53,6 +55,9 @@ export interface TerrainScene {
   // The land fades under the title and the stats.
   haze: boolean
 }
+
+// The look whose land stands on a printed map. The map takes in more of the world, so it needs land of its own.
+export const onPrintedMap = (look: TerrainSettings['look']) => look === 'table'
 
 export const TERRAIN_BACKGROUND = 'background'
 
@@ -100,7 +105,7 @@ export const terrainScene = (scene: Partial<TerrainScene> | undefined): TerrainS
 })
 
 // The colour of the ground around the block, for what is told from one colour: the ink, a slide beside it.
-const GROUNDS = { real: { day: '#2d2c2c', night: '#131720' }, kraina: { day: '#e3d3b8', night: '#1b2534' }, origami: { day: '#d8d5cd', night: '#262f3f' } } as const
+const GROUNDS = { real: { day: '#2d2c2c', night: '#131720' }, kraina: { day: '#e3d3b8', night: '#1b2534' }, origami: { day: '#d8d5cd', night: '#262f3f' }, table: { day: '#5a3c28', night: '#2b2e3a' } } as const
 export const terrainGround = (scene: Partial<TerrainScene> | undefined): string => GROUNDS[scene?.settings?.look ?? DEFAULT_TERRAIN_SETTINGS.look][scene?.settings?.light ?? 'day']
 
 type Shot = 'corner' | 'along' | 'low' | 'top' | 'close'
@@ -111,6 +116,10 @@ export const TERRAIN_SHOTS: Record<Shot, TerrainView> = {
   top: { yaw: 0, pitch: 75, zoom: 1 },
   close: { yaw: 348, pitch: 32, zoom: 2, x: 0, y: 0.16 },
 }
+// A map on a table is looked at from higher up, so that it can be read.
+const MAP_VIEW: TerrainView = { yaw: 348, pitch: 50, zoom: 1 }
+export const usualView = (look: TerrainSettings['look']): TerrainView => (onPrintedMap(look) ? MAP_VIEW : DEFAULT_TERRAIN_VIEW)
+export const shotView = (shot: Shot, look: TerrainSettings['look']): TerrainView => (shot === 'corner' ? usualView(look) : TERRAIN_SHOTS[shot])
 // A model standing on a slide is always whole; it grows with its frame.
 export const shotsOf = (key: string): Shot[] => (terrainIdOf(key) == null ? ['corner', 'low', 'top', 'close'] : ['corner', 'along', 'low', 'top'])
 

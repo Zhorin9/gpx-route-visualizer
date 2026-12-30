@@ -56,12 +56,18 @@ export const routeHidden = (s: AppState): boolean => backgroundHidesRoute(s) || 
 // A place is put on the route by a click on its line, so the line comes back for as long as one is being put there.
 export const routeOnCard = (s: AppState): boolean => (s.addingWaypoint && !s.exporting) || !routeHidden(s)
 
+const settingsOf = (s: AppState, key: string): TerrainSettings =>
+  terrainScene(key === TERRAIN_BACKGROUND ? s.collage.terrain : s.terrainModels.find((m) => terrainKind(m.id) === key)).settings
+
+export function filmLook(s: AppState): TerrainSettings['look'] | null {
+  const key = filmModel(s)
+  return key ? settingsOf(s, key).look : null
+}
+
 // What the model that draws the route instead of the card shows of the places; null when the card draws it.
 export function placesOnModel(s: AppState): { key: string; boards: TerrainSettings['boards'] } | null {
   const key = routeHidden(s) ? filmModel(s) : null
-  if (!key) return null
-  const scene = key === TERRAIN_BACKGROUND ? s.collage.terrain : s.terrainModels.find((m) => terrainKind(m.id) === key)
-  return { key, boards: terrainScene(scene).settings.boards }
+  return key ? { key, boards: settingsOf(s, key).boards } : null
 }
 
 export const landShown = (s: AppState): boolean => s.terrainModels.length > 0 || s.collage.bgKind === 'terrain' || s.slides.some(isTerrainSlide)

@@ -1,6 +1,8 @@
 import { Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type BufferGeometry } from 'three'
 import { newCanvas } from '../../../utils/image'
+import { REACH } from '../data/belt'
 import { landAt, type Land } from '../data/land'
+import { rideTitle, withTitle } from '../data/print'
 import { ROUND, turnedSun } from '../light/lamps'
 import { Studio, type Part } from '../light/studio'
 import { weatherRig } from '../light/weather'
@@ -11,22 +13,28 @@ import { Boards, type Rect } from './boards'
 import { cleanView, placeCamera, type Extent } from './camera'
 import { calmStays, cloudPlaces, standing, staysOf, windLeft, type Cloud, type OpenSky } from './clouds'
 import { filmView, openingView, shadowEnds, WHOLE } from './film'
-import { floorGeometry, foldedGeometry, groundGeometry, ledgeGeometry, wallGeometry } from './ground'
+import { floorGeometry, foldedGeometry, groundGeometry, ledgeGeometry, peaksOf, wallGeometry } from './ground'
 import { LINE_LIFT } from './hiding'
 import { PaperClouds } from './paperClouds'
 import { Props } from './props'
+import { Riding } from './riding'
 import { bent, RouteLine } from './routeLine'
 import { Tags } from './tags'
 
 const THICKNESS = 0.4
+const SHEET_THICKNESS = 0.0064
+// The sheet may run out of the picture, the land never does.
+const MAP_CLOSER = 0.85
+// Below the title on the sheet.
+const TITLE_EDGE = 0.08
 // Of the ride, that the clouds keep off.
 const RIDE_DOTS = 160
 
 // `low` is for phones. `passing`: the lamps of a film's frame seen for a moment, where fewer make no difference to the eye.
 // Below 60 the picture gets visibly darker or lighter at once whenever the camera stops or sets off.
 export const DETAIL = {
-  high: { net: 720, ground: 3072, shadow: 3072, steps: 72, lamps: 125, passing: 60 },
-  low: { net: 440, ground: 2048, shadow: 2048, steps: 48, lamps: 60, passing: 60 },
+  high: { net: 720, belt: 1024, ground: 3072, sheet: 4096, shadow: 3072, steps: 72, lamps: 125, passing: 60 },
+  low: { net: 440, belt: 640, ground: 2048, sheet: 2560, shadow: 2048, steps: 48, lamps: 60, passing: 60 },
 }
 
 export interface ModelOptions {
@@ -63,12 +71,17 @@ export class TerrainModel {
   private raised: Land['heights'] | null = null
   private faces?: BufferGeometry
   private highest = 0
+  // x, metres and z of the highest places, a few all over the land.
+  private peaks: [number, number, number][] = []
   private line!: Float32Array
   private extent!: Extent
+  // What the camera takes for the whole: of a printed map on a table only the raised land and the title.
+  private framed!: Extent
   private route!: RouteLine
   private readonly boards = new Boards()
   private readonly tags = new Tags()
   private paperClouds: PaperClouds | null = null
+  private readonly riding = new Riding()
   // Of the picture, kept for the texts.
   private clear?: Rect
   private sights: Prop[] = []
@@ -123,6 +136,7 @@ export class TerrainModel {
     this.folded = look.fold?.(land) ?? null
     this.raised = look.heights?.(land, this.settings) ?? null
     this.highest = this.heights.data.reduce((a, b) => Math.max(a, b), 0)
+    this.peaks = look.sheet ? peaksOf({ heights: this.heights, block: land.block }) : []
     this.line = look.route.ribbon ? bent(land.line) : land.line
   }
 
@@ -176,9 +190,11 @@ export class TerrainModel {
   private raise() {
     const { land, settings } = this
     const { hx, hz } = land.block
-    const base = -THICKNESS * settings.groundThickness
+    const base = this.look.sheet ? -SHEET_THICKNESS : -THICKNESS * settings.groundThickness
     const top = this.highest * land.metre * settings.terrainHeight
     this.extent = { hx, hz, top, base }
+    const reach = (from: number) => (this.line.reduce((most, v, i) => (i % 2 === from ? Math.max(most, Math.abs(v)) : most), 0) + REACH) * MAP_CLOSER
+    this.framed = this.look.sheet && !this.cutout ? { hx: Math.min(hx, reach(0)), hz: Math.max(hz - TITLE_EDGE, reach(1)), top: 0, base, peaks: this.peaks.map(([x, m, z]) => [x, m * land.metre * settings.terrainHeight, z] as const) } : this.extent
     this.ride = this.rideAt(this.heightAt)
     this.route = new RouteLine(this.ride, this.heightAt, top)
     this.studio.raise(settings.terrainHeight, base)
@@ -188,8 +204,18 @@ export class TerrainModel {
   private paint() {
     const palette = this.look.palette[this.settings.light]
     this.lightUp()
-    this.studio.paintGround(this.land, this.look, palette, this.faces)
+    const print = this.printed()
+    this.studio.paintGround(this.land, this.look, palette, this.faces, print)
+    // On the card by now; a phone has little room for canvases this large.
+    if (print) print.width = print.height = 0
     this.props.colour(palette)
+  }
+
+  private printed() {
+    const { land, look, settings } = this
+    if (!look.sheet) return undefined
+    if (!land.print) throw new Error('terrain model: no print')
+    return withTitle(land.print, settings.title ?? rideTitle(land), Math.max(land.print.width, land.print.height) / 2)
   }
 
   private lightUp() {
@@ -235,7 +261,7 @@ export class TerrainModel {
       }
     }
     if (newLook || newLand || settings.terrainHeight !== old.terrainHeight || settings.groundThickness !== old.groundThickness) this.raise()
-    if (newLook || settings.light !== old.light) this.paint()
+    if (newLook || settings.light !== old.light || (this.look.sheet && settings.title !== old.title)) this.paint()
     else if (settings.sun !== old.sun || settings.weather !== old.weather) this.lightUp()
     this.pose = this.shown = this.settled = this.opening.key = ''
   }
@@ -286,7 +312,7 @@ export class TerrainModel {
     if (key === this.settled) return
     this.settled = key
     const { w, h } = this.frame
-    placeCamera(this.camera, this.extent, end, w / h)
+    placeCamera(this.camera, this.framed, end, w / h)
     this.pose = 'end'
     this.lookAtBoards()
     this.lookAtRide()
@@ -299,8 +325,8 @@ export class TerrainModel {
     this.settle(end)
     const { w, h } = this.frame
     const key = `${this.settled},${film.turn},${w / h}`
-    if (film.opening && key !== this.opening.key) this.opening = { key, view: openingView(this.trial, this.extent, end, film.turn, w / h) }
-    return cleanView(filmView(this.trial, this.extent, end, film, this.opening.view, this.ride, w / h, this.part))
+    if (film.opening && key !== this.opening.key) this.opening = { key, view: openingView(this.trial, this.framed, end, film.turn, w / h) }
+    return cleanView(filmView(this.trial, this.framed, end, film, this.opening.view, this.ride, w / h, this.part))
   }
 
   private lookAtRide() {
@@ -321,27 +347,35 @@ export class TerrainModel {
     const v = film ? this.filmed(end, film) : end
     this.view = v
     const cloudy = this.settings.weather === 'clouds'
-    const pose = `${v.yaw},${v.pitch},${v.zoom},${v.x},${v.y}${cloudy && film?.clock ? `|${film.clock.time}` : ''}`
+    const pose = `${v.yaw},${v.pitch},${v.zoom},${v.x},${v.y}${cloudy && film?.clock ? `|${film.clock.time}` : ''}${film?.rider?.size ? `|${JSON.stringify(film.rider)}${v.progress}` : ''}`
     if (pose === this.pose) return false
     this.pose = pose
     this.job++
     this.sharp = 0
-    placeCamera(this.camera, this.extent, v, this.frame.w / this.frame.h, this.part)
+    placeCamera(this.camera, this.framed, v, this.frame.w / this.frame.h, this.part)
     this.studio.fadeAt(shadowEnds(this.part, film?.near ?? 0))
     this.props.look(this.camera.position, this.settings.terrainHeight)
     this.lookAtBoards()
     this.lookAtRide()
     this.moveClouds(cloudy, end)
+    this.ridden(v.progress)
     return true
   }
 
+  private ridden(progress: number) {
+    const { scene, riding, look, studio, settings } = this
+    scene.remove(...riding.meshes)
+    riding.set(this.film?.rider, { ride: this.ride, progress, look, palette: look.palette[settings.light], material: studio.material('prop'), heightAt: this.heightAt, raise: settings.terrainHeight })
+    if (riding.meshes.length) scene.add(...riding.meshes)
+  }
+
   private moveClouds(cloudy: boolean, end: ModelView) {
-    const { film, look, studio, scene, extent } = this
+    const { film, look, studio, scene, framed, extent } = this
     const paper = look.paperClouds?.[this.settings.light]
     let list: ReturnType<typeof standing> = []
     if (cloudy) {
       const clock = film?.clock
-      const places = cloudPlaces(extent)
+      const places = cloudPlaces({ ...framed, top: extent.top })
       const blown = (time: number) => places.map((c) => ({ ...c, x: c.x - windLeft(clock!.end - time, clock!.end) }))
       // Each moment is judged with the clouds where they are then, so it says the same for every frame around it.
       const stays = clock ? calmStays(clock.time, clock.end, (time) => this.staysFrom(blown(time), end, clock.at(time))) : this.staysFrom(places, end, film)
@@ -358,7 +392,7 @@ export class TerrainModel {
   private staysFrom(places: readonly Cloud[], end: ModelView, film: FilmFrame | null) {
     const { trial: camera, ride, part } = this
     const view = film ? this.filmed(end, film) : end
-    placeCamera(camera, this.extent, view, this.frame.w / this.frame.h, part)
+    placeCamera(camera, this.framed, view, this.frame.w / this.frame.h, part)
     const on = (x: number, y: number, z: number) => {
       const p = new Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse)
       if (p.z > -camera.near) return null
@@ -432,6 +466,7 @@ export class TerrainModel {
     const { light, routeWidth } = this.settings
     this.route.draw(this.ctx, width, height, frame, zoom, progress, routeWidth, this.look.route, film ?? undefined)
     if (film) {
+      this.riding.drawOver(this.ctx, this.renderer.domElement, this.camera)
       this.tags.drawFilm(this.ctx, width, height, frame, zoom, this.look.tags[light], film)
       this.boards.drawFilm(this.ctx, width, height, frame, zoom, this.look.boards[light], film)
       return
@@ -475,6 +510,7 @@ export class TerrainModel {
     this.clearShapes()
     this.props.dispose()
     this.paperClouds?.dispose()
+    this.riding.dispose()
     this.studio.dispose()
     this.renderer.dispose()
     // Browsers keep only a few contexts, and don't give one back until it is collected.

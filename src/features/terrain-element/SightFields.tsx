@@ -26,20 +26,20 @@ interface Found {
 }
 
 // The last answer stays while a new one for the same land is worked out.
-function useSights(sceneKey: string, area: number, choices: readonly SightChoice[]) {
+function useSights(sceneKey: string, area: number, look: TerrainSettings['look'], choices: readonly SightChoice[]) {
   const route = useAppStore(selectModelRoute)
   const tries = useModelStates((s) => s.tries[sceneKey] ?? 0)
   const [found, setFound] = useState<Found | null>(null)
   useEffect(() => {
     if (!route) return
     let over = false
-    pictures.sights(route, area, choices).then(
+    pictures.sights(route, area, look, choices).then(
       (sights) => !over && setFound({ route: route.key, area, choices, sights }),
       // The slide itself says what went wrong.
       () => {},
     )
     return () => void (over = true)
-  }, [route, area, choices, tries])
+  }, [route, area, look, choices, tries])
   return found && found.route === route?.key && found.area === area ? found : null
 }
 
@@ -237,11 +237,11 @@ function Standing({ rows, children, onShow, onDecide }: { rows: readonly Row[]; 
   )
 }
 
-export default function SightFields({ sceneKey, settings: { area, sights: choices } }: { sceneKey: string; settings: TerrainSettings }) {
+export default function SightFields({ sceneKey, settings: { area, look, sights: choices } }: { sceneKey: string; settings: TerrainSettings }) {
   const { t } = useTranslation()
   const choose = useAppStore((s) => s.chooseSight)
   const failed = useModelStates((s) => !!s.problems[sceneKey])
-  const found = useSights(sceneKey, area, choices)
+  const found = useSights(sceneKey, area, look, choices)
   const hold = useHold()
   // Unticked at the top: they stay there, so the next row doesn't slide under the pointer.
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set())
